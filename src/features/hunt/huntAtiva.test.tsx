@@ -74,7 +74,7 @@ function cardDa(nome: string): HTMLElement {
 
 beforeEach(() => {
   comEquipe()
-  useUiStore.setState({ huntContinent: 'biomas', huntSearchTerm: '', huntType: 'all' } as never)
+  useUiStore.setState({ huntContinent: 'biomas', huntSearchTerm: '', huntType: 'all', huntVista: 'lista' } as never)
 })
 afterEach(() => { entrarNaHunt(null); cleanup() })
 

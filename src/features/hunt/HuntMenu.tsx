@@ -3,8 +3,11 @@
 // O tooltip `?` que duplicava a lista de especies foi removido (item 7 da
 // auditoria): a MESMA lista aparecia em duas superficies, e a versao expandida
 // no card e a que da pra ler com calma e rolar.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ListBullets, MapTrifold } from '@phosphor-icons/react'
 import { JornadaDoTreinador } from './JornadaDoTreinador'
+import { MapaDoMundo } from './MapaDoMundo'
+import { PONTOS_DO_MAPA, type IdDoPonto, type PontoDoMapa } from '@/data/mapaDoMundo'
 import { aindaNaRota46 } from '@/data/primeirosPassos'
 import { textoDoRequisito } from '@/data/desbloqueios'
 import { usePassoQueTranca } from '@/features/primeirosPassos/useDesbloqueio'
@@ -16,7 +19,7 @@ import { pedirAcao } from '@/data/remote/autoridade'
 // de getMap() abaixo em vez de repassar o objeto cru.
 import { MAPS, getMap } from '@/data/maps'
 import {
-  GRUPOS_INICIAIS, SUB_BIOMA_POR_CHAVE, grupoLiberado,
+  BIOMA_POR_CHAVE, GRUPOS_INICIAIS, SUB_BIOMA_POR_CHAVE, grupoLiberado,
   type SubBiomaDef,
 } from '@/data/biomas'
 import { parseEstagioId, parseEstagioIdOuEspelho, quantidadeDeSalas } from '@/data/estagios'
@@ -131,6 +134,9 @@ async function acionarHunt(
 // nota la), nao no useState local daqui.
 export function focusHunt(map: HuntMapDef) {
   const ui = useUiStore.getState()
+  // A busca filtra a LISTA; no mapa ela so apagaria as regioes, e quem chega
+  // pela Pokedex quer ver o cartao da hunt.
+  ui.setHuntVista('lista')
   ui.setHuntContinent(map.continent ?? GRUPOS_INICIAIS[0])
   ui.setHuntSearchTerm(map.name)
   ui.setHuntType('all')
@@ -451,6 +457,51 @@ export function HuntMenu() {
     [visibleMaps],
   )
 
+  // ------------------------------------------------------------------------
+  // MAPA DO MUNDO (30/11/2026). Os hooks ficam aqui, antes dos `return` cedo.
+  // ------------------------------------------------------------------------
+  const vista = useUiStore((s) => s.huntVista)
+  const setVista = useUiStore((s) => s.setHuntVista)
+  const [pontoAberto, setPontoAberto] = useState<IdDoPonto | null>(null)
+  const detalheRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // `?.` na chamada: o jsdom dos testes nao implementa scrollIntoView.
+    if (pontoAberto) detalheRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+  }, [pontoAberto])
+
+  const pesadelo = continent === 'nightmare'
+  const mapasDoContinente = useMemo(
+    () => Object.values(MAPS).filter((m) => (m.continent ?? GRUPOS_INICIAIS[0]) === continent),
+    [continent],
+  )
+  const filtroAtivo = search.trim() !== '' || typeFilter !== 'all'
+  // Quais regioes casam com a busca e o filtro de elemento — a MESMA regra dos
+  // cartoes (`huntMatches`/`huntHasType`), aplicada aos dez estagios do bioma,
+  // mais o nome do proprio bioma.
+  const biomasQueBatem = useMemo(() => {
+    const term = search.trim().toLowerCase()
+    // Sem acento dos dois lados: o catalogo grava "Gelido", o mapa escreve
+    // "Gélido", e o jogador digita qualquer um dos dois.
+    const semAcento = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '')
+    const batem = new Set<string>()
+    for (const m of mapasDoContinente) {
+      const doMapa = parseEstagioIdOuEspelho(m.id)
+      if (!doMapa || batem.has(doMapa.bioma)) continue
+      const nome = semAcento(BIOMA_POR_CHAVE[doMapa.bioma]?.nome.toLowerCase() ?? '')
+      if (huntHasType(m, typeFilter) && (!term || nome.includes(semAcento(term)) || huntMatches(m, term))) batem.add(doMapa.bioma)
+    }
+    return batem
+  }, [mapasDoContinente, search, typeFilter])
+  // Cidade e Ginasios aparecem sempre; os pontos de hunt so na aba que tem a hunt.
+  const pontosVisiveis = useMemo(
+    () => PONTOS_DO_MAPA
+      .filter((p) => p.id === 'cidade' || p.id === 'ginasios' || mapasDoContinente.some((m) => p.hunts(m.id)))
+      .map((p) => p.id),
+    [mapasDoContinente],
+  )
+  const pontoBate = (p: PontoDoMapa) => !filtroAtivo || p.id === 'cidade' || p.id === 'ginasios'
+    || visibleMaps.some((m) => p.hunts(m.id))
+
   if (continent === ABA_GINASIOS) {
     return (
       <div className="flex flex-col gap-[.5em]">
@@ -681,7 +732,114 @@ export function HuntMenu() {
     )
   }
 
-  // NIVEL 1: os 12 biomas, mais a lista curta do que nao tem trilha.
+  // O cartao que aparece embaixo do mapa quando um ponto e tocado.
+  const cartaoDoPonto = (id: IdDoPonto) => {
+    if (id === 'cidade') {
+      return (
+        <GameCard className="flex flex-col gap-[.5em] p-[.6em]">
+          <div className="font-medium text-menu-ink">Cidade</div>
+          <p className="text-[.8em] text-menu-muted">
+            Cura grátis no Hospital, compras na Loja e trocas no Mercado.
+          </p>
+          <div className="flex flex-wrap gap-[.4em]">
+            <GameButton
+              variant="primary"
+              onClick={() => {
+                // Mesma regra do botao Hospital da barra: fora de uma hunt o
+                // jogador ja esta la; dentro, marca a viagem.
+                useUiStore.getState().closeScreen()
+                if (emHunt) useUiStore.getState().iniciarViagemAoHospital()
+              }}
+            >
+              {emHunt ? 'Ir ao Hospital' : 'Hospital'}
+            </GameButton>
+            <GameButton variant="ghost" onClick={() => useUiStore.getState().openScreen('loja')}>Loja</GameButton>
+            <GameButton variant="ghost" onClick={() => useUiStore.getState().openScreen('mercado')}>Mercado</GameButton>
+          </div>
+        </GameCard>
+      )
+    }
+    const ponto = PONTOS_DO_MAPA.find((p) => p.id === id)
+    const hunts = ponto
+      ? mapasDoContinente
+        .filter((m) => ponto.hunts(m.id))
+        .sort((a, b) => a.levelRange[0] - b.levelRange[0] || a.name.localeCompare(b.name))
+      : []
+    return (
+      <>
+        {ponto && hunts.length > 1 && <SectionLabel>{ponto.nome}</SectionLabel>}
+        {hunts.map(cardDeHunt)}
+      </>
+    )
+  }
+
+  const corpoDoMapa = (
+    <>
+      <MapaDoMundo
+        progresso={biomaProgress}
+        pesadelo={pesadelo}
+        trancado={pesadelo && !grupoLiberado('nightmare', unlockedContinents)}
+        mapaAtivoId={mapaAtivoId}
+        pontosVisiveis={pontosVisiveis}
+        pontoSelecionado={pontoAberto}
+        regiaoBate={(bioma) => !filtroAtivo || biomasQueBatem.has(bioma)}
+        pontoBate={pontoBate}
+        destacarRota46={naRota46}
+        onBioma={(bioma) => { setPontoAberto(null); setExpandedMapId(null); setBiomaAberto(bioma) }}
+        onPonto={(id) => {
+          if (id === 'ginasios') { setContinent(ABA_GINASIOS); return }
+          setExpandedMapId(null)
+          setPontoAberto((atual) => (atual === id ? null : id))
+        }}
+      />
+      {pontoAberto && pontosVisiveis.includes(pontoAberto) ? (
+        <div ref={detalheRef} className="flex flex-col gap-[.5em]">
+          {cartaoDoPonto(pontoAberto)}
+        </div>
+      ) : (
+        <p className="text-center text-[.75em] text-menu-muted">
+          Toque numa região para ver os estágios, ou num ponto para os desafios.
+        </p>
+      )}
+    </>
+  )
+
+  const corpoDaLista = (
+    <>
+      {/* PH-448: A ROTA 46 VEM ANTES DOS BIOMAS.
+          Ela e a PRIMEIRA cacada do jogo (Lv 1 a 2, so tipo Normal) e estava
+          no mesmo balde das hunts de fim de jogo, embaixo dos 12 biomas:
+          quem acabava de escolher o inicial tinha que rolar a tela inteira
+          pra achar a unica hunt feita pra ele.
+
+          Ela continua sujeita a busca e ao filtro de elemento — sai de
+          `visibleMaps`, e nao de `MAPS` — porque um card que ignora o filtro
+          ativo e um card que o jogador nao entende por que esta ali. */}
+      {huntInicial && cardDeHunt(huntInicial)}
+
+      {/* Os 12 biomas — o nivel 1 da navegacao. Vem ANTES da lista de cartao
+          porque e onde o jogador vai 99% das vezes: o que sobra na lista sao
+          as hunts de fim de jogo. */}
+      <SectionLabel>Biomas</SectionLabel>
+      <MapaDeBiomas
+        progresso={biomaProgress}
+        onEscolher={setBiomaAberto}
+        pesadelo={pesadelo}
+        semRecomendacao={naRota46}
+      />
+
+      {huntsEspeciais.length > 0 && <SectionLabel>Hunts especiais</SectionLabel>}
+      {huntsEspeciais.length === 0 && !huntInicial && (
+        <p className="text-[.8em] text-menu-muted">
+          Nenhuma hunt especial nesta aba (as hunts de bioma estão acima, na trilha de cada um).
+        </p>
+      )}
+
+      {huntsEspeciais.map(cardDeHunt)}
+    </>
+  )
+
+  // NIVEL 1: o mapa do mundo (ou a lista), com cabecalho de busca e filtro.
   return (
     <div className="flex flex-col gap-[.5em]">
       <StickyHeader>
@@ -704,6 +862,16 @@ export function HuntMenu() {
               <option key={type} value={type}>{type}</option>
             ))}
           </GameSelect>
+          {/* Mapa <-> lista. So icone: a fileira ja e apertada no celular, e o
+              rotulo vai no aria-label. */}
+          <GameButton
+            variant="ghost"
+            className="shrink-0"
+            aria-label={vista === 'mapa' ? 'Ver em lista' : 'Ver no mapa'}
+            onClick={() => { setVista(vista === 'mapa' ? 'lista' : 'mapa'); setPontoAberto(null) }}
+          >
+            {vista === 'mapa' ? <ListBullets size="1.2em" weight="bold" /> : <MapTrifold size="1.2em" weight="bold" />}
+          </GameButton>
         </div>
 
         {/* PH-244: a hunt em andamento, no cabecalho FIXO.
@@ -726,45 +894,17 @@ export function HuntMenu() {
         )}
       </StickyHeader>
 
-      {/* PH-448: A ROTA 46 VEM ANTES DOS BIOMAS.
-          Ela e a PRIMEIRA cacada do jogo (Lv 1 a 2, so tipo Normal) e estava
-          no mesmo balde das hunts de fim de jogo, embaixo dos 12 biomas:
-          quem acabava de escolher o inicial tinha que rolar a tela inteira
-          pra achar a unica hunt feita pra ele.
-
-          Ela continua sujeita a busca e ao filtro de elemento — sai de
-          `visibleMaps`, e nao de `MAPS` — porque um card que ignora o filtro
-          ativo e um card que o jogador nao entende por que esta ali. */}
-      {huntInicial && cardDeHunt(huntInicial)}
-
-      {/* Os 12 biomas — o nivel 1 da navegacao. Vem ANTES da lista de cartao
-          porque e onde o jogador vai 99% das vezes: o que sobra na lista sao
-          as hunts de fim de jogo. */}
-      <SectionLabel>Biomas</SectionLabel>
-      <MapaDeBiomas
-        progresso={biomaProgress}
-        onEscolher={setBiomaAberto}
-        pesadelo={continent === 'nightmare'}
-        semRecomendacao={naRota46}
-      />
-
-      {huntsEspeciais.length > 0 && <SectionLabel>Hunts especiais</SectionLabel>}
-      {huntsEspeciais.length === 0 && !huntInicial && (
-        <p className="text-[.8em] text-menu-muted">
-          Nenhuma hunt especial nesta aba (as hunts de bioma estão acima, na trilha de cada um).
-        </p>
-      )}
-
-      {huntsEspeciais.map(cardDeHunt)}
+      {vista === 'mapa' ? corpoDoMapa : corpoDaLista}
 
       {/* A JORNADA DESCEU PRA DEPOIS DAS HUNTS (10/10). Ela abria em cima de
           tudo, com sete marcos em 0/12 — o novato rolava uma parede de metas de
           fim de jogo antes de achar onde caçar. O "o que fazer agora" mora no
           cartão de Primeiros Passos da HUD; aqui fica o mapa do longo prazo. */}
       <JornadaDoTreinador
-        onBioma={(chave, pesadelo) => { setContinent(pesadelo ? 'nightmare' : 'biomas'); setSearch(''); setTypeFilter('all'); setBiomaAberto(chave); setExpandedMapId(null) }}
+        onBioma={(chave, pesadeloDaJornada) => { setContinent(pesadeloDaJornada ? 'nightmare' : 'biomas'); setSearch(''); setTypeFilter('all'); setBiomaAberto(chave); setExpandedMapId(null) }}
         onLance={() => { const lance = MAPS[LANCE_MAP_ID]; if (lance) { focusHunt(lance); setExpandedMapId(lance.id) } }}
       />
     </div>
   )
 }
+

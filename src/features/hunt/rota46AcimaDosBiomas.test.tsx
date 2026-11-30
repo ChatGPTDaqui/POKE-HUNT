@@ -58,7 +58,7 @@ function ocorrenciasDe(nome: string): HTMLElement[] {
 
 beforeEach(() => {
   comEquipe()
-  useUiStore.setState({ huntContinent: 'biomas', huntSearchTerm: '', huntType: 'all' } as never)
+  useUiStore.setState({ huntContinent: 'biomas', huntSearchTerm: '', huntType: 'all', huntVista: 'lista' } as never)
 })
 afterEach(() => { useWorldStore.setState({ mapDef: null } as never); cleanup() })
 
