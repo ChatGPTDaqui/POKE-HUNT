@@ -46,7 +46,7 @@ function comEquipe(progresso = progressoPorBiomaDefault()) {
     biomaProgress: progresso,
   } as never, false)
   useWorldStore.setState({ mapDef: null } as never, false)
-  useUiStore.setState({ huntContinent: 'biomas', huntSearchTerm: '', huntType: 'all' } as never, false)
+  useUiStore.setState({ huntContinent: 'biomas', huntSearchTerm: '', huntType: 'all', huntVista: 'lista' } as never, false)
 }
 
 beforeEach(() => { comEquipe() })

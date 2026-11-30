@@ -3,7 +3,11 @@
 <html lang="pt-BR" data-ui-theme="dark" class="dark">
   <head>
     <meta charset="UTF-8" />
+    <!-- Icones gerados por scripts/gerar-favicon.mjs (mesmo desenho do site). -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <!-- `viewport-fit=cover` faz o canvas ocupar tambem a area sob o notch em
          celular. Zoom por pinca continua PERMITIDO de proposito: o jogo tem
          controle de zoom proprio, mas bloquear o do navegador quebra quem
@@ -24,9 +28,12 @@
       name="description"
       content="Jogo de fã grátis no navegador: escolha seu inicial, explore as hunts e evolua sua equipe — a caçada roda sozinha enquanto o jogo está aberto."
     />
-    <!-- URL de produção fixa de propósito: o deploy de dev aponta o canonical
-         para produção, então o buscador indexa uma cópia só. -->
-    <link rel="canonical" href="https://jogar-pokeinspiration.pages.dev/" />
+    <!-- Fora do Google de proposito (30/11/2026). Quem representa a marca na
+         busca e o site, pokeinspiration.pages.dev, que tem conteudo de verdade
+         e o botao Jogar. Com o jogo indexado, os dois disputavam a mesma busca
+         e o jogo (uma tela de login) ficava na frente. `follow` mantem os links
+         daqui contando para o site. -->
+    <meta name="robots" content="noindex, follow" />
     <!-- Verificação do Google Search Console. Metatag em vez de arquivo .html:
          o Pages redireciona /x.html para /x e a verificação por arquivo falha.
          Remover desfaz a verificação da propriedade. -->
@@ -50,23 +57,7 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-
-    <!-- Dados estruturados: o Google so considera VideoGame em resultado rico
-         quando vem junto de outro tipo de app, dai o par com WebApplication. -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": ["VideoGame", "WebApplication"],
-        "name": "Poke Inspiration",
-        "url": "https://jogar-pokeinspiration.pages.dev/",
-        "description": "Jogo de fã grátis no navegador: idle de captura e batalha automática.",
-        "genre": ["Idle", "RPG"],
-        "inLanguage": "pt-BR",
-        "applicationCategory": "GameApplication",
-        "operatingSystem": "Navegador",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL" }
-      }
-    </script>
+    <!-- Os dados estruturados (VideoGame) ficam no site, que e a pagina indexada. -->
 
     <!-- O app fala com o Supabase (auth + Edge Function) no primeiro instante
          do carregamento, e e outra origem: sem isto, o navegador so comeca DNS
