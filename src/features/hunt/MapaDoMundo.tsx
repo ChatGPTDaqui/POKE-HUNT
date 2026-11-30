@@ -18,7 +18,6 @@ import {
   ALTURA_DO_MAPA, LARGURA_DO_MAPA, PONTOS_DO_MAPA, REGIOES_DO_MAPA,
   caixaDoContorno, caminhoDoContorno, type IdDoPonto, type PontoDoMapa,
 } from '@/data/mapaDoMundo'
-import { colorForType } from '@/data/typeColors'
 import { urlDaMiniaturaDoBioma } from './TrilhaDeEstagios'
 
 const COR_DA_AREIA = '#e8dcb0'
@@ -174,45 +173,34 @@ export function MapaDoMundo({
           {REGIOES_DO_MAPA.map((r) => {
             const bioma = BIOMA_POR_CHAVE[r.bioma]
             if (!bioma) return null
-            const limpo = maiorEstagioLimpo(progresso, r.bioma, pesadelo)
-            const completo = limpo >= ESTAGIOS_POR_BIOMA
-            const cor = colorForType(bioma.tipo)
-            const largura = Math.max(...r.linhas.map((l) => l.length)) * 17 + 34
-            const altura = r.linhas.length * 34 + 40
+            // SO O NOME, SEM CAIXA (pedido do dono, 30/11/2026): a caixa escura
+            // com os tracinhos de progresso poluia o mapa. A leitura sobre a
+            // arte vem de um contorno escuro grosso no proprio texto
+            // (paint-order: stroke) e de uma sombra leve. O progresso continua na
+            // trilha de cada bioma e na vista em lista.
+            const altura = r.linhas.length * 34
             const [x, y] = r.rotulo
             const bate = regiaoBate(r.bioma)
             return (
               <g key={r.bioma} transform={`translate(${x} ${y})`} opacity={bate ? 1 : 0.35}>
-                <rect x={-largura / 2} y={-altura / 2} width={largura} height={altura} rx="14" fill="#0b1118" fillOpacity=".78" stroke={cor} strokeOpacity=".8" strokeWidth="2.5" />
                 {r.linhas.map((linha, i) => (
                   <text
                     key={linha}
                     x="0"
-                    y={-altura / 2 + 32 + i * 34}
+                    y={-altura / 2 + 26 + i * 34}
                     textAnchor="middle"
-                    fontSize="30"
-                    fontWeight="700"
-                    fill="#f8f4e6"
+                    fontSize="32"
+                    fontWeight="800"
+                    fill="#fffaf0"
+                    stroke="#0b1118"
+                    strokeWidth="9"
+                    strokeLinejoin="round"
+                    paintOrder="stroke"
+                    style={{ filter: 'drop-shadow(0 2px 3px rgba(0,0,0,.6))' }}
                   >
                     {linha}
                   </text>
                 ))}
-                {/* Dez tracinhos, um por estagio — o mesmo canal do cartao antigo. */}
-                {Array.from({ length: ESTAGIOS_POR_BIOMA }, (_, i) => {
-                  const w = (largura - 36) / ESTAGIOS_POR_BIOMA
-                  return (
-                    <rect
-                      key={i}
-                      x={-largura / 2 + 18 + i * w + 1.5}
-                      y={altura / 2 - 18}
-                      width={w - 3}
-                      height="7"
-                      rx="3.5"
-                      fill={i < limpo ? (completo ? COR_DESTAQUE : cor) : '#ffffff'}
-                      fillOpacity={i < limpo ? 1 : 0.18}
-                    />
-                  )
-                })}
                 {biomaAtivo === r.bioma && (
                   <g transform={`translate(0 ${-altura / 2 - 22})`}>
                     <circle r="13" fill={COR_ATIVA}>
