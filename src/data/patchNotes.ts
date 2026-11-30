@@ -13,6 +13,95 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '8.93',
+    date: '2026-11-26',
+    title: 'Filtros e alternâncias mais claros',
+    highlights: [
+      'Pokédex: a região virou um filtro próprio (Todas, Kanto, Johto) abaixo das abas, e o ✨ Shiny fica aceso quando ligado.',
+      'O tema da interface e os botões de ligar e desligar mostram o estado sem usar a cor dos botões de ação.',
+      'Loja no celular: a coluna de venda mostra os itens no mesmo tamanho da compra e acompanha a altura da lista.',
+      'Equipe no celular: os seis Pokémon aparecem lado a lado em retratos, acima da ficha.',
+      'Mochila, Hunt e Mercado com filtros mais enxutos; o Hunt Analyzer espera o primeiro abate antes de mostrar os números.',
+      'No Hospital, o menu inferior marca o lugar com um ponto e acende só a tela aberta.',
+    ],
+  },
+  {
+    version: '8.92',
+    date: '2026-11-26',
+    title: 'Menus mais limpos e fáceis de navegar',
+    highlights: [
+      'Abas redesenhadas: a aba aberta fica destacada num trilho discreto, e a cor forte ficou só para os botões de ação.',
+      'O menu inferior mostra com clareza qual tela está aberta, e no celular um degradê avisa quando há mais atalhos para o lado.',
+      'No PC, o menu Mais abre num painel compacto à direita, e janelas largas como Hunt e Mercado não passam mais da borda da tela.',
+      'Listas vazias explicam o que falta e o próximo passo, e a Loja no celular mostra preço e quantidade numa linha só.',
+    ],
+  },
+  {
+    version: '8.91',
+    date: '2026-11-24',
+    title: 'Treinador do tamanho certo',
+    highlights: [
+      'O treinador em campo ficou menor, na altura de um Pokémon médio, e não aparece mais maior que Charizard ou Snorlax.',
+    ],
+  },
+  {
+    version: '8.90',
+    date: '2026-11-23',
+    title: 'Golpes que erram agora aparecem',
+    highlights: [
+      'Quando um golpe erra, ele sai e passa raspando ao lado do alvo, e o alvo dá um pulinho para o lado.',
+      'O "Errou!" aparece em cima do alvo no instante em que o golpe acertaria, e não mais antes de o golpe sair.',
+      'Quem errou fica parado até o golpe terminar de passar. A chance de acerto não mudou.',
+    ],
+  },
+  {
+    version: '8.89',
+    date: '2026-11-23',
+    title: 'Dojo com colisão refeita',
+    highlights: [
+      'No Dojo, os Pokémon não atravessam mais bonecos de treino, lanternas, suportes de armas, bancos, estátuas, estandartes nem as encostas de terra.',
+      'Caminhos, praças e arenas continuam livres e ligados entre si.',
+    ],
+  },
+  {
+    version: '8.88',
+    date: '2026-11-23',
+    title: 'Pokébola de captura mais rápida',
+    highlights: [
+      'A Pokébola de captura agora chega ao Pokémon 2 segundos depois da derrota (antes eram 3).',
+    ],
+  },
+  {
+    version: '8.87',
+    date: '2026-11-23',
+    title: 'Golpes de contato com investida',
+    highlights: [
+      'Em socos, chutes, mordidas, garras e investidas, o Pokémon agora avança até o alvo no momento do golpe e volta para o lugar, seguindo o tempo da arte de cada espécie.',
+      'Golpes de soltar ou canalizar (raios, cantos, gases) continuam no lugar. Com "reduzir movimento" ligado, ninguém avança.',
+    ],
+  },
+  {
+    version: '8.86',
+    date: '2026-11-23',
+    title: 'Barra de HP nova',
+    highlights: [
+      'A barra de HP ganhou divisórias por quantidade de vida: um risco fino a cada 25 HP e um forte a cada 100. Quanto mais vida o Pokémon tem, mais divisórias a barra mostra — em campo e no painel do seu Pokémon.',
+      'A barra também ganhou volume: brilho em cima, sombra embaixo, e o pedaço de vida que acabou de sair fica claro por um instante antes de escoar.',
+      'Em golpes de vários acertos, a barra cai um acerto por vez, junto de cada número de dano, e o Pokémon só desmaia depois do último.',
+    ],
+  },
+  {
+    version: '8.85',
+    date: '2026-11-23',
+    title: 'Batalhas mais fáceis de assistir',
+    highlights: [
+      'Quem leva um golpe agora reage em toda hunt: treme, recua e, nos golpes fortes, segura o impacto por um instante.',
+      'Uma animação não corta mais a outra: quem toma dano no meio do próprio ataque termina o golpe e só depois sente o impacto.',
+      'Golpes de vários acertos mostram um número por impacto, e o Pokémon não anda mais no lugar enquanto o golpe está no ar.',
+      'Com "reduzir movimento" ligado no sistema, o tremor e o recuo ficam desligados.',
+    ],
+  },
+  {
     version: '8.84',
     date: '2026-11-23',
     title: 'Entrada no jogo mais leve depois de cada atualização',

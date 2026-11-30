@@ -42054,7 +42054,7 @@ var COLISAO_POR_ARTE = {
 			"11111111111111111111111111111111111111111111111111",
 			"11111111111111111111111111111111111111111111111111",
 			"11111111111111111111111111111111111111111111111111",
-			"11111111111111111111111000111111111111111111001011",
+			"11111111111111111111111000111111111111111111001111",
 			"11111111111111111111111000111111111111111111000011",
 			"11111111001111111111111000111111111111111111000011",
 			"11111111001111111111111001111111111111111111000011",
@@ -42062,34 +42062,34 @@ var COLISAO_POR_ARTE = {
 			"11111111001111111111111001111111111111111111000011",
 			"11111111001111111111111000011111100001111111000011",
 			"11111111001111111111110000000000000000000000000011",
-			"11111111001111111111100000001100000000000000000111",
-			"11111111001111100001100111011111100011001111111111",
+			"11111111001111111111100010001100000000000000000111",
+			"11111111001111111101100111011111100011001111111111",
 			"11111111001100000000000111011111100001001111111111",
-			"11111111001100000000000010011110000000011111111111",
-			"11111111001000000000000011011111000000111111111111",
-			"11111111000100000000001001000110000011110000111111",
-			"11111111001110000000000000000000100011110000001111",
-			"11111111000100000000000000000000000000000000011111",
-			"11111111000000000000000011111111111111111000011111",
-			"11111000111000000000000111111111111111111110001111",
-			"11110011111100000000011111101001111111111110001111",
-			"11110111111111111110111111001000111111111110001111",
-			"11110111111111111110111000000000011111111110011111",
+			"11111111001100100010000111011111100001011111111111",
+			"11111111001000101010001111111111100011111111111111",
+			"11111111001110101010001111111110100011110111111111",
+			"11111111001110100010001000111000100011110111001111",
+			"11111111001100000000000000000000000000000000011111",
+			"11111111000000000000011111111111111111111000011111",
+			"11111000111000000000111111111111111111111110001111",
+			"11110011111100000000011111111111111111111111001111",
+			"11110111111111111110111111111111111111111111001111",
+			"11110111111111111110111001000000011111111111011111",
 			"11110111111111111110000000000000011111111110011111",
-			"11110111100010111100000000000000111111111110011111",
-			"11110111000000010000000000000001111111111110011111",
-			"11110000000000010100000000000001111111111100011111",
+			"11110111111111111110000000000000111111111110011111",
+			"11110111111111111110000000000001111111111110011111",
+			"11110000000000011100000000000001111111111100011111",
 			"11110000000000000110000000000001111111111110011111",
 			"11110000000000000110000000000001111111110000111111",
-			"11110000000000001100000000001111111111111110111111",
-			"11110000000000000100000000001111111111111110111111",
-			"11110000000000000000000000011111111111111100111111",
-			"11111000000000000000000000110111111111110001111111",
-			"11111000000000000000000000100000000000000111111111",
-			"11111100000001001000001110011100010001100111111111",
-			"11111101111111111000011111111111111111111111111111",
-			"11111100111111111000111111111111111111111111111111",
-			"11111100000000001100111111111111111111111111111111",
+			"11110000000000001100011110001111111111111110111111",
+			"11110000000000001100001110001111111111111110111111",
+			"11110000000000001100000001111111111111111100111111",
+			"11111000000000001100000001110111111111110001111111",
+			"11111000000011101110000000100000000000000111111111",
+			"11111100000111111110001110011100010001100111111111",
+			"11111101111111111110011111111111111111111111111111",
+			"11111101111111111110111111111111111111111111111111",
+			"11111101111111111100111111111111111111111111111111",
 			"11111100000000001000111111111111111111111111111111",
 			"11111100000000000001111111111111111111111111111111",
 			"11111101111111111111111111111111111111111111111111",
@@ -144272,14 +144272,51 @@ new Set(Object.values(POSES_DA_FAMILIA).flat().filter((p) => p !== "Swing"));
 //#region src/engine/systems/animationSystem.ts
 var ATTACK_ANIM_DURATION = .5;
 var HURT_ANIM_DURATION = .45;
+/**
+* Hitstop: quanto o alvo de um impacto forte fica congelado no quadro em que
+* foi atingido. So DESENHO — a simulacao nao para (ver `updateAnimations`). O
+* Hurt de quem congelou ganha o mesmo tanto, pra pose nao perder o fim.
+*/
+var HITSTOP_FORTE = .09;
+var HITSTOP_CRITICO = .12;
+var HITSTOP_DE_DERROTA = .15;
+function grauDoImpacto(dano, hpMaximo, detalhe = {}) {
+	const fracao = hpMaximo > 0 ? dano / hpMaximo : 1;
+	let grau = fracao >= .25 ? 3 : fracao >= .1 ? 2 : 1;
+	if (detalhe.critico || detalhe.superEfetivo) grau += 1;
+	return Math.min(3, grau);
+}
+function estaEsquivando(e) {
+	const v = e.esquivaVisual;
+	return v != null && v.idade >= v.espera && v.idade < v.espera + .4;
+}
+function hitstopDoImpacto(grau, critico, derrota) {
+	if (derrota) return HITSTOP_DE_DERROTA;
+	if (grau < 3) return 0;
+	return critico ? HITSTOP_CRITICO : HITSTOP_FORTE;
+}
+/**
+* Segundos que o flinch fica na tela. Toda arte de Hurt do acervo PMD tem 2
+* quadros e ~0,17 s — curta demais pro olho registrar num jogo assistido. Ela
+* toca UMA vez e segura o ultimo quadro (o recuo) ate completar
+* HURT_ANIM_DURATION (`updateAnimations`), em vez de dar volta e meia.
+*/
+function duracaoDoHurt(speciesId) {
+	if (!speciesId) return HURT_ANIM_DURATION;
+	const arte = resolveBattleAnim(speciesId, "Hurt");
+	if (!arte || arte.name !== "Hurt" || arte.durations.length === 0) return HURT_ANIM_DURATION;
+	return Math.max(HURT_ANIM_DURATION, arte.durations.reduce((s, d) => s + d, 0) / 60);
+}
 function desiredAnimName(entity) {
-	if (isDead(entity)) return "Faint";
+	if (isDead(entity)) return danoAindaPorMostrar(entity.impactoVisual) > 0 ? "Hurt" : "Faint";
 	if (entity.animOverride) return entity.animOverride;
-	if (entity.poke.status?.tipo === "sleep") return "Sleep";
 	if (entity.attackAnimTimer > 0) return entity.attackAnim;
+	if (entity.poke.status?.tipo === "sleep") return "Sleep";
 	if ((entity.hurtAnimTimer ?? 0) > 0) return "Hurt";
+	if (estaEsquivando(entity)) return "Hop";
 	if (imobilizadoPorStatus(entity)) return "Idle";
 	if (entity.encarando) return "Walk";
+	if ((entity.travaDoGolpe ?? 0) > 0) return "Idle";
 	if (entity.state === "chase") return "Walk";
 	if (entity.state === "wander") return entity.wanderTarget ? "Walk" : "Idle";
 	return "Idle";
@@ -144299,7 +144336,14 @@ function tickAttackAnimTimers(world, dt) {
 	const entities = [world.player, ...world.enemies];
 	for (const entity of entities) {
 		if (!entity) continue;
-		if (entity.attackAnimTimer > 0) entity.attackAnimTimer = Math.max(0, entity.attackAnimTimer - dt);
+		if (entity.attackAnimTimer > 0) {
+			entity.attackAnimTimer = Math.max(0, entity.attackAnimTimer - dt);
+			if (entity.attackAnimTimer === 0 && entity.hurtNaFila) {
+				entity.hurtAnimTimer = entity.hurtNaFila;
+				delete entity.hurtNaFila;
+				reiniciarQuadros(entity);
+			}
+		}
 		if (entity.travaDoGolpe) {
 			const resta = entity.travaDoGolpe - dt;
 			if (resta > 0) entity.travaDoGolpe = resta;
@@ -144309,6 +144353,14 @@ function tickAttackAnimTimers(world, dt) {
 			const resta = entity.hurtAnimTimer - dt;
 			if (resta > 0) entity.hurtAnimTimer = resta;
 			else delete entity.hurtAnimTimer;
+		}
+		if (entity.esquivaVisual) {
+			entity.esquivaVisual.idade += dt;
+			if (entity.esquivaVisual.idade >= entity.esquivaVisual.espera + .4) delete entity.esquivaVisual;
+		}
+		if (entity.impactoVisual) {
+			entity.impactoVisual.idade += dt;
+			if (entity.impactoVisual.idade >= duracaoDoImpactoVisual(entity.impactoVisual)) delete entity.impactoVisual;
 		}
 		tickCuraTimers(entity, dt);
 	}
@@ -144328,7 +144380,8 @@ function updateAnimations(world, dt) {
 			entity.animElapsed = 0;
 		}
 		const frameOnLastFrame = entity.animFrame >= resolved.durations.length - 1;
-		if (wantedName === "Faint" && frameOnLastFrame) continue;
+		if ((wantedName === "Faint" || wantedName === "Hurt") && frameOnLastFrame) continue;
+		if (entity.impactoVisual && entity.impactoVisual.idade < entity.impactoVisual.hitstop) continue;
 		entity.animElapsed += dt;
 		const frameDuration = resolved.durations[entity.animFrame] / 60;
 		if (entity.animElapsed >= frameDuration) {
@@ -144355,17 +144408,67 @@ function triggerAttackAnim(entity, isAoe, target, duelo = false, duracao = ATTAC
 	entity.attackAnimTimer = duracao;
 	if (target) faceToward(entity, target);
 }
+/** Volta a arte do quadro 0 — o Hurt seguinte recomeca o flinch, nao continua o anterior. */
+function reiniciarQuadros(entity) {
+	entity.animFrame = 0;
+	entity.animElapsed = 0;
+}
 /**
-* PH-542: arma a pose Hurt em quem levou o acerto — so no combate duelo
-* (`mapDef.encarada`) e so quando UM acerto tira 20%+ do HP maximo. Multi-hit
-* conta por acerto (cada um passa por aqui). Morto nao flincha: a pose de
-* desmaio vence em `desiredAnimName`, e o timer ficaria armado a toa.
+* Reacao a UM acerto que tirou HP, nos dois modos de combate (PH-542 armava so
+* no duelo e so acima de 20%). Devolve o grau (`grauDoImpacto`); do grau 2 pra
+* cima arma a pose Hurt. Multi-hit conta por acerto.
+*
+* FILA, NAO CORTE: quem esta no meio da propria pose de golpe nao e
+* interrompido — o Hurt vai pra `hurtNaFila` e toca quando a pose termina
+* (`tickAttackAnimTimers`). Hurt sobre Hurt recomeca do quadro 0.
+*
+* Morto nao flincha: a pose de desmaio vence em `desiredAnimName`. Roda tambem
+* no servidor (silent): os timers sao so apresentacao, mas descem nos dois
+* lados pelo mesmo caminho dos timers de cura.
 */
-function registrarDanoParaHurt(world, alvo, dano) {
-	if (!world.mapDef?.encarada) return;
-	if (dano < alvo.poke.stats.hp * .2) return;
-	if (isDead(alvo)) return;
-	alvo.hurtAnimTimer = HURT_ANIM_DURATION;
+function registrarDanoParaHurt(alvo, dano, detalhe = {}) {
+	if (dano <= 0) return 0;
+	const grau = grauDoImpacto(dano, alvo.poke.stats.hp, detalhe);
+	if (isDead(alvo) || grau < 2) return grau;
+	const duracao = duracaoDoHurt(alvo.poke.speciesId) + (detalhe.hitstop ?? 0);
+	if (alvo.attackAnimTimer > 0) {
+		alvo.hurtNaFila = Math.max(alvo.hurtNaFila ?? 0, duracao);
+		return grau;
+	}
+	if ((alvo.hurtAnimTimer ?? 0) > 0) reiniciarQuadros(alvo);
+	alvo.hurtAnimTimer = duracao;
+	return grau;
+}
+/** Quanto tempo o tremor/recuo de UM pulso fica vivo. */
+var DURACAO_DO_TREMOR = .28;
+function duracaoDoImpactoVisual(i) {
+	return i.hitstop + (i.pulsos - 1) * i.intervalo + DURACAO_DO_TREMOR;
+}
+/**
+* Arma o tremor/recuo/hitstop do acerto em quem levou. So desenho: o combate
+* chama fora do modo silent, e nada da simulacao le este campo. `pulsos` =
+* acertos de um golpe multiplo (um tremor por numero de dano), `intervalo` o
+* espaco entre eles.
+*/
+/** HP dos acertos que o desenho ainda nao mostrou (golpe de varios acertos). */
+function danoAindaPorMostrar(i) {
+	if (!i?.danos) return 0;
+	let resta = 0;
+	for (let k = 1; k < i.danos.length; k++) if (k * i.intervalo > i.idade) resta += i.danos[k];
+	return resta;
+}
+function registrarImpactoVisual(alvo, origem, grau, opcoes = {}) {
+	const dx = origem ? alvo.x - origem.x : 0;
+	const dy = origem ? alvo.y - origem.y : 0;
+	alvo.impactoVisual = {
+		grau,
+		angulo: dx === 0 && dy === 0 ? null : Math.atan2(dy, dx),
+		idade: 0,
+		pulsos: Math.max(1, opcoes.pulsos ?? 1),
+		intervalo: opcoes.intervalo ?? 0,
+		hitstop: opcoes.hitstop ?? 0,
+		danos: opcoes.danos && opcoes.danos.length > 1 ? opcoes.danos : void 0
+	};
 }
 //#endregion
 //#region src/engine/ppDeCura.ts
@@ -148158,6 +148261,9 @@ function tempoDoGolpe(speciesId, kind, abilityId) {
 	};
 }
 //#endregion
+//#region src/data/textoDoErro.ts
+var TEXTO_DO_ERRO = "Errou!";
+//#endregion
 //#region src/engine/systems/climaAmbiente.ts
 /**
 * Identidade da sala DENTRO da sessao. `indice` sozinho nao serve: ele volta a
@@ -148788,7 +148894,9 @@ function aplicarEncarada(world, dt) {
 		estado.progresso = 1;
 	}
 	estado.poseAtiva = poseAgora;
-	if (poseAgora || imobilizadoPorStatus(jogador) || imobilizadoPorStatus(inimigo)) return;
+	const corpoOcupado = (e) => (e.travaDoGolpe ?? 0) > 0 || (e.hurtAnimTimer ?? 0) > 0;
+	if (poseAgora || corpoOcupado(jogador) || corpoOcupado(inimigo)) return;
+	if (imobilizadoPorStatus(jogador) || imobilizadoPorStatus(inimigo)) return;
 	const velocidade = estado.velocidade ?? VELOCIDADE_DA_ENCARADA;
 	if (estado.progresso >= 1) {
 		estado.perna += 1;
@@ -150665,8 +150773,33 @@ var EFFECTIVENESS_COLORS = {
 	immune: "#000000"
 };
 var DURACAO_DO_NUMERO_DE_DANO_S = 2.8;
-function spawnDamageNumber(world, target, result, abilityId) {
+/**
+* Espaco (s) entre os numeros de dano de um golpe de varios acertos. A tabela
+* do motor guarda so [primeiro, ultimo] impacto da coreografia; quando os dois
+* diferem (Double Kick, Pin Missile), o espaco e esse. Quando nao, as
+* coreografias de 2–5 acertos repetem o contato a cada ~85–100 ms
+* (render/vfx/coreografias/lutaCorpo.ts, perfurar.ts…) — dai o padrao.
+*/
+var INTERVALO_PADRAO_ENTRE_ACERTOS = .1;
+function intervaloEntreAcertos(abilityId) {
+	const [primeiro, ultimo] = IMPACTOS_DOS_GOLPES[abilityId] ?? [0, 0];
+	return ultimo > primeiro ? (ultimo - primeiro) / 1e3 : INTERVALO_PADRAO_ENTRE_ACERTOS;
+}
+/**
+* Dois numeros que nascem quase juntos no MESMO alvo (varios selvagens batendo
+* no jogador no mesmo instante) se espaçam por esta folga — so no desenho. Sem
+* ela, os golpes de quem atacou junto liam como um borrao unico.
+*/
+var FOLGA_ENTRE_NUMEROS_DO_MESMO_ALVO = .12;
+function spawnDamageNumber(world, target, result, abilityId, atraso = 0) {
+	let delay = atraso;
+	if (atraso === 0) for (const e of world.effects) {
+		if (e.type !== "damageNumber" || e.ownerId !== target.id) continue;
+		const faltaPraAparecer = e.delay - e.age;
+		if (faltaPraAparecer > -.12) delay = Math.max(delay, faltaPraAparecer + FOLGA_ENTRE_NUMEROS_DO_MESMO_ALVO);
+	}
 	world.effects.push(createWorldEffect(world.counters, {
+		delay,
 		type: "damageNumber",
 		x: target.x,
 		y: target.y,
@@ -150981,18 +151114,65 @@ function golpeErrou(rng, ability, atacante, defensor, clima = null) {
 	if (precisaoEfetiva >= 100) return false;
 	return nextFloat(rng) * 100 >= precisaoEfetiva;
 }
-function anunciarErro(world, atacante) {
+/**
+* O "Errou!" sai no INSTANTE em que o golpe acertaria (`tempo.impacto`) e em
+* cima de quem ele mirava — igual ao numero de dano (coreografia, 23/11/2026).
+* Antes saia no disparo, nos pes de quem atacou, antes de o golpe existir.
+*/
+function anunciarErro(world, sobreQuem, delay) {
 	world.effects.push(createWorldEffect(world.counters, {
 		type: "abilityName",
-		x: atacante.x,
-		y: atacante.y,
-		targetX: atacante.x,
-		targetY: atacante.y + getGroundOffset(atacante) + 14,
-		text: "Errou!",
-		color: "#94a3b8",
-		duration: .7,
-		owner: atacante
+		x: sobreQuem.x,
+		y: sobreQuem.y,
+		targetX: sobreQuem.x,
+		targetY: sobreQuem.y - sobreQuem.radius - 40,
+		text: TEXTO_DO_ERRO,
+		color: "#cbd5e1",
+		delay,
+		duration: .9,
+		owner: sobreQuem
 	}));
+}
+/** Quanto o golpe que errou passa ao lado do alvo (px de mundo). */
+var DESVIO_DO_GOLPE_QUE_ERRA = 22;
+/**
+* GOLPE QUE ERRA NA TELA (23/11/2026, opcao A do brainstorm). O sorteio continua
+* no disparo (determinismo, servidor igual); so a cena muda:
+*  - quem atacou fica parado ate o golpe "passar" (`travaDoGolpe`, sim tambem
+*    no servidor — mesmo caminho do acerto);
+*  - o VFX de dano de alvo unico sai e passa RASPANDO ao lado do alvo;
+*  - o alvo esquiva pro lado no instante do impacto (`esquivaVisual`);
+*  - "Errou!" aparece em cima do alvo nesse mesmo instante.
+* Golpe em area que erra: so o "Errou!" sobre quem lancou.
+*/
+function golpeErrouNaCena(world, atacante, alvo, ability, tempo, silent) {
+	travarAteOGolpeAcabar(atacante, ability, tempo);
+	if (silent) return;
+	const unico = ability.target !== "aoe" && alvo != null && alvo.id !== atacante.id;
+	anunciarErro(world, unico ? alvo : atacante, tempo.impacto);
+	if (!unico) return;
+	const angulo = Math.atan2(alvo.y - atacante.y, alvo.x - atacante.x);
+	const lado = world.counters.effect % 2 === 0 ? 1 : -1;
+	const px = -Math.sin(angulo) * lado, py = Math.cos(angulo) * lado;
+	if (ability.power > 0) {
+		const efeito = efeitoDoGolpeUnico(atacante, alvo, ability, { delay: tempo.apice });
+		const dx = px * DESVIO_DO_GOLPE_QUE_ERRA + Math.cos(angulo) * 10;
+		const dy = py * DESVIO_DO_GOLPE_QUE_ERRA + Math.sin(angulo) * 10;
+		world.effects.push(createWorldEffect(world.counters, {
+			...efeito,
+			x: efeito.x + dx,
+			y: efeito.y + dy,
+			targetX: (efeito.targetX ?? efeito.x) + dx,
+			targetY: (efeito.targetY ?? efeito.y) + dy,
+			seguir: null
+		}));
+	}
+	alvo.esquivaVisual = {
+		espera: tempo.impacto,
+		idade: 0,
+		angulo,
+		lado
+	};
 }
 function statusImpedeAcao(world, entity, silent) {
 	if ((entity.atracaoRestante ?? 0) > 0 && nextFloat(world.rng) < .5) {
@@ -151080,7 +151260,7 @@ function executePlayerAction(world, player, engagedEnemies, silent, golpeEscolhi
 	if (miraGarantida) player.miraGarantidaAlvoId = null;
 	if (!miraGarantida && golpeErrou(world.rng, ability, player, primaryTarget, world.clima?.tipo ?? null)) {
 		armarCooldown(player, ability, world);
-		if (!silent) anunciarErro(world, player);
+		golpeErrouNaCena(world, player, primaryTarget, ability, tempo, silent);
 		return;
 	}
 	const targets = ability.target === "aoe" ? allEnemies.filter((e) => Math.hypot(e.x - player.x, e.y - player.y) <= (ability.radius ?? 0)) : [engagedEnemies[0]].filter(Boolean);
@@ -151110,7 +151290,7 @@ function executeEnemyAction(world, enemy, player, silent, golpeEscolhido = null)
 	if (miraGarantida) enemy.miraGarantidaAlvoId = null;
 	if (!miraGarantida && golpeErrou(world.rng, ability, enemy, player, world.clima?.tipo ?? null)) {
 		armarCooldown(enemy, ability, world);
-		if (!silent) anunciarErro(world, enemy);
+		golpeErrouNaCena(world, enemy, player, ability, tempo, silent);
 		return;
 	}
 	travarAteOGolpeAcabar(enemy, ability, tempo);
@@ -151433,6 +151613,11 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 	let danoCausado = 0;
 	let houveCritico = false;
 	let acertosVisuais = 0;
+	let grauVisual = 0;
+	let hitstopVisual = 0;
+	let pulsosVisuais = 0;
+	const danosDosPulsos = [];
+	const intervaloDosAcertos = intervaloEntreAcertos(ability.id);
 	for (let acerto = 0; acerto < acertos; acerto++) {
 		if (acerto > 0 && isDead(target)) break;
 		const result = computeDamage(world.rng, attacker, target, ability, world.pessimista, world.clima?.tipo ?? null, world.especialidadeNiveis);
@@ -151453,15 +151638,35 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 		danoCausado += Math.min(danoDoAcerto, target.poke.hp);
 		danoFinal += danoDoAcerto;
 		if (danoDoAcerto > 0) {
+			const hpAntes = target.poke.hp;
 			takeDamage(target, danoDoAcerto, resolveAbilityCategory(ability, attacker.poke));
-			registrarDanoParaHurt(world, target, danoDoAcerto);
+			danosDosPulsos.push(hpAntes - target.poke.hp);
+			const detalhe = {
+				critico: result.isCrit,
+				superEfetivo: result.effectiveness === "super" || result.effectiveness === "effective"
+			};
+			const grau = grauDoImpacto(danoDoAcerto, target.poke.stats.hp, detalhe);
+			const hitstop = hitstopDoImpacto(grau, result.isCrit, isDead(target));
+			registrarDanoParaHurt(target, danoDoAcerto, {
+				...detalhe,
+				hitstop
+			});
+			if (grau > grauVisual) grauVisual = grau;
+			if (hitstop > hitstopVisual) hitstopVisual = hitstop;
 			if (!silent) spawnDamageNumber(world, target, {
 				...result,
 				amount: danoDoAcerto
-			}, ability.id);
+			}, ability.id, pulsosVisuais * intervaloDosAcertos);
+			pulsosVisuais++;
 			if (aguentou && !silent) anunciarAguentou(world, target);
 		}
 	}
+	if (!silent && grauVisual !== 0) registrarImpactoVisual(target, attacker, grauVisual, {
+		pulsos: pulsosVisuais,
+		intervalo: intervaloDosAcertos,
+		hitstop: hitstopVisual,
+		danos: danosDosPulsos
+	});
 	if (danoFinal > 0 && !isDead(target)) {
 		const traitDoAlvo = traitsDoConfronto(attacker, target).defensor;
 		const reacao = traitDoAlvo ? REACAO_A_HIT[traitDoAlvo] : void 0;
@@ -154970,10 +155175,10 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 				targetY: enemy.y,
 				ballItemId: captureResult.ballItemId,
 				success: captureResult.success,
-				delay: 3,
+				delay: 2,
 				duration: duracao
 			}));
-			atrasoDoToastMs = (3 + duracao) * 1e3;
+			atrasoDoToastMs = (2 + duracao) * 1e3;
 		}
 		if (captureResult) {
 			const dispararToastDeCaptura = () => {

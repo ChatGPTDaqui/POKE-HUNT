@@ -10,11 +10,15 @@
 // id (ver engine/types.ts) — toda funcao que precisava do owner agora recebe
 // tambem `world` pra resolver o id numa entidade de verdade
 // (`resolveEffectOwner`), no lugar de `effect.owner` direto.
-import { directionRowFromFacing } from '@/engine/systems/animationSystem'
+import { directionRowFromFacing, hpEmCena } from '@/engine/systems/animationSystem'
 import { protetorDaSala } from '@/engine/systems/salaSystem'
 import { hasBattleSprites } from '@/data/battleSprites'
 import { effectProgress } from '@/engine/effect'
 import { desenharVfxDeGolpe } from './vfx/desenharVfx'
+import { deslocamentoDaEsquiva, deslocamentoDoImpacto } from './reacaoAoGolpe'
+import { avancoDoGolpe } from './avancoDoGolpe'
+import { TEXTO_DO_ERRO } from '@/data/textoDoErro'
+import { divisoriasDoHp } from '@/data/divisoriasDoHp'
 import { SPECIES } from '@/data/pokes'
 import { scaleForSpecies } from '@/data/pokeHeights'
 import { footOffsetFraction } from '@/data/spriteFootOffsets'
@@ -23,7 +27,8 @@ import {
   alturaDaFonte, caixaDoNomeDeGolpe, caixaDoNumeroDeDano, caixaDoRotuloFixo, FONTE, medidorDoCanvas,
   resolverColunasDeTexto, type Caixa, type CaixaDeEfeito, type Janela, type Medidor,
 } from './textoDeCombate'
-import { hpBarFillColor } from '@/data/hpBar'
+import { COR_DO_RASTRO_DE_DANO, tonsDaBarraDeHp } from '@/data/hpBar'
+import { RastrosDoHp } from './rastroDoHp'
 import { AURA_COLORS } from '@/data/auraColors'
 import { colorForType } from '@/data/typeColors'
 import { rarityOf } from '@/data/rarity'
@@ -304,11 +309,33 @@ function currentFrameSource(entity: WorldEntity): FrameSource | null {
   }
 }
 
+/**
+ * `prefers-reduced-motion`: sem tremor nem recuo no corpo (o hitstop e um
+ * quadro parado, fica). O renderer escreve isto a cada quadro, a partir de
+ * `Renderer.movimentoReduzido`.
+ */
+let movimentoReduzidoNoCorpo = false
+export function definirMovimentoReduzidoNoCorpo(reduzido: boolean): void {
+  movimentoReduzidoNoCorpo = reduzido
+}
+
+/** Quanto a sprite (e a sombra) saem do lugar neste quadro: reacao ao golpe + investida. */
+function deslocamentoDoCorpo(entity: WorldEntity): { dx: number; dy: number } {
+  const reacao = deslocamentoDoImpacto(entity.impactoVisual, movimentoReduzidoNoCorpo)
+  const investida = avancoDoGolpe(entity, movimentoReduzidoNoCorpo)
+  const esquiva = deslocamentoDaEsquiva(entity.esquivaVisual, movimentoReduzidoNoCorpo)
+  return { dx: reacao.dx + investida.dx + esquiva.dx, dy: reacao.dy + investida.dy + esquiva.dy }
+}
+
 function drawBattleSprite(ctx: CanvasRenderingContext2D, entity: WorldEntity): boolean {
   const frame = currentFrameSource(entity)
   if (!frame) return false
 
-  const bounds = spriteBounds(entity)!
+  const caixa = spriteBounds(entity)!
+  // Tremor/recuo de quem levou o golpe — so a sprite se mexe, nao o corpo.
+  // + investida do proprio golpe (RushFrame/ReturnFrame do PMD).
+  const { dx, dy } = deslocamentoDoCorpo(entity)
+  const bounds = dx === 0 && dy === 0 ? caixa : { ...caixa, x: caixa.x + dx, y: caixa.y + dy }
 
   ctx.save()
   // Pixel art: vizinho mais proximo, sempre. Nao confiar no estado herdado do
@@ -455,10 +482,12 @@ function drawShadow(ctx: CanvasRenderingContext2D, entity: WorldEntity): void {
     ? entity.battleAnim.frameWidth * effectiveScale(entity)
     : entity.radius * 2
   const rx = baseWidth * 0.32
+  // A sombra acompanha a investida (o corpo vai junto do chao), nao o tremor.
+  const investida = avancoDoGolpe(entity, movimentoReduzidoNoCorpo)
   ctx.save()
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'
   ctx.beginPath()
-  ctx.ellipse(entity.x, groundY - 1, rx, rx * 0.35, 0, 0, Math.PI * 2)
+  ctx.ellipse(entity.x + investida.dx, groundY - 1 + investida.dy, rx, rx * 0.35, 0, 0, Math.PI * 2)
   ctx.fill()
   ctx.restore()
 }
@@ -791,6 +820,23 @@ const PROTETOR_HP_BAR_HEIGHT_MULTIPLIER = 2
  */
 const COR_DA_PORCENTAGEM = '#ffffff'
 
+/**
+ * Divisorias por quantidade de HP, estilo LoL (data/divisoriasDoHp.ts): quanto
+ * mais vida, mais riscos. Fino = metade de cima da barra, forte = altura toda.
+ * 1 px, alinhados ao pixel inteiro pra nao borrar na pixel art.
+ */
+/** Rastro do dano de cada barra (so desenho; ver render/rastroDoHp.ts). */
+const rastrosDoHp = new RastrosDoHp()
+
+function desenharDivisoriasDoHp(
+  ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, hpMaximo: number,
+): void {
+  for (const { posicao, forte } of divisoriasDoHp(hpMaximo, width)) {
+    ctx.fillStyle = forte ? 'rgba(0, 0, 0, 0.75)' : 'rgba(0, 0, 0, 0.45)'
+    ctx.fillRect(Math.round(x + width * posicao), y, 1, forte ? height : Math.ceil(height / 2))
+  }
+}
+
 export function drawHpBar(
   ctx: CanvasRenderingContext2D, entity: WorldEntity, mostrarPorcentagem = false,
 ): void {
@@ -810,7 +856,9 @@ export function drawHpBar(
   const height = HP_BAR_HEIGHT * (barraGrande ? PROTETOR_HP_BAR_HEIGHT_MULTIPLIER : 1)
   const x = entity.x - width / 2
   const y = entity.y - visualTopOffset(entity) - 8 - height
-  const pct = Math.max(0, entity.poke.hp / maxHp(entity))
+  // `hpEmCena`, nao `poke.hp`: num golpe de varios acertos a barra cai um
+  // acerto por vez, junto do numero de dano (coreografia de batalha).
+  const pct = Math.max(0, hpEmCena(entity) / maxHp(entity))
 
   ctx.save()
   roundedRectPath(ctx, x, y, width, height, height / 2)
@@ -820,11 +868,32 @@ export function drawHpBar(
   ctx.lineWidth = 1
   ctx.stroke()
 
-  if (pct > 0) {
-    roundedRectPath(ctx, x, y, width * pct, height, height / 2)
-    ctx.fillStyle = hpBarFillColor(pct)
+  // Rastro do dano recente (claro), por baixo do preenchimento.
+  const rastro = rastrosDoHp.atualizar(entity.id, pct, performance.now() / 1000)
+  if (rastro > pct) {
+    roundedRectPath(ctx, x, y, width * rastro, height, height / 2)
+    ctx.fillStyle = COR_DO_RASTRO_DE_DANO
     ctx.fill()
   }
+
+  if (pct > 0) {
+    // Volume: degrade vertical (brilho em cima, sombra embaixo) e um fio de luz
+    // na primeira linha — a barra deixa de ser um bloco de cor chapada.
+    const tons = tonsDaBarraDeHp(pct)
+    const degrade = ctx.createLinearGradient(0, y, 0, y + height)
+    degrade.addColorStop(0, tons.topo)
+    degrade.addColorStop(0.45, tons.meio)
+    degrade.addColorStop(1, tons.base)
+    roundedRectPath(ctx, x, y, width * pct, height, height / 2)
+    ctx.fillStyle = degrade
+    ctx.fill()
+    ctx.save()
+    ctx.clip()
+    ctx.fillStyle = tons.luz
+    ctx.fillRect(x, y, width * pct, Math.max(1, Math.round(height * 0.2)))
+    ctx.restore()
+  }
+  desenharDivisoriasDoHp(ctx, x, y, width, height, maxHp(entity))
 
   // A porcentagem (PH-189). So no POKE do jogador e no alvo dele — quem decide
   // e o `Renderer`, que e quem conhece `player.targetId`. Escrever em todo mundo
@@ -1862,7 +1931,9 @@ function effectAnchor(effect: WorldEffect, world: WorldState): { x: number; y: n
  */
 function ancoraDoTexto(effect: WorldEffect, world: WorldState): { x: number; y: number } {
   const ancora = effectAnchor(effect, world)
-  if (effect.type === 'damageNumber') {
+  // "Errou!" sobe acima da cabeca do alvo, igual ao numero de dano — nos pes
+  // ele ficava coberto pelo golpe que passa raspando.
+  if (effect.type === 'damageNumber' || (effect.type === 'abilityName' && effect.text === TEXTO_DO_ERRO)) {
     return { x: ancora.x, y: ancora.y - SUBIDA_DO_NUMERO * effectProgress(effect) }
   }
   // Nome do golpe: centrado EMBAIXO DOS PES de quem usou (02/10). Sem dono ele
@@ -1909,6 +1980,9 @@ export function medirTextoDeCombate(
   const moveis: CaixaDeEfeito[] = []
   for (const effect of world.effects) {
     if (effect.type !== 'damageNumber' && effect.type !== 'abilityName') continue
+    // Numero ainda esperando o proprio impacto (multi-hit escalonado): nao
+    // ocupa raia antes de aparecer.
+    if (effect.age < effect.delay) continue
     const owner = resolveEffectOwner(effect, world)
     // Efeito sem dono nao entra: ele nasce colado no ponto do impacto
     // (`targetX/targetY`) e mover isso trocaria o significado do texto.
@@ -1977,6 +2051,8 @@ const BORDA_DA_PLACA = 'rgba(248, 113, 113, 0.9)'
 function drawDamageNumber(
   ctx: CanvasRenderingContext2D, effect: WorldEffect, world: WorldState, desvio = 0,
 ): void {
+  // Multi-hit: cada numero espera o proprio impacto (spawnDamageNumber).
+  if (effect.age < effect.delay) return
   const progress = effectProgress(effect)
   const alpha = progress < 0.7 ? 1 : 1 - (progress - 0.7) / 0.3
   const anchor = ancoraDoTexto(effect, world)
@@ -2086,6 +2162,8 @@ const PLACA_DO_GOLPE_FOLGA_Y = 2
 function drawAbilityName(
   ctx: CanvasRenderingContext2D, effect: WorldEffect, world: WorldState, desvio = 0,
 ): void {
+  // "Errou!" espera o instante do impacto (combatSystem#anunciarErro).
+  if (effect.age < effect.delay) return
   const progress = effectProgress(effect)
   const alpha = progress < 0.7 ? 1 : 1 - (progress - 0.7) / 0.3
   const anchor = ancoraDoTexto(effect, world)
