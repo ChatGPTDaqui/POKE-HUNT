@@ -13,6 +13,15 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '8.94',
+    date: '2026-11-30',
+    title: 'Ícone novo do Poke Inspiration',
+    highlights: [
+      'O jogo e o site ganharam um ícone próprio em pixel art, na aba do navegador e ao salvar na tela inicial do celular.',
+      'Na busca do Google, quem aparece agora é o site pokeinspiration.pages.dev, com o botão Jogar grátis.',
+    ],
+  },
+  {
     version: '8.93',
     date: '2026-11-26',
     title: 'Filtros e alternâncias mais claros',

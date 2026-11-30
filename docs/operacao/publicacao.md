@@ -33,7 +33,7 @@ independentemente da versão das patch notes. A espera por propagação tem limi
 
 Servidor: jogo-dev (dev), jogo (public). Cliente: dev.poke-hunt-euj.pages.dev (projeto Pages
 poke-hunt, branch dev) e jogar-pokeinspiration.pages.dev (projeto jogar-pokeinspiration, main).
-A produção antiga poke-hunt-euj.pages.dev só redireciona para a nova (index.html). Configuração: [ambiente local](ambiente-local.md).
+A produção antiga poke-hunt-euj.pages.dev só redireciona para a nova (index.html). O jogo fica fora do Google (meta robots noindex); quem aparece na busca é o site pokeinspiration.pages.dev. Ícones dos dois: node scripts/gerar-favicon.mjs. Configuração: [ambiente local](ambiente-local.md).
 Build publicável: npm run build inclui copiar-assets; build:verificar não inclui arte.
 Deploy normal é pelo CI. Acesso técnico a edge:publicar/db push não autoriza uso fora do fluxo.
 Diagnóstico de crédito pode exigir fumaca-credito.mjs: ele escreve com conta de teste;

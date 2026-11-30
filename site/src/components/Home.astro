@@ -88,19 +88,39 @@ const trainers = [
   ['brock', 'Brock'], ['misty', 'Misty'], ['erika', 'Erika'], ['sabrina', 'Sabrina'], ['blaine', 'Blaine'], ['red', 'Red'],
 ]
 
+// WebSite com `name` e `alternateName` define o nome do site que o Google
+// mostra acima do link (sem isso ele pode exibir "Cloudflare", o dono do
+// dominio pages.dev). O VideoGame descreve o jogo; o site e a pagina oficial
+// dele, ja que o jogo em si (GAME_URL) fica fora da busca.
+const homeUrl = new URL(ROUTES.home[lang], SITE_URL).href
 const jsonLd = {
   '@context': 'https://schema.org',
-  '@type': ['VideoGame', 'WebApplication'],
-  name: 'Poke Inspiration',
-  url: new URL(ROUTES.home[lang], SITE_URL).href,
-  description: C.description,
-  image: new URL('/og-image.png', SITE_URL).href,
-  genre: ['Idle', 'RPG'],
-  inLanguage: 'pt-BR',
-  applicationCategory: 'GameApplication',
-  operatingSystem: 'Web browser',
-  gamePlatform: 'Web browser',
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL', url: `${GAME_URL}/registro` },
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      name: 'Poke Inspiration',
+      alternateName: ['PokeInspiration', 'Poke Inspiration Idle'],
+      url: `${SITE_URL}/`,
+      inLanguage: ['pt-BR', 'en'],
+    },
+    {
+      '@type': ['VideoGame', 'WebApplication'],
+      '@id': `${SITE_URL}/#game`,
+      name: 'Poke Inspiration',
+      url: homeUrl,
+      sameAs: [GAME_URL],
+      description: C.description,
+      image: new URL('/og-image.png', SITE_URL).href,
+      genre: ['Idle', 'RPG'],
+      inLanguage: lang === 'pt' ? 'pt-BR' : 'en',
+      applicationCategory: 'GameApplication',
+      operatingSystem: 'Web browser',
+      gamePlatform: 'Web browser',
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL', url: `${GAME_URL}/registro` },
+    },
+  ],
 }
 const hero = sceneUrl('plains')
 ---

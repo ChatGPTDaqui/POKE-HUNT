@@ -1,6 +1,7 @@
-# /jogo exige login: o buscador só veria a tela de entrada repetida.
+# O jogo fica fora da busca (meta robots noindex no index.html); quem aparece
+# no Google e o site, pokeinspiration.pages.dev. O rastreador precisa poder
+# abrir a pagina para ler o noindex, por isso nada e bloqueado aqui.
 User-agent: *
 Allow: /
-Disallow: /jogo
 
-Sitemap: https://jogar-pokeinspiration.pages.dev/sitemap.xml
+Sitemap: https://pokeinspiration.pages.dev/sitemap-index.xml
