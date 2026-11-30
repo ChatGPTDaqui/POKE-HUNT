@@ -357,6 +357,10 @@ interface UiState {
   setHuntContinent: (continent: string) => void
   setHuntSearchTerm: (term: string) => void
   setHuntType: (type: string) => void
+  // Mapa do mundo ou lista (30/11/2026). Aqui, e nao no HuntMenu, porque o
+  // `focusHunt` da Pokedex precisa trocar pra lista antes de abrir a tela.
+  huntVista: 'mapa' | 'lista'
+  setHuntVista: (vista: 'mapa' | 'lista') => void
 }
 
 export const useUiStore = create<UiState>((set, get) => ({
@@ -564,6 +568,8 @@ export const useUiStore = create<UiState>((set, get) => ({
   setHuntContinent: (huntContinent) => set({ huntContinent }),
   setHuntSearchTerm: (huntSearchTerm) => set({ huntSearchTerm }),
   setHuntType: (huntType) => set({ huntType }),
+  huntVista: 'mapa',
+  setHuntVista: (huntVista) => set({ huntVista }),
 }))
 
 // --- breakpoints -------------------------------------------------------------
