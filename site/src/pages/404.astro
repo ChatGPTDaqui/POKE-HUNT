@@ -1,0 +1,32 @@
+---
+// O Cloudflare Pages serve este 404.html para qualquer caminho que nao existe,
+// com status 404 (sem ele, o Pages devolveria a pagina inicial com 200 e o
+// Google indexaria endereco quebrado como copia da inicial).
+import Base from '../layouts/Base.astro'
+import PageHero from '../components/PageHero.astro'
+import { GAME_URL } from '../config.mjs'
+---
+
+<Base
+  lang="pt"
+  page="home"
+  title="Página não encontrada — Poke Inspiration"
+  description="Esta página não existe. Volte ao início do Poke Inspiration ou abra a Wiki."
+  noindex
+>
+  <PageHero
+    scene="tall-grass"
+    eyebrow="Erro 404"
+    title="Nada nesta trilha"
+    text="Esta página não existe ou mudou de lugar. Page not found."
+  />
+  <section class="section">
+    <div class="wrap">
+      <p>
+        <a class="btn" href="/">Voltar ao início</a>
+        <a class="btn" href="/wiki/">Abrir a Wiki</a>
+        <a class="btn" href={`${GAME_URL}/registro`}>Jogar grátis</a>
+      </p>
+    </div>
+  </section>
+</Base>
