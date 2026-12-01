@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.15"
   }
   dev: {
     Tables: {
@@ -20,15 +20,16 @@ export type Database = {
           admin_user_id: string
           created_at: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           target_user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           admin_user_id: string
           created_at?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           target_user_id?: string | null
         }
         Update: {
@@ -36,7 +37,7 @@ export type Database = {
           admin_user_id?: string
           created_at?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           target_user_id?: string | null
         }
         Relationships: [
@@ -56,6 +57,7 @@ export type Database = {
           role: Database["dev"]["Enums"]["admin_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           granted_at?: string
           granted_by?: string | null
@@ -72,7 +74,7 @@ export type Database = {
       }
       audit_logs: {
         Row: {
-          contexto: Json
+          contexto: NonNullable<Json>
           criado_em: string
           fonte: string
           id: string
@@ -82,8 +84,9 @@ export type Database = {
           rota: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
-          contexto?: Json
+          contexto?: NonNullable<Json>
           criado_em?: string
           fonte: string
           id?: string
@@ -94,7 +97,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
-          contexto?: Json
+          contexto?: NonNullable<Json>
           criado_em?: string
           fonte?: string
           id?: string
@@ -112,6 +115,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bloqueado_id: string
           created_at?: string
@@ -126,15 +130,16 @@ export type Database = {
       }
       chat_messages: {
         Row: {
-          anexos: Json
+          anexos: NonNullable<Json>
           body: string
           created_at: string
           id: string
           trainer_name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          anexos?: Json
+          anexos?: NonNullable<Json>
           body: string
           created_at?: string
           id?: string
@@ -142,7 +147,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          anexos?: Json
+          anexos?: NonNullable<Json>
           body?: string
           created_at?: string
           id?: string
@@ -158,16 +163,17 @@ export type Database = {
           nivel: string
           ordem: number
           pontos: number
-          regra: Json
+          regra: NonNullable<Json>
           secreta: boolean
         }
+        ComputedFields: never
         Insert: {
           categoria: string
           id: string
           nivel: string
           ordem: number
           pontos: number
-          regra: Json
+          regra: NonNullable<Json>
           secreta?: boolean
         }
         Update: {
@@ -176,7 +182,7 @@ export type Database = {
           nivel?: string
           ordem?: number
           pontos?: number
-          regra?: Json
+          regra?: NonNullable<Json>
           secreta?: boolean
         }
         Relationships: []
@@ -187,6 +193,7 @@ export type Database = {
           origem: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           item_id: string
           origem: string
@@ -227,6 +234,7 @@ export type Database = {
           slot: number
           slot_count: number
         }
+        ComputedFields: never
         Insert: {
           percent: number
           slot: number
@@ -242,19 +250,20 @@ export type Database = {
       especialidade_missao: {
         Row: {
           nivel: number
-          requisitos: Json
+          requisitos: NonNullable<Json>
           tipo: string
           trilha: string
         }
+        ComputedFields: never
         Insert: {
           nivel: number
-          requisitos: Json
+          requisitos: NonNullable<Json>
           tipo: string
           trilha: string
         }
         Update: {
           nivel?: number
-          requisitos?: Json
+          requisitos?: NonNullable<Json>
           tipo?: string
           trilha?: string
         }
@@ -265,6 +274,7 @@ export type Database = {
           species_id: string
           trait: string
         }
+        ComputedFields: never
         Insert: {
           species_id: string
           trait: string
@@ -284,6 +294,7 @@ export type Database = {
           slot: number
           species_id: string
         }
+        ComputedFields: never
         Insert: {
           cumulative_threshold_percent: number
           fishing_group: string
@@ -325,6 +336,7 @@ export type Database = {
           sort_order: number
           variables: string[]
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           expression: string
@@ -347,6 +359,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amigo_id: string
           created_at?: string
@@ -381,6 +394,7 @@ export type Database = {
           started_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ciclos?: number
           closed_at?: string | null
@@ -447,6 +461,7 @@ export type Database = {
           taxa: number
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           faixa: number
           id: string
@@ -466,8 +481,8 @@ export type Database = {
           criado_em: string
           desafiante_nome: string
           dia: string
-          equipe_desafiante: Json
-          equipe_lider: Json
+          equipe_desafiante: NonNullable<Json>
+          equipe_lider: NonNullable<Json>
           estado: string
           ginasio_id: string
           id: string
@@ -479,12 +494,13 @@ export type Database = {
           tipo: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           desafiante_nome: string
           dia: string
-          equipe_desafiante: Json
-          equipe_lider: Json
+          equipe_desafiante: NonNullable<Json>
+          equipe_lider: NonNullable<Json>
           estado?: string
           ginasio_id: string
           id?: string
@@ -500,8 +516,8 @@ export type Database = {
           criado_em?: string
           desafiante_nome?: string
           dia?: string
-          equipe_desafiante?: Json
-          equipe_lider?: Json
+          equipe_desafiante?: NonNullable<Json>
+          equipe_lider?: NonNullable<Json>
           estado?: string
           ginasio_id?: string
           id?: string
@@ -545,13 +561,14 @@ export type Database = {
           candidato_nome: string | null
           candidato_ticks: number | null
           defesa: Json | null
-          equipe: Json
+          equipe: NonNullable<Json>
           ganhos_mandato: number
           ginasio_id: string
           lider_id: string | null
           lider_nome: string
           mandato_ate: string
         }
+        ComputedFields: never
         Insert: {
           candidato_em?: string | null
           candidato_equipe?: Json | null
@@ -559,7 +576,7 @@ export type Database = {
           candidato_nome?: string | null
           candidato_ticks?: number | null
           defesa?: Json | null
-          equipe: Json
+          equipe: NonNullable<Json>
           ganhos_mandato?: number
           ginasio_id: string
           lider_id?: string | null
@@ -573,7 +590,7 @@ export type Database = {
           candidato_nome?: string | null
           candidato_ticks?: number | null
           defesa?: Json | null
-          equipe?: Json
+          equipe?: NonNullable<Json>
           ganhos_mandato?: number
           ginasio_id?: string
           lider_id?: string | null
@@ -624,6 +641,7 @@ export type Database = {
           conquistado_em: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           conquista: string
           conquistado_em?: string
@@ -668,9 +686,10 @@ export type Database = {
           sort_order: number
           stone_type: Database["dev"]["Enums"]["element_type"] | null
         }
+        ComputedFields: never
         Insert: {
           buy_price?: number | null
-          buy_price_atual?: number | null
+          buy_price_atual?: never
           capture_rate?: number | null
           description?: string | null
           heal_amount?: number | null
@@ -680,13 +699,13 @@ export type Database = {
           kind: Database["dev"]["Enums"]["item_kind"]
           name: string
           revive_hp_percent?: number | null
-          sell_price?: number | null
+          sell_price?: never
           sort_order?: number
           stone_type?: Database["dev"]["Enums"]["element_type"] | null
         }
         Update: {
           buy_price?: number | null
-          buy_price_atual?: number | null
+          buy_price_atual?: never
           capture_rate?: number | null
           description?: string | null
           heal_amount?: number | null
@@ -696,7 +715,7 @@ export type Database = {
           kind?: Database["dev"]["Enums"]["item_kind"]
           name?: string
           revive_hp_percent?: number | null
-          sell_price?: number | null
+          sell_price?: never
           sort_order?: number
           stone_type?: Database["dev"]["Enums"]["element_type"] | null
         }
@@ -710,6 +729,7 @@ export type Database = {
           slot: number
           species_id: string
         }
+        ComputedFields: never
         Insert: {
           level: number
           location_id: string
@@ -750,6 +770,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           encounter_chance_day?: number | null
           encounter_chance_morn?: number | null
@@ -771,7 +792,7 @@ export type Database = {
       mail_messages: {
         Row: {
           anexo_coletado_em: string | null
-          anexo_itens: Json
+          anexo_itens: NonNullable<Json>
           anexo_poke: Json | null
           assunto: string | null
           contexto_anuncio: Json | null
@@ -787,9 +808,10 @@ export type Database = {
           read_at: string | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           anexo_coletado_em?: string | null
-          anexo_itens?: Json
+          anexo_itens?: NonNullable<Json>
           anexo_poke?: Json | null
           assunto?: string | null
           contexto_anuncio?: Json | null
@@ -807,7 +829,7 @@ export type Database = {
         }
         Update: {
           anexo_coletado_em?: string | null
-          anexo_itens?: Json
+          anexo_itens?: NonNullable<Json>
           anexo_poke?: Json | null
           assunto?: string | null
           contexto_anuncio?: Json | null
@@ -834,6 +856,7 @@ export type Database = {
           species_id: string
           weight: number
         }
+        ComputedFields: never
         Insert: {
           map_id: string
           max_level: number
@@ -880,6 +903,7 @@ export type Database = {
           sort_order: number
           unlock_cost: number | null
         }
+        ComputedFields: never
         Insert: {
           bg_theme: string
           bounds_height?: number
@@ -912,6 +936,7 @@ export type Database = {
           golpe: string
           item_id: string
         }
+        ComputedFields: never
         Insert: {
           especies: string[]
           golpe: string
@@ -944,6 +969,7 @@ export type Database = {
           quantity: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           claimed_at?: string | null
           created_at?: string
@@ -991,6 +1017,7 @@ export type Database = {
           species_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           apenas_oferta?: boolean
           buyer_id?: string | null
@@ -1063,6 +1090,7 @@ export type Database = {
           status: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           buyer_id: string
           created_at?: string
@@ -1114,6 +1142,7 @@ export type Database = {
           unit_price: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           closed_at?: string | null
           created_at?: string
@@ -1158,6 +1187,7 @@ export type Database = {
           taxa: number
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           buyer_id?: string | null
           created_at?: string
@@ -1199,6 +1229,7 @@ export type Database = {
           species_id: string
           tipo: Database["public"]["Enums"]["element_type"]
         }
+        ComputedFields: never
         Insert: {
           alvo: number
           eh_ultima: boolean
@@ -1234,6 +1265,7 @@ export type Database = {
           target: Database["dev"]["Enums"]["move_target"]
           type: Database["dev"]["Enums"]["element_type"]
         }
+        ComputedFields: never
         Insert: {
           accuracy: number
           always_hits?: boolean
@@ -1277,6 +1309,7 @@ export type Database = {
           trait_oculta: string | null
           traits: string[]
         }
+        ComputedFields: never
         Insert: {
           base_id: string
           bioma: string
@@ -1303,6 +1336,7 @@ export type Database = {
           species_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ball_item_id: string
           created_at?: string
@@ -1354,6 +1388,7 @@ export type Database = {
           conquistado_em: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           conquista_id: string
           conquistado_em?: string
@@ -1394,6 +1429,7 @@ export type Database = {
           user_id: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           chave: string
           user_id: string
@@ -1435,6 +1471,7 @@ export type Database = {
           tipo: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           alvo: number
           base?: number
@@ -1485,6 +1522,7 @@ export type Database = {
           dia: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           abates_base: number
           coletados?: string[]
@@ -1522,6 +1560,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           dano_nivel?: number
           defesa_nivel?: number
@@ -1559,6 +1598,7 @@ export type Database = {
           obtida_em: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ginasio_id: string
           obtida_em?: string
@@ -1601,6 +1641,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           item_id: string
           locked?: boolean
@@ -1646,6 +1687,7 @@ export type Database = {
           tipo: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           claimed_at?: string
           species_id: string
@@ -1688,6 +1730,7 @@ export type Database = {
           refreshes: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           dia: string
           refreshes?: number
@@ -1726,6 +1769,7 @@ export type Database = {
           species_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           abates_restantes: number
           criado_em?: string
@@ -1771,6 +1815,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           normal_kills?: number
           shiny_kills?: number
@@ -1812,19 +1857,19 @@ export type Database = {
       players: {
         Row: {
           active_team_index: number
-          auto_catch_config: Json
-          auto_lure_config: Json
-          auto_pot_rules: Json
-          auto_sell_config: Json
-          auto_status_config: Json
-          auto_toggles: Json
+          auto_catch_config: NonNullable<Json>
+          auto_lure_config: NonNullable<Json>
+          auto_pot_rules: NonNullable<Json>
+          auto_sell_config: NonNullable<Json>
+          auto_status_config: NonNullable<Json>
+          auto_toggles: NonNullable<Json>
           avatar: string | null
-          bioma_progress: Json
+          bioma_progress: NonNullable<Json>
           created_at: string
           current_map_id: string | null
           diamonds: number
           gold: number
-          perf_stats: Json
+          perf_stats: NonNullable<Json>
           skin_treinador: string | null
           titulo: string | null
           trainer_exp: number
@@ -1836,21 +1881,22 @@ export type Database = {
           user_id: string
           vitrine: string[]
         }
+        ComputedFields: never
         Insert: {
           active_team_index?: number
-          auto_catch_config?: Json
-          auto_lure_config?: Json
-          auto_pot_rules?: Json
-          auto_sell_config?: Json
-          auto_status_config?: Json
-          auto_toggles?: Json
+          auto_catch_config?: NonNullable<Json>
+          auto_lure_config?: NonNullable<Json>
+          auto_pot_rules?: NonNullable<Json>
+          auto_sell_config?: NonNullable<Json>
+          auto_status_config?: NonNullable<Json>
+          auto_toggles?: NonNullable<Json>
           avatar?: string | null
-          bioma_progress?: Json
+          bioma_progress?: NonNullable<Json>
           created_at?: string
           current_map_id?: string | null
           diamonds?: number
           gold?: number
-          perf_stats?: Json
+          perf_stats?: NonNullable<Json>
           skin_treinador?: string | null
           titulo?: string | null
           trainer_exp?: number
@@ -1864,19 +1910,19 @@ export type Database = {
         }
         Update: {
           active_team_index?: number
-          auto_catch_config?: Json
-          auto_lure_config?: Json
-          auto_pot_rules?: Json
-          auto_sell_config?: Json
-          auto_status_config?: Json
-          auto_toggles?: Json
+          auto_catch_config?: NonNullable<Json>
+          auto_lure_config?: NonNullable<Json>
+          auto_pot_rules?: NonNullable<Json>
+          auto_sell_config?: NonNullable<Json>
+          auto_status_config?: NonNullable<Json>
+          auto_toggles?: NonNullable<Json>
           avatar?: string | null
-          bioma_progress?: Json
+          bioma_progress?: NonNullable<Json>
           created_at?: string
           current_map_id?: string | null
           diamonds?: number
           gold?: number
-          perf_stats?: Json
+          perf_stats?: NonNullable<Json>
           skin_treinador?: string | null
           titulo?: string | null
           trainer_exp?: number
@@ -1894,7 +1940,7 @@ export type Database = {
         Row: {
           active_abilities: string[] | null
           created_at: string
-          disabled_abilities: Json
+          disabled_abilities: NonNullable<Json>
           exp: number
           golpes_de_maquina: string[]
           hp: number
@@ -1928,10 +1974,11 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active_abilities?: string[] | null
           created_at?: string
-          disabled_abilities?: Json
+          disabled_abilities?: NonNullable<Json>
           exp?: number
           golpes_de_maquina?: string[]
           hp: number
@@ -1968,7 +2015,7 @@ export type Database = {
         Update: {
           active_abilities?: string[] | null
           created_at?: string
-          disabled_abilities?: Json
+          disabled_abilities?: NonNullable<Json>
           exp?: number
           golpes_de_maquina?: string[]
           hp?: number
@@ -2031,6 +2078,7 @@ export type Database = {
           criado_em: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           user_id: string
@@ -2068,6 +2116,7 @@ export type Database = {
           sessao_id: string
           vencedor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           anfitriao_id: string
           convidado_id: string
@@ -2141,16 +2190,17 @@ export type Database = {
           atualizado_em: string
           nome: string
           posicao: number
-          slots: Json
+          slots: NonNullable<Json>
           tipo: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           atualizado_em?: string
           nome?: string
           posicao: number
-          slots?: Json
+          slots?: NonNullable<Json>
           tipo: string
           user_id: string
         }
@@ -2159,7 +2209,7 @@ export type Database = {
           atualizado_em?: string
           nome?: string
           posicao?: number
-          slots?: Json
+          slots?: NonNullable<Json>
           tipo?: string
           user_id?: string
         }
@@ -2192,6 +2242,7 @@ export type Database = {
           user_id: string
           vitorias: number
         }
+        ComputedFields: never
         Insert: {
           derrotas?: number
           divisao?: string
@@ -2252,6 +2303,7 @@ export type Database = {
           modo: string
           vencedor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           anfitriao_id: string
           anfitriao_poke?: Json | null
@@ -2385,6 +2437,7 @@ export type Database = {
           concedido_em: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           chave: string
           concedido_em?: string
@@ -2432,6 +2485,7 @@ export type Database = {
           trait: string | null
           uid: string
         }
+        ComputedFields: never
         Insert: {
           encounter_id: string
           hp_atual: number
@@ -2486,6 +2540,7 @@ export type Database = {
           sort_order: number
           weight: number
         }
+        ComputedFields: never
         Insert: {
           key: string
           sort_order: number
@@ -2521,6 +2576,7 @@ export type Database = {
           type1: Database["dev"]["Enums"]["element_type"]
           type2: Database["dev"]["Enums"]["element_type"] | null
         }
+        ComputedFields: never
         Insert: {
           base_atk_esp: number
           base_atk_fis: number
@@ -2591,6 +2647,7 @@ export type Database = {
           species_id: string
           stone_type: Database["public"]["Enums"]["element_type"] | null
         }
+        ComputedFields: never
         Insert: {
           evolves_at_level: number
           evolves_to: string
@@ -2631,6 +2688,7 @@ export type Database = {
           sort_order: number
           species_id: string
         }
+        ComputedFields: never
         Insert: {
           level_req: number
           move_id: string
@@ -2666,6 +2724,7 @@ export type Database = {
           segundos: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           segundos?: number
@@ -2684,16 +2743,17 @@ export type Database = {
           convidado_id: string
           executada_em: string
           id: string
-          oferta: Json
+          oferta: NonNullable<Json>
           sessao_id: string
           versao: number
         }
+        ComputedFields: never
         Insert: {
           anfitriao_id: string
           convidado_id: string
           executada_em?: string
           id?: string
-          oferta: Json
+          oferta: NonNullable<Json>
           sessao_id: string
           versao: number
         }
@@ -2702,7 +2762,7 @@ export type Database = {
           convidado_id?: string
           executada_em?: string
           id?: string
-          oferta?: Json
+          oferta?: NonNullable<Json>
           sessao_id?: string
           versao?: number
         }
@@ -2724,6 +2784,7 @@ export type Database = {
           species_id: string | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           criada_em?: string
           dono_id: string
@@ -2821,6 +2882,7 @@ export type Database = {
           versao_confirmada_anfitriao: number | null
           versao_confirmada_convidado: number | null
         }
+        ComputedFields: never
         Insert: {
           anfitriao_id: string
           atualizada_em?: string
@@ -2900,6 +2962,7 @@ export type Database = {
           defending_type: Database["dev"]["Enums"]["element_type"]
           multiplier: number
         }
+        ComputedFields: never
         Insert: {
           attacking_type: Database["dev"]["Enums"]["element_type"]
           defending_type: Database["dev"]["Enums"]["element_type"]
@@ -2941,6 +3004,7 @@ export type Database = {
           status: string | null
           vendedor: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "market_listings_poke_uid_fkey"
@@ -2971,6 +3035,7 @@ export type Database = {
           species_id: string | null
           volume: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       mercado_historico_itens: {
@@ -2984,6 +3049,7 @@ export type Database = {
           negocios: number | null
           volume: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       mercado_historico_pokes: {
@@ -2997,6 +3063,7 @@ export type Database = {
           species_id: string | null
           volume: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       mercado_ofertas_recebidas: {
@@ -3015,6 +3082,7 @@ export type Database = {
           status: string | null
           valor: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "market_offers_listing_id_fkey"
@@ -3042,6 +3110,7 @@ export type Database = {
           volume_24h: number | null
           volume_30d: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       mercado_resumo_historico_pokes: {
@@ -3054,6 +3123,7 @@ export type Database = {
           volume_24h: number | null
           volume_30d: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       mercado_resumo_itens: {
@@ -3064,6 +3134,7 @@ export type Database = {
           melhor_compra: number | null
           melhor_venda: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       ranking_pokemon: {
@@ -3098,6 +3169,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "pokemon_instances_species_id_fkey"
@@ -3134,6 +3206,7 @@ export type Database = {
           user_id: string | null
           vitrine: string[] | null
         }
+        ComputedFields: never
         Insert: {
           avatar?: string | null
           eh_bot?: never
@@ -3189,7 +3262,10 @@ export type Database = {
               p_iv_speed: number
               p_level: number
               p_rarity: string
-              p_species: Database["dev"]["Tables"]["species"]["Row"]
+              p_species: Omit<
+                Database["dev"]["Tables"]["species"]["Row"],
+                Database["dev"]["Tables"]["species"]["ComputedFields"]
+              >
             }
             Returns: {
               stat_atk_esp: number
@@ -3212,7 +3288,10 @@ export type Database = {
               p_level: number
               p_nature: string
               p_rarity: string
-              p_species: Database["dev"]["Tables"]["species"]["Row"]
+              p_species: Omit<
+                Database["dev"]["Tables"]["species"]["Row"],
+                Database["dev"]["Tables"]["species"]["ComputedFields"]
+              >
             }
             Returns: {
               stat_atk_esp: number
@@ -3233,7 +3312,7 @@ export type Database = {
         Returns: undefined
       }
       _devolver_oferta: { Args: { p_sessao_id: string }; Returns: undefined }
-      _dia_do_diario: { Args: never; Returns: string }
+      _dia_do_diario: { Args: Record<PropertyKey, never>; Returns: string }
       _equipe_de_ginasio: { Args: { p_user: string }; Returns: Json }
       _executar_troca: {
         Args: { p_sessao_id: string }
@@ -3291,19 +3370,28 @@ export type Database = {
       }
       _mural_json: { Args: { p_dia: string; p_user: string }; Returns: Json }
       _nome_do_ginasio: { Args: { p_id: string }; Returns: string }
-      _rotacionar_mandatos: { Args: never; Returns: undefined }
+      _rotacionar_mandatos: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       _sortear_contrato: {
         Args: { p_dia: string; p_slot: number; p_user: string }
         Returns: undefined
       }
-      _sortear_eevee_do_lance: { Args: never; Returns: Json }
-      _troca_teto_por_lado: { Args: never; Returns: number }
+      _sortear_eevee_do_lance: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      _troca_teto_por_lado: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       _vagas_validas: { Args: { p_slots: Json; p_user: string }; Returns: Json }
       _valor_venda_poke: {
         Args: { p_base_exp: number; p_level: number; p_rarity: string }
         Returns: number
       }
-      abrir_dia: { Args: never; Returns: Json }
+      abrir_dia: { Args: Record<PropertyKey, never>; Returns: Json }
       abrir_pvp: {
         Args: { p_convidado_id: string; p_poke: Json; p_pokemon_id: string }
         Returns: {
@@ -3472,7 +3560,7 @@ export type Database = {
       }
       alternar_trava_item: { Args: { p_item_id: string }; Returns: Json }
       alternar_trava_poke: { Args: { p_poke_id: string }; Returns: Json }
-      amigos_detalhados: { Args: never; Returns: Json }
+      amigos_detalhados: { Args: Record<PropertyKey, never>; Returns: Json }
       anunciar_poke: {
         Args: {
           p_apenas_oferta: boolean
@@ -3524,7 +3612,7 @@ export type Database = {
         }
       }
       atacar_ranqueado: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           anfitriao_id: string
           anfitriao_poke: Json | null
@@ -3559,7 +3647,7 @@ export type Database = {
           atualizado_em: string
           nome: string
           posicao: number
-          slots: Json
+          slots: NonNullable<Json>
           tipo: string
           user_id: string
         }
@@ -3585,7 +3673,7 @@ export type Database = {
         Returns: Json
       }
       concessao_inicial_de_itens: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           item_id: string
           quantity: number
@@ -3620,7 +3708,7 @@ export type Database = {
         Args: { p_regra: Json; p_user: string }
         Returns: number
       }
-      conversas: { Args: never; Returns: Json }
+      conversas: { Args: Record<PropertyKey, never>; Returns: Json }
       creditar_drop_tm: {
         Args: {
           p_item_id: string
@@ -3649,7 +3737,7 @@ export type Database = {
         }
         Returns: Json
       }
-      curar_equipe: { Args: never; Returns: Json }
+      curar_equipe: { Args: Record<PropertyKey, never>; Returns: Json }
       dar_lance: {
         Args: { p_anuncio_id: string; p_valor: number }
         Returns: Json
@@ -3771,10 +3859,10 @@ export type Database = {
         | { Args: { p_alvo?: string; p_poke_id: string }; Returns: Json }
       excluir_conversa: { Args: { p_contato_id: string }; Returns: Json }
       excluir_correio: { Args: { p_mensagem_id: string }; Returns: Json }
-      expirar_trocas: { Args: never; Returns: number }
+      expirar_trocas: { Args: Record<PropertyKey, never>; Returns: number }
       faixa_de_iv: { Args: { p: number }; Returns: string }
       fechar_sessoes_inativas: { Args: { p_limite?: string }; Returns: number }
-      ginasios_estado: { Args: never; Returns: Json }
+      ginasios_estado: { Args: Record<PropertyKey, never>; Returns: Json }
       gravar_flush_de_sessao: {
         Args: {
           p_ciclos: number
@@ -3802,14 +3890,14 @@ export type Database = {
         Returns: Json
       }
       historico_do_ginasio: { Args: { p_ginasio: string }; Returns: Json }
-      hunts_iniciais: { Args: never; Returns: string[] }
+      hunts_iniciais: { Args: Record<PropertyKey, never>; Returns: string[] }
       id_por_nome_de_treinador: { Args: { nome: string }; Returns: string }
-      is_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       marcar_conversa_lida: { Args: { p_contato_id: string }; Returns: Json }
       marcar_correio_lido: { Args: { p_mensagem_id: string }; Returns: Json }
-      meu_perfil: { Args: never; Returns: Json }
+      meu_perfil: { Args: Record<PropertyKey, never>; Returns: Json }
       meu_rank_pvp: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           derrotas: number
           divisao: string
@@ -3829,13 +3917,13 @@ export type Database = {
         }
       }
       meus_presets_pvp: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           ativo: boolean
           atualizado_em: string
           nome: string
           posicao: number
-          slots: Json
+          slots: NonNullable<Json>
           tipo: string
           user_id: string
         }[]
@@ -3846,14 +3934,17 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      minhas_conquistas: { Args: never; Returns: Json }
-      minhas_missoes_especialidade: { Args: never; Returns: Json }
+      minhas_conquistas: { Args: Record<PropertyKey, never>; Returns: Json }
+      minhas_missoes_especialidade: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       mover_ovo: {
         Args: { p_ovo: string; p_para_equipe: boolean }
         Returns: Json
       }
-      mural_de_contratos: { Args: never; Returns: Json }
-      mural_de_lideres: { Args: never; Returns: Json }
+      mural_de_contratos: { Args: Record<PropertyKey, never>; Returns: Json }
+      mural_de_lideres: { Args: Record<PropertyKey, never>; Returns: Json }
       nome_de_treinador_disponivel: { Args: { nome: string }; Returns: boolean }
       ofertar_no_anuncio: {
         Args: { p_anuncio_id: string; p_valor: number }
@@ -3988,7 +4079,7 @@ export type Database = {
         Args: { p_anuncio_id: string; p_exceto?: string; p_motivo: string }
         Returns: number
       }
-      refresh_mural: { Args: never; Returns: Json }
+      refresh_mural: { Args: Record<PropertyKey, never>; Returns: Json }
       registrar_conquistas_do_flush: {
         Args: { p_contadores: Json; p_user: string }
         Returns: string[]
@@ -4031,13 +4122,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      reiniciar_jogo: { Args: never; Returns: undefined }
+      reiniciar_jogo: { Args: Record<PropertyKey, never>; Returns: undefined }
       reivindicar_contrato: { Args: { p_slot: number }; Returns: Json }
       reivindicar_missao: {
         Args: { p_species_id: string; p_tipo: string }
         Returns: Json
       }
-      reivindicar_niveis_de_treinador: { Args: never; Returns: Json }
+      reivindicar_niveis_de_treinador: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       reivindicar_passo: { Args: { p_passo: string }; Returns: Json }
       remover_amizade: { Args: { p_amigo_id: string }; Returns: Json }
       reordenar_equipe: { Args: { p_ordem: string[] }; Returns: Json }
@@ -4065,7 +4159,7 @@ export type Database = {
           atualizado_em: string
           nome: string
           posicao: number
-          slots: Json
+          slots: NonNullable<Json>
           tipo: string
           user_id: string
         }
@@ -4088,8 +4182,11 @@ export type Database = {
         Args: { p_currency: string; p_valor: number }
         Returns: number
       }
-      taxa_do_mercado: { Args: never; Returns: Json }
-      tem_outra_sessao_de_auth_ativa: { Args: never; Returns: boolean }
+      taxa_do_mercado: { Args: Record<PropertyKey, never>; Returns: Json }
+      tem_outra_sessao_de_auth_ativa: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       tirar_da_equipe: { Args: { p_poke_id: string }; Returns: Json }
       tirar_item_da_mesa: {
         Args: { p_item_id: string; p_quantidade: number; p_sessao_id: string }
@@ -4144,7 +4241,7 @@ export type Database = {
       }
       vender_poke: { Args: { p_poke_id: string }; Returns: Json }
       vender_pokes: { Args: { p_poke_ids: string[] }; Returns: Json }
-      vender_todos_itens: { Args: never; Returns: Json }
+      vender_todos_itens: { Args: Record<PropertyKey, never>; Returns: Json }
       vitrine_de_pokes: {
         Args: {
           p_iv_min?: number
@@ -4171,14 +4268,14 @@ export type Database = {
         }[]
       }
       wipe_inventario_e_economia: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           jogadores_afetados: number
           linhas_de_item_apagadas: number
         }[]
       }
       wipe_mundo_social: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           amizades: number
           anuncios: number
@@ -4190,7 +4287,7 @@ export type Database = {
         }[]
       }
       wipe_todos_os_saves: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           jogadores_resetados: number
           pokes_apagados: number
@@ -4277,15 +4374,16 @@ export type Database = {
           admin_user_id: string
           created_at: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           target_user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           admin_user_id: string
           created_at?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           target_user_id?: string | null
         }
         Update: {
@@ -4293,7 +4391,7 @@ export type Database = {
           admin_user_id?: string
           created_at?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           target_user_id?: string | null
         }
         Relationships: [
@@ -4313,6 +4411,7 @@ export type Database = {
           role: Database["public"]["Enums"]["admin_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           granted_at?: string
           granted_by?: string | null
@@ -4329,7 +4428,7 @@ export type Database = {
       }
       audit_logs: {
         Row: {
-          contexto: Json
+          contexto: NonNullable<Json>
           criado_em: string
           fonte: string
           id: string
@@ -4339,8 +4438,9 @@ export type Database = {
           rota: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
-          contexto?: Json
+          contexto?: NonNullable<Json>
           criado_em?: string
           fonte: string
           id?: string
@@ -4351,7 +4451,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
-          contexto?: Json
+          contexto?: NonNullable<Json>
           criado_em?: string
           fonte?: string
           id?: string
@@ -4369,6 +4469,7 @@ export type Database = {
           processando_desde: string | null
           ultimo_processado: string
         }
+        ComputedFields: never
         Insert: {
           id: string
           processando_desde?: string | null
@@ -4387,6 +4488,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bloqueado_id: string
           created_at?: string
@@ -4401,15 +4503,16 @@ export type Database = {
       }
       chat_messages: {
         Row: {
-          anexos: Json
+          anexos: NonNullable<Json>
           body: string
           created_at: string
           id: string
           trainer_name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          anexos?: Json
+          anexos?: NonNullable<Json>
           body: string
           created_at?: string
           id?: string
@@ -4417,7 +4520,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          anexos?: Json
+          anexos?: NonNullable<Json>
           body?: string
           created_at?: string
           id?: string
@@ -4433,16 +4536,17 @@ export type Database = {
           nivel: string
           ordem: number
           pontos: number
-          regra: Json
+          regra: NonNullable<Json>
           secreta: boolean
         }
+        ComputedFields: never
         Insert: {
           categoria: string
           id: string
           nivel: string
           ordem: number
           pontos: number
-          regra: Json
+          regra: NonNullable<Json>
           secreta?: boolean
         }
         Update: {
@@ -4451,7 +4555,7 @@ export type Database = {
           nivel?: string
           ordem?: number
           pontos?: number
-          regra?: Json
+          regra?: NonNullable<Json>
           secreta?: boolean
         }
         Relationships: []
@@ -4462,6 +4566,7 @@ export type Database = {
           origem: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           item_id: string
           origem: string
@@ -4502,6 +4607,7 @@ export type Database = {
           slot: number
           slot_count: number
         }
+        ComputedFields: never
         Insert: {
           percent: number
           slot: number
@@ -4517,19 +4623,20 @@ export type Database = {
       especialidade_missao: {
         Row: {
           nivel: number
-          requisitos: Json
+          requisitos: NonNullable<Json>
           tipo: string
           trilha: string
         }
+        ComputedFields: never
         Insert: {
           nivel: number
-          requisitos: Json
+          requisitos: NonNullable<Json>
           tipo: string
           trilha: string
         }
         Update: {
           nivel?: number
-          requisitos?: Json
+          requisitos?: NonNullable<Json>
           tipo?: string
           trilha?: string
         }
@@ -4540,6 +4647,7 @@ export type Database = {
           species_id: string
           trait: string
         }
+        ComputedFields: never
         Insert: {
           species_id: string
           trait: string
@@ -4559,6 +4667,7 @@ export type Database = {
           slot: number
           species_id: string
         }
+        ComputedFields: never
         Insert: {
           cumulative_threshold_percent: number
           fishing_group: string
@@ -4600,6 +4709,7 @@ export type Database = {
           sort_order: number
           variables: string[]
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           expression: string
@@ -4622,6 +4732,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amigo_id: string
           created_at?: string
@@ -4656,6 +4767,7 @@ export type Database = {
           started_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ciclos?: number
           closed_at?: string | null
@@ -4722,6 +4834,7 @@ export type Database = {
           taxa: number
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           faixa: number
           id: string
@@ -4741,8 +4854,8 @@ export type Database = {
           criado_em: string
           desafiante_nome: string
           dia: string
-          equipe_desafiante: Json
-          equipe_lider: Json
+          equipe_desafiante: NonNullable<Json>
+          equipe_lider: NonNullable<Json>
           estado: string
           ginasio_id: string
           id: string
@@ -4754,12 +4867,13 @@ export type Database = {
           tipo: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           desafiante_nome: string
           dia: string
-          equipe_desafiante: Json
-          equipe_lider: Json
+          equipe_desafiante: NonNullable<Json>
+          equipe_lider: NonNullable<Json>
           estado?: string
           ginasio_id: string
           id?: string
@@ -4775,8 +4889,8 @@ export type Database = {
           criado_em?: string
           desafiante_nome?: string
           dia?: string
-          equipe_desafiante?: Json
-          equipe_lider?: Json
+          equipe_desafiante?: NonNullable<Json>
+          equipe_lider?: NonNullable<Json>
           estado?: string
           ginasio_id?: string
           id?: string
@@ -4820,13 +4934,14 @@ export type Database = {
           candidato_nome: string | null
           candidato_ticks: number | null
           defesa: Json | null
-          equipe: Json
+          equipe: NonNullable<Json>
           ganhos_mandato: number
           ginasio_id: string
           lider_id: string | null
           lider_nome: string
           mandato_ate: string
         }
+        ComputedFields: never
         Insert: {
           candidato_em?: string | null
           candidato_equipe?: Json | null
@@ -4834,7 +4949,7 @@ export type Database = {
           candidato_nome?: string | null
           candidato_ticks?: number | null
           defesa?: Json | null
-          equipe: Json
+          equipe: NonNullable<Json>
           ganhos_mandato?: number
           ginasio_id: string
           lider_id?: string | null
@@ -4848,7 +4963,7 @@ export type Database = {
           candidato_nome?: string | null
           candidato_ticks?: number | null
           defesa?: Json | null
-          equipe?: Json
+          equipe?: NonNullable<Json>
           ganhos_mandato?: number
           ginasio_id?: string
           lider_id?: string | null
@@ -4899,6 +5014,7 @@ export type Database = {
           conquistado_em: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           conquista: string
           conquistado_em?: string
@@ -4943,9 +5059,10 @@ export type Database = {
           sort_order: number
           stone_type: Database["public"]["Enums"]["element_type"] | null
         }
+        ComputedFields: never
         Insert: {
           buy_price?: number | null
-          buy_price_atual?: number | null
+          buy_price_atual?: never
           capture_rate?: number | null
           description?: string | null
           heal_amount?: number | null
@@ -4955,13 +5072,13 @@ export type Database = {
           kind: Database["public"]["Enums"]["item_kind"]
           name: string
           revive_hp_percent?: number | null
-          sell_price?: number | null
+          sell_price?: never
           sort_order?: number
           stone_type?: Database["public"]["Enums"]["element_type"] | null
         }
         Update: {
           buy_price?: number | null
-          buy_price_atual?: number | null
+          buy_price_atual?: never
           capture_rate?: number | null
           description?: string | null
           heal_amount?: number | null
@@ -4971,7 +5088,7 @@ export type Database = {
           kind?: Database["public"]["Enums"]["item_kind"]
           name?: string
           revive_hp_percent?: number | null
-          sell_price?: number | null
+          sell_price?: never
           sort_order?: number
           stone_type?: Database["public"]["Enums"]["element_type"] | null
         }
@@ -4985,6 +5102,7 @@ export type Database = {
           slot: number
           species_id: string
         }
+        ComputedFields: never
         Insert: {
           level: number
           location_id: string
@@ -5025,6 +5143,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           encounter_chance_day?: number | null
           encounter_chance_morn?: number | null
@@ -5046,7 +5165,7 @@ export type Database = {
       mail_messages: {
         Row: {
           anexo_coletado_em: string | null
-          anexo_itens: Json
+          anexo_itens: NonNullable<Json>
           anexo_poke: Json | null
           assunto: string | null
           contexto_anuncio: Json | null
@@ -5062,9 +5181,10 @@ export type Database = {
           read_at: string | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           anexo_coletado_em?: string | null
-          anexo_itens?: Json
+          anexo_itens?: NonNullable<Json>
           anexo_poke?: Json | null
           assunto?: string | null
           contexto_anuncio?: Json | null
@@ -5082,7 +5202,7 @@ export type Database = {
         }
         Update: {
           anexo_coletado_em?: string | null
-          anexo_itens?: Json
+          anexo_itens?: NonNullable<Json>
           anexo_poke?: Json | null
           assunto?: string | null
           contexto_anuncio?: Json | null
@@ -5109,6 +5229,7 @@ export type Database = {
           species_id: string
           weight: number
         }
+        ComputedFields: never
         Insert: {
           map_id: string
           max_level: number
@@ -5155,6 +5276,7 @@ export type Database = {
           sort_order: number
           unlock_cost: number | null
         }
+        ComputedFields: never
         Insert: {
           bg_theme: string
           bounds_height?: number
@@ -5187,6 +5309,7 @@ export type Database = {
           golpe: string
           item_id: string
         }
+        ComputedFields: never
         Insert: {
           especies: string[]
           golpe: string
@@ -5219,6 +5342,7 @@ export type Database = {
           quantity: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           claimed_at?: string | null
           created_at?: string
@@ -5266,6 +5390,7 @@ export type Database = {
           species_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           apenas_oferta?: boolean
           buyer_id?: string | null
@@ -5338,6 +5463,7 @@ export type Database = {
           status: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           buyer_id: string
           created_at?: string
@@ -5389,6 +5515,7 @@ export type Database = {
           unit_price: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           closed_at?: string | null
           created_at?: string
@@ -5433,6 +5560,7 @@ export type Database = {
           taxa: number
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           buyer_id?: string | null
           created_at?: string
@@ -5474,6 +5602,7 @@ export type Database = {
           species_id: string
           tipo: Database["public"]["Enums"]["element_type"]
         }
+        ComputedFields: never
         Insert: {
           alvo: number
           eh_ultima: boolean
@@ -5509,6 +5638,7 @@ export type Database = {
           target: Database["public"]["Enums"]["move_target"]
           type: Database["public"]["Enums"]["element_type"]
         }
+        ComputedFields: never
         Insert: {
           accuracy: number
           always_hits?: boolean
@@ -5552,6 +5682,7 @@ export type Database = {
           trait_oculta: string | null
           traits: string[]
         }
+        ComputedFields: never
         Insert: {
           base_id: string
           bioma: string
@@ -5578,6 +5709,7 @@ export type Database = {
           species_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ball_item_id: string
           created_at?: string
@@ -5629,6 +5761,7 @@ export type Database = {
           conquistado_em: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           conquista_id: string
           conquistado_em?: string
@@ -5669,6 +5802,7 @@ export type Database = {
           user_id: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           chave: string
           user_id: string
@@ -5710,6 +5844,7 @@ export type Database = {
           tipo: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           alvo: number
           base?: number
@@ -5760,6 +5895,7 @@ export type Database = {
           dia: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           abates_base: number
           coletados?: string[]
@@ -5797,6 +5933,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           dano_nivel?: number
           defesa_nivel?: number
@@ -5834,6 +5971,7 @@ export type Database = {
           obtida_em: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ginasio_id: string
           obtida_em?: string
@@ -5876,6 +6014,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           item_id: string
           locked?: boolean
@@ -5921,6 +6060,7 @@ export type Database = {
           tipo: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           claimed_at?: string
           species_id: string
@@ -5963,6 +6103,7 @@ export type Database = {
           refreshes: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           dia: string
           refreshes?: number
@@ -6001,6 +6142,7 @@ export type Database = {
           species_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           abates_restantes: number
           criado_em?: string
@@ -6046,6 +6188,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           normal_kills?: number
           shiny_kills?: number
@@ -6087,19 +6230,19 @@ export type Database = {
       players: {
         Row: {
           active_team_index: number
-          auto_catch_config: Json
-          auto_lure_config: Json
-          auto_pot_rules: Json
-          auto_sell_config: Json
-          auto_status_config: Json
-          auto_toggles: Json
+          auto_catch_config: NonNullable<Json>
+          auto_lure_config: NonNullable<Json>
+          auto_pot_rules: NonNullable<Json>
+          auto_sell_config: NonNullable<Json>
+          auto_status_config: NonNullable<Json>
+          auto_toggles: NonNullable<Json>
           avatar: string | null
-          bioma_progress: Json
+          bioma_progress: NonNullable<Json>
           created_at: string
           current_map_id: string | null
           diamonds: number
           gold: number
-          perf_stats: Json
+          perf_stats: NonNullable<Json>
           skin_treinador: string | null
           titulo: string | null
           trainer_exp: number
@@ -6111,21 +6254,22 @@ export type Database = {
           user_id: string
           vitrine: string[]
         }
+        ComputedFields: never
         Insert: {
           active_team_index?: number
-          auto_catch_config?: Json
-          auto_lure_config?: Json
-          auto_pot_rules?: Json
-          auto_sell_config?: Json
-          auto_status_config?: Json
-          auto_toggles?: Json
+          auto_catch_config?: NonNullable<Json>
+          auto_lure_config?: NonNullable<Json>
+          auto_pot_rules?: NonNullable<Json>
+          auto_sell_config?: NonNullable<Json>
+          auto_status_config?: NonNullable<Json>
+          auto_toggles?: NonNullable<Json>
           avatar?: string | null
-          bioma_progress?: Json
+          bioma_progress?: NonNullable<Json>
           created_at?: string
           current_map_id?: string | null
           diamonds?: number
           gold?: number
-          perf_stats?: Json
+          perf_stats?: NonNullable<Json>
           skin_treinador?: string | null
           titulo?: string | null
           trainer_exp?: number
@@ -6139,19 +6283,19 @@ export type Database = {
         }
         Update: {
           active_team_index?: number
-          auto_catch_config?: Json
-          auto_lure_config?: Json
-          auto_pot_rules?: Json
-          auto_sell_config?: Json
-          auto_status_config?: Json
-          auto_toggles?: Json
+          auto_catch_config?: NonNullable<Json>
+          auto_lure_config?: NonNullable<Json>
+          auto_pot_rules?: NonNullable<Json>
+          auto_sell_config?: NonNullable<Json>
+          auto_status_config?: NonNullable<Json>
+          auto_toggles?: NonNullable<Json>
           avatar?: string | null
-          bioma_progress?: Json
+          bioma_progress?: NonNullable<Json>
           created_at?: string
           current_map_id?: string | null
           diamonds?: number
           gold?: number
-          perf_stats?: Json
+          perf_stats?: NonNullable<Json>
           skin_treinador?: string | null
           titulo?: string | null
           trainer_exp?: number
@@ -6169,7 +6313,7 @@ export type Database = {
         Row: {
           active_abilities: string[] | null
           created_at: string
-          disabled_abilities: Json
+          disabled_abilities: NonNullable<Json>
           exp: number
           golpes_de_maquina: string[]
           hp: number
@@ -6203,10 +6347,11 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active_abilities?: string[] | null
           created_at?: string
-          disabled_abilities?: Json
+          disabled_abilities?: NonNullable<Json>
           exp?: number
           golpes_de_maquina?: string[]
           hp: number
@@ -6243,7 +6388,7 @@ export type Database = {
         Update: {
           active_abilities?: string[] | null
           created_at?: string
-          disabled_abilities?: Json
+          disabled_abilities?: NonNullable<Json>
           exp?: number
           golpes_de_maquina?: string[]
           hp?: number
@@ -6306,6 +6451,7 @@ export type Database = {
           criado_em: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           user_id: string
@@ -6343,6 +6489,7 @@ export type Database = {
           sessao_id: string
           vencedor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           anfitriao_id: string
           convidado_id: string
@@ -6416,16 +6563,17 @@ export type Database = {
           atualizado_em: string
           nome: string
           posicao: number
-          slots: Json
+          slots: NonNullable<Json>
           tipo: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           atualizado_em?: string
           nome?: string
           posicao: number
-          slots?: Json
+          slots?: NonNullable<Json>
           tipo: string
           user_id: string
         }
@@ -6434,7 +6582,7 @@ export type Database = {
           atualizado_em?: string
           nome?: string
           posicao?: number
-          slots?: Json
+          slots?: NonNullable<Json>
           tipo?: string
           user_id?: string
         }
@@ -6467,6 +6615,7 @@ export type Database = {
           user_id: string
           vitorias: number
         }
+        ComputedFields: never
         Insert: {
           derrotas?: number
           divisao?: string
@@ -6527,6 +6676,7 @@ export type Database = {
           modo: string
           vencedor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           anfitriao_id: string
           anfitriao_poke?: Json | null
@@ -6660,6 +6810,7 @@ export type Database = {
           concedido_em: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           chave: string
           concedido_em?: string
@@ -6707,6 +6858,7 @@ export type Database = {
           trait: string | null
           uid: string
         }
+        ComputedFields: never
         Insert: {
           encounter_id: string
           hp_atual: number
@@ -6761,6 +6913,7 @@ export type Database = {
           sort_order: number
           weight: number
         }
+        ComputedFields: never
         Insert: {
           key: string
           sort_order: number
@@ -6796,6 +6949,7 @@ export type Database = {
           type1: Database["public"]["Enums"]["element_type"]
           type2: Database["public"]["Enums"]["element_type"] | null
         }
+        ComputedFields: never
         Insert: {
           base_atk_esp: number
           base_atk_fis: number
@@ -6866,6 +7020,7 @@ export type Database = {
           species_id: string
           stone_type: Database["public"]["Enums"]["element_type"] | null
         }
+        ComputedFields: never
         Insert: {
           evolves_at_level: number
           evolves_to: string
@@ -6906,6 +7061,7 @@ export type Database = {
           sort_order: number
           species_id: string
         }
+        ComputedFields: never
         Insert: {
           level_req: number
           move_id: string
@@ -6941,6 +7097,7 @@ export type Database = {
           segundos: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           segundos?: number
@@ -6959,16 +7116,17 @@ export type Database = {
           convidado_id: string
           executada_em: string
           id: string
-          oferta: Json
+          oferta: NonNullable<Json>
           sessao_id: string
           versao: number
         }
+        ComputedFields: never
         Insert: {
           anfitriao_id: string
           convidado_id: string
           executada_em?: string
           id?: string
-          oferta: Json
+          oferta: NonNullable<Json>
           sessao_id: string
           versao: number
         }
@@ -6977,7 +7135,7 @@ export type Database = {
           convidado_id?: string
           executada_em?: string
           id?: string
-          oferta?: Json
+          oferta?: NonNullable<Json>
           sessao_id?: string
           versao?: number
         }
@@ -6999,6 +7157,7 @@ export type Database = {
           species_id: string | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           criada_em?: string
           dono_id: string
@@ -7096,6 +7255,7 @@ export type Database = {
           versao_confirmada_anfitriao: number | null
           versao_confirmada_convidado: number | null
         }
+        ComputedFields: never
         Insert: {
           anfitriao_id: string
           atualizada_em?: string
@@ -7175,6 +7335,7 @@ export type Database = {
           defending_type: Database["public"]["Enums"]["element_type"]
           multiplier: number
         }
+        ComputedFields: never
         Insert: {
           attacking_type: Database["public"]["Enums"]["element_type"]
           defending_type: Database["public"]["Enums"]["element_type"]
@@ -7216,6 +7377,7 @@ export type Database = {
           status: string | null
           vendedor: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "market_listings_poke_uid_fkey"
@@ -7246,6 +7408,7 @@ export type Database = {
           species_id: string | null
           volume: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       mercado_historico_itens: {
@@ -7259,6 +7422,7 @@ export type Database = {
           negocios: number | null
           volume: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       mercado_historico_pokes: {
@@ -7272,6 +7436,7 @@ export type Database = {
           species_id: string | null
           volume: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       mercado_ofertas_recebidas: {
@@ -7290,6 +7455,7 @@ export type Database = {
           status: string | null
           valor: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "market_offers_listing_id_fkey"
@@ -7317,6 +7483,7 @@ export type Database = {
           volume_24h: number | null
           volume_30d: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       mercado_resumo_historico_pokes: {
@@ -7329,6 +7496,7 @@ export type Database = {
           volume_24h: number | null
           volume_30d: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       mercado_resumo_itens: {
@@ -7339,6 +7507,7 @@ export type Database = {
           melhor_compra: number | null
           melhor_venda: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       ranking_pokemon: {
@@ -7373,6 +7542,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "pokemon_instances_species_id_fkey"
@@ -7409,6 +7579,7 @@ export type Database = {
           user_id: string | null
           vitrine: string[] | null
         }
+        ComputedFields: never
         Insert: {
           avatar?: string | null
           eh_bot?: never
@@ -7464,7 +7635,10 @@ export type Database = {
               p_iv_speed: number
               p_level: number
               p_rarity: string
-              p_species: Database["public"]["Tables"]["species"]["Row"]
+              p_species: Omit<
+                Database["public"]["Tables"]["species"]["Row"],
+                Database["public"]["Tables"]["species"]["ComputedFields"]
+              >
             }
             Returns: {
               stat_atk_esp: number
@@ -7487,7 +7661,10 @@ export type Database = {
               p_level: number
               p_nature: string
               p_rarity: string
-              p_species: Database["public"]["Tables"]["species"]["Row"]
+              p_species: Omit<
+                Database["public"]["Tables"]["species"]["Row"],
+                Database["public"]["Tables"]["species"]["ComputedFields"]
+              >
             }
             Returns: {
               stat_atk_esp: number
@@ -7508,7 +7685,7 @@ export type Database = {
         Returns: undefined
       }
       _devolver_oferta: { Args: { p_sessao_id: string }; Returns: undefined }
-      _dia_do_diario: { Args: never; Returns: string }
+      _dia_do_diario: { Args: Record<PropertyKey, never>; Returns: string }
       _equipe_de_ginasio: { Args: { p_user: string }; Returns: Json }
       _executar_troca: {
         Args: { p_sessao_id: string }
@@ -7566,19 +7743,28 @@ export type Database = {
       }
       _mural_json: { Args: { p_dia: string; p_user: string }; Returns: Json }
       _nome_do_ginasio: { Args: { p_id: string }; Returns: string }
-      _rotacionar_mandatos: { Args: never; Returns: undefined }
+      _rotacionar_mandatos: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       _sortear_contrato: {
         Args: { p_dia: string; p_slot: number; p_user: string }
         Returns: undefined
       }
-      _sortear_eevee_do_lance: { Args: never; Returns: Json }
-      _troca_teto_por_lado: { Args: never; Returns: number }
+      _sortear_eevee_do_lance: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      _troca_teto_por_lado: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       _vagas_validas: { Args: { p_slots: Json; p_user: string }; Returns: Json }
       _valor_venda_poke: {
         Args: { p_base_exp: number; p_level: number; p_rarity: string }
         Returns: number
       }
-      abrir_dia: { Args: never; Returns: Json }
+      abrir_dia: { Args: Record<PropertyKey, never>; Returns: Json }
       abrir_pvp: {
         Args: { p_convidado_id: string; p_poke: Json; p_pokemon_id: string }
         Returns: {
@@ -7747,7 +7933,7 @@ export type Database = {
       }
       alternar_trava_item: { Args: { p_item_id: string }; Returns: Json }
       alternar_trava_poke: { Args: { p_poke_id: string }; Returns: Json }
-      amigos_detalhados: { Args: never; Returns: Json }
+      amigos_detalhados: { Args: Record<PropertyKey, never>; Returns: Json }
       anunciar_poke: {
         Args: {
           p_apenas_oferta: boolean
@@ -7799,7 +7985,7 @@ export type Database = {
         }
       }
       atacar_ranqueado: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           anfitriao_id: string
           anfitriao_poke: Json | null
@@ -7834,7 +8020,7 @@ export type Database = {
           atualizado_em: string
           nome: string
           posicao: number
-          slots: Json
+          slots: NonNullable<Json>
           tipo: string
           user_id: string
         }
@@ -7860,7 +8046,7 @@ export type Database = {
         Returns: Json
       }
       concessao_inicial_de_itens: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           item_id: string
           quantity: number
@@ -7895,7 +8081,7 @@ export type Database = {
         Args: { p_regra: Json; p_user: string }
         Returns: number
       }
-      conversas: { Args: never; Returns: Json }
+      conversas: { Args: Record<PropertyKey, never>; Returns: Json }
       creditar_drop_tm: {
         Args: {
           p_item_id: string
@@ -7924,7 +8110,7 @@ export type Database = {
         }
         Returns: Json
       }
-      curar_equipe: { Args: never; Returns: Json }
+      curar_equipe: { Args: Record<PropertyKey, never>; Returns: Json }
       dar_lance: {
         Args: { p_anuncio_id: string; p_valor: number }
         Returns: Json
@@ -8046,10 +8232,10 @@ export type Database = {
         | { Args: { p_alvo?: string; p_poke_id: string }; Returns: Json }
       excluir_conversa: { Args: { p_contato_id: string }; Returns: Json }
       excluir_correio: { Args: { p_mensagem_id: string }; Returns: Json }
-      expirar_trocas: { Args: never; Returns: number }
+      expirar_trocas: { Args: Record<PropertyKey, never>; Returns: number }
       faixa_de_iv: { Args: { p: number }; Returns: string }
       fechar_sessoes_inativas: { Args: { p_limite?: string }; Returns: number }
-      ginasios_estado: { Args: never; Returns: Json }
+      ginasios_estado: { Args: Record<PropertyKey, never>; Returns: Json }
       gravar_flush_de_sessao: {
         Args: {
           p_ciclos: number
@@ -8077,14 +8263,14 @@ export type Database = {
         Returns: Json
       }
       historico_do_ginasio: { Args: { p_ginasio: string }; Returns: Json }
-      hunts_iniciais: { Args: never; Returns: string[] }
+      hunts_iniciais: { Args: Record<PropertyKey, never>; Returns: string[] }
       id_por_nome_de_treinador: { Args: { nome: string }; Returns: string }
-      is_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       marcar_conversa_lida: { Args: { p_contato_id: string }; Returns: Json }
       marcar_correio_lido: { Args: { p_mensagem_id: string }; Returns: Json }
-      meu_perfil: { Args: never; Returns: Json }
+      meu_perfil: { Args: Record<PropertyKey, never>; Returns: Json }
       meu_rank_pvp: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           derrotas: number
           divisao: string
@@ -8104,13 +8290,13 @@ export type Database = {
         }
       }
       meus_presets_pvp: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           ativo: boolean
           atualizado_em: string
           nome: string
           posicao: number
-          slots: Json
+          slots: NonNullable<Json>
           tipo: string
           user_id: string
         }[]
@@ -8121,14 +8307,17 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      minhas_conquistas: { Args: never; Returns: Json }
-      minhas_missoes_especialidade: { Args: never; Returns: Json }
+      minhas_conquistas: { Args: Record<PropertyKey, never>; Returns: Json }
+      minhas_missoes_especialidade: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       mover_ovo: {
         Args: { p_ovo: string; p_para_equipe: boolean }
         Returns: Json
       }
-      mural_de_contratos: { Args: never; Returns: Json }
-      mural_de_lideres: { Args: never; Returns: Json }
+      mural_de_contratos: { Args: Record<PropertyKey, never>; Returns: Json }
+      mural_de_lideres: { Args: Record<PropertyKey, never>; Returns: Json }
       nome_de_treinador_disponivel: { Args: { nome: string }; Returns: boolean }
       ofertar_no_anuncio: {
         Args: { p_anuncio_id: string; p_valor: number }
@@ -8263,7 +8452,7 @@ export type Database = {
         Args: { p_anuncio_id: string; p_exceto?: string; p_motivo: string }
         Returns: number
       }
-      refresh_mural: { Args: never; Returns: Json }
+      refresh_mural: { Args: Record<PropertyKey, never>; Returns: Json }
       registrar_conquistas_do_flush: {
         Args: { p_contadores: Json; p_user: string }
         Returns: string[]
@@ -8306,13 +8495,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      reiniciar_jogo: { Args: never; Returns: undefined }
+      reiniciar_jogo: { Args: Record<PropertyKey, never>; Returns: undefined }
       reivindicar_contrato: { Args: { p_slot: number }; Returns: Json }
       reivindicar_missao: {
         Args: { p_species_id: string; p_tipo: string }
         Returns: Json
       }
-      reivindicar_niveis_de_treinador: { Args: never; Returns: Json }
+      reivindicar_niveis_de_treinador: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       reivindicar_passo: { Args: { p_passo: string }; Returns: Json }
       remover_amizade: { Args: { p_amigo_id: string }; Returns: Json }
       reordenar_equipe: { Args: { p_ordem: string[] }; Returns: Json }
@@ -8340,7 +8532,7 @@ export type Database = {
           atualizado_em: string
           nome: string
           posicao: number
-          slots: Json
+          slots: NonNullable<Json>
           tipo: string
           user_id: string
         }
@@ -8363,8 +8555,11 @@ export type Database = {
         Args: { p_currency: string; p_valor: number }
         Returns: number
       }
-      taxa_do_mercado: { Args: never; Returns: Json }
-      tem_outra_sessao_de_auth_ativa: { Args: never; Returns: boolean }
+      taxa_do_mercado: { Args: Record<PropertyKey, never>; Returns: Json }
+      tem_outra_sessao_de_auth_ativa: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       tirar_da_equipe: { Args: { p_poke_id: string }; Returns: Json }
       tirar_item_da_mesa: {
         Args: { p_item_id: string; p_quantidade: number; p_sessao_id: string }
@@ -8419,7 +8614,7 @@ export type Database = {
       }
       vender_poke: { Args: { p_poke_id: string }; Returns: Json }
       vender_pokes: { Args: { p_poke_ids: string[] }; Returns: Json }
-      vender_todos_itens: { Args: never; Returns: Json }
+      vender_todos_itens: { Args: Record<PropertyKey, never>; Returns: Json }
       vitrine_de_pokes: {
         Args: {
           p_iv_min?: number
@@ -8446,14 +8641,14 @@ export type Database = {
         }[]
       }
       wipe_inventario_e_economia: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           jogadores_afetados: number
           linhas_de_item_apagadas: number
         }[]
       }
       wipe_mundo_social: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           amizades: number
           anuncios: number
@@ -8465,7 +8660,7 @@ export type Database = {
         }[]
       }
       wipe_todos_os_saves: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           jogadores_resetados: number
           pokes_apagados: number
