@@ -22,6 +22,7 @@ import { NotificationBadge } from '@/components/game/NotificationBadge'
 import { ANCORA, useAncoraDeVfx } from '@/hooks/useAncoraDeVfx'
 import { AbilityHud } from '@/components/hud/AbilityHud'
 import { StatusEffectsBar } from '@/components/hud/StatusEffectsBar'
+import { BotaoUltimaHunt } from '@/components/hud/BotaoUltimaHunt'
 import { Sheet } from '@/components/game/Sheet'
 import { JourneyDestination } from '@/components/game/JourneyDestination'
 import { EquipmentArt, type ArtKind } from '@/components/game/JourneyArtwork'
@@ -121,7 +122,7 @@ export function ActionDock() {
           fileira porque sao o que o jogador toca DURANTE a luta; a barra de
           navegacao embaixo e pra sair dela. */}
       {!painelAberto && <div className="flex w-full items-end justify-center gap-[.4em]">
-        {emHunt && <ControleZoom />}
+        {emHunt ? <ControleZoom /> : <BotaoUltimaHunt />}
         <AbilityHud />
         <BotaoAuto />
       </div>}
