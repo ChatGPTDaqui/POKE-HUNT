@@ -72,8 +72,8 @@ async function refetchJogador(): Promise<void> {
     wallet: { ...s.wallet, gold: data.gold, diamonds: data.diamonds },
     unlockedMaps: data.unlocked_maps ?? s.unlockedMaps,
     autoToggles: (data.auto_toggles as GameStateData['autoToggles'] | null) ?? s.autoToggles,
-    autoPotRules: (data.auto_pot_rules as GameStateData['autoPotRules'] | null) ?? s.autoPotRules,
-    autoCatchConfig: (data.auto_catch_config as GameStateData['autoCatchConfig'] | null) ?? s.autoCatchConfig,
+    autoPotRules: (data.auto_pot_rules as unknown as GameStateData['autoPotRules'] | null) ?? s.autoPotRules,
+    autoCatchConfig: (data.auto_catch_config as unknown as GameStateData['autoCatchConfig'] | null) ?? s.autoCatchConfig,
   }))
 }
 

@@ -48,7 +48,7 @@ function snapshotComPlayer(overrides: Partial<PlayerSnapshot['player']>): Player
 }
 describe('bioma_progress — round-trip e traducao pelo mapper (PH-224/429)', () => {
   it('linha sem a coluna (jogador antigo) cai no default, nao em undefined', () => {
-    const snap = snapshotComPlayer({ bioma_progress: null })
+    const snap = snapshotComPlayer({ bioma_progress: null as never })
     const estado = snapshotToGameState(snap, defaultGameStateData())
     expect(estado.biomaProgress).toEqual(progressoPorBiomaDefault())
     // 24 chaves (PH-523): 12 do Mundo + 12 do Pesadelo, todas em zero.
