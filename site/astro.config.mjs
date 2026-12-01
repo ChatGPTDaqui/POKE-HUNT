@@ -4,7 +4,34 @@
 import { defineConfig } from 'astro/config'
 import sitemap from '@astrojs/sitemap'
 import { fileURLToPath } from 'node:url'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { SITE_URL } from './src/config.mjs'
+
+// Um /sitemap.xml simples (urlset direto, com lastmod) ao lado do
+// sitemap-index.xml do @astrojs/sitemap. Desde 22/11/2026 o Search Console
+// mostra "Não foi possível buscar o sitemap" para o índice e o sitemap-0, sem
+// nunca lê-los, embora os dois respondam 200 com application/xml. Este é o
+// endereço que fica cadastrado no Search Console e no robots.txt.
+function sitemapSimples() {
+  return {
+    name: 'sitemap-simples',
+    hooks: {
+      'astro:build:done': ({ dir }) => {
+        const pasta = fileURLToPath(dir)
+        const fonte = readFileSync(`${pasta}/sitemap-0.xml`, 'utf8')
+        const locs = [...fonte.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
+        if (locs.length < 10) throw new Error(`sitemap-0.xml com só ${locs.length} páginas`)
+        const hoje = new Date().toISOString().slice(0, 10)
+        const xml =
+          '<?xml version="1.0" encoding="UTF-8"?>\n' +
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+          locs.map((l) => `  <url><loc>${l}</loc><lastmod>${hoje}</lastmod></url>`).join('\n') +
+          '\n</urlset>\n'
+        writeFileSync(`${pasta}/sitemap.xml`, xml)
+      },
+    },
+  }
+}
 
 export default defineConfig({
   site: SITE_URL,
@@ -14,7 +41,7 @@ export default defineConfig({
   // (hreflang) pelo layout.
   // O hreflang já está no <head> de cada página. A opção i18n do sitemap
   // pareia por caminho igual (/x/ com /en/x/) e as slugs aqui diferem.
-  integrations: [sitemap()],
+  integrations: [sitemap(), sitemapSimples()],
   vite: {
     // A Wiki lê os dados do próprio jogo (src/data, src/core) no build, com o
     // mesmo alias "@" do app. Esses módulos não podem importar pacote npm: o
