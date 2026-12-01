@@ -13,6 +13,17 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '8.95',
+    date: '2026-12-01',
+    title: 'Hunt virou um mapa do mundo',
+    highlights: [
+      'O menu Hunt abre num mapa: os 12 biomas são regiões, e é só tocar numa para ver os estágios dela.',
+      'Rota 46, Cidade, Treinamento, Ginásios e o Campeão Lance ficam marcados no mapa; no Modo Pesadelo aparecem os covis lendários.',
+      'O botão ao lado da busca alterna entre o mapa e a lista de antes.',
+      'No Hospital, o botão Última hunt leva de volta à última caçada com um toque.',
+    ],
+  },
+  {
     version: '8.94',
     date: '2026-11-30',
     title: 'Ícone novo do Poke Inspiration',
