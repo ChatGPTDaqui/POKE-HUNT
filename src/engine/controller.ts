@@ -15,6 +15,7 @@ import {
 } from './simulation'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useWorldStore } from '@/stores/worldStore'
+import { useUltimaHuntStore } from '@/stores/ultimaHuntStore'
 import { useToastStore } from '@/stores/toastStore'
 import { useCutsceneStore } from '@/stores/cutsceneStore'
 import { useRendererStore } from '@/stores/rendererStore'
@@ -209,6 +210,8 @@ export const controller = {
     // Sem servidor (jogo local) o sorteio local continua sendo o unico.
     world.salaSobAutoridade = servidorAtivo()
     useWorldStore.getState().setWorld(world)
+    // Atalho "voltar a ultima hunt" do Hospital: so depois da cena subir.
+    useUltimaHuntStore.getState().lembrar(mapId)
     // A FLAG POR ULTIMO, e nao antes de montar a cena (PH-156).
     //
     // `currentMapId` e o que o resto do jogo le como "estou numa cacada" — e a
