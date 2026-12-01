@@ -28,18 +28,25 @@ sql() { docker exec -i "supabase_db_$PROJECT" psql -U postgres -d postgres -v ON
 sql < "$SANDBOX/baseline.sql" > "$SANDBOX/restore.log"
 git show "${SCHEMA_BASE:-origin/dev}:src/lib/database.types.ts" > schema-base.types.ts
 # O CLI 2.116 carrega pg-meta 0.98, que erra enums entre schemas (PH-417).
-# Usa gerador 0.99 fixado, sem normalizar referências de enum ou outros tipos.
+# Usa gerador fixado, sem normalizar referências de enum ou outros tipos.
+# v1.1.0 acompanha o gerador do remoto (gen types --linked) desde 01/12/2026,
+# que passou a emitir NonNullable<Json> e ComputedFields. Uma base ainda no
+# formato antigo (sem ComputedFields) é comparada com o gerador da época, 0.99.
+PG_META_ATUAL=ghcr.io/supabase/postgres-meta:v1.1.0
+PG_META_BASE=$PG_META_ATUAL
+grep -q 'ComputedFields' schema-base.types.ts || PG_META_BASE=ghcr.io/supabase/postgres-meta:v0.99.0
 POSTGREST=$(node -e 'const s=require("fs").readFileSync("schema-base.types.ts","utf8"); const v=s.match(/PostgrestVersion: "([0-9.]+)"/); if(!v)process.exit(1); process.stdout.write(v[1])')
 gerar() {
+  local imagem=${1:-$PG_META_ATUAL}
   docker run --rm --network "container:supabase_db_$PROJECT" \
     -e PG_META_DB_HOST=127.0.0.1 -e PG_META_DB_PASSWORD=postgres \
     -e PG_META_GENERATE_TYPES=typescript \
     -e PG_META_GENERATE_TYPES_INCLUDED_SCHEMAS=public,graphql_public,dev \
     -e PG_META_GENERATE_TYPES_DETECT_ONE_TO_ONE_RELATIONSHIPS=true \
-    -e "PG_META_POSTGREST_VERSION=$POSTGREST" ghcr.io/supabase/postgres-meta:v0.99.0 \
+    -e "PG_META_POSTGREST_VERSION=$POSTGREST" "$imagem" \
     | node -e 'let s="";process.stdin.setEncoding("utf8");process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>process.stdout.write(s.trimEnd()+"\n"))'
 }
-gerar > schema-baseline.types.ts
+gerar "$PG_META_BASE" > schema-baseline.types.ts
 
 # Compara a baseline ao contrato da base; divergência nunca é transformada em sucesso.
 normalizar() { node scripts/ci/schema-normalizar.mjs "$1"; }
