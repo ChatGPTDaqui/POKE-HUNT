@@ -49,7 +49,7 @@ useChatStore.setState({ iniciarAoVivo: () => () => {} })
 useToastStore.getState().pushToast('Charizard derrotou Caterpie · +12 moedas', 'gold', 'combat')
 useToastStore.getState().pushToast('Equipe pronta para explorar.', 'info', 'world')
 useToastStore.getState().pushToast('Potion comprada.', 'success', 'trade')
-useDiarioStore.setState({ carregado: true, dia: '2026-10-11', loginsNoMes: 8 })
+useDiarioStore.setState({ carregado: true, dia: '2026-12-01', loginsNoMes: 6, sequencia: 6, abatesBase: 15750 - 450, coletados: new Set(['meta_100']) })
 function viewport() { useUiStore.setState({ viewportWidth: innerWidth, viewportHeight: innerHeight - 44, coarsePointer: innerWidth < 900 }) }
 viewport()
 window.addEventListener('resize', viewport)

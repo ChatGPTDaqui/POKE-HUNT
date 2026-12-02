@@ -13,6 +13,18 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '8.96',
+    date: '2026-12-01',
+    title: 'Diário com prêmios novos e calendário renovado',
+    highlights: [
+      'Cada dia da semana tem um prêmio próprio (Great e Ultra Balls, poções, Revive, ouro) e as semanas crescem: a 4ª semana paga 2,5× a 1ª.',
+      'Diamantes entram no Diário: 2 a 5 no 6º dia de cada semana, 10, 15, 20 e 40 nos prêmios dos dias 7, 14, 21 e 28, e 1 na meta de 1000 abates.',
+      'Dias 14 e 28 trazem Premier Balls. Do dia 29 em diante vale um bônus diário.',
+      'Calendário novo: cada dia mostra o prêmio, tocar num dia abre o detalhe, hoje pulsa, os coletados ganham carimbo e a coleta revela os prêmios.',
+      'Contador de dias seguidos e de tempo até o próximo prêmio. Perder um dia continua não zerando o mês.',
+    ],
+  },
+  {
     version: '8.95',
     date: '2026-12-01',
     title: 'Hunt virou um mapa do mundo',

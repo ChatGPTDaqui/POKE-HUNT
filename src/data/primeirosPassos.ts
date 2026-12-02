@@ -40,6 +40,8 @@ export interface EstadoDosPassos {
 export interface RecompensaDoPasso {
   ouro: number
   itens: { itemId: string; quantidade: number }[]
+  /** Só o Diário paga diamantes (01/12/2026). */
+  diamantes?: number
 }
 
 /** Tela que o passo pede para abrir (a seta aponta o botão dela). */
