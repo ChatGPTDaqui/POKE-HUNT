@@ -6,6 +6,8 @@ import { useAvatarStore } from '@/stores/avatarStore'
 import { useTitulosPublicosStore } from '@/stores/titulosPublicosStore'
 import { CartaoDoTreinadorPvp } from '@/features/pvp/CartaoDoTreinadorPvp'
 import { MoldurasPvp } from '@/features/pvp/MoldurasPvp'
+import { TopDaLigaPvp } from '@/features/pvp/TopDaLigaPvp'
+import { TelaDeConfronto } from '@/features/pvp/TelaDeConfronto'
 
 const fetchLocal = window.fetch.bind(window)
 window.fetch = (input, init) => {
@@ -22,6 +24,19 @@ const casos = [
 useAvatarStore.setState({ porUsuario: Object.fromEntries(casos.map((c) => [c.id, c.avatar])), pedir: () => {} })
 useTitulosPublicosStore.setState({ porUsuario: Object.fromEntries(casos.map((c) => [c.id, c.titulo])), pedir: () => {} })
 
+const cartao = (userId: string, nome: string, avatar: string, divisao: string | null, pdl: number, moldura: string | null = null, bot = false) =>
+  ({ userId, nome, avatar, titulo: null, bot, divisao, pdl, moldura })
+const cliente = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
+cliente.setQueryData(['pvp-top-da-liga', 'a', ''], {
+  divisao: 'ouro_2', posicao: 12, total: 40,
+  top: [cartao('l', 'Lance_BR', 'lance', 'ouro_3', 97, 'mestre'), cartao('c', 'Clair', 'clair', 'ouro_3', 81, 'diamante'), cartao('e', 'Erika_flor', 'erika', 'ouro_3', 70), cartao('m', 'Misty_99', 'misty', 'ouro_2', 88, 'prata')]
+    .map((c, i) => ({ ...c, posicao: i + 1 })),
+})
+cliente.setQueryData(['pvp-cartao', 'a'], cartao('a', 'Treinador', 'ash', 'ouro_2', 64))
+const confronto = location.hash === '#confronto'
+  ? { eu: { ...cartao('a', 'Treinador', 'ash', 'ouro_2', 64), titulo: 'Domador de Dragões' }, rival: cartao('y', 'Cynthia_br', 'cynthia', 'platina_1', 20, 'mestre') }
+  : null
+
 const coluna = (aparencia?: string) => (
   <div data-appearance={aparencia} style={{ flex: '1 1 22em', maxWidth: '26em' }}>
     <div className="trainer-menu" data-tone="arena" style={{ display: 'flex', flexDirection: 'column', gap: '.75em', padding: '1em' }}>
@@ -31,6 +46,7 @@ const coluna = (aparencia?: string) => (
           <div key={c.id} style={{ display: 'flex', flexDirection: 'column', gap: '.5em' }}>
             <CartaoDoTreinadorPvp userId={c.id} temporada={temporada}
               rank={{ mmr: 1000, partidas: 0, partidasHoje: 2, resetEm: '', ...c.rank }} />
+            {c.id === 'a' && <TopDaLigaPvp meuId='a' />}
             {c.id === 'a' && <MoldurasPvp temporada={temporada} divisaoAtual={c.rank.divisao} equipar={async () => {}} />}
           </div>
         )
@@ -40,7 +56,8 @@ const coluna = (aparencia?: string) => (
 )
 
 createRoot(document.getElementById('root')!).render(
-  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+  <QueryClientProvider client={cliente}>
+    <TelaDeConfronto confronto={confronto} />
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1em', padding: '1em', fontSize: 16 }}>
       {coluna()}
       {coluna('journey')}

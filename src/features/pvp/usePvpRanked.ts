@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useToastStore } from '@/stores/toastStore'
 import { entrarNaArena } from '@/features/arena/arena'
 import { arenaDaSessao } from './arenaDaSessao'
+import type { Confronto } from './TelaDeConfronto'
 
 export interface EstadoRankeado {
   rank: pvpRpc.RankPvp | null
@@ -20,12 +21,18 @@ export interface EstadoRankeado {
   carregando: boolean
   atacando: boolean
   atacar: () => Promise<void>
+  /** Os dois cartões frente a frente enquanto o duelo resolve; null fora do ataque. */
+  confronto: Confronto | null
   servidorConfigurado: boolean
 }
 
 const DEFESAS_NO_CARTAO = 5
+/** Tempo mínimo da tela de confronto, para dar para ver quem é o rival. */
+export const MS_DO_CONFRONTO = 2000
 
-export function usePvpRanked(): EstadoRankeado {
+const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+
+export function usePvpRanked({ msDoConfronto = MS_DO_CONFRONTO }: { msDoConfronto?: number } = {}): EstadoRankeado {
   const meuId = useAuthStore((s) => s.user?.id ?? null)
   const [rank, setRank] = useState<pvpRpc.RankPvp | null>(null)
   const [defesa, setDefesa] = useState<pvpRpc.PresetPvp | null>(null)
@@ -33,6 +40,7 @@ export function usePvpRanked(): EstadoRankeado {
   const [temporada, setTemporada] = useState<pvpRpc.TemporadaPvp | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [atacando, setAtacando] = useState(false)
+  const [confronto, setConfronto] = useState<Confronto | null>(null)
   const vivo = useRef(true)
 
   const recarregar = useCallback(async () => {
@@ -74,8 +82,16 @@ export function usePvpRanked(): EstadoRankeado {
     setAtacando(true)
     try {
       const sessao = await pvpRpc.atacarRanqueado()
+      const rivalId = sessao.anfitriaoId === meuId ? sessao.convidadoId : sessao.anfitriaoId
+      const inicio = Date.now()
+      setConfronto({ eu: null, rival: null })
+      // Os cartões chegam enquanto o servidor resolve; falha neles não para o duelo.
+      void pvpRpc.cartaoPvp(meuId).then((eu) => { if (vivo.current) setConfronto((c) => (c ? { ...c, eu } : c)) }).catch(() => {})
+      void pvpRpc.cartaoPvp(rivalId).then((rival) => { if (vivo.current) setConfronto((c) => (c ? { ...c, rival } : c)) }).catch(() => {})
       const res = await servidor.resolverPvp(sessao.id)
       const entrada = await arenaDaSessao(sessao, meuId, res, 'oponente ranqueado')
+      await esperar(Math.max(0, msDoConfronto - (Date.now() - inicio)))
+      if (vivo.current) setConfronto(null)
       if (entrada) entrarNaArena({ ...entrada, aoSair: () => { void recarregar() } })
       await recarregar()
     } catch (e) {
@@ -83,9 +99,9 @@ export function usePvpRanked(): EstadoRankeado {
         e instanceof Error ? e.message : 'Não foi possível atacar agora.', 'error', 'world',
       )
     } finally {
-      if (vivo.current) setAtacando(false)
+      if (vivo.current) { setAtacando(false); setConfronto(null) }
     }
-  }, [atacando, meuId, recarregar])
+  }, [atacando, meuId, recarregar, msDoConfronto])
 
   const equiparMoldura = useCallback(async (moldura: string | null) => {
     try {
@@ -107,6 +123,7 @@ export function usePvpRanked(): EstadoRankeado {
     carregando,
     atacando,
     atacar,
+    confronto,
     servidorConfigurado: servidorAtivo(),
   }
 }

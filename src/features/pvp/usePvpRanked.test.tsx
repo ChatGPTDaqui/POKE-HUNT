@@ -14,6 +14,7 @@ vi.mock('@/data/remote/pvpRpc', () => ({
   meuRankPvp: vi.fn(),
   minhaTemporadaPvp: vi.fn(async () => null),
   equiparMolduraPvp: vi.fn(async () => {}),
+  cartaoPvp: vi.fn(async (id: string) => ({ userId: id, nome: id, avatar: null, titulo: null, bot: false, divisao: 'ouro_1', pdl: 10, moldura: null })),
   meusPresetsPvp: vi.fn(),
   historicoPvp: vi.fn(),
   atacarRanqueado: vi.fn(),
@@ -47,7 +48,7 @@ afterEach(cleanup)
 
 describe('usePvpRanked (assincrono)', () => {
   it('carrega rank, defesa ativa e so os ataques sofridos no ranqueado', async () => {
-    const { result } = renderHook(() => usePvpRanked())
+    const { result } = renderHook(() => usePvpRanked({ msDoConfronto: 0 }))
     await waitFor(() => expect(result.current.carregando).toBe(false))
     expect(result.current.rank).toEqual(rank)
     expect(result.current.defesa?.tipo).toBe('defesa')
@@ -59,19 +60,21 @@ describe('usePvpRanked (assincrono)', () => {
     vi.mocked(rpc.atacarRanqueado).mockResolvedValue(sessao)
     vi.mocked(servidor.resolverPvp).mockResolvedValue({ vencedorId: EU, semente: 7 } as never)
     vi.mocked(arenaDaSessao).mockResolvedValue({ semente: 7 } as never)
-    const { result } = renderHook(() => usePvpRanked())
+    const { result } = renderHook(() => usePvpRanked({ msDoConfronto: 0 }))
     await waitFor(() => expect(result.current.carregando).toBe(false))
     await act(async () => { await result.current.atacar() })
     expect(rpc.atacarRanqueado).toHaveBeenCalledTimes(1)
     expect(servidor.resolverPvp).toHaveBeenCalledWith('s1')
     expect(arenaDaSessao).toHaveBeenCalledWith(sessao, EU, { vencedorId: EU, semente: 7 }, 'oponente ranqueado')
     expect(entrarNaArena).toHaveBeenCalledTimes(1)
+    expect(rpc.cartaoPvp).toHaveBeenCalledWith('outro')
+    expect(result.current.confronto).toBeNull()
     expect(result.current.atacando).toBe(false)
   })
 
   it('erro do gate vira toast e nao entra na arena', async () => {
     vi.mocked(rpc.atacarRanqueado).mockRejectedValue(new Error('Limite de 5 partidas ranqueadas hoje atingido. Volta amanha.'))
-    const { result } = renderHook(() => usePvpRanked())
+    const { result } = renderHook(() => usePvpRanked({ msDoConfronto: 0 }))
     await waitFor(() => expect(result.current.carregando).toBe(false))
     await act(async () => { await result.current.atacar() })
     expect(entrarNaArena).not.toHaveBeenCalled()
