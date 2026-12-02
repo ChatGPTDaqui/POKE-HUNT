@@ -9,6 +9,7 @@ import { useGameStateStore } from '@/stores/gameStateStore'
 import { useMochilaStore } from '@/stores/mochilaStore'
 import * as pvpRpc from '@/data/remote/pvpRpc'
 import { CartaoDoTreinadorPvp } from './CartaoDoTreinadorPvp'
+import { MoldurasPvp } from './MoldurasPvp'
 import { usePvpRanked } from './usePvpRanked'
 import './pvp.css'
 
@@ -58,7 +59,7 @@ export function PvpRankedTab() {
 
   return (
     <div className="flex flex-col gap-[.75em]">
-      {rank && <CartaoDoTreinadorPvp rank={rank} userId={meuId} />}
+      {rank && <CartaoDoTreinadorPvp rank={rank} userId={meuId} temporada={pvp.temporada} />}
 
       <section className="arena-surface flex flex-col items-center gap-[.45em] text-center" aria-label="Atacar">
         <GameButton variant="primary" block disabled={limiteAtingido || pvp.atacando} carregando={pvp.atacando}
@@ -73,6 +74,8 @@ export function PvpRankedTab() {
           Você enfrenta a defesa salva de um treinador da sua faixa, online ou não. Sem ninguém na faixa, entra um bot (sem PDL).
         </p>
       </section>
+
+      {rank && pvp.temporada && <MoldurasPvp temporada={pvp.temporada} divisaoAtual={rank.divisao} equipar={pvp.equiparMoldura} />}
 
       <section className="arena-surface" aria-label="Sua defesa">
         <div className="mb-[.5em] flex items-center gap-[.35em]">

@@ -2184,6 +2184,43 @@ export type Database = {
           },
         ]
       }
+      pvp_moldura: {
+        Row: {
+          moldura: string
+          obtida_em: string
+          temporada: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          moldura: string
+          obtida_em?: string
+          temporada: string
+          user_id: string
+        }
+        Update: {
+          moldura?: string
+          obtida_em?: string
+          temporada?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pvp_moldura_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "pvp_moldura_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "treinadores_publico"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       pvp_preset: {
         Row: {
           ativo: boolean
@@ -2235,6 +2272,7 @@ export type Database = {
           derrotas: number
           divisao: string
           mmr: number
+          moldura_equipada: string | null
           partidas: number
           partidas_hoje: number
           pdl: number
@@ -2247,6 +2285,7 @@ export type Database = {
           derrotas?: number
           divisao?: string
           mmr?: number
+          moldura_equipada?: string | null
           partidas?: number
           partidas_hoje?: number
           pdl?: number
@@ -2258,6 +2297,7 @@ export type Database = {
           derrotas?: number
           divisao?: string
           mmr?: number
+          moldura_equipada?: string | null
           partidas?: number
           partidas_hoje?: number
           pdl?: number
@@ -2425,6 +2465,56 @@ export type Database = {
           {
             foreignKeyName: "pvp_sessao_vencedor_id_fkey"
             columns: ["vencedor_id"]
+            isOneToOne: false
+            referencedRelation: "treinadores_publico"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      pvp_temporada_estado: {
+        Row: {
+          id: boolean
+          temporada: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          temporada: string
+        }
+        Update: {
+          id?: boolean
+          temporada?: string
+        }
+        Relationships: []
+      }
+      pvp_temporada_pico: {
+        Row: {
+          melhor_indice: number
+          temporada: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          melhor_indice?: number
+          temporada: string
+          user_id: string
+        }
+        Update: {
+          melhor_indice?: number
+          temporada?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pvp_temporada_pico_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "pvp_temporada_pico_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "treinadores_publico"
             referencedColumns: ["user_id"]
@@ -3337,6 +3427,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      _indice_divisao_pvp: { Args: { p_divisao: string }; Returns: number }
       _mesa_aberta_minha: {
         Args: { p_eu: string; p_sessao_id: string }
         Returns: {
@@ -3386,6 +3477,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      _temporada_pvp: { Args: { p_quando?: string }; Returns: string }
       _troca_teto_por_lado: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -3856,6 +3948,7 @@ export type Database = {
         }
         Returns: Json
       }
+      equipar_moldura_pvp: { Args: { p_moldura: string }; Returns: string }
       escolher_starter: { Args: { p_species_id: string }; Returns: Json }
       esta_online: { Args: { p_user_id: string }; Returns: boolean }
       evoluir_poke:
@@ -3906,6 +3999,7 @@ export type Database = {
           derrotas: number
           divisao: string
           mmr: number
+          moldura_equipada: string | null
           partidas: number
           partidas_hoje: number
           pdl: number
@@ -3938,6 +4032,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      minha_temporada_pvp: { Args: Record<PropertyKey, never>; Returns: Json }
       minhas_conquistas: { Args: Record<PropertyKey, never>; Returns: Json }
       minhas_missoes_especialidade: {
         Args: Record<PropertyKey, never>
@@ -4035,6 +4130,7 @@ export type Database = {
           derrotas: number
           divisao: string
           mmr: number
+          moldura_equipada: string | null
           partidas: number
           partidas_hoje: number
           pdl: number
@@ -4246,6 +4342,7 @@ export type Database = {
       vender_poke: { Args: { p_poke_id: string }; Returns: Json }
       vender_pokes: { Args: { p_poke_ids: string[] }; Returns: Json }
       vender_todos_itens: { Args: Record<PropertyKey, never>; Returns: Json }
+      virar_temporada_pvp: { Args: Record<PropertyKey, never>; Returns: Json }
       vitrine_de_pokes: {
         Args: {
           p_iv_min?: number
@@ -6561,6 +6658,43 @@ export type Database = {
           },
         ]
       }
+      pvp_moldura: {
+        Row: {
+          moldura: string
+          obtida_em: string
+          temporada: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          moldura: string
+          obtida_em?: string
+          temporada: string
+          user_id: string
+        }
+        Update: {
+          moldura?: string
+          obtida_em?: string
+          temporada?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pvp_moldura_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "pvp_moldura_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "treinadores_publico"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       pvp_preset: {
         Row: {
           ativo: boolean
@@ -6612,6 +6746,7 @@ export type Database = {
           derrotas: number
           divisao: string
           mmr: number
+          moldura_equipada: string | null
           partidas: number
           partidas_hoje: number
           pdl: number
@@ -6624,6 +6759,7 @@ export type Database = {
           derrotas?: number
           divisao?: string
           mmr?: number
+          moldura_equipada?: string | null
           partidas?: number
           partidas_hoje?: number
           pdl?: number
@@ -6635,6 +6771,7 @@ export type Database = {
           derrotas?: number
           divisao?: string
           mmr?: number
+          moldura_equipada?: string | null
           partidas?: number
           partidas_hoje?: number
           pdl?: number
@@ -6802,6 +6939,56 @@ export type Database = {
           {
             foreignKeyName: "pvp_sessao_vencedor_id_fkey"
             columns: ["vencedor_id"]
+            isOneToOne: false
+            referencedRelation: "treinadores_publico"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      pvp_temporada_estado: {
+        Row: {
+          id: boolean
+          temporada: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          temporada: string
+        }
+        Update: {
+          id?: boolean
+          temporada?: string
+        }
+        Relationships: []
+      }
+      pvp_temporada_pico: {
+        Row: {
+          melhor_indice: number
+          temporada: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          melhor_indice?: number
+          temporada: string
+          user_id: string
+        }
+        Update: {
+          melhor_indice?: number
+          temporada?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pvp_temporada_pico_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "pvp_temporada_pico_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "treinadores_publico"
             referencedColumns: ["user_id"]
@@ -7714,6 +7901,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      _indice_divisao_pvp: { Args: { p_divisao: string }; Returns: number }
       _mesa_aberta_minha: {
         Args: { p_eu: string; p_sessao_id: string }
         Returns: {
@@ -7763,6 +7951,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      _temporada_pvp: { Args: { p_quando?: string }; Returns: string }
       _troca_teto_por_lado: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -8233,6 +8422,7 @@ export type Database = {
         }
         Returns: Json
       }
+      equipar_moldura_pvp: { Args: { p_moldura: string }; Returns: string }
       escolher_starter: { Args: { p_species_id: string }; Returns: Json }
       esta_online: { Args: { p_user_id: string }; Returns: boolean }
       evoluir_poke:
@@ -8283,6 +8473,7 @@ export type Database = {
           derrotas: number
           divisao: string
           mmr: number
+          moldura_equipada: string | null
           partidas: number
           partidas_hoje: number
           pdl: number
@@ -8315,6 +8506,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      minha_temporada_pvp: { Args: Record<PropertyKey, never>; Returns: Json }
       minhas_conquistas: { Args: Record<PropertyKey, never>; Returns: Json }
       minhas_missoes_especialidade: {
         Args: Record<PropertyKey, never>
@@ -8412,6 +8604,7 @@ export type Database = {
           derrotas: number
           divisao: string
           mmr: number
+          moldura_equipada: string | null
           partidas: number
           partidas_hoje: number
           pdl: number
@@ -8623,6 +8816,7 @@ export type Database = {
       vender_poke: { Args: { p_poke_id: string }; Returns: Json }
       vender_pokes: { Args: { p_poke_ids: string[] }; Returns: Json }
       vender_todos_itens: { Args: Record<PropertyKey, never>; Returns: Json }
+      virar_temporada_pvp: { Args: Record<PropertyKey, never>; Returns: Json }
       vitrine_de_pokes: {
         Args: {
           p_iv_min?: number

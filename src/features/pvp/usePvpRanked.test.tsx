@@ -12,6 +12,8 @@ import { usePvpRanked } from './usePvpRanked'
 
 vi.mock('@/data/remote/pvpRpc', () => ({
   meuRankPvp: vi.fn(),
+  minhaTemporadaPvp: vi.fn(async () => null),
+  equiparMolduraPvp: vi.fn(async () => {}),
   meusPresetsPvp: vi.fn(),
   historicoPvp: vi.fn(),
   atacarRanqueado: vi.fn(),

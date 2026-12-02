@@ -83,3 +83,24 @@ export function aproveitamento(vitorias: number, derrotas: number): number | nul
   const total = vitorias + derrotas
   return total ? Math.round((vitorias / total) * 100) : null
 }
+
+// --- temporada e molduras ---------------------------------------------------
+
+/** Molduras liberadas ao alcançar a liga (igual à migration de temporadas). */
+export const MOLDURAS: readonly Liga[] = ['prata', 'ouro', 'platina', 'diamante', 'mestre']
+
+export function ligaPorId(id: string | null | undefined): LigaDef | null {
+  return LIGAS.find((l) => l.id === id) ?? null
+}
+
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+
+/** '2026-12' → 'Dezembro'. */
+export function nomeDaTemporada(temporada: string): string {
+  return MESES[Number(temporada.slice(5, 7)) - 1] ?? temporada
+}
+
+/** Dias inteiros que faltam (arredondando para cima), nunca negativo. */
+export function diasAte(iso: string, agora: Date = new Date()): number {
+  return Math.max(0, Math.ceil((new Date(iso).getTime() - agora.getTime()) / 86_400_000))
+}

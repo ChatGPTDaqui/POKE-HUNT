@@ -294,3 +294,30 @@ export async function atacarRanqueado(): Promise<SessaoPvp> {
   falhou(error)
   return daLinha(data as LinhaPvp)
 }
+
+// --- temporada e molduras (02/12/2026) -------------------------------------
+
+export interface TemporadaPvp {
+  /** 'AAAA-MM', mês de Brasília. */
+  temporada: string
+  terminaEm: string
+  /** Melhor divisão alcançada nesta temporada. */
+  pico: string
+  /** Molduras liberadas (ids de liga: prata, ouro, platina, diamante, mestre). */
+  molduras: string[]
+  /** null = automática (a da liga atual). */
+  equipada: string | null
+}
+
+export async function minhaTemporadaPvp(): Promise<TemporadaPvp> {
+  const { data, error } = await db.rpc('minha_temporada_pvp', {})
+  falhou(error)
+  const d = data as { temporada: string; termina_em: string; pico: string; molduras: string[] | null; equipada: string | null }
+  return { temporada: d.temporada, terminaEm: d.termina_em, pico: d.pico, molduras: d.molduras ?? [], equipada: d.equipada }
+}
+
+export async function equiparMolduraPvp(moldura: string | null): Promise<void> {
+  // A RPC aceita null (volta à automática); o gerador de tipos marca o parâmetro como string.
+  const { error } = await db.rpc('equipar_moldura_pvp', { p_moldura: moldura as string })
+  falhou(error)
+}

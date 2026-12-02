@@ -13,6 +13,17 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '8.98',
+    date: '2026-12-02',
+    title: 'Temporadas do PvP e molduras',
+    highlights: [
+      'O ranqueado agora tem temporadas mensais. O cartão mostra a temporada, quantos dias faltam e o seu pico.',
+      'Alcançar Prata, Ouro, Platina, Diamante ou Mestre libera a moldura daquela liga para sempre. Platina em diante brilha, e a de Mestre gira.',
+      'Escolha a moldura na Arena, ou deixe na Automática, que acompanha a sua liga.',
+      'No dia 1 de cada mês todos descem uma liga e o PDL zera. As molduras ficam.',
+    ],
+  },
+  {
     version: '8.97',
     date: '2026-12-02',
     title: 'Arena PvP com cartão do treinador',
