@@ -10,6 +10,8 @@ import { useMochilaStore } from '@/stores/mochilaStore'
 import * as pvpRpc from '@/data/remote/pvpRpc'
 import { CartaoDoTreinadorPvp } from './CartaoDoTreinadorPvp'
 import { MoldurasPvp } from './MoldurasPvp'
+import { TelaDeConfronto } from './TelaDeConfronto'
+import { TopDaLigaPvp } from './TopDaLigaPvp'
 import { usePvpRanked } from './usePvpRanked'
 import './pvp.css'
 
@@ -75,7 +77,7 @@ export function PvpRankedTab() {
         </p>
       </section>
 
-      {rank && pvp.temporada && <MoldurasPvp temporada={pvp.temporada} divisaoAtual={rank.divisao} equipar={pvp.equiparMoldura} />}
+      {rank && <TopDaLigaPvp meuId={meuId} versao={`${rank.divisao}:${rank.pdl}`} />}
 
       <section className="arena-surface" aria-label="Sua defesa">
         <div className="mb-[.5em] flex items-center gap-[.35em]">
@@ -123,6 +125,8 @@ export function PvpRankedTab() {
           })}
         </div>
       </section>
+      {rank && pvp.temporada && <MoldurasPvp temporada={pvp.temporada} divisaoAtual={rank.divisao} equipar={pvp.equiparMoldura} />}
+      <TelaDeConfronto confronto={pvp.confronto} />
     </div>
   )
 }

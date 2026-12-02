@@ -3392,6 +3392,7 @@ export type Database = {
               stat_speed: number
             }[]
           }
+      _cartao_pvp_json: { Args: { p_user: string }; Returns: Json }
       _conceder_eevee_do_lance: {
         Args: { p_substitui_poke_uid?: string; p_user_id: string }
         Returns: boolean
@@ -3760,6 +3761,7 @@ export type Database = {
       cancelar_anuncio: { Args: { p_anuncio_id: string }; Returns: Json }
       cancelar_oferta: { Args: { p_oferta_id: string }; Returns: Json }
       cancelar_ordem_mercado: { Args: { p_ordem_id: string }; Returns: Json }
+      cartao_pvp: { Args: { p_user: string }; Returns: Json }
       chocar_ovo: { Args: { p_ovo: string }; Returns: Json }
       coletar_anexo_correio: { Args: { p_mensagem_id: string }; Returns: Json }
       coletar_diario: { Args: { p_item: string }; Returns: Json }
@@ -4334,6 +4336,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      top_da_liga_pvp: { Args: Record<PropertyKey, never>; Returns: Json }
       usar_item: { Args: { p_item_id: string }; Returns: Json }
       vender_item: {
         Args: { p_item_id: string; p_qtd?: number }
@@ -7866,6 +7869,7 @@ export type Database = {
               stat_speed: number
             }[]
           }
+      _cartao_pvp_json: { Args: { p_user: string }; Returns: Json }
       _conceder_eevee_do_lance: {
         Args: { p_substitui_poke_uid?: string; p_user_id: string }
         Returns: boolean
@@ -8234,6 +8238,7 @@ export type Database = {
       cancelar_anuncio: { Args: { p_anuncio_id: string }; Returns: Json }
       cancelar_oferta: { Args: { p_oferta_id: string }; Returns: Json }
       cancelar_ordem_mercado: { Args: { p_ordem_id: string }; Returns: Json }
+      cartao_pvp: { Args: { p_user: string }; Returns: Json }
       chocar_ovo: { Args: { p_ovo: string }; Returns: Json }
       coletar_anexo_correio: { Args: { p_mensagem_id: string }; Returns: Json }
       coletar_diario: { Args: { p_item: string }; Returns: Json }
@@ -8808,6 +8813,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      top_da_liga_pvp: { Args: Record<PropertyKey, never>; Returns: Json }
       usar_item: { Args: { p_item_id: string }; Returns: Json }
       vender_item: {
         Args: { p_item_id: string; p_qtd?: number }
