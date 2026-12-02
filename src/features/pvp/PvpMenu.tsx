@@ -3,14 +3,14 @@ import { MenuScene } from '@/components/game/MenuScene'
 import { AvatarDoTreinador } from '@/components/shared/AvatarDoTreinador'
 import { Clock, Sword } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
-import { Carregando, ComingSoon, GameButton, GameInput, SectionLabel, SegmentedTabs } from '@/components/game/controls'
+import { Carregando, GameButton, GameInput, SectionLabel, SegmentedTabs } from '@/components/game/controls'
 import * as rankingRpc from '@/data/remote/rankingRpc'
 import { useAuthStore } from '@/stores/authStore'
 import { usePvp } from './usePvp'
 import { PvpBuildTab } from './PvpBuildTab'
 import { PvpRankedTab } from './PvpRankedTab'
 
-type AbaPvp = 'lobby' | 'build' | 'ranked' | 'torneios'
+type AbaPvp = 'arena' | 'build' | 'amistoso'
 
 function useNick(userId: string | null): string {
   const { data } = useQuery({
@@ -40,7 +40,7 @@ export function PvpMenu() {
 }
 
 function PvpConteudo() {
-  const [aba, setAba] = useState<AbaPvp>('lobby')
+  const [aba, setAba] = useState<AbaPvp>('arena')
   const pvp = usePvp()
   const [nick, setNick] = useState('')
   const meuId = useAuthStore((s) => s.user?.id ?? null)
@@ -51,27 +51,16 @@ function PvpConteudo() {
       value={aba}
       onChange={setAba}
       options={[
-        { value: 'lobby', label: 'Lobby' },
+        { value: 'arena', label: 'Arena' },
         { value: 'build', label: 'Equipe PvP' },
-        { value: 'ranked', label: 'Ranked' },
-        { value: 'torneios', label: 'Torneios' },
+        { value: 'amistoso', label: 'Amistoso' },
       ]}
       className="mb-[.65em]"
     />
   )
 
   if (aba === 'build') return <div className="flex flex-col gap-[.75em]">{abas}<PvpBuildTab /></div>
-  if (aba === 'ranked') return <div className="flex flex-col gap-[.75em]">{abas}<PvpRankedTab /></div>
-  if (aba === 'torneios') {
-    return (
-      <div className="flex flex-col gap-[.75em]">
-        {abas}
-        <ComingSoon icon={<Sword />} title="Torneios em breve">
-          Torneio semanal e batalha em dupla ainda estão a caminho.
-        </ComingSoon>
-      </div>
-    )
-  }
+  if (aba === 'arena') return <div className="flex flex-col gap-[.75em]">{abas}<PvpRankedTab /></div>
 
   if (pvp.carregando) return <div className="flex flex-col gap-[.75em]">{abas}<Carregando texto="Procurando convites PvP..." /></div>
 
@@ -157,8 +146,10 @@ function PvpConteudo() {
             // PH-565: no ranqueado o convidado e a DEFESA salva sendo atacada.
             const defendi = h.modo === 'ranqueado' && h.convidadoId === meuId
             const delta = h.anfitriaoId === meuId ? h.pdlDeltaAnfitriao : h.pdlDeltaConvidado
+            const outro = h.anfitriaoId === meuId ? h.convidadoId : h.anfitriaoId
             return (
               <div key={h.id} className="flex items-center gap-[.45em] rounded-[.45em] border border-menu-line px-[.45em] py-[.35em]">
+                <AvatarDoTreinador userId={outro} tamanho={1.5} style={{ borderRadius: '50%' }} />
                 <span className={euVenci ? 'text-green-400' : empate ? 'text-menu-muted' : 'text-bad'}>
                   {empate ? 'Encerrado' : defendi ? (euVenci ? 'Defendeu' : 'Defesa caiu') : euVenci ? 'Vitória' : 'Derrota'}
                 </span>
