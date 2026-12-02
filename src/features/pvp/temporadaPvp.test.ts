@@ -29,7 +29,8 @@ describe('temporadas do PvP: migration', () => {
     it(`virada (${S}): uma liga abaixo, PDL zerado, cron do próprio schema`, () => {
       expect(sql).toContain(`[${S}._indice_divisao_pvp(divisao) - 3 + 1]`)
       expect(sql).toContain('pdl = 0')
-      expect(sql).toContain(`cron.schedule('pvp-temporada-${S}', '5 3 1 * *', $$select ${S}.virar_temporada_pvp();$$)`)
+      expect(sql).toContain(`perform cron.schedule('pvp-temporada-${S}', '5 3 1 * *', 'select ${S}.virar_temporada_pvp();')`)
+      expect(sql).toContain("if exists (select 1 from pg_extension where extname = 'pg_cron')")
       expect(sql).toContain("at time zone 'America/Sao_Paulo', 'YYYY-MM'")
       expect(sql).toContain('after insert or update of divisao')
     })

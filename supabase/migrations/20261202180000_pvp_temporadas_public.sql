@@ -196,13 +196,16 @@ grant execute on function public.minha_temporada_pvp() to authenticated;
 grant execute on function public.equipar_moldura_pvp(text) to authenticated;
 
 -- Nome com o schema: cron.job é um por banco e public/dev agendam cada um o seu.
+-- Condicionado ao pg_cron: o banco descartável do check do CI não tem a extensão.
 do $$
 begin
-  if exists (select 1 from cron.job where jobname = 'pvp-temporada-public') then
-    perform cron.unschedule('pvp-temporada-public');
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    if exists (select 1 from cron.job where jobname = 'pvp-temporada-public') then
+      perform cron.unschedule('pvp-temporada-public');
+    end if;
+    perform cron.schedule('pvp-temporada-public', '5 3 1 * *', 'select public.virar_temporada_pvp();');
   end if;
 end
 $$;
-select cron.schedule('pvp-temporada-public', '5 3 1 * *', $$select public.virar_temporada_pvp();$$);
 
 commit;
