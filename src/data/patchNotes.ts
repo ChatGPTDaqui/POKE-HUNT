@@ -13,6 +13,17 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '8.97',
+    date: '2026-12-02',
+    title: 'Arena PvP com cartão do treinador',
+    highlights: [
+      'O PvP abre direto na Arena: sua foto na moldura da liga, título, emblema da divisão e barra de PDL até a próxima.',
+      'Vitórias, derrotas e aproveitamento no cartão, e a trilha das seis ligas, de Bronze a Mestre.',
+      'Ataques do dia viraram marcadores, e a sua defesa mostra os POKEs e quem atacou, com foto.',
+      'Abas mais simples: Arena, Equipe PvP e Amistoso. O histórico mostra a foto do adversário.',
+    ],
+  },
+  {
     version: '8.96',
     date: '2026-12-01',
     title: 'Diário com prêmios novos e calendário renovado',
