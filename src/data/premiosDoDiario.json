@@ -1,0 +1,394 @@
+{
+ "login": [
+  {
+   "piso": 400,
+   "divisor": 12,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "great_ball",
+     "quantidade": 15
+    }
+   ]
+  },
+  {
+   "piso": 300,
+   "divisor": 16,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "super_potion",
+     "quantidade": 8
+    },
+    {
+     "itemId": "great_ball",
+     "quantidade": 10
+    }
+   ]
+  },
+  {
+   "piso": 300,
+   "divisor": 16,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "ultra_ball",
+     "quantidade": 10
+    }
+   ]
+  },
+  {
+   "piso": 800,
+   "divisor": 8,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "revive",
+     "quantidade": 2
+    }
+   ]
+  },
+  {
+   "piso": 300,
+   "divisor": 16,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "ultra_ball",
+     "quantidade": 12
+    },
+    {
+     "itemId": "hyper_potion",
+     "quantidade": 4
+    }
+   ]
+  },
+  {
+   "piso": 400,
+   "divisor": 12,
+   "diamantes": 2,
+   "itens": []
+  },
+  {
+   "piso": 2000,
+   "divisor": 4,
+   "diamantes": 10,
+   "itens": [
+    {
+     "itemId": "ultra_ball",
+     "quantidade": 30
+    },
+    {
+     "itemId": "revive",
+     "quantidade": 3
+    }
+   ]
+  },
+  {
+   "piso": 600,
+   "divisor": 12,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "great_ball",
+     "quantidade": 23
+    }
+   ]
+  },
+  {
+   "piso": 450,
+   "divisor": 16,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "super_potion",
+     "quantidade": 12
+    },
+    {
+     "itemId": "great_ball",
+     "quantidade": 15
+    }
+   ]
+  },
+  {
+   "piso": 450,
+   "divisor": 16,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "ultra_ball",
+     "quantidade": 15
+    }
+   ]
+  },
+  {
+   "piso": 1200,
+   "divisor": 8,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "revive",
+     "quantidade": 3
+    }
+   ]
+  },
+  {
+   "piso": 450,
+   "divisor": 16,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "ultra_ball",
+     "quantidade": 18
+    },
+    {
+     "itemId": "hyper_potion",
+     "quantidade": 6
+    }
+   ]
+  },
+  {
+   "piso": 600,
+   "divisor": 12,
+   "diamantes": 3,
+   "itens": []
+  },
+  {
+   "piso": 4000,
+   "divisor": 3,
+   "diamantes": 15,
+   "itens": [
+    {
+     "itemId": "premier_ball",
+     "quantidade": 10
+    },
+    {
+     "itemId": "revive",
+     "quantidade": 5
+    }
+   ]
+  },
+  {
+   "piso": 800,
+   "divisor": 12,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "great_ball",
+     "quantidade": 30
+    }
+   ]
+  },
+  {
+   "piso": 600,
+   "divisor": 16,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "super_potion",
+     "quantidade": 16
+    },
+    {
+     "itemId": "great_ball",
+     "quantidade": 20
+    }
+   ]
+  },
+  {
+   "piso": 600,
+   "divisor": 16,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "ultra_ball",
+     "quantidade": 20
+    }
+   ]
+  },
+  {
+   "piso": 1600,
+   "divisor": 8,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "revive",
+     "quantidade": 4
+    }
+   ]
+  },
+  {
+   "piso": 600,
+   "divisor": 16,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "ultra_ball",
+     "quantidade": 24
+    },
+    {
+     "itemId": "hyper_potion",
+     "quantidade": 8
+    }
+   ]
+  },
+  {
+   "piso": 800,
+   "divisor": 12,
+   "diamantes": 4,
+   "itens": []
+  },
+  {
+   "piso": 6000,
+   "divisor": 2,
+   "diamantes": 20,
+   "itens": [
+    {
+     "itemId": "ultra_ball",
+     "quantidade": 50
+    },
+    {
+     "itemId": "max_revive",
+     "quantidade": 3
+    }
+   ]
+  },
+  {
+   "piso": 1000,
+   "divisor": 12,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "great_ball",
+     "quantidade": 38
+    }
+   ]
+  },
+  {
+   "piso": 750,
+   "divisor": 16,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "super_potion",
+     "quantidade": 20
+    },
+    {
+     "itemId": "great_ball",
+     "quantidade": 25
+    }
+   ]
+  },
+  {
+   "piso": 750,
+   "divisor": 16,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "ultra_ball",
+     "quantidade": 25
+    }
+   ]
+  },
+  {
+   "piso": 2000,
+   "divisor": 8,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "revive",
+     "quantidade": 5
+    }
+   ]
+  },
+  {
+   "piso": 750,
+   "divisor": 16,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "ultra_ball",
+     "quantidade": 30
+    },
+    {
+     "itemId": "hyper_potion",
+     "quantidade": 10
+    }
+   ]
+  },
+  {
+   "piso": 1000,
+   "divisor": 12,
+   "diamantes": 5,
+   "itens": []
+  },
+  {
+   "piso": 10000,
+   "divisor": 1,
+   "diamantes": 40,
+   "itens": [
+    {
+     "itemId": "premier_ball",
+     "quantidade": 30
+    },
+    {
+     "itemId": "max_revive",
+     "quantidade": 5
+    }
+   ]
+  }
+ ],
+ "bonus": {
+  "piso": 500,
+  "divisor": 10,
+  "diamantes": 0,
+  "itens": [
+   {
+    "itemId": "ultra_ball",
+    "quantidade": 10
+   }
+  ]
+ },
+ "metas": {
+  "meta_100": {
+   "piso": 500,
+   "divisor": 10,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "great_ball",
+     "quantidade": 20
+    },
+    {
+     "itemId": "super_potion",
+     "quantidade": 10
+    }
+   ]
+  },
+  "meta_300": {
+   "piso": 1000,
+   "divisor": 5,
+   "diamantes": 0,
+   "itens": [
+    {
+     "itemId": "ultra_ball",
+     "quantidade": 25
+    }
+   ]
+  },
+  "meta_1000": {
+   "piso": 2500,
+   "divisor": 2,
+   "diamantes": 1,
+   "itens": [
+    {
+     "itemId": "ultra_ball",
+     "quantidade": 50
+    },
+    {
+     "itemId": "revive",
+     "quantidade": 3
+    }
+   ]
+  }
+ }
+}
