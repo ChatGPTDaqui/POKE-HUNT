@@ -25,6 +25,7 @@ import { useAvisoDeCadeado } from './useDesbloqueio'
 
 export function textoDaRecompensa(r: RecompensaDoPasso): string {
   const partes = r.ouro > 0 ? [`${r.ouro.toLocaleString('pt-BR')} ouro`] : []
+  if (r.diamantes) partes.push(`${r.diamantes} diamante${r.diamantes > 1 ? 's' : ''}`)
   for (const i of r.itens) partes.push(`${i.quantidade} ${getItem(i.itemId)?.name ?? i.itemId}`)
   return partes.join(' + ')
 }

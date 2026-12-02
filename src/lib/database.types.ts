@@ -3374,6 +3374,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      _sequencia_do_diario: {
+        Args: { p_dia: string; p_user: string }
+        Returns: number
+      }
       _sortear_contrato: {
         Args: { p_dia: string; p_slot: number; p_user: string }
         Returns: undefined
@@ -7746,6 +7750,10 @@ export type Database = {
       _rotacionar_mandatos: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      _sequencia_do_diario: {
+        Args: { p_dia: string; p_user: string }
+        Returns: number
       }
       _sortear_contrato: {
         Args: { p_dia: string; p_slot: number; p_user: string }
