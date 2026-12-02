@@ -5,6 +5,7 @@ import '@/index.css'
 import { useAvatarStore } from '@/stores/avatarStore'
 import { useTitulosPublicosStore } from '@/stores/titulosPublicosStore'
 import { CartaoDoTreinadorPvp } from '@/features/pvp/CartaoDoTreinadorPvp'
+import { MoldurasPvp } from '@/features/pvp/MoldurasPvp'
 
 const fetchLocal = window.fetch.bind(window)
 window.fetch = (input, init) => {
@@ -14,9 +15,9 @@ window.fetch = (input, init) => {
 }
 
 const casos = [
-  { id: 'a', avatar: 'ash', titulo: 'Domador de Dragões', rank: { divisao: 'ouro_2', pdl: 64, vitorias: 48, derrotas: 31 } },
-  { id: 'b', avatar: 'misty', titulo: null, rank: { divisao: 'bronze_1', pdl: 12, vitorias: 2, derrotas: 5 } },
-  { id: 'c', avatar: 'cynthia', titulo: 'Campeã', rank: { divisao: 'mestre', pdl: 340, vitorias: 410, derrotas: 120 } },
+  { id: 'a', avatar: 'ash', titulo: 'Domador de Dragões', rank: { divisao: 'ouro_2', pdl: 64, vitorias: 48, derrotas: 31 }, molduras: ['prata', 'ouro'], equipada: null },
+  { id: 'b', avatar: 'misty', titulo: null, rank: { divisao: 'bronze_1', pdl: 12, vitorias: 2, derrotas: 5 }, molduras: ['prata', 'ouro', 'platina', 'diamante'], equipada: 'diamante' },
+  { id: 'c', avatar: 'cynthia', titulo: 'Campeã', rank: { divisao: 'mestre', pdl: 340, vitorias: 410, derrotas: 120 }, molduras: ['prata', 'ouro', 'platina', 'diamante', 'mestre'], equipada: null },
 ]
 useAvatarStore.setState({ porUsuario: Object.fromEntries(casos.map((c) => [c.id, c.avatar])), pedir: () => {} })
 useTitulosPublicosStore.setState({ porUsuario: Object.fromEntries(casos.map((c) => [c.id, c.titulo])), pedir: () => {} })
@@ -24,10 +25,16 @@ useTitulosPublicosStore.setState({ porUsuario: Object.fromEntries(casos.map((c) 
 const coluna = (aparencia?: string) => (
   <div data-appearance={aparencia} style={{ flex: '1 1 22em', maxWidth: '26em' }}>
     <div className="trainer-menu" data-tone="arena" style={{ display: 'flex', flexDirection: 'column', gap: '.75em', padding: '1em' }}>
-      {casos.map((c) => (
-        <CartaoDoTreinadorPvp key={c.id} userId={c.id}
-          rank={{ mmr: 1000, partidas: 0, partidasHoje: 2, resetEm: '', ...c.rank }} />
-      ))}
+      {casos.map((c) => {
+        const temporada = { temporada: '2026-12', terminaEm: '2027-01-01T03:00:00Z', pico: c.rank.divisao, molduras: c.molduras, equipada: c.equipada }
+        return (
+          <div key={c.id} style={{ display: 'flex', flexDirection: 'column', gap: '.5em' }}>
+            <CartaoDoTreinadorPvp userId={c.id} temporada={temporada}
+              rank={{ mmr: 1000, partidas: 0, partidasHoje: 2, resetEm: '', ...c.rank }} />
+            {c.id === 'a' && <MoldurasPvp temporada={temporada} divisaoAtual={c.rank.divisao} equipar={async () => {}} />}
+          </div>
+        )
+      })}
     </div>
   </div>
 )

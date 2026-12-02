@@ -12,14 +12,83 @@
     var(--color-menu-card);
 }
 
-.pvp-moldura {
+/* Moldura: metal da moldura equipada (ou da liga). Platina em diante ganha
+   brilho, Diamante um segundo aro e Mestre um aro que gira devagar. */
+.pvp-moldura,
+.pvp-moldura-amostra {
+  --m: var(--moldura, var(--liga));
+  --mb: var(--moldura-brilho, var(--liga-brilho));
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   flex: none;
   padding: .2em;
   border-radius: 50%;
-  background: conic-gradient(from 200deg, var(--liga-brilho), var(--liga), var(--liga-brilho), var(--liga), var(--liga-brilho));
-  box-shadow: 0 0 .9em color-mix(in srgb, var(--liga) 40%, transparent);
+  background: conic-gradient(from 200deg, var(--mb), var(--m), var(--mb), var(--m), var(--mb));
 }
+
+.pvp-moldura[data-moldura='platina'],
+.pvp-moldura[data-moldura='diamante'],
+.pvp-moldura[data-moldura='mestre'] { box-shadow: 0 0 .9em color-mix(in srgb, var(--m) 55%, transparent); }
+
+.pvp-moldura[data-moldura='diamante'],
+.pvp-moldura[data-moldura='mestre'] { outline: 2px solid color-mix(in srgb, var(--mb) 70%, transparent); outline-offset: 2px; }
+
+.pvp-moldura[data-moldura='mestre']::before {
+  content: "";
+  position: absolute;
+  inset: -.18em;
+  z-index: -1;
+  border-radius: 50%;
+  background: conic-gradient(var(--mb), transparent 30%, var(--mb) 50%, transparent 80%, var(--mb));
+  animation: pvp-girar 6s linear infinite;
+}
+
+@keyframes pvp-girar { to { transform: rotate(1turn); } }
+
+.pvp-molduras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .4em;
+}
+
+.pvp-moldura-opcao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .25em;
+  min-height: 44px;
+  padding: .4em .2em;
+  border: 1px solid var(--color-menu-line);
+  border-radius: .6em;
+  background: transparent;
+  color: var(--color-menu-ink);
+  font-size: .78em;
+  cursor: pointer;
+}
+
+.pvp-moldura-opcao[aria-pressed='true'] { border-color: var(--color-gold); background: color-mix(in srgb, var(--color-gold) 14%, transparent); }
+.pvp-moldura-opcao:disabled { cursor: default; color: var(--color-menu-muted); }
+.pvp-moldura-opcao:disabled .pvp-moldura-amostra { filter: grayscale(.8); opacity: .45; }
+.pvp-moldura-opcao:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+
+.pvp-moldura-amostra {
+  width: 2em;
+  height: 2em;
+  align-items: center;
+  justify-content: center;
+  padding: .25em;
+}
+
+.pvp-moldura-amostra::after {
+  content: "";
+  position: absolute;
+  inset: .25em;
+  border-radius: 50%;
+  background: var(--color-menu-card);
+}
+
+.pvp-moldura-amostra > svg { position: relative; z-index: 1; font-size: .9em; color: var(--color-menu-ink); }
 
 .pvp-titulo {
   display: inline-block;
@@ -111,4 +180,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pvp-barra > i { transition: none; }
+  .pvp-moldura[data-moldura='mestre']::before { animation: none; }
 }

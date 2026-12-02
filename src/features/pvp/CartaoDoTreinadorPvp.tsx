@@ -4,17 +4,31 @@ import { useEffect, type CSSProperties } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AvatarDoTreinador } from '@/components/shared/AvatarDoTreinador'
 import * as rankingRpc from '@/data/remote/rankingRpc'
-import type { RankPvp } from '@/data/remote/pvpRpc'
+import type { RankPvp, TemporadaPvp } from '@/data/remote/pvpRpc'
 import { useTitulosPublicosStore } from '@/stores/titulosPublicosStore'
 import { EmblemaDaDivisao } from './EmblemaDaDivisao'
-import { LIGAS, aproveitamento, ligaDa, nomeDaDivisao, progressoNaDivisao } from './divisoes'
+import {
+  LIGAS, aproveitamento, diasAte, ligaDa, ligaPorId, nomeDaDivisao, nomeDaTemporada, progressoNaDivisao,
+} from './divisoes'
 import './pvp.css'
 
-const EMBLEMA_DA_LIGA: Record<string, string> = {
+export const EMBLEMA_DA_LIGA: Record<string, string> = {
   bronze: 'bronze_1', prata: 'prata_1', ouro: 'ouro_1', platina: 'platina_1', diamante: 'diamante_1', mestre: 'mestre',
 }
 
-export function CartaoDoTreinadorPvp({ rank, userId }: { rank: RankPvp; userId: string | null }) {
+function textoDoFim(dias: number): string {
+  if (dias === 0) return 'termina hoje'
+  if (dias === 1) return 'termina amanhã'
+  return `termina em ${dias} dias`
+}
+
+interface Props {
+  rank: RankPvp
+  userId: string | null
+  temporada?: TemporadaPvp | null
+}
+
+export function CartaoDoTreinadorPvp({ rank, userId, temporada = null }: Props) {
   const { data: perfil } = useQuery({
     queryKey: ['perfil-publico', userId],
     queryFn: () => rankingRpc.perfilPublico(userId as string),
@@ -30,12 +44,23 @@ export function CartaoDoTreinadorPvp({ rank, userId }: { rank: RankPvp; userId: 
   const taxa = aproveitamento(rank.vitorias, rank.derrotas)
   const indiceDaLiga = LIGAS.findIndex((l) => l.id === liga.id)
   const nome = perfil?.nome ?? 'Treinador'
-  const estilo = { '--liga': liga.cor, '--liga-brilho': liga.brilho } as CSSProperties
+  // A moldura é a equipada; sem escolha, acompanha a liga atual.
+  const moldura = ligaPorId(temporada?.equipada) ?? liga
+  const estilo = {
+    '--liga': liga.cor, '--liga-brilho': liga.brilho,
+    '--moldura': moldura.cor, '--moldura-brilho': moldura.brilho,
+  } as CSSProperties
 
   return (
     <section className="pvp-cartao" style={estilo} aria-label="Seu cartão de treinador">
+      {temporada && (
+        <div className="mb-[.7em] flex flex-wrap items-center justify-between gap-x-[.6em] text-[.75em] text-menu-muted">
+          <span>Temporada de {nomeDaTemporada(temporada.temporada)} · {textoDoFim(diasAte(temporada.terminaEm))}</span>
+          <span>Pico: <strong className="text-menu-ink">{nomeDaDivisao(temporada.pico)}</strong></span>
+        </div>
+      )}
       <div className="flex items-center gap-[.8em]">
-        <span className="pvp-moldura">
+        <span className="pvp-moldura" data-moldura={moldura.id}>
           <AvatarDoTreinador userId={userId} tamanho={3.6} style={{ borderRadius: '50%' }} />
         </span>
         <div className="min-w-0 flex-1">

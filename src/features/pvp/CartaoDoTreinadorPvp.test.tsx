@@ -34,3 +34,18 @@ describe('Cartão do treinador no PvP', () => {
     expect([...itens].map((li) => li.dataset.estado)).toEqual(['passou', 'passou', 'atual', 'futura', 'futura', 'futura'])
   })
 })
+
+describe('Cartão com temporada', () => {
+  it('mostra a temporada, o pico e usa a moldura equipada', async () => {
+    useTitulosPublicosStore.setState({ porUsuario: {}, pedir: () => {} })
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CartaoDoTreinadorPvp rank={rank} userId="u1"
+          temporada={{ temporada: '2026-12', terminaEm: '2099-01-01T03:00:00Z', pico: 'ouro_3', molduras: ['prata'], equipada: 'prata' }} />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText(/Temporada de Dezembro · termina em \d+ dias/)).toBeTruthy()
+    expect(screen.getByText('Ouro III')).toBeTruthy()
+    expect(document.querySelector('.pvp-moldura')!.getAttribute('data-moldura')).toBe('prata')
+  })
+})
