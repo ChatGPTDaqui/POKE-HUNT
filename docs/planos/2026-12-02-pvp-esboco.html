@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arena PvP — esboço</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE jogo: arena ranqueada, brilho de metal e ouro
+   IDEA o cartão de treinador da liga, com moldura que muda a cada divisão
+   PICTURE o retrato do jogador dentro da moldura da divisão + emblema grande
+   COLOUR noite quente da arena #17110e, ouro #F0B429, cor própria de cada divisão
+   TYPE Fredoka (a do jogo)
+   LAYOUT celular: cartão, Atacar, trilha, defesa, histórico; largo: cartão+atacar à esquerda, resto à direita */
+:root{--bg:#17110e;--card:#241a15;--line:#3a2c24;--ink:#f3ebe4;--muted:#a8978a;--gold:#F0B429;--ok:#4ade80;--bad:#f87171}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:radial-gradient(ellipse at 50% -10%,#3b2614 0,var(--bg) 60%) fixed;color:var(--ink);font:15px/1.45 Fredoka,system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:16px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){main{grid-template-columns:minmax(0,420px) minmax(0,1fr)}.col{display:flex;flex-direction:column;gap:14px}}
+.col{display:flex;flex-direction:column;gap:14px}
+.box{background:linear-gradient(125deg,#2b211c,#1d1612 70%);border:1px solid var(--line);border-radius:14px;padding:14px}
+h2{font-size:15px;font-weight:600;margin:0 0 10px;color:var(--muted)}
+.tabs{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.tabs b{padding:8px 14px;border-radius:999px;background:#2a1f19;border:1px solid var(--line);font-weight:500;color:var(--muted)}
+.tabs b.on{background:var(--gold);color:#2a1a05;border-color:var(--gold)}
+.temporada{margin-left:auto;align-self:center;color:var(--muted);font-size:13px}
+/* cartão */
+.cartao{position:relative;overflow:hidden;padding:18px;border-radius:18px;border:1px solid color-mix(in srgb,var(--t) 60%,#000);background:
+ radial-gradient(circle at 20% 30%,color-mix(in srgb,var(--t) 35%,transparent),transparent 60%),
+ linear-gradient(160deg,color-mix(in srgb,var(--t) 22%,#1d1612),#15100d)}
+.cartao::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 22px,rgba(255,255,255,.025) 22px 24px);pointer-events:none}
+.topo{display:flex;gap:14px;align-items:center;position:relative;z-index:1}
+.retrato{position:relative;width:118px;height:118px;flex:none}
+.retrato img{position:absolute;inset:17px;width:84px;height:84px;border-radius:50%;object-fit:cover;background:#0e0a08;image-rendering:pixelated}
+.retrato svg{position:absolute;inset:0}
+.nome{font-size:24px;font-weight:700;line-height:1.05}
+.titulo{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;background:rgba(240,180,41,.15);color:var(--gold);font-size:13px}
+.div{display:flex;align-items:center;gap:10px;margin-top:14px;position:relative;z-index:1}
+.div .n{font-size:28px;font-weight:700;color:var(--t2)}
+.barra{height:12px;border-radius:99px;background:#0d0907;border:1px solid var(--line);overflow:hidden;margin-top:6px}
+.barra i{display:block;height:100%;background:linear-gradient(90deg,var(--t),var(--t2));border-radius:99px}
+.pdl{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:14px;position:relative;z-index:1}
+.stats div{background:rgba(0,0,0,.28);border-radius:10px;padding:6px;text-align:center}
+.stats b{display:block;font-size:19px}
+.stats span{font-size:12px;color:var(--muted)}
+/* atacar */
+.atacar{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.btn{width:100%;min-height:58px;border:0;border-radius:14px;font:700 22px Fredoka,sans-serif;color:#2a1a05;background:linear-gradient(180deg,#ffd45e,#e69b12);box-shadow:0 4px 0 #8a5a08,0 0 24px rgba(240,180,41,.35);cursor:pointer;animation:pulso 2.2s ease-in-out infinite}
+@keyframes pulso{50%{box-shadow:0 4px 0 #8a5a08,0 0 40px rgba(240,180,41,.6)}}
+@media(prefers-reduced-motion:reduce){.btn{animation:none}}
+.cargas{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.cargas i{width:14px;height:14px;border-radius:50%;border:2px solid var(--gold)}
+.cargas i.c{background:var(--gold)}
+/* vs */
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
+.lado{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:13px}
+.lado .mini{position:relative;width:76px;height:76px}
+.lado .mini img{position:absolute;inset:11px;width:54px;height:54px;border-radius:50%;object-fit:cover;background:#0e0a08}
+.lado .mini svg{position:absolute;inset:0}
+.vsx{font-size:34px;font-weight:700;color:var(--gold);text-shadow:0 0 14px rgba(240,180,41,.6)}
+/* trilha */
+.trilha{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;position:relative}
+.trilha::before{content:"";position:absolute;left:8%;right:8%;top:28px;height:4px;background:var(--line);border-radius:4px}
+.etapa{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font-size:12px;color:var(--muted)}
+.etapa.passou,.etapa.aqui{color:var(--ink)}
+.etapa.aqui b{color:var(--gold)}
+.etapa.futura svg{opacity:.4;filter:grayscale(.6)}
+.premios{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:6px;margin-top:12px}
+.premios div{border:1px dashed var(--line);border-radius:10px;padding:6px 8px;font-size:13px}
+.premios div b{display:block;color:var(--gold);font-weight:600}
+/* defesa */
+.equipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.equipe img{width:100%;aspect-ratio:1;object-fit:contain;background:rgba(0,0,0,.25);border-radius:10px;image-rendering:pixelated}
+.linha{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid var(--line);border-radius:10px;margin-top:6px;font-size:14px}
+.linha img{width:30px;height:30px;border-radius:50%;object-fit:cover;background:#0e0a08;flex:none}
+.linha .r{font-weight:600;width:5.5em;flex:none}
+.linha .q{flex:1;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.linha .d{white-space:nowrap;font-weight:600}
+.v{color:var(--ok)}.x{color:var(--bad)}
+.eu{background:rgba(240,180,41,.1);border-color:rgba(240,180,41,.5)}
+.nota{grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <div class="tabs"><b class="on">Arena</b><b>Equipe PvP</b><b>Amistoso</b><b>Ranking</b><b>Torneios</b><span class="temporada">Temporada de Dezembro · termina em 29 dias</span></div>
+
+  <div class="col">
+    <section class="cartao" id="cartao" aria-label="Seu cartão de treinador">
+      <div class="topo">
+        <div class="retrato" id="retrato"></div>
+        <div>
+          <div class="nome">Treinador</div>
+          <span class="titulo">Domador de Dragões</span>
+        </div>
+      </div>
+      <div class="div">
+        <span id="emblema"></span>
+        <div style="flex:1">
+          <div class="n" id="nomeDiv">Ouro II</div>
+          <div class="barra"><i style="width:64%"></i></div>
+          <div class="pdl"><span>64 / 100 PDL</span><span>+36 para Ouro III</span></div>
+        </div>
+      </div>
+      <div class="stats">
+        <div><b>48</b><span>vitórias</span></div>
+        <div><b>31</b><span>derrotas</span></div>
+        <div><b>61%</b><span>aproveit.</span></div>
+        <div><b>🔥 4</b><span>seguidas</span></div>
+      </div>
+    </section>
+
+    <section class="box atacar">
+      <button class="btn">⚔ Atacar</button>
+      <div class="cargas"><i class="c"></i><i class="c"></i><i class="c"></i><i></i><i></i><span>3 de 5 ataques hoje</span></div>
+      <span style="font-size:13px;color:var(--muted)">Rival da faixa Ouro I a Platina I, online ou não.</span>
+    </section>
+
+    <section class="box" aria-label="Tela de confronto">
+      <h2>Ao atacar: tela de confronto (2 s)</h2>
+      <div class="vs">
+        <div class="lado" id="ladoA"></div>
+        <div class="vsx">VS</div>
+        <div class="lado" id="ladoB"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="box" aria-label="Trilha da temporada">
+      <h2>Trilha da temporada · seu pico: Ouro II</h2>
+      <div class="trilha" id="trilha"></div>
+      <div class="premios">
+        <div><b>Prata</b>Moldura de Prata + 20 💎</div>
+        <div><b>Ouro</b>Moldura de Ouro + 40 💎</div>
+        <div><b>Platina</b>Moldura animada + título</div>
+        <div><b>Mestre</b>Moldura da temporada + 150 💎</div>
+      </div>
+    </section>
+
+    <section class="box" aria-label="Sua defesa">
+      <h2>Sua defesa · defendeu 7 de 10</h2>
+      <div class="equipe" id="equipe"></div>
+    </section>
+
+    <section class="box" aria-label="Últimos duelos">
+      <h2>Últimos duelos</h2>
+      <div id="hist"></div>
+    </section>
+
+    <section class="box" aria-label="Top da divisão">
+      <h2>Top Ouro · você é o 12º</h2>
+      <div id="top"></div>
+    </section>
+  </div>
+  <p class="nota">Esboço com dados de exemplo. Retratos e sprites são os do jogo.</p>
+</main>
+<script>
+{
+const A='../../assets/';
+const TIERS={bronze:['#b06a3b','#e0a274'],prata:['#8fa3b5','#e3edf5'],ouro:['#d49a12','#ffe08a'],platina:['#2fb3a3','#a6f5e9'],diamante:['#5b7cff','#c3d0ff'],mestre:['#b44dff','#ffb3f0']};
+function emblema(t,n,s){
+  const [c1,c2]=TIERS[t];const id='g'+t+n+s;
+  const pips=t==='mestre'?'<path d="M30 14l5 7 6-9 6 9 5-7-3 14H33z" fill="'+c2+'" stroke="#2a1a05" stroke-width="1.5"/>':
+    Array.from({length:n},(_,i)=>'<circle cx="'+(41-(n-1)*5+i*10)+'" cy="66" r="3.6" fill="'+c2+'" stroke="#1b120c" stroke-width="1.2"/>').join('');
+  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 82 82" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+c2+'"/><stop offset="1" stop-color="'+c1+'"/></linearGradient></defs>'+
+  '<path d="M41 4l30 11v22c0 20-13 33-30 41C24 70 11 57 11 37V15z" fill="url(#'+id+')" stroke="#1b120c" stroke-width="3"/>'+
+  '<path d="M41 12l22 8v17c0 15-9 25-22 31-13-6-22-16-22-31V20z" fill="rgba(0,0,0,.28)"/>'+
+  '<circle cx="41" cy="38" r="12" fill="#f3ebe4" stroke="#1b120c" stroke-width="3"/><path d="M29 38h24" stroke="#1b120c" stroke-width="3"/><circle cx="41" cy="38" r="4" fill="#f3ebe4" stroke="#1b120c" stroke-width="2.5"/>'+pips+'</svg>';
+}
+function moldura(t,s,louro){
+  const [c1,c2]=TIERS[t];const id='m'+t+s;
+  const folhas=louro?Array.from({length:7},(_,i)=>{const a=(200+i*20)*Math.PI/180,b=(-20-i*20)*Math.PI/180,r=s*.46,cx=s/2,cy=s/2;
+    return '<ellipse cx="'+(cx+r*Math.cos(a))+'" cy="'+(cy+r*Math.sin(a)*-1)+'" rx="'+s*.035+'" ry="'+s*.07+'" fill="'+c2+'" transform="rotate('+(i*20+20)+' '+(cx+r*Math.cos(a))+' '+(cy-r*Math.sin(a))+')"/><ellipse cx="'+(cx+r*Math.cos(b))+'" cy="'+(cy-r*Math.sin(b))+'" rx="'+s*.035+'" ry="'+s*.07+'" fill="'+c2+'" transform="rotate('+(-i*20-20)+' '+(cx+r*Math.cos(b))+' '+(cy-r*Math.sin(b))+')"/>'}).join(''):'';
+  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 '+s+' '+s+'" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c2+'"/><stop offset=".5" stop-color="'+c1+'"/><stop offset="1" stop-color="'+c2+'"/></linearGradient></defs>'+folhas+
+  '<circle cx="'+s/2+'" cy="'+s/2+'" r="'+s*.38+'" fill="none" stroke="#1b120c" stroke-width="'+s*.11+'"/><circle cx="'+s/2+'" cy="'+s/2+'" r="'+s*.38+'" fill="none" stroke="url(#'+id+')" stroke-width="'+s*.075+'"/>'+
+  '<path d="M'+(s/2-s*.12)+' '+s*.9+'h'+s*.24+'l-'+s*.04+' '+s*.08+'h-'+s*.16z" fill="'+c1+'" stroke="#1b120c" stroke-width="2"/></svg>';
+}
+const card=document.getElementById('cartao');card.style.setProperty('--t',TIERS.ouro[0]);card.style.setProperty('--t2',TIERS.ouro[1]);
+document.getElementById('retrato').innerHTML='<img src="'+A+'treinadores/rosto/ash.png" alt="">'+moldura('ouro',118,true);
+document.getElementById('emblema').innerHTML=emblema('ouro',2,64);
+const lado=(img,nome,t,n,d)=>'<div class="mini"><img src="'+A+'treinadores/rosto/'+img+'.png" alt="">'+moldura(t,76,t!=='bronze'&&t!=='prata')+'</div><b>'+nome+'</b><span style="color:'+TIERS[t][1]+'">'+d+'</span>';
+document.getElementById('ladoA').innerHTML=lado('ash','Você','ouro',2,'Ouro II');
+document.getElementById('ladoB').innerHTML=lado('cynthia','Cynthia_br','platina',1,'Platina I');
+const etapas=[['bronze',3,'Bronze','passou'],['prata',3,'Prata','passou'],['ouro',2,'Ouro','aqui'],['platina',1,'Platina','futura'],['diamante',1,'Diamante','futura'],['mestre',0,'Mestre','futura']];
+document.getElementById('trilha').innerHTML=etapas.map(e=>'<div class="etapa '+e[3]+'">'+emblema(e[0],e[1],58)+'<b>'+e[2]+'</b></div>').join('');
+document.getElementById('equipe').innerHTML=['dragonite','gyarados','alakazam','gengar','snorlax','arcanine'].map(p=>'<img src="'+A+'sprites/'+p+'.png" alt="'+p+'">').join('');
+const hist=[['misty','Vitória','v','Misty_99 · Ouro I','+18'],['brock','Defendeu','v','Brock_Rocha atacou','+6'],['n','Derrota','x','N_Harmonia · Ouro III','−14'],['serena','Vitória','v','Serena · Ouro II','+16']];
+document.getElementById('hist').innerHTML=hist.map(h=>'<div class="linha"><img src="'+A+'treinadores/rosto/'+h[0]+'.png" alt=""><span class="r '+h[2]+'">'+h[1]+'</span><span class="q">'+h[3]+'</span><span class="d '+h[2]+'">'+h[4]+' PDL</span></div>').join('');
+const top=[['lance','1º','Lance_BR','Ouro III · 97'],['clair','2º','Clair','Ouro III · 81'],['erika','3º','Erika_flor','Ouro III · 70'],['ash','12º','Você','Ouro II · 64']];
+document.getElementById('top').innerHTML=top.map((t,i)=>'<div class="linha'+(i===3?' eu':'')+'"><span class="r" style="width:2.2em">'+t[1]+'</span><img src="'+A+'treinadores/rosto/'+t[0]+'.png" alt=""><span class="q" style="color:var(--ink)">'+t[2]+'</span><span class="d" style="color:var(--muted)">'+t[3]+'</span></div>').join('');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+/* Arena PvP: cartão do treinador, moldura da liga, barra de PDL, cargas do dia.
+   As cores de base vêm dos tokens do menu (tema escuro e aparência Jornada);
+   só o metal da liga (--liga, --liga-brilho) é próprio daqui. */
+
+.pvp-cartao {
+  position: relative;
+  padding: .95em;
+  border-radius: .9em;
+  border: 1px solid color-mix(in srgb, var(--liga) 45%, var(--color-menu-line));
+  background:
+    radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--liga) 26%, transparent), transparent 55%),
+    var(--color-menu-card);
+}
+
+.pvp-moldura {
+  display: inline-flex;
+  flex: none;
+  padding: .2em;
+  border-radius: 50%;
+  background: conic-gradient(from 200deg, var(--liga-brilho), var(--liga), var(--liga-brilho), var(--liga), var(--liga-brilho));
+  box-shadow: 0 0 .9em color-mix(in srgb, var(--liga) 40%, transparent);
+}
+
+.pvp-titulo {
+  display: inline-block;
+  margin-top: .2em;
+  padding: .05em .6em;
+  border-radius: 99em;
+  font-size: .78em;
+  color: var(--color-menu-ink);
+  background: color-mix(in srgb, var(--liga) 22%, transparent);
+}
+
+.pvp-barra {
+  height: .6em;
+  margin-top: .3em;
+  border-radius: 99em;
+  overflow: hidden;
+  background: var(--color-menu-wash);
+  border: 1px solid var(--color-menu-line);
+}
+
+.pvp-barra > i {
+  display: block;
+  height: 100%;
+  border-radius: 99em;
+  background: linear-gradient(90deg, var(--liga), var(--liga-brilho));
+  transition: width .6s ease-out;
+}
+
+.pvp-numeros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .4em;
+  margin: .8em 0 0;
+}
+
+.pvp-numeros > div {
+  padding: .35em .2em;
+  border-radius: .55em;
+  text-align: center;
+  background: var(--color-menu-wash);
+}
+
+.pvp-numeros dt { font-size: .72em; color: var(--color-menu-muted); }
+.pvp-numeros dd { margin: 0; font-family: var(--font-heading); font-size: 1.15em; color: var(--color-menu-ink); font-variant-numeric: tabular-nums; }
+
+.pvp-trilha {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: .85em 0 0;
+  padding: .6em 0 0;
+  list-style: none;
+  border-top: 1px solid var(--color-menu-line);
+}
+
+.pvp-trilha > li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .1em;
+  font-size: .7em;
+  color: var(--color-menu-muted);
+}
+
+.pvp-trilha > li > svg { width: 2.4em; height: 2.4em; }
+.pvp-trilha > li[data-estado='futura'] > svg { opacity: .35; filter: grayscale(.7); }
+.pvp-trilha > li[data-estado='atual'] { color: var(--color-menu-ink); font-weight: 600; }
+.pvp-trilha > li[data-estado='atual'] > svg { filter: drop-shadow(0 0 .35em var(--liga)); }
+
+.pvp-cargas { display: flex; align-items: center; gap: .35em; }
+.pvp-cargas > i { width: .7em; height: .7em; border-radius: 50%; border: 2px solid var(--color-gold); }
+.pvp-cargas > i[data-cheia='true'] { background: var(--color-gold); }
+
+.pvp-defesa {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: .35em;
+}
+
+.pvp-defesa > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border-radius: .55em;
+  background: var(--color-menu-wash);
+}
+
+.pvp-defesa img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pvp-barra > i { transition: none; }
+}
