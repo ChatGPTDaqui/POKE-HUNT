@@ -14,6 +14,9 @@ export interface EstadoRankeado {
   rank: pvpRpc.RankPvp | null
   defesa: pvpRpc.PresetPvp | null
   defesasRecentes: pvpRpc.HistoricoPvp[]
+  /** null enquanto carrega ou se o servidor ainda não tem temporadas. */
+  temporada: pvpRpc.TemporadaPvp | null
+  equiparMoldura: (moldura: string | null) => Promise<void>
   carregando: boolean
   atacando: boolean
   atacar: () => Promise<void>
@@ -27,18 +30,22 @@ export function usePvpRanked(): EstadoRankeado {
   const [rank, setRank] = useState<pvpRpc.RankPvp | null>(null)
   const [defesa, setDefesa] = useState<pvpRpc.PresetPvp | null>(null)
   const [defesasRecentes, setDefesasRecentes] = useState<pvpRpc.HistoricoPvp[]>([])
+  const [temporada, setTemporada] = useState<pvpRpc.TemporadaPvp | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [atacando, setAtacando] = useState(false)
   const vivo = useRef(true)
 
   const recarregar = useCallback(async () => {
     try {
+      // A temporada vem antes do rank: se o mês virou, ela rebaixa e o rank já chega certo.
+      const t = await pvpRpc.minhaTemporadaPvp().catch(() => null)
       const [r, presets, hist] = await Promise.all([
         pvpRpc.meuRankPvp(),
         pvpRpc.meusPresetsPvp(),
         pvpRpc.historicoPvp(50),
       ])
       if (!vivo.current) return
+      setTemporada(t)
       setRank(r)
       setDefesa(presets.find((p) => p.tipo === 'defesa' && p.ativo) ?? null)
       setDefesasRecentes(hist
@@ -80,8 +87,21 @@ export function usePvpRanked(): EstadoRankeado {
     }
   }, [atacando, meuId, recarregar])
 
+  const equiparMoldura = useCallback(async (moldura: string | null) => {
+    try {
+      await pvpRpc.equiparMolduraPvp(moldura)
+      if (vivo.current) setTemporada((t) => (t ? { ...t, equipada: moldura } : t))
+    } catch (e) {
+      useToastStore.getState().pushToast(
+        e instanceof Error ? e.message : 'Não foi possível trocar a moldura.', 'error', 'world',
+      )
+    }
+  }, [])
+
   return {
     rank,
+    temporada,
+    equiparMoldura,
     defesa,
     defesasRecentes,
     carregando,
