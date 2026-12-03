@@ -1,0 +1,195 @@
+/* Maestria elemental (menu de Especialidades). Cores do menu pelos tokens
+   --color-menu-*; a cor do elemento entra por --elemento. */
+
+/* ---------- Selo ---------- */
+.esp-selo {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.esp-selo-anel { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.esp-selo-anel path {
+  fill: none;
+  stroke: var(--color-menu-line);
+  stroke-width: 7;
+  stroke-linecap: butt;
+}
+.esp-selo-anel path[data-aceso] { stroke: var(--elemento); }
+.esp-selo-disco {
+  display: grid;
+  place-items: center;
+  width: 72%;
+  height: 72%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--elemento) 55%, #fff) 0%, var(--elemento) 55%, color-mix(in srgb, var(--elemento) 70%, #000) 100%);
+  color: color-mix(in srgb, var(--elemento) 25%, #0b0e18);
+  box-shadow: inset 0 -.12em .2em rgb(0 0 0 / .25);
+}
+.esp-selo-simbolo { width: 56%; height: 56%; }
+.esp-selo[data-patente='nenhuma'] .esp-selo-disco { filter: grayscale(.85); opacity: .55; }
+.esp-selo[data-patente='adepto'] .esp-selo-disco { box-shadow: 0 0 .35em color-mix(in srgb, var(--elemento) 55%, transparent), inset 0 -.12em .2em rgb(0 0 0 / .25); }
+.esp-selo[data-patente='especialista'] .esp-selo-disco,
+.esp-selo[data-patente='mestre'] .esp-selo-disco {
+  box-shadow: 0 0 .7em color-mix(in srgb, var(--elemento) 75%, transparent), inset 0 -.12em .2em rgb(0 0 0 / .25);
+}
+.esp-selo[data-patente='mestre'] .esp-selo-anel { filter: drop-shadow(0 0 .12em var(--elemento)); }
+.esp-selo[data-patente='grao_mestre'] .esp-selo-anel path { stroke: #e8b923; }
+.esp-selo[data-patente='grao_mestre'] .esp-selo-anel { filter: drop-shadow(0 0 .18em #f6d365); }
+.esp-selo[data-patente='grao_mestre'] .esp-selo-disco {
+  box-shadow: 0 0 0 .08em #e8b923, 0 0 .9em color-mix(in srgb, var(--elemento) 80%, transparent), inset 0 -.12em .2em rgb(0 0 0 / .25);
+}
+
+/* ---------- Cabeçalho ---------- */
+.esp-topo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .8em;
+  padding: .7em .8em;
+  border: 1px solid var(--color-menu-line);
+  border-radius: .8em;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--elemento, var(--color-menu-brand)) 22%, transparent) 0%, transparent 60%),
+    var(--color-menu-card);
+}
+.esp-patentes { display: flex; flex-wrap: wrap; gap: .3em; margin-top: .35em; }
+.esp-patentes > span {
+  display: inline-flex; align-items: center; gap: .25em;
+  padding: .1em .5em; border-radius: 99em;
+  border: 1px solid var(--color-menu-line);
+  background: var(--color-menu-paper);
+  font-size: .72em; color: var(--color-menu-muted);
+}
+.esp-patentes b { color: var(--color-menu-ink); font-variant-numeric: tabular-nums; }
+
+/* ---------- Grade ---------- */
+.esp-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.4em, 1fr));
+  gap: .45em;
+  align-content: start;
+}
+.esp-celula {
+  display: flex; flex-direction: column; align-items: center; gap: .25em;
+  padding: .5em .25em .4em;
+  border: 1px solid var(--color-menu-line);
+  border-radius: .7em;
+  background: var(--color-menu-card);
+  font: inherit; color: var(--color-menu-ink);
+  cursor: pointer;
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.esp-celula:hover { border-color: var(--elemento); transform: translateY(-1px); }
+.esp-celula[aria-pressed='true'] {
+  border-color: var(--elemento);
+  box-shadow: 0 0 0 1px var(--elemento), 0 .2em .6em color-mix(in srgb, var(--elemento) 30%, transparent);
+}
+.esp-celula:focus-visible { outline: 2px solid var(--color-menu-brand); outline-offset: 2px; }
+.esp-celula-nome { font-size: .78em; font-weight: 600; line-height: 1.1; }
+.esp-celula-patente { font-size: .64em; color: var(--color-menu-muted); line-height: 1.1; }
+.esp-celula[data-patente='grao_mestre'] .esp-celula-patente { color: #b8860b; font-weight: 600; }
+
+/* ---------- Detalhe ---------- */
+.esp-detalhe {
+  display: flex; flex-direction: column; gap: .6em;
+  align-self: start;
+  border: 1px solid var(--color-menu-line);
+  border-radius: .8em;
+  background: var(--color-menu-card);
+  overflow: hidden;
+}
+.esp-faixa {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .75em;
+  padding: .8em .8em .7em;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--elemento) 38%, transparent), color-mix(in srgb, var(--elemento) 8%, transparent) 70%),
+    var(--color-menu-card);
+  border-bottom: 1px solid color-mix(in srgb, var(--elemento) 45%, var(--color-menu-line));
+  overflow: hidden;
+}
+.esp-faixa-fundo {
+  position: absolute; right: -.6em; bottom: -1.2em;
+  width: 6.5em; height: 6.5em;
+  color: var(--elemento); opacity: .18;
+  pointer-events: none;
+}
+.esp-faixa > :not(.esp-faixa-fundo) { position: relative; }
+.esp-patente-nome {
+  font-size: .72em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--elemento) 60%, var(--color-menu-ink));
+}
+.esp-corpo { display: flex; flex-direction: column; gap: .6em; padding: 0 .7em .7em; }
+
+.esp-beneficios { display: grid; grid-template-columns: 1fr 1fr; gap: .45em; }
+.esp-beneficio {
+  display: flex; flex-direction: column; gap: .1em;
+  padding: .5em .55em;
+  border: 1px solid var(--color-menu-line);
+  border-radius: .6em;
+  background: var(--color-menu-paper);
+}
+.esp-beneficio-valor {
+  font-family: var(--font-heading, inherit);
+  font-size: 1.55em; font-weight: 700; line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--elemento) 55%, var(--color-menu-ink));
+}
+.esp-beneficio[data-zero] .esp-beneficio-valor { color: var(--color-menu-muted); }
+.esp-beneficio-texto { font-size: .72em; line-height: 1.25; }
+.esp-beneficio-prox { font-size: .66em; color: var(--color-menu-muted); }
+
+.esp-forte { display: flex; flex-wrap: wrap; align-items: center; gap: .3em; font-size: .78em; }
+
+.esp-trilha {
+  display: flex; flex-direction: column; gap: .4em;
+  padding: .55em .6em;
+  border: 1px solid var(--color-menu-line);
+  border-radius: .6em;
+  background: var(--color-menu-paper);
+}
+.esp-caminho {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  align-items: center;
+  position: relative;
+  padding: .15em 0;
+}
+.esp-caminho::before {
+  content: '';
+  position: absolute; left: 5%; right: 5%; top: 50%;
+  height: .18em; transform: translateY(-50%);
+  background: linear-gradient(90deg, var(--elemento) var(--feito, 0%), var(--color-menu-line) var(--feito, 0%));
+  border-radius: 99em;
+}
+.esp-no {
+  position: relative; justify-self: center;
+  display: grid; place-items: center;
+  width: 1.25em; height: 1.25em;
+  border-radius: 50%;
+  border: .14em solid var(--color-menu-line);
+  background: var(--color-menu-card);
+  font-size: .9em;
+}
+.esp-no[data-estado='feito'] { border-color: var(--elemento); background: var(--elemento); }
+.esp-no[data-estado='proximo'] {
+  border-color: var(--elemento);
+  box-shadow: 0 0 0 .2em color-mix(in srgb, var(--elemento) 25%, transparent);
+  animation: esp-pulso 1.8s ease-in-out infinite;
+}
+.esp-no[data-insignia] { width: 1.55em; height: 1.55em; border-radius: .35em; transform: rotate(45deg); }
+.esp-no[data-insignia] > svg { transform: rotate(-45deg); width: 70%; height: 70%; color: var(--color-menu-muted); }
+.esp-no[data-insignia][data-estado='feito'] > svg { color: #fff; }
+@keyframes esp-pulso {
+  50% { box-shadow: 0 0 0 .38em color-mix(in srgb, var(--elemento) 10%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esp-no[data-estado='proximo'] { animation: none; }
+  .esp-celula { transition: none; }
+  .esp-celula:hover { transform: none; }
+}
