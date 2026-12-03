@@ -1,0 +1,65 @@
+---
+import PostLayout from '../../components/blog/PostLayout.astro'
+import { STATUS, STATUS_EXTRA } from '../../wiki/dados'
+
+const naoVolateis = STATUS.filter((s) => !s.volatil)
+---
+
+<PostLayout slug="status-e-clima">
+  <p>
+    Fala, treinador! Seu POKE estava ganhando tudo e de repente começou a cair? Antes de culpar o nível, olhe dois suspeitos: <b>status</b> e
+    <b>clima</b>.
+  </p>
+
+  <h2>Status: o que fica grudado</h2>
+  <p>
+    Envenenado, Queimado, Paralisado, Dormindo e Congelado são os status <b>não-voláteis</b>: um por vez, e eles <b>sobrevivem entre combates</b>.
+    Saem só com item ou no Hospital. Já a confusão some quando você sai da caçada.
+  </p>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <thead><tr><th>Status</th><th>O que faz</th></tr></thead>
+      <tbody>
+        {naoVolateis.map((s) => <tr><td><b>{s.nome}</b></td><td set:html={s.linhas.join(' ')} /></tr>)}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Dica 1: deixe a Auto-Status ligada</h2>
+  <p>
+    Ela já começa ligada, e é bom deixar assim. Ela usa sozinha o item <b>mais barato</b> que cura aquele status. O Full Heal só entra se for o
+    único que serve. Só confira se você tem estoque das curas na Mochila.
+  </p>
+
+  <h2>Dica 2: aproveite a janela de imunidade</h2>
+  <p>
+    Todo status que sai deixa o POKE imune a outro por <b>{STATUS_EXTRA.turnosDeImunidade} turnos</b>. Então não adianta gastar cura em sequência: o
+    POKE tem um respiro depois de cada cura.
+  </p>
+
+  <h2>Dica 3: tipo GRASS ignora pó</h2>
+  <p>
+    POKEs de tipo GRASS são imunes aos golpes de pó ({STATUS_EXTRA.golpesDePo.join(', ')}). Em bioma cheio de quem usa esses golpes, um GRASS no
+    campo poupa muita cura.
+  </p>
+
+  <h2>Clima: o vilão invisível</h2>
+  <p>Cada sala nasce com um clima e mantém esse clima. Ele muda o jogo mais do que parece:</p>
+  <ul class="rules">
+    <li><b>Chuva</b>: golpes WATER +50%, FIRE −50%.</li>
+    <li><b>Sol</b>: o contrário, FIRE +50% e WATER −50%.</li>
+    <li><b>Granizo</b> e <b>Areia</b>: tiram 1/16 do HP por turno de quem não é do tipo protegido.</li>
+  </ul>
+  <p>
+    Se o seu POKE de fogo está apanhando numa sala chuvosa, não é azar: é o clima cortando o dano pela metade. Leve outro tipo, ou use um golpe
+    como Sunny Day, que cria clima temporário. Acabado o prazo, o clima da sala volta.
+  </p>
+
+  <h2>Golpes que amam o clima</h2>
+  <ul class="rules">
+    <li>Thunder e Hurricane <b>nunca erram</b> na chuva.</li>
+    <li>Blizzard nunca erra no granizo e na neve.</li>
+    <li>Solar Beam perde metade do poder fora do sol.</li>
+  </ul>
+  <p>A lista completa de status, curas e imunidades está em <a href="/wiki/status/">Status</a>, e o clima em <a href="/wiki/combate/">Combate e dano</a>.</p>
+</PostLayout>

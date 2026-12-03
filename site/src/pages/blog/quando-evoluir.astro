@@ -1,0 +1,48 @@
+---
+import PostLayout from '../../components/blog/PostLayout.astro'
+import { PROGRESSO } from '../../wiki/dados'
+---
+
+<PostLayout slug="quando-evoluir">
+  <p>
+    Fala, treinador! "Evoluo agora ou espero?" é uma das perguntas que mais aparecem. A resposta curta: aqui evoluir tarde <b>não tira golpe
+    nenhum</b>, então a decisão é mais sobre força e Pedras do que sobre aprender ataque. Bora por partes.
+  </p>
+
+  <h2>Evolução por nível</h2>
+  <ul class="rules">
+    <li>A maioria das espécies evolui por nível. Quando chega a hora, o <b>botão aparece na Equipe</b>.</li>
+    <li>Não é automático: você aperta quando quiser.</li>
+    <li>Evoluir tarde não perde golpe, e um POKE evoluído <b>nunca de-evolui</b>, nem perdendo nível ao desmaiar.</li>
+  </ul>
+  <p>Em geral, evoluir assim que o botão aparece deixa o POKE mais forte e a caçada mais rápida. Não tem motivo para segurar.</p>
+
+  <h2>Evolução especial: nível e Pedras</h2>
+  <p>
+    As evoluções que nos jogos originais pediam troca ou item viraram <b>evolução especial</b>: pedem nível {PROGRESSO.evolucaoEspecialNivel} e
+    {PROGRESSO.evolucaoEspecialPedras} Pedras do tipo do caminho (Flareon, por exemplo, cobra Pedras FIRE) ou do tipo primário da espécie.
+  </p>
+  <p>
+    Aqui sim vale pensar: as Pedras são as mesmas que pagam as <a href="/blog/especialidades/">Especialidades</a>. Se o POKE vai ficar no seu time
+    principal, evolua. Se é só uma captura de coleção, talvez a Pedra renda mais numa Especialidade.
+  </p>
+
+  <h2>O caso Eevee</h2>
+  <p>
+    Quando uma espécie tem mais de um destino, <b>você escolhe</b>. Eevee tem cinco. Algumas dicas para decidir:
+  </p>
+  <ol class="passos">
+    <li>Olhe o bioma onde você mais caça e escolha o tipo que bate forte nele.</li>
+    <li>Veja quais Pedras você tem sobrando: cada caminho cobra as do próprio tipo.</li>
+    <li>Pense no time: um tipo que ninguém da equipe cobre vale mais.</li>
+  </ol>
+  <p class="nota">E onde achar Eevee? Ele só aparece nas salas especiais, que podem surgir na troca de sala. Veja o <a href="/blog/guia-dos-biomas/">guia dos biomas</a>.</p>
+
+  <h2>Resumo</h2>
+  <ul class="rules">
+    <li>Por nível: evolua assim que o botão aparecer.</li>
+    <li>Especial: só se o POKE for do time principal, porque as Pedras são disputadas.</li>
+    <li>Mais de um destino: escolha pelo bioma, pelas Pedras e pelo que falta no time.</li>
+  </ul>
+  <p>Todas as regras de evolução estão na <a href="/wiki/progresso/">Wiki de progressão</a>.</p>
+</PostLayout>

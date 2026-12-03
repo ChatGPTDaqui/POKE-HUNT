@@ -1,0 +1,58 @@
+---
+import PostLayout from '../../components/blog/PostLayout.astro'
+import { COMBATE } from '../../wiki/dados'
+---
+
+<PostLayout slug="como-bater-mais-forte">
+  <p>
+    Fala, treinador! Seu POKE luta sozinho, mas isso não quer dizer que você não manda em nada. Saber <b>como a IA escolhe o golpe</b> é o que
+    separa uma caçada lenta de uma que voa. Bora entender.
+  </p>
+
+  <h2>Como a IA decide</h2>
+  <ul class="rules">
+    <li>O POKE mira o inimigo vivo <b>mais próximo do mapa inteiro</b> (ou o shiny mais próximo) e reescolhe a cada abate.</li>
+    <li>Com a Rotação desligada, que é o padrão, ele usa o golpe pronto que <b>mais causa dano</b> naquele alvo.</li>
+    <li>Se um golpe em área pronto acerta 2 ou mais inimigos, a escolha fica só entre os de área.</li>
+    <li>No empate, vence o maior <b>dano esperado</b>: dano vezes chance de acerto.</li>
+  </ul>
+  <p>Tradução: o que você controla é <b>quais golpes estão ativos</b>. São até {COMBATE.golpesAtivos}, e só dá para trocar fora da caçada.</p>
+
+  <h2>Dica 1: STAB é dano de graça</h2>
+  <p>
+    Golpe do mesmo tipo do POKE sai <b>{COMBATE.stab}× mais forte</b>. É o famoso STAB. Na dúvida entre dois golpes parecidos, fique com o do tipo do
+    seu POKE.
+  </p>
+
+  <h2>Dica 2: cace onde seu tipo é forte</h2>
+  <p>
+    Cada bioma concentra um tipo. Levar um POKE com vantagem de tipo contra quem vive lá multiplica o dano em cada abate. A
+    <a href="/wiki/tipos/">tabela de tipos</a> mostra o que bate forte em quê.
+  </p>
+
+  <h2>Dica 3: o golpe em área do nível {COMBATE.nivelAoe}</h2>
+  <p>
+    No <b>nível {COMBATE.nivelAoe}</b>, todo POKE aprende um golpe em área do próprio tipo, físico ou especial conforme o Ataque mais alto dele. Com
+    vários selvagens perto, é ele que limpa a sala. Golpe em área tem uma bolinha verde no ícone, e o anel em campo mostra o tamanho real.
+  </p>
+  <p class="nota">Detalhe: a rolagem de acerto é uma por uso. O golpe em área acerta todos ou erra todos.</p>
+
+  <h2>Dica 4: precisão importa mais do que parece</h2>
+  <p>
+    Golpe de precisão 100 <b>nunca erra</b>. Como a IA pesa dano vezes chance de acerto, um golpe forte e impreciso pode perder para um mais fraco e
+    certeiro. Se o POKE erra demais, olhe a precisão dos golpes ativos.
+  </p>
+
+  <h2>Dica 5: golpe que volta rápido</h2>
+  <p>
+    A recarga depende de quantos usos o golpe tinha nos jogos originais: quanto menos usos, mais devagar ele volta. Velocidade alta corta o tempo
+    extra até pela metade. Por isso aqui <b>não existe prioridade</b>: Quick Attack não age primeiro.
+  </p>
+
+  <h2>Cuidado com o Struggle</h2>
+  <p>
+    Não existe ataque básico. Sem golpe de dano, o POKE acaba no <b>Struggle</b>, que tira 1/4 do próprio HP por uso. Sempre deixe pelo menos um
+    golpe de dano ativo.
+  </p>
+  <p>Quer o cálculo completo, com crítico, clima e escudos? Está em <a href="/wiki/combate/">Combate e dano</a> na Wiki.</p>
+</PostLayout>
