@@ -1,5 +1,5 @@
-// Lista dos posts do blog: a página /blog/ e os "leia também" saem daqui.
-// Cada post tem a própria página em src/pages/blog/<slug>.astro. Os números
+// Lista dos posts do blog: a página /dicas/ e os "leia também" saem daqui.
+// Cada post tem a própria página em src/pages/dicas/<slug>.astro. Os números
 // das regras vêm de src/wiki/dados.ts (dados do jogo), nunca digitados à mão.
 
 export interface Post {

@@ -11,7 +11,7 @@ const posts = [...POSTS].sort((a, b) => b.data.localeCompare(a.data))
 <Base
   lang="pt"
   page="blog"
-  title="Blog do Poke Inspiration — guias e dicas do jogo idle"
+  title="Dicas do Poke Inspiration — guias e tutoriais do jogo idle"
   description="Guias e dicas do Poke Inspiration: como caçar shiny, por onde começar nos biomas, como ganhar ouro e o que faz deste idle de captura um jogo diferente."
 >
   <PageHero scene="forest" eyebrow="Dicas" title="Guias e dicas" text="Textos curtos para tirar mais da caçada, do primeiro inicial ao Campeão Lance." />
@@ -24,7 +24,7 @@ const posts = [...POSTS].sort((a, b) => b.data.localeCompare(a.data))
               <img class="sprite" src={spriteUrl(p.sprite)} alt="" width="64" height="64" loading="lazy" />
               <div>
                 <time datetime={p.data}>{dataPorExtenso(p.data)}</time>
-                <h2><a href={`/blog/${p.slug}/`}>{p.titulo}</a></h2>
+                <h2><a href={`/dicas/${p.slug}/`}>{p.titulo}</a></h2>
                 <p>{p.resumo}</p>
               </div>
             </li>

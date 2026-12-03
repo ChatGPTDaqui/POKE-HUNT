@@ -1,0 +1,3 @@
+# Cloudflare Pages: o blog virou "Dicas" em 03/12/2026. Links antigos seguem valendo.
+/blog /dicas/ 301
+/blog/* /dicas/:splat 301
