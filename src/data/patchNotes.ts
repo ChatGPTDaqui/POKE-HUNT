@@ -13,6 +13,16 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.00',
+    date: '2026-12-03',
+    title: 'Maestria elemental nas Especialidades',
+    highlights: [
+      'Cada elemento ganhou um selo próprio, com um anel que acende a cada nível de dano e de defesa.',
+      'Patentes por elemento: Iniciado, Adepto, Especialista, Mestre e Grão-Mestre.',
+      'O detalhe mostra os bônus que você já tem, o próximo degrau, contra quem o elemento é forte e o caminho até a insígnia.',
+    ],
+  },
+  {
     version: '8.99',
     date: '2026-12-02',
     title: 'Top da liga e tela de confronto no PvP',
