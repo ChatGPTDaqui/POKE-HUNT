@@ -9,12 +9,7 @@ import {
 import { getEffectiveness } from '@/data/generated/typeChart.generated'
 import type { ElementType } from '@/data/generated/types'
 
-export const NOME_DO_ELEMENTO: Record<ElementType, string> = {
-  NORMAL: 'Normal', FIRE: 'Fogo', WATER: 'Água', ELECTRIC: 'Elétrico', GRASS: 'Planta',
-  ICE: 'Gelo', FIGHTING: 'Lutador', POISON: 'Veneno', GROUND: 'Terra', FLYING: 'Voador',
-  PSYCHIC: 'Psíquico', BUG: 'Inseto', ROCK: 'Pedra', GHOST: 'Fantasma', DRAGON: 'Dragão',
-  DARK: 'Sombrio', STEEL: 'Aço', FAIRY: 'Fada',
-}
+export { NOME_DO_TIPO as NOME_DO_ELEMENTO } from '@/data/nomesDosTipos'
 
 /** Níveis por elemento: as duas trilhas somadas (0 a 20). */
 export const NIVEIS_POR_ELEMENTO = ESPECIALIDADE_NIVEL_MAX * 2
