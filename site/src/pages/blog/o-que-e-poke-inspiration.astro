@@ -1,0 +1,58 @@
+---
+import PostLayout from '../../components/blog/PostLayout.astro'
+import { MUNDO, TOTAL_LENDARIOS } from '../../wiki/dados'
+---
+
+<PostLayout slug="o-que-e-poke-inspiration">
+  <p>
+    Poke Inspiration é um jogo de fã, grátis, que roda direto no navegador: no computador ou no celular, sem baixar nada. É um
+    <b>idle de captura e batalha</b>. Seu POKE anda pelo mapa, encontra selvagens e luta sozinho, enquanto você cuida das decisões
+    que fazem diferença.
+  </p>
+
+  <h2>O que significa "idle" aqui</h2>
+  <p>
+    Em muito jogo idle você só olha um número subir. Aqui o combate acontece de verdade, na tela: o POKE em campo procura o selvagem mais
+    próximo, escolhe o golpe de maior dano contra aquele alvo e prefere golpes em área quando eles acertam dois ou mais inimigos. Você não aperta
+    botão de ataque, mas decide:
+  </p>
+  <ul class="rules">
+    <li><b>Onde caçar</b>: são {MUNDO.biomas} biomas, cada um com um tipo dominante, as próprias espécies, clima e chefes.</li>
+    <li><b>Quem levar</b>: a equipe tem até {MUNDO.equipe} POKEs, e só o que está em campo ganha a EXP.</li>
+    <li><b>Quem evoluir</b>: com mais de um destino possível, como Eevee, a escolha é sua.</li>
+    <li><b>O que fazer com cada captura</b>: guardar, vender na Loja ou negociar no Mercado com outros jogadores.</li>
+  </ul>
+
+  <h2>As automações fazem o trabalho repetitivo</h2>
+  <p>
+    Poção, cura de status, captura e revive têm automação própria, no botão de robô ao lado dos golpes. Auto-Poção e Auto-Status já começam
+    ligadas. Auto-Captura e Auto-Revive começam desligadas, porque gastam item a cada uso. Não existe botão de jogar bola: para capturar, você liga a
+    Auto-Captura e escolhe a bola.
+  </p>
+
+  <h2>Raridade: o mesmo Rattata pode valer muito</h2>
+  <p>
+    Todo POKE sorteia uma raridade ao aparecer, independente da espécie. Um Rattata pode nascer Mítico e um Dragonite, Comum. Raridade mais alta
+    significa atributos maiores e venda mais cara. Os shinies são um troféu à parte, bem mais comuns que nos jogos oficiais, e viram o alvo
+    prioritário assim que aparecem. Veja os detalhes em <a href="/blog/como-cacar-shiny/">como caçar shiny</a>.
+  </p>
+
+  <h2>Tem fim de jogo?</h2>
+  <p>
+    Cada bioma tem {MUNDO.estagios} estágios, e cada estágio termina num chefe chamado Lord. Limpar o estágio {MUNDO.estagiosParaLance} de todos os biomas
+    libera o desafio contra o <b>Campeão Lance</b>. Vencer coloca você no Hall da Fama e abre o <b>Modo Pesadelo</b>: caçadas mais difíceis e as
+    hunts BOSS, o único lugar onde aparecem os {TOTAL_LENDARIOS} lendários. O caminho completo está no <a href="/blog/guia-dos-biomas/">guia dos biomas</a>.
+  </p>
+
+  <h2>Dá para jogar com outras pessoas?</h2>
+  <p>
+    Sim. Há PvP, ranking, ginásios e um Mercado onde itens são negociados por livro de ofertas e POKEs por anúncio.
+  </p>
+
+  <h2>Uma observação importante</h2>
+  <p>
+    A caçada roda sozinha <b>enquanto o jogo está aberto</b>. Fechou a aba, ela para. E o Poke Inspiration é um projeto de fã, sem vínculo com
+    Nintendo, Game Freak, Creatures ou The Pokémon Company.
+  </p>
+  <p>Para os primeiros minutos, o <a href="/como-jogar/">guia de como jogar</a> resume tudo em uma página.</p>
+</PostLayout>
