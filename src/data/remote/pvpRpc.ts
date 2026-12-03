@@ -321,3 +321,57 @@ export async function equiparMolduraPvp(moldura: string | null): Promise<void> {
   const { error } = await db.rpc('equipar_moldura_pvp', { p_moldura: moldura as string })
   falhou(error)
 }
+
+// --- top da liga e cartão do rival (02/12/2026) ----------------------------
+
+export interface CartaoPvp {
+  userId: string
+  nome: string
+  avatar: string | null
+  titulo: string | null
+  bot: boolean
+  /** null para bot ou quem nunca jogou ranqueado. */
+  divisao: string | null
+  pdl: number | null
+  /** Moldura equipada; null = automática (a da liga). */
+  moldura: string | null
+}
+
+export interface LinhaDoTop extends CartaoPvp {
+  posicao: number
+}
+
+export interface TopDaLiga {
+  divisao: string
+  posicao: number | null
+  total: number
+  top: LinhaDoTop[]
+}
+
+interface CartaoBruto {
+  user_id: string; nome: string | null; avatar: string | null; titulo: string | null
+  bot: boolean | null; divisao: string | null; pdl: number | null; moldura: string | null; posicao?: number
+}
+
+function cartaoDoJson(c: CartaoBruto): CartaoPvp {
+  return {
+    userId: c.user_id, nome: c.nome ?? 'treinador', avatar: c.avatar, titulo: c.titulo,
+    bot: c.bot === true, divisao: c.divisao, pdl: c.pdl, moldura: c.moldura,
+  }
+}
+
+export async function cartaoPvp(userId: string): Promise<CartaoPvp | null> {
+  const { data, error } = await db.rpc('cartao_pvp', { p_user: userId })
+  falhou(error)
+  return data ? cartaoDoJson(data as CartaoBruto) : null
+}
+
+export async function topDaLigaPvp(): Promise<TopDaLiga> {
+  const { data, error } = await db.rpc('top_da_liga_pvp', {})
+  falhou(error)
+  const d = data as { divisao: string; posicao: number | null; total: number; top: CartaoBruto[] | null }
+  return {
+    divisao: d.divisao, posicao: d.posicao, total: d.total,
+    top: (d.top ?? []).map((c) => ({ ...cartaoDoJson(c), posicao: c.posicao ?? 0 })),
+  }
+}

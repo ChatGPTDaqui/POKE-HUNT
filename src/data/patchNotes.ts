@@ -13,6 +13,16 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '8.99',
+    date: '2026-12-02',
+    title: 'Top da liga e tela de confronto no PvP',
+    highlights: [
+      'A Arena mostra o Top da sua liga: os 10 primeiros, com foto e moldura, e a sua posição.',
+      'Ao atacar, os dois treinadores aparecem frente a frente com foto, moldura, título e divisão antes de a arena abrir.',
+      'A moldura que você escolhe agora aparece para os outros jogadores no Top e no confronto.',
+    ],
+  },
+  {
     version: '8.98',
     date: '2026-12-02',
     title: 'Temporadas do PvP e molduras',
