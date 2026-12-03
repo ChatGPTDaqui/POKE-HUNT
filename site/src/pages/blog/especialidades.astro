@@ -1,0 +1,51 @@
+---
+import PostLayout from '../../components/blog/PostLayout.astro'
+import { PROGRESSO } from '../../wiki/dados'
+---
+
+<PostLayout slug="especialidades">
+  <p>
+    Fala, treinador! Se tem um sistema que muita gente ignora no começo e depois se arrepende, são as <b>Especialidades</b>. Elas dão bônus
+    permanente por tipo, e o melhor: valem para a <b>conta inteira</b>, não para um POKE só.
+  </p>
+
+  <h2>Como funciona</h2>
+  <ul class="rules">
+    <li>São {PROGRESSO.tiposEspecialidade.length} tipos, cada um com duas trilhas de {PROGRESSO.nivelMax} níveis.</li>
+    <li><b>Dano</b>: seus golpes daquele tipo batem mais forte.</li>
+    <li><b>Defesa</b>: golpes daquele tipo machucam menos os seus POKEs.</li>
+    <li>Cada nível dá <b>+{PROGRESSO.bonusPorNivel}%</b>, até <b>+{PROGRESSO.bonusMax}%</b> por trilha.</li>
+  </ul>
+  <p>Fica em <b>Missões › Especialidades</b>.</p>
+
+  <h2>O que cada nível pede</h2>
+  <p>
+    Não é só pagar. Cada nível pede <b>feitos com POKEs do tipo</b>: vitórias, golpes super-efetivos, chefes, capturas, evoluções e estágios. Depois
+    vem o custo em <b>Pedras do tipo</b> e ouro. Tipos raros cobram menos pedras.
+  </p>
+
+  <h2>Dica 1: comece pelo tipo do seu principal</h2>
+  <p>
+    O POKE que você mais usa já está fazendo os feitos daquele tipo. Subir a trilha de <b>Dano</b> dele é o retorno mais rápido: cada caçada fica
+    mais curta.
+  </p>
+
+  <h2>Dica 2: Defesa contra o bioma que te derruba</h2>
+  <p>
+    Tem um bioma onde você sempre cai? Veja o tipo dominante dele e suba a trilha de <b>Defesa</b> daquele tipo. Como vale para a conta toda, ajuda
+    qualquer POKE que você levar lá.
+  </p>
+
+  <h2>Dica 3: planeje as Pedras</h2>
+  <p>
+    Pedras não se compram: caem de abate, do tipo do POKE derrotado. E as Especialidades <b>disputam o mesmo estoque</b> com a evolução especial.
+    Antes de gastar, decida o que vem primeiro. Precisa de muita Pedra de um tipo? Cace no bioma dele.
+  </p>
+
+  <h2>Vale a pena?</h2>
+  <p>
+    Muito. Um POKE novo começa do zero, mas uma Especialidade fica para sempre e vale para todo POKE do tipo que você capturar depois. Os custos
+    exatos de cada nível estão na <a href="/wiki/progresso/#especialidades">Wiki de progressão</a>.
+  </p>
+  <p>E se a dúvida for evolução, o post <a href="/blog/quando-evoluir/">quando evoluir</a> explica como dividir as Pedras.</p>
+</PostLayout>

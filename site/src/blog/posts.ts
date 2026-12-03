@@ -14,6 +14,51 @@ export interface Post {
 
 export const POSTS: Post[] = [
   {
+    slug: 'erros-de-iniciante',
+    titulo: '7 erros que todo iniciante comete no Poke Inspiration',
+    descricao:
+      'Auto-Captura desligada, barra travada em 29/30, estágio que não avança: os erros mais comuns de quem começa no Poke Inspiration e como sair deles.',
+    data: '2026-12-03',
+    sprite: 'squirtle',
+    resumo: 'Se a caçada parece travada ou a Mochila não enche, a resposta provavelmente está aqui.',
+  },
+  {
+    slug: 'como-bater-mais-forte',
+    titulo: 'Como fazer seu POKE bater mais forte: tipo, STAB e golpe em área',
+    descricao:
+      'Tutorial de combate do Poke Inspiration: como a IA escolhe o golpe, por que o STAB importa, quando o golpe em área entra e o perigo do Struggle.',
+    data: '2026-12-03',
+    sprite: 'charmander',
+    resumo: 'Entender como a IA escolhe o golpe é o atalho para caçar mais rápido.',
+  },
+  {
+    slug: 'especialidades',
+    titulo: 'Especialidades: o upgrade que vale para a conta inteira',
+    descricao:
+      'Guia de Especialidades do Poke Inspiration: trilhas de Dano e Defesa por tipo, como subir de nível e por que vale planejar as Pedras.',
+    data: '2026-12-03',
+    sprite: 'dragonite',
+    resumo: 'Bônus permanente por tipo, para todos os seus POKEs. Vale cada Pedra, se você planejar.',
+  },
+  {
+    slug: 'quando-evoluir',
+    titulo: 'Quando evoluir: evolução por nível, evolução especial e Eevee',
+    descricao:
+      'Tutorial de evolução no Poke Inspiration: quando apertar o botão, como funciona a evolução especial com Pedras e como escolher o destino do Eevee.',
+    data: '2026-12-03',
+    sprite: 'bulbasaur',
+    resumo: 'Evoluir tarde não tira golpe. Evoluir errado gasta Pedra. Veja como decidir.',
+  },
+  {
+    slug: 'status-e-clima',
+    titulo: 'Status e clima: o que está derrubando seu POKE',
+    descricao:
+      'Veneno, queimadura, paralisia, sono e clima no Poke Inspiration: o que cada um faz, como a Auto-Status ajuda e como usar a chuva e o sol a seu favor.',
+    data: '2026-12-03',
+    sprite: 'krabby',
+    resumo: 'Quando o POKE cai sem motivo aparente, quase sempre é status ou clima.',
+  },
+  {
     slug: 'o-que-e-poke-inspiration',
     titulo: 'Poke Inspiration: o jogo idle de captura que roda no navegador',
     descricao:
