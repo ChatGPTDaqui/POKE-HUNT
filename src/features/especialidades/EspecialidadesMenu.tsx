@@ -1,11 +1,14 @@
-// Especialidades (PH-198): progressao de dano/defesa por tipo elemental.
-// Layout master-detail copiado de features/bestiario/BestiarioMenu.tsx (grade
-// a esquerda, detalhe a direita/sheet no celular) — mesmo padrao de tela de
-// progresso que ja existe no jogo.
-import { useMemo, useState } from 'react'
+// Especialidades (PH-198) como "Maestria elemental": cada elemento tem um selo
+// que acende nível a nível (anel de 20 marcas: dano à direita, defesa à
+// esquerda) e uma patente, de Iniciado a Grão-Mestre. O detalhe mostra o que o
+// jogador já ganhou, o próximo degrau, o caminho de 10 nós de cada trilha (o
+// último é a insígnia do ginásio) e a missão e o custo do próximo nível.
+// Master-detail como o Bestiário: grade e detalhe lado a lado; no celular o
+// detalhe abre num Sheet.
+import { useMemo, useState, type CSSProperties } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  ESPECIALIDADE_TYPES, ESPECIALIDADE_NIVEL_MAX, ESPECIALIDADE_BONUS_POR_NIVEL, custoDoProximoNivel, progressoGlobal,
+  ESPECIALIDADE_TYPES, ESPECIALIDADE_NIVEL_MAX, custoDoProximoNivel, progressoGlobal,
   tituloDoProgresso, type EspecialidadeTrilha,
 } from '@/data/especialidades'
 import { missaoDoNivel } from '@/data/especialidadeMissoes'
@@ -19,10 +22,15 @@ import { pedirAcaoComLocal } from '@/data/remote/autoridade'
 import { subirNivelEspecialidade } from '@/engine/systems/especialidadeSystem'
 import { useAcaoPendente } from '@/hooks/useAcaoPendente'
 import { Sheet } from '@/components/game/Sheet'
-import { TypeChip } from '@/components/shared/TypeChip'
 import { GameButton, Meter, SectionLabel } from '@/components/game/controls'
 import { colorForType } from '@/data/typeColors'
 import { cn } from '@/lib/utils'
+import {
+  NIVEIS_POR_ELEMENTO, NOME_DO_ELEMENTO, PATENTES, bonusPct, contagemPorPatente, elementoPrincipal,
+  exemploDoGolpe, forteContra, patenteDe, proximaPatente, totalDoElemento,
+} from './maestria'
+import { SeloDoElemento, SimboloDoElemento } from './SeloDoElemento'
+import './especialidades.css'
 
 const fmt = new Intl.NumberFormat('pt-BR')
 
@@ -31,8 +39,9 @@ function toast(message: string, type: 'success' | 'error' = 'success') {
 }
 
 const CHAVE_DAS_MISSOES = ['missoes-especialidade'] as const
-const BONUS_MAX = Math.round(ESPECIALIDADE_NIVEL_MAX * ESPECIALIDADE_BONUS_POR_NIVEL * 100)
-const BONUS_NIVEL = Math.round(ESPECIALIDADE_BONUS_POR_NIVEL * 100)
+const BONUS_MAX = bonusPct(ESPECIALIDADE_NIVEL_MAX)
+
+const corDo = (tipo: ElementType | null) => ({ '--elemento': colorForType(tipo) }) as CSSProperties
 
 /** O progresso das missoes, lido do servidor. Sem servidor (modo local) fica vazio. */
 function useMissoes() {
@@ -49,46 +58,29 @@ export function EspecialidadesMenu() {
   const { compacto } = useDeviceMode()
   const [selecionado, setSelecionado] = useState<ElementType | null>(null)
 
-  const global = useMemo(() => progressoGlobal(especialidades), [especialidades])
-  const titulo = tituloDoProgresso(global.atual, global.max)
-
   return (
-    <div className="flex flex-col gap-[.55em]">
-      <div className="flex flex-wrap items-center gap-[.65em]">
-        <div className="flex h-[2.1em] min-w-[2.6em] shrink-0 items-center justify-center rounded-[.5em] border border-menu-line bg-menu-wash px-[.3em] font-mono text-menu-ink">
-          {Math.round((global.atual / global.max) * 100)}%
-        </div>
-        <div>
-          <div className="font-medium">{global.atual} / {global.max} níveis · {titulo}</div>
-          <div className="text-[.78em] text-menu-muted">Progresso de dano/defesa por tipo elemental.</div>
-        </div>
-      </div>
+    <div className="flex flex-col gap-[.6em]">
+      <Topo />
 
-      <div className={compacto ? 'flex flex-col gap-[.65em]' : 'grid grid-cols-[1.4fr_1fr] gap-[.65em]'}>
-        <div className="journey-type-grid">
+      <div className={compacto ? 'flex flex-col gap-[.65em]' : 'grid grid-cols-[1.25fr_1fr] gap-[.65em]'}>
+        <div className="esp-grade" role="group" aria-label="Elementos">
           {ESPECIALIDADE_TYPES.map((tipo) => {
             const p = especialidades[tipo]
-            const total = p.dano + p.defesa
-            const ativo = selecionado === tipo
+            const patente = patenteDe(p.dano + p.defesa)
             return (
               <button
                 key={tipo}
                 type="button"
+                className="esp-celula"
+                data-patente={patente.id}
+                style={corDo(tipo)}
                 onClick={() => setSelecionado(tipo)}
-                className={cn(
-                  'journey-type-choice rounded-[.6em] border bg-menu-card font-[inherit]',
-                  ativo ? 'border-menu-brand' : total > 0 ? 'border-gold' : 'border-menu-line hover:border-menu-brand',
-                )}
-                aria-pressed={ativo}
+                aria-pressed={selecionado === tipo}
+                aria-label={`${NOME_DO_ELEMENTO[tipo]}: ${patente.nome}, dano ${p.dano}, defesa ${p.defesa}`}
               >
-                <span
-                  className="flex h-[2.4em] w-[2.4em] items-center justify-center rounded-full text-[.7em] font-semibold text-[#0b0e18]"
-                  style={{ background: colorForType(tipo) }}
-                >
-                  {tipo.slice(0, 3)}
-                </span>
-                <span className="max-w-full truncate text-[.78em] font-medium">{tipo}</span>
-                <span className="text-[.72em] tabular-nums text-menu-muted">{total}/{ESPECIALIDADE_NIVEL_MAX * 2}</span>
+                <SeloDoElemento tipo={tipo} dano={p.dano} defesa={p.defesa} tamanho={2.9} />
+                <span className="esp-celula-nome">{NOME_DO_ELEMENTO[tipo]}</span>
+                <span className="esp-celula-patente">{patente.nome}</span>
               </button>
             )
           })}
@@ -103,58 +95,162 @@ export function EspecialidadesMenu() {
           snap="conteudo"
           zIndex={33}
           onClose={() => setSelecionado(null)}
-          title={selecionado}
+          title={`Maestria ${NOME_DO_ELEMENTO[selecionado]}`}
         >
-          <DetalheEspecialidade tipo={selecionado} semTitulo />
+          <DetalheEspecialidade tipo={selecionado} />
         </Sheet>
       )}
     </div>
   )
 }
 
-function DetalheEspecialidade({ tipo, semTitulo }: { tipo: ElementType | null; semTitulo?: boolean }) {
+function Topo() {
+  const especialidades = useGameStateStore((s) => s.especialidades)
+  const global = useMemo(() => progressoGlobal(especialidades), [especialidades])
+  const principal = elementoPrincipal(especialidades)
+  const contagem = contagemPorPatente(especialidades)
+  const titulo = tituloDoProgresso(global.atual, global.max)
+  const pct = Math.round((global.atual / global.max) * 100)
+  return (
+    <section className="esp-topo" style={principal ? corDo(principal) : undefined} aria-label="Maestria elemental">
+      {principal ? (
+        <SeloDoElemento tipo={principal} dano={especialidades[principal].dano} defesa={especialidades[principal].defesa} tamanho={4} />
+      ) : (
+        <span className="grid h-[4em] w-[4em] place-items-center rounded-full border border-dashed border-menu-line font-mono text-menu-muted">{pct}%</span>
+      )}
+      <div className="min-w-0">
+        <div className="text-[.7em] font-bold uppercase tracking-[.08em] text-menu-muted">Maestria elemental</div>
+        <div className="font-heading text-[1.15em] leading-tight">
+          {principal
+            ? `${patenteDe(totalDoElemento(especialidades, principal)).nome} em ${NOME_DO_ELEMENTO[principal]}`
+            : 'Escolha seu primeiro elemento'}
+        </div>
+        <Meter pct={pct} height=".3em" color="var(--elemento, var(--color-primary))" className="mt-[.35em]" />
+        <div className="mt-[.2em] text-[.72em] text-menu-muted">
+          {global.atual} de {global.max} níveis ({titulo}) · cada nível dá +{bonusPct(1)}% de dano ou −{bonusPct(1)}% de dano recebido no elemento
+        </div>
+        <div className="esp-patentes" aria-label="Elementos por patente">
+          {PATENTES.filter((p) => p.id !== 'nenhuma' && contagem[p.id] > 0).map((p) => (
+            <span key={p.id}><b>{contagem[p.id]}</b> {p.nome}</span>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function DetalheEspecialidade({ tipo }: { tipo: ElementType | null }) {
   if (!tipo) {
     return (
-      <div className="self-start rounded-[.7em] border border-dashed border-menu-line p-[.7em] text-[.85em] text-menu-muted">
-        Escolha um tipo elemental na grade pra ver o progresso.
+      <div className="self-start rounded-[.7em] border border-dashed border-menu-line p-[.8em] text-[.85em] text-menu-muted">
+        Escolha um elemento para ver sua patente, os bônus que você já tem e a próxima missão.
       </div>
     )
   }
+  return <Detalhe tipo={tipo} />
+}
+
+function Detalhe({ tipo }: { tipo: ElementType }) {
+  const { dano, defesa } = useGameStateStore((s) => s.especialidades[tipo])
+  const total = dano + defesa
+  const patente = patenteDe(total)
+  const prox = proximaPatente(total)
+  const nome = NOME_DO_ELEMENTO[tipo]
+  const fortes = forteContra(tipo)
 
   return (
-    <div className="flex flex-col gap-[.5em] self-start rounded-[.7em] border border-menu-line bg-menu-card p-[.6em]">
-      {!semTitulo && (
-        <div className="flex items-center gap-[.4em]">
-          <TypeChip type={tipo} full />
-          <span className="text-[1.05em] font-medium">Maestria {tipo}</span>
+    <div className="esp-detalhe" style={corDo(tipo)}>
+      <div className="esp-faixa">
+        <SimboloDoElemento tipo={tipo} className="esp-faixa-fundo" />
+        <SeloDoElemento tipo={tipo} dano={dano} defesa={defesa} tamanho={4.6} />
+        <div className="min-w-0">
+          <div className="esp-patente-nome">{patente.nome}</div>
+          <div className="font-heading text-[1.3em] leading-tight">Maestria {nome}</div>
+          <div className="text-[.74em] text-menu-muted">
+            {total}/{NIVEIS_POR_ELEMENTO} níveis
+            {prox ? ` · faltam ${prox.min - total} para ${prox.nome}` : ' · maestria completa'}
+          </div>
         </div>
-      )}
-      {/*
-        Os rotulos dizem o que a mecanica FAZ, nao o que o nome da trilha
-        sugere (PH-246). A trilha de defesa e `reducaoDeDefesa`: ela multiplica
-        o dano RECEBIDO daquele tipo por 1 - 0,01 x nivel. "+5% de defesa" e
-        outra coisa — o jogador estava pagando por uma leitura errada.
-      */}
-      <Trilha tipo={tipo} trilha="dano" rotulo="DANO" descricao={`+${BONUS_NIVEL}% por nível (até +${BONUS_MAX}%) de dano causado com golpes ${tipo}`} />
-      <Trilha tipo={tipo} trilha="defesa" rotulo="DEFESA" descricao={`-${BONUS_NIVEL}% por nível (até -${BONUS_MAX}%) de dano recebido de golpes ${tipo}`} />
+      </div>
+
+      <div className="esp-corpo">
+        <div className="esp-beneficios" aria-label="Bônus ativos">
+          <Beneficio trilha="dano" nivel={dano} nome={nome} />
+          <Beneficio trilha="defesa" nivel={defesa} nome={nome} />
+        </div>
+
+        {fortes.length > 0 && (
+          <div className="esp-forte">
+            <span className="text-menu-muted">Golpes {nome} são fortes contra</span>
+            {fortes.map((t) => (
+              <span key={t} className="rounded-full px-[.5em] py-[.05em] text-[.92em] font-semibold text-[#0b0e18]"
+                style={{ background: colorForType(t) }}>{NOME_DO_ELEMENTO[t]}</span>
+            ))}
+          </div>
+        )}
+
+        <Trilha tipo={tipo} trilha="dano" rotulo="Trilha de dano" />
+        <Trilha tipo={tipo} trilha="defesa" rotulo="Trilha de defesa" />
+      </div>
     </div>
   )
 }
 
-function Trilha({
-  tipo, trilha, rotulo, descricao,
-}: {
-  tipo: ElementType
-  trilha: EspecialidadeTrilha
-  rotulo: string
-  descricao: string
-}) {
+function Beneficio({ trilha, nivel, nome }: { trilha: EspecialidadeTrilha; nivel: number; nome: string }) {
+  const dano = trilha === 'dano'
+  const agora = bonusPct(nivel)
+  const sinal = dano ? '+' : '−'
+  const noMax = nivel >= ESPECIALIDADE_NIVEL_MAX
+  return (
+    <div className="esp-beneficio" data-zero={nivel === 0 || undefined}>
+      <span className="esp-beneficio-valor">{sinal}{agora}%</span>
+      <span className="esp-beneficio-texto">
+        {dano ? `de dano com golpes ${nome}` : `de dano recebido de golpes ${nome}`}
+      </span>
+      <span className="esp-beneficio-prox">
+        {noMax
+          ? 'No máximo'
+          : `Próximo: ${sinal}${bonusPct(nivel + 1)}% · máx. ${sinal}${BONUS_MAX}%`}
+      </span>
+      {nivel > 0 && (
+        <span className="esp-beneficio-prox">
+          Golpe de 1.000 → {fmt.format(exemploDoGolpe(trilha, nivel))}
+        </span>
+      )}
+    </div>
+  )
+}
+
+function Caminho({ nivel, rotulo }: { nivel: number; rotulo: string }) {
+  const nos = Array.from({ length: ESPECIALIDADE_NIVEL_MAX }, (_, i) => i + 1)
+  const feito = nivel <= 1 ? 0 : ((nivel - 1) / (ESPECIALIDADE_NIVEL_MAX - 1)) * 90
+  return (
+    <ol className="esp-caminho" style={{ '--feito': `${feito + 5}%` } as CSSProperties}
+      aria-label={`${rotulo}: nível ${nivel} de ${ESPECIALIDADE_NIVEL_MAX}`}>
+      {nos.map((n) => {
+        const estado = n <= nivel ? 'feito' : n === nivel + 1 ? 'proximo' : 'bloqueado'
+        const insignia = n === ESPECIALIDADE_NIVEL_MAX
+        return (
+          <li key={n} className="esp-no" data-estado={estado} data-insignia={insignia || undefined}
+            title={insignia ? 'Nível 10: pede a insígnia do ginásio do tipo' : `Nível ${n}`}>
+            {insignia && (
+              <svg viewBox="0 0 24 24" aria-hidden><path fill="currentColor" d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" /></svg>
+            )}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function Trilha({ tipo, trilha, rotulo }: { tipo: ElementType; trilha: EspecialidadeTrilha; rotulo: string }) {
   const nivel = useGameStateStore((s) => s.especialidades[tipo][trilha])
   const gold = useGameStateStore((s) => s.wallet.gold)
   const stoneQtd = useGameStateStore((s) => s.items[stoneItemId(tipo)] ?? 0)
   const acao = useAcaoPendente()
   const queryClient = useQueryClient()
   const missoes = useMissoes()
+  const nome = NOME_DO_ELEMENTO[tipo]
 
   const custo = custoDoProximoNivel(tipo, nivel)
   const missao = missaoDoNivel(tipo, trilha, nivel + 1)
@@ -177,7 +273,7 @@ function Trilha({
       if (!ok) return // pedirAcao ja avisou o erro do servidor
       void queryClient.invalidateQueries({ queryKey: CHAVE_DAS_MISSOES })
       if (!local) return // caminho remoto: a mensagem certa vem do servidor
-      if (local.success) toast(`Maestria ${tipo} (${trilha}) subiu para o nível ${nivel + 1}.`)
+      if (local.success) toast(`Maestria ${nome} (${trilha}) subiu para o nível ${nivel + 1}.`)
       else toast(
         local.reason === 'insufficient_gold' ? 'Ouro insuficiente.'
           : local.reason === 'stone_insuficiente' ? `${stoneName(tipo)} insuficiente.`
@@ -191,21 +287,20 @@ function Trilha({
     && custo != null && gold >= custo.gold && stoneQtd >= custo.stoneQtd
 
   return (
-    <div className="rounded-[.5em] border border-menu-line bg-menu-paper p-[.5em]">
+    <section className="esp-trilha" aria-label={rotulo}>
       <div className="flex items-center justify-between text-[.85em]">
         <b className="font-medium">{rotulo}</b>
-        <span className="text-menu-muted">{nivel}/{ESPECIALIDADE_NIVEL_MAX}</span>
+        <span className="tabular-nums text-menu-muted">Nível {nivel}/{ESPECIALIDADE_NIVEL_MAX}</span>
       </div>
-      <div className="text-[.72em] text-menu-muted">{descricao}</div>
-      <Meter pct={(nivel / ESPECIALIDADE_NIVEL_MAX) * 100} height=".3em" color="var(--color-primary)" className="mt-[.35em]" />
+      <Caminho nivel={nivel} rotulo={rotulo} />
 
       {noMax ? (
-        <div className="mt-[.4em] text-[.78em] text-gold">Nível máximo.</div>
+        <div className="text-[.78em] font-medium text-gold">Trilha completa: bônus máximo de {BONUS_MAX}%.</div>
       ) : (
         <>
-          <SectionLabel className="mt-[.45em]">MISSÃO DO NÍVEL {nivel + 1}</SectionLabel>
+          <SectionLabel className="mt-[.1em]">MISSÃO DO NÍVEL {nivel + 1}</SectionLabel>
           {missao && (
-            <ul className="mt-[.2em] flex flex-col gap-[.3em] text-[.76em]">
+            <ul className="flex flex-col gap-[.3em] text-[.76em]">
               {missao.requisitos.map((req, i) => {
                 const p = progresso?.requisitos[i]
                 const feito = p != null && p.valor >= p.alvo
@@ -218,15 +313,15 @@ function Trilha({
                       )}
                     </span>
                     {p && !feito && (
-                      <Meter pct={p.alvo > 0 ? Math.min(100, (p.valor / p.alvo) * 100) : 0} height=".22em" color="var(--color-primary)" />
+                      <Meter pct={p.alvo > 0 ? Math.min(100, (p.valor / p.alvo) * 100) : 0} height=".22em" color="var(--elemento)" />
                     )}
                   </li>
                 )
               })}
             </ul>
           )}
-          <SectionLabel className="mt-[.45em]">CUSTO</SectionLabel>
-          <div className="mt-[.2em] flex flex-wrap items-center gap-[.6em] text-[.78em]">
+          <div className="flex flex-wrap items-center gap-[.6em] text-[.78em]">
+            <span className="text-menu-muted">Custo:</span>
             <span className={cn('tabular-nums', stoneQtd >= custo!.stoneQtd ? 'text-menu-ink' : 'text-warn')}>
               {stoneName(tipo)} {fmt.format(stoneQtd)}/{fmt.format(custo!.stoneQtd)}
             </span>
@@ -236,15 +331,15 @@ function Trilha({
           </div>
           <GameButton
             variant="primary"
-            className="mt-[.45em] w-full"
+            className="w-full"
             disabled={!podeSubir}
             carregando={acao.isPending(key)}
             onClick={subir}
           >
-            Subir
+            Subir para o nível {nivel + 1} ({trilha === 'dano' ? '+' : '−'}{bonusPct(nivel + 1)}%)
           </GameButton>
         </>
       )}
-    </div>
+    </section>
   )
 }
