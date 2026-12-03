@@ -69,7 +69,7 @@ Feedback on the early game is very welcome.
 Resumo do post "o que é" do site, reescrito com as próprias palavras (não
 copiar o texto do site: conteúdo duplicado não ajuda e pode atrapalhar). No fim:
 
-> Guias completos no blog oficial: https://pokeinspiration.pages.dev/blog/
+> Guias completos no blog oficial: https://pokeinspiration.pages.dev/dicas/
 
 ---
 
