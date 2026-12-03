@@ -20,6 +20,7 @@ import type { ElementType } from './generated/types'
 import { ESPECIALIDADE_NIVEL_MAX, ESPECIALIDADE_TYPES, type EspecialidadeTrilha } from './especialidades'
 import { SUB_BIOMA_ESPECIES } from './generated/subBiomas.generated'
 import { SPECIES } from './pokes'
+import { nomeDoTipo } from './nomesDosTipos'
 
 /** Regra no formato que `conquista_valor` entende (subconjunto usado aqui). */
 export type RegraDeMissao =
@@ -109,7 +110,7 @@ const ESTAGIO_COM_A_EQUIPE = [0, 0, 0, 0, 0, 0, 0, 1, 0, 2]
  * `insignia:<TIPO>` na primeira insignia de cada ginasio.
  */
 const insignia = (tipo: ElementType): RequisitoDeMissao =>
-  ({ regra: { t: 'contador', chave: `insignia:${tipo}`, alvo: 1 }, texto: `Conquistar uma insígnia de ginásio ${tipo}` })
+  ({ regra: { t: 'contador', chave: `insignia:${tipo}`, alvo: 1 }, texto: `Conquistar uma insígnia do ginásio de ${nomeDoTipo(tipo)}` })
 
 /** Teto de feitos por nivel: 1 no nivel 1, 2 do 2 ao 4, 3 do 5 em diante. */
 export const FEITOS_POR_NIVEL = (i: number) => (i === 0 ? 1 : i < 4 ? 2 : 3)
@@ -124,7 +125,7 @@ function conhecerEDominio(tipo: ElementType, i: number): RequisitoDeMissao[] {
   const req: RequisitoDeMissao[] = []
   if (ESTAGIO_COM_A_EQUIPE[i] > 0) {
     req.push(contador(`estagio_equipe:${tipo}`, ESTAGIO_COM_A_EQUIPE[i],
-      `Limpar ${ESTAGIO_COM_A_EQUIPE[i] > 1 ? `${ESTAGIO_COM_A_EQUIPE[i]} estágios` : 'um estágio'} com a equipe toda ${tipo}`))
+      `Limpar ${ESTAGIO_COM_A_EQUIPE[i] > 1 ? `${ESTAGIO_COM_A_EQUIPE[i]} estágios` : 'um estágio'} com a equipe toda de ${nomeDoTipo(tipo)}`))
   }
   if (ESTAGIO_DA_CASA[i] > 0) {
     req.push({
@@ -132,26 +133,26 @@ function conhecerEDominio(tipo: ElementType, i: number): RequisitoDeMissao[] {
       texto: `Limpar o estágio ${ESTAGIO_DA_CASA[i]} do ${casa.nomeDoBioma}`,
     })
   }
-  if (EVOLUCOES[i] > 0) req.push(contador(`evolucao_tipo:${tipo}`, EVOLUCOES[i], `Evoluir ${EVOLUCOES[i]} POKE${EVOLUCOES[i] > 1 ? 's' : ''} ${tipo}`))
-  if (CAPTURAS[i] > 0) req.push(contador(`captura_tipo:${tipo}`, CAPTURAS[i], `Capturar ${CAPTURAS[i]} POKEs ${tipo}`))
+  if (EVOLUCOES[i] > 0) req.push(contador(`evolucao_tipo:${tipo}`, EVOLUCOES[i], `Evoluir ${EVOLUCOES[i]} POKE${EVOLUCOES[i] > 1 ? 's' : ''} de ${nomeDoTipo(tipo)}`))
+  if (CAPTURAS[i] > 0) req.push(contador(`captura_tipo:${tipo}`, CAPTURAS[i], `Capturar ${CAPTURAS[i]} POKEs de ${nomeDoTipo(tipo)}`))
   return req
 }
 
 function missaoDeDano(tipo: ElementType, i: number): RequisitoDeMissao[] {
   const req: RequisitoDeMissao[] = [
-    contador(`abate_tipo:${tipo}`, ABATES_COM_O_TIPO[i], `Vencer ${fmt.format(ABATES_COM_O_TIPO[i])} selvagens com um POKE ${tipo} em campo`),
+    contador(`abate_tipo:${tipo}`, ABATES_COM_O_TIPO[i], `Vencer ${fmt.format(ABATES_COM_O_TIPO[i])} selvagens com um POKE de ${nomeDoTipo(tipo)} em campo`),
   ]
-  if (CHEFES[i] > 0) req.push(contador(`protetor_tipo:${tipo}`, CHEFES[i], `Derrotar ${CHEFES[i]} Guardiões ou Lordes com um POKE ${tipo}`))
-  if (SUPEREFICAZES[i] > 0) req.push(contador(`supereficaz_tipo:${tipo}`, SUPEREFICAZES[i], `Acertar ${fmt.format(SUPEREFICAZES[i])} golpes ${tipo} super-efetivos`))
+  if (CHEFES[i] > 0) req.push(contador(`protetor_tipo:${tipo}`, CHEFES[i], `Derrotar ${CHEFES[i]} Guardiões ou Lordes com um POKE de ${nomeDoTipo(tipo)}`))
+  if (SUPEREFICAZES[i] > 0) req.push(contador(`supereficaz_tipo:${tipo}`, SUPEREFICAZES[i], `Acertar ${fmt.format(SUPEREFICAZES[i])} golpes de ${nomeDoTipo(tipo)} super-efetivos`))
   return [req[0], ...(i === 9 ? [insignia(tipo)] : []), ...req.slice(1), ...conhecerEDominio(tipo, i)].slice(0, FEITOS_POR_NIVEL(i))
 }
 
 function missaoDeDefesa(tipo: ElementType, i: number): RequisitoDeMissao[] {
   const req: RequisitoDeMissao[] = [
-    contador(`resistido_tipo:${tipo}`, RESISTIDOS[i], `Aguentar ${fmt.format(RESISTIDOS[i])} golpes "pouco efetivos" com um POKE ${tipo}`),
+    contador(`resistido_tipo:${tipo}`, RESISTIDOS[i], `Aguentar ${fmt.format(RESISTIDOS[i])} golpes "pouco efetivos" com um POKE de ${nomeDoTipo(tipo)}`),
   ]
-  if (VANTAGEM[i] > 0) req.push(contador(`vantagem_tipo:${tipo}`, VANTAGEM[i], `Vencer ${VANTAGEM[i]} selvagens com vantagem de tipo sobre o seu POKE ${tipo}`))
-  if (NO_LIMITE[i] > 0) req.push(contador(`critico_tipo:${tipo}`, NO_LIMITE[i], `Vencer ${NO_LIMITE[i]} luta${NO_LIMITE[i] > 1 ? 's' : ''} com o POKE ${tipo} abaixo de 25% de HP`))
+  if (VANTAGEM[i] > 0) req.push(contador(`vantagem_tipo:${tipo}`, VANTAGEM[i], `Vencer ${VANTAGEM[i]} selvagens com vantagem de tipo sobre o seu POKE de ${nomeDoTipo(tipo)}`))
+  if (NO_LIMITE[i] > 0) req.push(contador(`critico_tipo:${tipo}`, NO_LIMITE[i], `Vencer ${NO_LIMITE[i]} luta${NO_LIMITE[i] > 1 ? 's' : ''} com o POKE de ${nomeDoTipo(tipo)} abaixo de 25% de HP`))
   return [req[0], ...(i === 9 ? [insignia(tipo)] : []), ...req.slice(1), ...conhecerEDominio(tipo, i)].slice(0, FEITOS_POR_NIVEL(i))
 }
 

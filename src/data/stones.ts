@@ -12,6 +12,7 @@
 // Level 80 evolution rule (see pokes.js's special-evolution patch +
 // systems/ProgressionSystem.js#evolvePokeInstance).
 import { TYPE_COLORS } from './typeColors'
+import { nomeDoTipo } from './nomesDosTipos'
 import type { ElementType } from './generated/types'
 
 export const STONE_TYPES = Object.keys(TYPE_COLORS) as ElementType[]
@@ -21,7 +22,7 @@ export function stoneItemId(type: ElementType): string {
 }
 
 export function stoneName(type: ElementType): string {
-  return `Pedra ${type}`
+  return `Pedra de ${nomeDoTipo(type)}`
 }
 
 export interface StoneItem {
@@ -41,7 +42,7 @@ export const STONE_ITEMS: Record<string, StoneItem> = Object.fromEntries(
       name: stoneName(type),
       kind: 'stone' as const,
       stoneType: type,
-      description: `Usada para evoluir POKEs de tipo primario ${type} ao atingir o Nível 80.`,
+      description: `Usada para evoluir POKEs do tipo ${nomeDoTipo(type)} ao atingir o Nível 80 e para subir a Especialidade de ${nomeDoTipo(type)}.`,
       sellPrice: 500,
     }]
   })
