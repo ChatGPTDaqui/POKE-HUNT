@@ -1,0 +1,59 @@
+---
+import PostLayout from '../../components/blog/PostLayout.astro'
+import { MUNDO } from '../../wiki/dados'
+---
+
+<PostLayout slug="erros-de-iniciante">
+  <p>
+    Fala, treinador! Muita gente chega achando que o jogo travou, que a captura não funciona ou que o estágio está bugado. Quase sempre é
+    uma destas sete coisas. Bora resolver?
+  </p>
+
+  <h2>1. Esperar capturar sem ligar a Auto-Captura</h2>
+  <p>
+    Este é o campeão. Não existe botão de jogar bola: a captura só acontece com a <b>Auto-Captura ligada</b>, e ela <b>começa desligada</b>.
+    Abra o botão de robô, ao lado dos golpes, ligue e escolha a bola. Pronto, a Mochila começa a encher.
+  </p>
+
+  <h2>2. Achar que a barra travou em {MUNDO.abatesComuns}/{MUNDO.abatesPorSala}</h2>
+  <p>
+    Não travou! Cada sala tem {MUNDO.abatesPorSala} abates: {MUNDO.abatesComuns} selvagens e o <b>chefe</b> por último. Quando a barra chega em
+    {MUNDO.abatesComuns}/{MUNDO.abatesPorSala}, o campo para de repovoar e o chefe aparece. É só esperar por ele.
+  </p>
+
+  <h2>3. Ficar repetindo o mesmo estágio sem perceber</h2>
+  <p>
+    Por padrão o jogo <b>repete o estágio atual</b>. Isso é ótimo para farmar, mas se você quer subir, ligue "avançar de estágio" nas Automações.
+    E lembre: só vencer o <b>Lord</b>, o chefe da última sala, libera o próximo estágio. Não tem atalho por nível nem por ouro.
+  </p>
+
+  <h2>4. Pular a Rota 46</h2>
+  <p>
+    A Rota 46, no topo da lista de hunts, existe para o começo: só tem POKEs de nível 1 e 2. Ir direto para um bioma com o inicial fraquinho é
+    pedir para desmaiar. Suba uns níveis lá primeiro.
+  </p>
+
+  <h2>5. Gastar poção quando o Hospital é de graça</h2>
+  <p>
+    O Hospital cura o time inteiro <b>de graça e sem limite</b>. Poção é para o meio da luta, com a Auto-Poção. Entre uma caçada e outra, passa na
+    enfermeira.
+  </p>
+
+  <h2>6. Criar regra de bola e deixar a bola acabar</h2>
+  <p>
+    A regra por espécie ("Dratini com Ultra Ball") é ótima, mas se aquela bola acabar o robô <b>não tenta outra</b>. E a bola é gasta mesmo quando
+    a captura falha. Mantenha estoque da bola da regra.
+  </p>
+
+  <h2>7. Deixar o POKE sem golpe de dano</h2>
+  <p>
+    Aqui não existe ataque básico. Se o POKE só tem golpe de status, ele usa o que tem e depois parte para o <b>Struggle</b>, que tira 1/4 do
+    próprio HP a cada uso. Se o seu POKE está se machucando sozinho, é isso. Ensine um golpe de dano com TM.
+  </p>
+
+  <h2>Bônus: a caçada para quando você fecha a aba</h2>
+  <p>
+    O jogo é idle, mas roda <b>enquanto está aberto</b>. Fechou a aba, a caçada parou. Deixa numa aba e vai fazer outra coisa.
+  </p>
+  <p>Tem mais erro comum? O <a href="/como-jogar/">guia de como jogar</a> cobre o básico em uma página.</p>
+</PostLayout>
