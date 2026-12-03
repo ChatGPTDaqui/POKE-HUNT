@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro'
+import PageHero from '../../components/PageHero.astro'
+import '../../wiki.css'
+import { spriteUrl } from '../../config.mjs'
+import { POSTS, dataPorExtenso } from '../../blog/posts'
+
+const posts = [...POSTS].sort((a, b) => b.data.localeCompare(a.data))
+---
+
+<Base
+  lang="pt"
+  page="blog"
+  title="Blog do Poke Inspiration — guias e dicas do jogo idle"
+  description="Guias e dicas do Poke Inspiration: como caçar shiny, por onde começar nos biomas, como ganhar ouro e o que faz deste idle de captura um jogo diferente."
+>
+  <PageHero scene="forest" eyebrow="Blog" title="Guias e dicas" text="Textos curtos para tirar mais da caçada, do primeiro inicial ao Campeão Lance." />
+  <section class="section">
+    <div class="wrap post-wrap">
+      <ul class="post-indice">
+        {
+          posts.map((p) => (
+            <li class="frame">
+              <img class="sprite" src={spriteUrl(p.sprite)} alt="" width="64" height="64" loading="lazy" />
+              <div>
+                <time datetime={p.data}>{dataPorExtenso(p.data)}</time>
+                <h2><a href={`/blog/${p.slug}/`}>{p.titulo}</a></h2>
+                <p>{p.resumo}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</Base>

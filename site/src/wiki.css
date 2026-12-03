@@ -138,3 +138,24 @@ ol.passos li::marker { font-family: var(--font-pixel); color: var(--ember); }
   .biome-hero { grid-template-columns: 1fr; }
   .biome-hero img { max-width: 260px; }
 }
+
+/* BLOG — coluna de leitura; listas e tabelas vêm das regras da Wiki acima. */
+.post-wrap { max-width: 780px; }
+.post { padding-top: 32px; padding-bottom: 24px; }
+.post > p, .post > ul, .post > ol { font-size: 1.06rem; line-height: 1.65; }
+.post h2 { margin-top: 36px; }
+.post-cta { margin: 40px 0 0; padding: 18px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.post-cta p { margin: 0; flex: 1 1 260px; color: var(--ink); }
+.post-mais { padding-bottom: 72px; }
+.post-mais h2 { font-size: 1.4rem; margin: 8px 0 12px; }
+.post-lista { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.post-lista a { display: flex; align-items: center; gap: 12px; padding: 8px 14px; text-decoration: none; color: var(--ink); font-weight: 700; }
+.post-lista img { width: 48px; height: 48px; flex: none; }
+.post-indice { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+.post-indice li { display: flex; gap: 16px; align-items: flex-start; padding: 16px 18px; }
+.post-indice img { width: 64px; height: 64px; flex: none; }
+.post-indice time { font-family: var(--font-pixel); font-size: .9rem; color: var(--ink-soft); }
+.post-indice h2 { font-size: clamp(1.25rem, 3vw, 1.6rem); margin: 2px 0 6px; }
+.post-indice h2 a { color: var(--ink); text-decoration: none; }
+.post-indice h2 a:hover { color: var(--ember); }
+.post-indice p { margin: 0; color: var(--ink-soft); }
