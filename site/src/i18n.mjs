@@ -6,13 +6,13 @@ export const ROUTES = {
   faq: { pt: '/perguntas/', en: '/en/faq/' },
   wiki: { pt: '/wiki/', en: null },
   updates: { pt: '/novidades/', en: null },
-  blog: { pt: '/blog/', en: null },
+  blog: { pt: '/dicas/', en: null },
 }
 
 export const UI = {
   pt: {
     lang: 'pt-BR',
-    nav: { home: 'Início', howto: 'Como jogar', faq: 'Perguntas', wiki: 'Wiki', updates: 'Novidades', blog: 'Blog' },
+    nav: { home: 'Início', howto: 'Como jogar', faq: 'Perguntas', wiki: 'Wiki', updates: 'Novidades', blog: 'Dicas' },
     play: 'Jogar grátis',
     switchLabel: 'English',
     footerNote: 'Jogo grátis no navegador, no PC e no celular.',
@@ -21,7 +21,7 @@ export const UI = {
   },
   en: {
     lang: 'en',
-    nav: { home: 'Home', howto: 'How to play', faq: 'FAQ', wiki: 'Wiki (PT)', updates: 'Updates (PT)', blog: 'Blog (PT)' },
+    nav: { home: 'Home', howto: 'How to play', faq: 'FAQ', wiki: 'Wiki (PT)', updates: 'Updates (PT)', blog: 'Tips (PT)' },
     play: 'Play free',
     switchLabel: 'Português',
     footerNote: 'Free browser game, on PC and mobile. The game itself is in Portuguese.',
