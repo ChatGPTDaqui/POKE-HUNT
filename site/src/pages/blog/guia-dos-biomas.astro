@@ -1,0 +1,54 @@
+---
+import PostLayout from '../../components/blog/PostLayout.astro'
+import Tipo from '../../components/wiki/Tipo.astro'
+import { MUNDO, BIOMAS_DA_WIKI, TOTAL_LENDARIOS, fmt } from '../../wiki/dados'
+---
+
+<PostLayout slug="guia-dos-biomas">
+  <p>
+    O mapa do Poke Inspiration tem {MUNDO.biomas} biomas, e nenhum fica trancado atrás de outro. O que decide onde você consegue caçar é o
+    <b>nível do seu POKE</b>. Este guia mostra a ordem que faz sentido e o que destrava cada etapa.
+  </p>
+
+  <h2>Comece pela Rota 46</h2>
+  <p>
+    A Rota 46 fica no topo da lista de hunts e foi feita para quem está começando: lá só aparecem POKEs de nível 1 e 2, e seu inicial chega ao
+    nível 5. Saia dela quando o seu POKE estiver confortável e a caçada já parecer fácil demais.
+  </p>
+
+  <h2>Escolha o bioma pelo tipo</h2>
+  <p>Cada bioma concentra um tipo elemental. Isso serve para duas coisas: caçar a espécie que você quer e levar um POKE com vantagem de tipo.</p>
+  <div class="chips">{BIOMAS_DA_WIKI.map((b) => <a href={`/wiki/biomas/${b.chave}/`} style="text-decoration:none" title={b.nome}><Tipo t={b.tipo} /></a>)}</div>
+  <p class="nota">Tipo dominante de cada bioma, na ordem do jogo. Cada chip abre o atlas daquele bioma na Wiki.</p>
+  <p>
+    Dentro de cada bioma há sub-biomas ({MUNDO.totalSubBiomas} no total). A cada sala o jogo sorteia um, e ele define quem aparece, o clima e os itens.
+  </p>
+
+  <h2>Estágios, salas e chefes</h2>
+  <ul class="rules">
+    <li>Cada bioma tem <b>{MUNDO.estagios} estágios</b> de {MUNDO.niveisPorEstagio} níveis, {fmt.format(MUNDO.abatesPorBioma)} abates no total.</li>
+    <li>Cada sala pede <b>{MUNDO.abatesPorSala} abates</b>: {MUNDO.abatesComuns} selvagens e o chefe por último. A barra parar em {MUNDO.abatesComuns}/{MUNDO.abatesPorSala} não é bug: falta o chefe aparecer.</li>
+    <li>O <b>Guardião</b> fecha as salas do meio. O <b>Lord</b> fecha a última e, ao ser vencido, libera o próximo estágio daquele bioma.</li>
+    <li>O progresso é separado por bioma: dá para estar no estágio 7 do Marinho e no 2 do Ígneo ao mesmo tempo.</li>
+    <li>Por padrão o jogo repete o estágio atual. Para avançar sozinho, ligue "avançar de estágio" nas Automações.</li>
+  </ul>
+
+  <h2>Fique de olho nas salas especiais</h2>
+  <p>
+    Na troca de sala existe a chance de cair num lugar especial do anime e dos jogos, como Zona Safári, Monte Lua e Torre Pokémon. Algumas espécies
+    <b>só existem nelas</b>: Bulbasaur, Charmander, Squirtle, Eevee e Porygon. Elas contam como sala normal, com chefe e progresso.
+  </p>
+
+  <h2>Quando cair, volte ao Hospital</h2>
+  <p>
+    O Hospital cura o time inteiro, de graça e sem limite. Desmaiar custa 5% da EXP do nível atual, mas um POKE evoluído nunca de-evolui.
+  </p>
+
+  <h2>O objetivo: Campeão Lance</h2>
+  <p>
+    Limpe o <b>estágio {MUNDO.estagiosParaLance} dos {MUNDO.biomas} biomas</b> para desafiar o Campeão Lance. O cartão dele mostra quais biomas ainda faltam. Vencer
+    entra no Hall da Fama e libera o <b>Modo Pesadelo</b>: cada caçada ganha um espelho {MUNDO.pesadeloOffset} níveis acima, e as hunts BOSS trazem os
+    {TOTAL_LENDARIOS} lendários, um por hunt, sem respawn.
+  </p>
+  <p>Todas as regras, com tabelas de estágios e clima, estão em <a href="/wiki/mundo/">Como o mundo funciona</a>.</p>
+</PostLayout>

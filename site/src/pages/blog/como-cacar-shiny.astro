@@ -1,0 +1,56 @@
+---
+import PostLayout from '../../components/blog/PostLayout.astro'
+import { PROGRESSO } from '../../wiki/dados'
+---
+
+<PostLayout slug="como-cacar-shiny">
+  <p>
+    Shiny é o troféu mais cobiçado do Poke Inspiration. Ele não muda atributo nem preço de venda por si só: é a versão de cor diferente da espécie,
+    para guardar e mostrar. A boa notícia é que aqui ele é <b>200 vezes mais comum</b> que nos jogos oficiais.
+  </p>
+
+  <h2>De onde vem a chance</h2>
+  <ul class="rules">
+    <li>A chance de shiny é <b>independente da raridade</b>: um shiny pode ser Comum ou Mítico.</li>
+    <li>Ela é <b>proporcional à taxa de captura da espécie</b>. Espécies fáceis de capturar aparecem shiny com mais frequência que as difíceis.</li>
+    <li>Na prática, caçar onde a espécie que você quer vive em grande número é o que mais aumenta as suas chances.</li>
+  </ul>
+
+  <h2>Passo 1: ligue a Auto-Captura</h2>
+  <p>
+    Não existe botão de jogar bola. A captura acontece ao derrotar um selvagem com a <b>Auto-Captura ligada</b>, e ela começa desligada. Se ela
+    estiver desligada quando o shiny aparecer, ele é derrotado e não vem para a Mochila.
+  </p>
+  <p>
+    Quando um shiny aparece, ele vira o <b>alvo prioritário</b> do seu POKE. Você não precisa fazer nada para mirar nele.
+  </p>
+
+  <h2>Passo 2: use uma regra por espécie</h2>
+  <p>
+    A chance de captura combina a taxa da espécie, o multiplicador da bola e um ajuste global, e <b>a bola é gasta mesmo se falhar</b>. Para a espécie que você está caçando, crie uma
+    <b>regra por espécie</b> nas automações (por exemplo, "Dratini com Ultra Ball"). Ela tem prioridade sobre a regra geral.
+  </p>
+  <p class="nota">Cuidado: se a bola da regra acabar, o robô não tenta outra. Mantenha estoque.</p>
+
+  <h2>Passo 3: não tenha medo da Auto-Venda</h2>
+  <p>
+    Muita gente deixa a Auto-Venda desligada com medo de perder algo raro. Não precisa: ela vende só as raridades que você marcar e
+    <b>nunca vende shiny</b>. Para qualquer outro POKE ou item que você queira proteger, use o <b>cadeado</b>.
+  </p>
+
+  <h2>Atalho: contratos com ovo</h2>
+  <p>
+    Em Missões › Contratos aparecem {PROGRESSO.contratosPorDia} contratos por dia, renovados à meia-noite (horário de Brasília). Cada um pede abates de uma
+    espécie, ou derrotar um shiny dela, e paga um <b>ovo</b>. O ovo choca na equipe, com os abates da caçada, e nasce com IVs de pelo menos
+    {PROGRESSO.ivMinimoOvo}. Ovo de <b>contrato shiny tem 25% de chance de nascer shiny</b>.
+  </p>
+
+  <h2>Resumo</h2>
+  <ol class="passos">
+    <li>Escolha a espécie e cace no bioma onde ela vive.</li>
+    <li>Ligue a Auto-Captura e crie a regra daquela espécie com uma bola boa.</li>
+    <li>Deixe a Auto-Venda limpar o resto: shiny nunca é vendido.</li>
+    <li>Faça os contratos do dia para ganhar ovos.</li>
+  </ol>
+  <p>Raridades e chances completas estão na <a href="/wiki/raridade/">Wiki de raridade e shiny</a>.</p>
+</PostLayout>

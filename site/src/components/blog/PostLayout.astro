@@ -1,0 +1,73 @@
+---
+// Moldura de um post do blog: cabeçalho no estilo da Wiki, texto em coluna de
+// leitura, convite para jogar e "leia também". Reaproveita o CSS da Wiki
+// (listas, tabelas, notas) para o post ter o mesmo visual de referência.
+import Base from '../../layouts/Base.astro'
+import '../../wiki.css'
+import { GAME_URL, SITE_URL, spriteUrl } from '../../config.mjs'
+import { POSTS, postPorSlug, dataPorExtenso } from '../../blog/posts'
+
+interface Props { slug: string }
+const post = postPorSlug(Astro.props.slug)
+const url = new URL(`/blog/${post.slug}/`, SITE_URL).href
+const outros = POSTS.filter((p) => p.slug !== post.slug).slice(0, 3)
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'BlogPosting',
+      headline: post.titulo,
+      description: post.descricao,
+      datePublished: post.data,
+      inLanguage: 'pt-BR',
+      url,
+      mainEntityOfPage: url,
+      image: new URL('/og-image.png', SITE_URL).href,
+      author: { '@type': 'Organization', name: 'Poke Inspiration', url: `${SITE_URL}/` },
+      publisher: { '@type': 'Organization', name: 'Poke Inspiration', url: `${SITE_URL}/` },
+      about: { '@id': `${SITE_URL}/#game` },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_URL}/blog/` },
+        { '@type': 'ListItem', position: 3, name: post.titulo, item: url },
+      ],
+    },
+  ],
+}
+---
+
+<Base lang="pt" page="blog" title={`${post.titulo} — Blog`} description={post.descricao} jsonLd={jsonLd}>
+  <header class="wiki-head">
+    <div class="wrap post-wrap">
+      <p class="crumb"><a href="/blog/">Blog</a> · <time datetime={post.data}>{dataPorExtenso(post.data)}</time></p>
+      <h1><img class="sprite" src={spriteUrl(post.sprite)} alt="" width="64" height="64" />{post.titulo}</h1>
+      <p>{post.resumo}</p>
+    </div>
+  </header>
+  <article class="wrap post-wrap wiki-body post">
+    <slot />
+    <aside class="frame post-cta">
+      <p><b>Quer testar?</b> O Poke Inspiration é grátis, roda no navegador e o seu inicial já está esperando.</p>
+      <a class="btn" href={`${GAME_URL}/registro`}><span class="ball" aria-hidden="true"></span>Jogar grátis</a>
+    </aside>
+  </article>
+  <section class="wrap post-wrap post-mais" aria-labelledby="leia-tambem">
+    <h2 id="leia-tambem">Leia também</h2>
+    <ul class="post-lista">
+      {
+        outros.map((p) => (
+          <li class="frame">
+            <a href={`/blog/${p.slug}/`}>
+              <img class="sprite" src={spriteUrl(p.sprite)} alt="" width="48" height="48" loading="lazy" />
+              <span>{p.titulo}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Base>
