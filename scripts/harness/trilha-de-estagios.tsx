@@ -13,6 +13,13 @@ import { BIOMAS } from '@/data/biomas'
 import { ESTAGIOS_POR_BIOMA } from '@/data/estagios'
 import { progressoPorBiomaDefault, type ProgressoPorBioma } from '@/data/progressoDeBioma'
 import { MapaDeBiomas, TrilhaDoBioma } from '@/features/hunt/TrilhaDeEstagios'
+import { useGameStateStore } from '@/stores/gameStateStore'
+
+// Alguns POKEs ja derrotados, pra a bancada mostrar face e silhueta lado a lado.
+useGameStateStore.setState({
+  pokedexKills: Object.fromEntries(['pelipper', 'wailmer', 'shellder', 'staryu', 'tentacool', 'krabby', 'magikarp', 'goldeen', 'horsea']
+    .map((id) => [id, { normal: 12, shiny: 0 }])) as never,
+})
 
 function progressoSimulado(nivel: number): ProgressoPorBioma {
   const base = progressoPorBiomaDefault()

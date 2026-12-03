@@ -1,0 +1,125 @@
+/* Trilha do bioma: corredor de salas, grade de faces e os efeitos do mapa.
+   Cor do bioma entra por --bioma; a do tipo do POKE por --tipo. */
+
+/* ---------- Faces ---------- */
+.hunt-face { display: block; flex-shrink: 0; object-fit: contain; image-rendering: pixelated; }
+.hunt-face:not([data-conhecido]) { filter: grayscale(1) opacity(.5); }
+
+/* ---------- Corredor de salas ---------- */
+.hunt-corredor {
+  position: relative;
+  display: flex;
+  gap: .4em;
+  overflow-x: auto;
+  padding: .15em .1em .35em;
+  scrollbar-width: thin;
+}
+.hunt-sala {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: .2em;
+  min-width: 5.4em;
+  padding: .4em .45em .35em;
+  border: 1px solid var(--color-menu-line);
+  border-radius: .6em;
+  background: var(--color-menu-paper);
+  color: var(--color-menu-ink);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+/* O fio que liga uma sala na outra: o corredor se lê como caminho. */
+.hunt-sala + .hunt-sala::before {
+  content: '';
+  position: absolute; right: 100%; top: 50%;
+  width: .4em; height: 2px;
+  background: var(--color-menu-line);
+}
+.hunt-sala:hover { border-color: var(--bioma); transform: translateY(-1px); }
+.hunt-sala[aria-pressed='true'] {
+  border-color: var(--bioma);
+  background: color-mix(in srgb, var(--bioma) 14%, var(--color-menu-paper));
+  box-shadow: 0 0 0 1px var(--bioma);
+}
+.hunt-sala:focus-visible { outline: 2px solid var(--color-menu-brand); outline-offset: 2px; }
+.hunt-sala[data-lord] { border-color: color-mix(in srgb, #e8b923 60%, var(--color-menu-line)); }
+.hunt-sala[data-lord][aria-pressed='true'] { box-shadow: 0 0 0 1px #e8b923, 0 0 .7em rgb(232 185 35 / .35); }
+.hunt-sala-todas { min-width: 4.2em; justify-content: center; }
+.hunt-sala-nome { display: inline-flex; align-items: center; gap: .25em; font-size: .74em; font-weight: 700; white-space: nowrap; }
+.hunt-sala-nome svg { color: var(--color-menu-muted); }
+.hunt-sala[data-lord] .hunt-sala-nome svg { color: #d4a017; }
+.hunt-sala-sub { font-size: .64em; color: var(--color-menu-muted); white-space: nowrap; }
+.hunt-sala-faces { display: flex; }
+.hunt-sala-faces > * + * { margin-left: -.45em; }
+
+/* ---------- Grade de espécies ---------- */
+.hunt-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.9em, 1fr));
+  gap: .35em;
+  margin: 0; padding: 0; list-style: none;
+}
+.hunt-especie {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: .1em;
+  padding: .4em .3em .35em;
+  border: 1px solid var(--color-menu-line);
+  border-radius: .6em;
+  background:
+    radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--tipo) 22%, transparent), transparent 70%),
+    var(--color-menu-paper);
+  animation: hunt-surge .35s ease-out both;
+  animation-delay: calc(var(--i, 0) * 18ms);
+}
+.hunt-especie[data-raro] { border-color: color-mix(in srgb, #c084fc 55%, var(--color-menu-line)); }
+.hunt-especie-face { position: relative; }
+.hunt-especie-nome {
+  max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: .74em; font-weight: 600; color: var(--color-menu-ink);
+}
+.hunt-especie-linha { display: flex; gap: .35em; font-size: .68em; }
+.hunt-especie-tag { font-size: .85em; }
+
+/* ---------- Painel ---------- */
+.hunt-painel { animation: hunt-surge .3s ease-out both; }
+
+/* ---------- Efeitos do mapa ---------- */
+.hunt-no-halo {
+  position: absolute; z-index: 1;
+  width: 3.6em; height: 3.6em;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid var(--bioma);
+  pointer-events: none;
+  animation: hunt-halo 2.2s ease-out infinite;
+}
+.hunt-trilho-falta { animation: hunt-fluxo 1.4s linear infinite; }
+.hunt-previa {
+  position: absolute; z-index: 3;
+  display: flex; align-items: center; gap: .15em;
+  padding: .2em .35em;
+  border: 1px solid color-mix(in srgb, var(--bioma) 55%, transparent);
+  border-radius: 99em;
+  background: rgb(12 12 20 / .78);
+  box-shadow: 0 .2em .6em rgb(0 0 0 / .35);
+  transform: translate(-50%, 1.7em);
+  pointer-events: none;
+  animation: hunt-flutua 3s ease-in-out infinite;
+}
+.hunt-previa[data-acima] { transform: translate(-50%, calc(-100% - 1.7em)); }
+.hunt-previa-mais { font-size: .62em; font-weight: 700; color: #e5e7eb; padding: 0 .2em; }
+
+@keyframes hunt-surge { from { opacity: 0; transform: translateY(.3em); } }
+@keyframes hunt-halo {
+  0% { opacity: .9; width: 2.6em; height: 2.6em; }
+  100% { opacity: 0; width: 4.4em; height: 4.4em; }
+}
+@keyframes hunt-fluxo { to { stroke-dashoffset: -12; } }
+@keyframes hunt-flutua { 50% { margin-top: -.18em; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hunt-especie, .hunt-painel { animation: none; }
+  .hunt-no-halo, .hunt-trilho-falta, .hunt-previa { animation: none; }
+  .hunt-sala { transition: none; }
+  .hunt-sala:hover { transform: none; }
+}

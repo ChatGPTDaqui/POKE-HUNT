@@ -151,6 +151,8 @@ export function subBiomasDoEstagio(
  */
 export function elencoDoEstagio(
   bioma: BiomaDef, estagio: number, chave: string | null = null, pesadelo = false,
+  /** Indice de UMA sala (0 = primeira); null = media sobre todas as salas. */
+  sala: number | null = null,
 ): EspecieDoEstagio[] {
   const mapId = mapIdDoEstagio(bioma.chave, estagio, pesadelo)
   const salas = quantidadeDeSalas(mapId)
@@ -173,11 +175,14 @@ export function elencoDoEstagio(
 
   for (const sub of recorte) {
     const pSub = sub.pct / somaDoRecorte
-    for (let indice = 0; indice < salas; indice++) {
+    // Com `sala` dada, so aquele indice entra, com peso inteiro: a pergunta e
+    // "quem aparece NA sala 3", e nao a media do ciclo.
+    const indices = sala == null ? Array.from({ length: salas }, (_, i) => i) : [sala]
+    for (const indice of indices) {
       const naSala = chancesNaSala(mapId, faixa, sub.chave, indice)
       if (!naSala) continue
       for (const [id, p] of naSala.chances) {
-        acumulado.set(id, (acumulado.get(id) ?? 0) + (pSub / salas) * p)
+        acumulado.set(id, (acumulado.get(id) ?? 0) + (pSub / indices.length) * p)
       }
       // `protetorDaSala` decide se o indice pede Guardian ou Lord — a ultima
       // sala do estagio pede o Lord, e o pool dos dois difere em 665 das 1815
@@ -213,4 +218,33 @@ export function elencoDoEstagio(
   }
   return [...porEspecie.values()]
     .sort((a, b) => b.pct - a.pct || a.species.name.localeCompare(b.species.name))
+}
+
+export interface ResumoDaSala {
+  /** Indice da sala (0 = primeira). */
+  indice: number
+  /** Quem a sala pede ao fim: Guardiao nas iniciais, Lord na ultima. */
+  protetor: TipoDeProtetor | null
+  /** Os mais provaveis da sala, do maior pro menor. */
+  destaques: EspecieDoEstagio[]
+  /** Quantas especies podem nascer nela. */
+  total: number
+}
+
+/** Uma linha por sala do estagio: quem mais aparece e que protetor ela pede. */
+export function resumoDasSalas(
+  bioma: BiomaDef, estagio: number, chave: string | null = null, pesadelo = false, destaques = 3,
+): ResumoDaSala[] {
+  const mapId = mapIdDoEstagio(bioma.chave, estagio, pesadelo)
+  const salas = quantidadeDeSalas(mapId)
+  return Array.from({ length: salas }, (_, indice) => {
+    const elenco = elencoDoEstagio(bioma, estagio, chave, pesadelo, indice)
+    const sub = chave ?? subBiomasDoEstagio(bioma, estagio, pesadelo)[0]?.chave ?? ''
+    return {
+      indice,
+      protetor: protetorDaSala(salaDeConsulta(sub, indice), mapId) ?? null,
+      destaques: elenco.slice(0, destaques),
+      total: elenco.length,
+    }
+  })
 }
