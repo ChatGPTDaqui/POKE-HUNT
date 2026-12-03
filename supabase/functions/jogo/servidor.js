@@ -65745,13 +65745,38 @@ var ITEMS_DATA = {
 	}
 };
 //#endregion
+//#region src/data/nomesDosTipos.ts
+var NOME_DO_TIPO = {
+	NORMAL: "Normal",
+	FIRE: "Fogo",
+	WATER: "Água",
+	ELECTRIC: "Elétrico",
+	GRASS: "Planta",
+	ICE: "Gelo",
+	FIGHTING: "Lutador",
+	POISON: "Veneno",
+	GROUND: "Terra",
+	FLYING: "Voador",
+	PSYCHIC: "Psíquico",
+	BUG: "Inseto",
+	ROCK: "Pedra",
+	GHOST: "Fantasma",
+	DRAGON: "Dragão",
+	DARK: "Sombrio",
+	STEEL: "Aço",
+	FAIRY: "Fada"
+};
+function nomeDoTipo(tipo) {
+	return NOME_DO_TIPO[tipo] ?? tipo;
+}
+//#endregion
 //#region src/data/stones.ts
 var STONE_TYPES = Object.keys(TYPE_COLORS);
 function stoneItemId(type) {
 	return `stone_${type.toLowerCase()}`;
 }
 function stoneName(type) {
-	return `Pedra ${type}`;
+	return `Pedra de ${nomeDoTipo(type)}`;
 }
 var STONE_ITEMS = Object.fromEntries(STONE_TYPES.map((type) => {
 	const id = stoneItemId(type);
@@ -65760,7 +65785,7 @@ var STONE_ITEMS = Object.fromEntries(STONE_TYPES.map((type) => {
 		name: stoneName(type),
 		kind: "stone",
 		stoneType: type,
-		description: `Usada para evoluir POKEs de tipo primario ${type} ao atingir o Nível 80.`,
+		description: `Usada para evoluir POKEs do tipo ${nomeDoTipo(type)} ao atingir o Nível 80 e para subir a Especialidade de ${nomeDoTipo(type)}.`,
 		sellPrice: 500
 	}];
 }));
