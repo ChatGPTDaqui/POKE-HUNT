@@ -13,6 +13,16 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.01',
+    date: '2026-12-03',
+    title: 'Hunt: salas e POKEs de cada estágio',
+    highlights: [
+      'Ao escolher um estágio, o mapa mostra os POKEs mais comuns dele, e o estágio escolhido ganha um brilho.',
+      'O painel mostra as salas do estágio, com os POKEs mais prováveis de cada uma e a sala do Lord. Toque numa sala para ver só quem aparece nela.',
+      'A lista de POKEs virou uma grade de faces. Os que você ainda não derrotou aparecem em cinza.',
+    ],
+  },
+  {
     version: '9.00',
     date: '2026-12-03',
     title: 'Maestria elemental nas Especialidades',

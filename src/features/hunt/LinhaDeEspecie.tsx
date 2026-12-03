@@ -49,7 +49,7 @@ export function badgeEfetividade(mult: number): { rotulo: string; cor: string } 
  * uma especie pode ser os dois (1.150 das 1.815 combinacoes tem o mesmo pool
  * pros dois papeis) — nesse caso vale o Lord, que e a informacao mais forte.
  */
-function TagDeProtetor({ guardian, lord }: { guardian: boolean; lord: boolean }) {
+export function TagDeProtetor({ guardian, lord }: { guardian: boolean; lord: boolean }) {
   if (!guardian && !lord) return null
   const ehLord = lord
   // ONDE ESTE SELO APARECE nesta selecao — a frase que muda entre os tres casos.

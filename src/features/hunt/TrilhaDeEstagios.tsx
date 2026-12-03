@@ -16,7 +16,7 @@
 // da e uma escolha, nao um retrocesso). Uma grade de dez quadrados nao conta
 // nenhuma das duas; uma trilha conta as duas de relance.
 import { CircleNotch } from '@phosphor-icons/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 
 import { BIOMAS, BIOMA_POR_CHAVE, SUB_BIOMA_POR_CHAVE, type BiomaDef } from '@/data/biomas'
 import {
@@ -36,8 +36,9 @@ import { salasEspeciaisPossiveis } from '@/engine/systems/salaSystem'
 import { BlocoAuto } from '@/components/auto/BlocoAuto'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useTutorialStore, TUTORIAL_ESTAGIOS } from '@/stores/tutorialStore'
-import { LinhaDeEspecie } from './LinhaDeEspecie'
-import { elencoDoEstagio, subBiomasDoEstagio } from './elencoDoEstagio'
+import { elencoDoEstagio, resumoDasSalas, subBiomasDoEstagio } from './elencoDoEstagio'
+import { CorredorDeSalas, FaceDoPoke, GradeDeEspecies } from './SalasDoEstagio'
+import './trilha.css'
 import { estagiosDoLugar, estagiosPorEspecie } from '@/data/atlasDosBiomas'
 import { PokeSwatch } from '@/components/shared/PokeSwatch'
 
@@ -661,6 +662,7 @@ function LinhaDoCaminho({
         vectorEffect="non-scaling-stroke"
       />
       <polyline
+        className="hunt-trilho-falta"
         points={falta} fill="none" stroke="#8b8b99" strokeDasharray="6 6"
         strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
@@ -730,6 +732,8 @@ function PainelDoEstagio({
   // componente e remontado por `key={mapId}` na trilha, entao trocar de estagio
   // volta pro estagio inteiro sozinho — sem `useEffect` de sincronizacao.
   const [recorte, setRecorte] = useState<string | null>(null)
+  // Qual sala (indice) o jogador esta olhando; null = todas.
+  const [sala, setSala] = useState<number | null>(null)
   const subBiomas = useMemo(
     () => subBiomasDoEstagio(bioma, estagio, pesadelo), [bioma, estagio, pesadelo],
   )
@@ -739,13 +743,16 @@ function PainelDoEstagio({
   // absorve a repeticao entre renders, este `useMemo` absorve a de dentro do
   // mesmo render.
   const elenco = useMemo(
-    () => elencoDoEstagio(bioma, estagio, recorte, pesadelo), [bioma, estagio, recorte, pesadelo],
+    () => elencoDoEstagio(bioma, estagio, recorte, pesadelo, sala), [bioma, estagio, recorte, pesadelo, sala],
+  )
+  const salas = useMemo(
+    () => resumoDasSalas(bioma, estagio, recorte, pesadelo), [bioma, estagio, recorte, pesadelo],
   )
   const bloqueio = bloqueioDoEstagio(progresso, bioma.chave, estagio, pesadelo)
   const bloqueado = estado === 'bloqueado'
 
   return (
-    <div className="flex flex-col gap-[.4em] rounded-[.6em] border border-menu-line bg-menu-card p-[.55em]">
+    <div className="hunt-painel flex flex-col gap-[.5em] rounded-[.6em] border border-menu-line bg-menu-card p-[.55em]">
       <div className="flex flex-wrap items-center gap-[.4em]">
         <span className="font-semibold text-menu-ink">Estágio {estagio}</span>
         <span className="text-[.8em] text-menu-muted">Lv {lo}-{hi}</span>
@@ -837,32 +844,24 @@ function PainelDoEstagio({
         )
       })()}
 
+      <CorredorDeSalas salas={salas} cor={colorForType(bioma.tipo)} sala={sala} onSala={setSala} />
+
       <div className="text-[.72em] text-menu-muted">
         {elenco.length} POKEs
+        {sala != null ? ` na sala ${sala + 1}` : ''}
         {recorte
           ? ` em ${subBiomas.find((s) => s.chave === recorte)?.nome ?? recorte}`
-          : ' neste estágio'}
+          : sala != null ? '' : ' neste estágio'}
         {/* Sem esta frase o jogador soma a % do painel com a da sala em que
             esta e as duas nao fecham — a do painel ja inclui o sorteio de
             sub-bioma e a media sobre as salas. */}
         <span className="text-menu-muted">
           {recorte
             ? ' — chance dentro deste sub-bioma'
-            : ' — chance já considerando o sorteio de sala'}
+            : sala != null ? ' — chance nesta sala' : ' — chance já considerando o sorteio de sala'}
         </span>
       </div>
-      <div className="flex flex-col gap-[.15em]">
-        {elenco.map((e) => (
-          <LinhaDeEspecie
-            key={e.encounterId}
-            species={e.species}
-            pct={e.pct}
-            ativo={pokeEmCampo}
-            guardian={e.guardian}
-            lord={e.lord}
-          />
-        ))}
-      </div>
+      <GradeDeEspecies key={`${recorte}:${sala}`} elenco={elenco} ativo={pokeEmCampo} />
       {recorte && (
         <OutrosEstagiosDoLugar
           bioma={bioma}
@@ -993,6 +992,47 @@ function BotaoDeEntrar({
   )
 }
 
+/**
+ * O estagio selecionado ganha um halo pulsando na cor do bioma e uma bolha com
+ * as faces dos mais provaveis, presa ao no: o mapa ja diz "quem mora aqui"
+ * antes de o jogador descer ao painel. A bolha some quando outra dica esta
+ * aberta, pra nunca haver duas caixas sobre o mapa.
+ */
+function HaloEPrevia({
+  bioma, estagio, pesadelo, cor, ponto, bloqueado, escondePrevia,
+}: {
+  bioma: BiomaDef
+  estagio: number
+  pesadelo: boolean
+  cor: string
+  ponto: readonly [number, number] | undefined
+  bloqueado: boolean
+  escondePrevia: boolean
+}) {
+  const elenco = useMemo(() => elencoDoEstagio(bioma, estagio, null, pesadelo), [bioma, estagio, pesadelo])
+  const kills = useGameStateStore((s) => s.pokedexKills)
+  if (!ponto) return null
+  const [x, y] = ponto
+  const topo = elenco.slice(0, 4)
+  const estilo = { left: `${x * 100}%`, top: `${y * 100}%`, '--bioma': cor } as CSSProperties
+  return (
+    <>
+      {!bloqueado && <span aria-hidden className="hunt-no-halo" style={estilo} />}
+      {!escondePrevia && topo.length > 0 && (
+        <div aria-hidden className="hunt-previa" data-acima={y > 0.6 || undefined}
+          style={{ ...estilo, left: `${Math.min(Math.max(x, 0.12), 0.88) * 100}%` }}>
+          {topo.map((e) => {
+            const k = kills?.[e.species.id]
+            return <FaceDoPoke key={e.encounterId} species={e.species} tamanho={1.6}
+              conhecido={!!k && (k.normal ?? 0) + (k.shiny ?? 0) > 0} />
+          })}
+          {elenco.length > topo.length && <span className="hunt-previa-mais">+{elenco.length - topo.length}</span>}
+        </div>
+      )}
+    </>
+  )
+}
+
 // ---------------------------------------------------------------------------
 // A trilha
 // ---------------------------------------------------------------------------
@@ -1094,6 +1134,12 @@ export function TrilhaDoBioma({
         <FundoDoBioma biomaChave={bioma.chave} />
         <ControlesDeFimDeEstagio />
         <LinhaDoCaminho pontos={pontos} limpo={limpo} cor={cor} />
+        <HaloEPrevia
+          bioma={bioma} estagio={selecionado} pesadelo={pesadelo} cor={cor}
+          ponto={pontos[selecionado - 1]}
+          bloqueado={estadoDoEstagio(progresso, bioma.chave, selecionado, pesadelo) === 'bloqueado'}
+          escondePrevia={destacado != null && destacado !== selecionado}
+        />
         {pontos.map(([x, y], i) => {
           const estagio = i + 1
           const mapId = `${prefixo}${estagioId(bioma.chave, estagio)}`
