@@ -1,21 +1,25 @@
-// Um item da coluna COMPRAR.
+// Um produto da coluna COMPRAR e a ficha de compra dele.
 //
-// Duas formas, uma arvore. Onde ha largura (`amplo`), o card mostra tudo de uma
-// vez: identidade em cima, transacao embaixo. No celular a Loja passou a
-// mostrar as duas colunas ao mesmo tempo, e cada coluna ficou com ~170px — nao
-// cabe campo de quantidade, tres atalhos e o botao de confirmar em 170px sem
-// derrubar todo alvo de toque abaixo do minimo. Entao ali a linha e so
-// identidade e a transacao abre num sheet (montado pelo `ItensTab`, ver a nota
-// la sobre por que ele NAO mora dentro da linha).
+// A coluna era uma pilha de 16 cards, cada um com campo, três atalhos e botão
+// — a transação inteira repetida 16 vezes, e nenhuma linha dizendo o que o
+// item FAZ ("Item de captura." para as quatro bolas). Agora ela é vitrine:
+// prateleiras (Captura, Cura, Reanimar, Status), cada produto com o efeito
+// numa frase, uma barra de força perto dos vizinhos e o preço. A transação
+// mora numa ficha só, a do produto escolhido: no amplo acima da vitrine, no
+// celular num sheet (montado pelo `ItensTab`, ver a nota lá sobre por que ele
+// NÃO mora dentro da linha).
 //
-// Isso melhora o alvo de toque em vez de piorar: inline, `+10` tem 27px de
-// largura; no sheet ele passa dos 44px.
+// Inline, `+10` tinha 27px de largura; na ficha ele passa dos 44px.
+import type { CSSProperties } from 'react'
+import { Coin } from '@phosphor-icons/react'
 import type { GeneratedItem } from '@/data/items'
-import { ItemTooltip } from '@/components/shared/ItemTooltip'
-import { GameButton, GameCard } from '@/components/game/controls'
+import { infoDoItem } from '@/data/itemInfo'
+import { GameButton } from '@/components/game/controls'
 import { useDeviceMode } from '@/stores/uiStore'
-import { fmt } from '../utils'
+import { fmt, fmtCurto } from '../utils'
+import { PRATELEIRAS, beneficioCurto, prateleiraDe, quantasDaPara } from '../vitrine'
 import { ItemIcon, QtyInput, AtalhosDeTransacao } from './shared'
+import '../loja.css'
 
 export interface AcoesCompra {
   item: GeneratedItem
@@ -29,23 +33,9 @@ export interface AcoesCompra {
   onComprar: () => void
 }
 
-function Identidade({ item, owned }: { item: GeneratedItem; owned: number }) {
-  return (
-    <>
-      <ItemTooltip item={item}>
-        <span className="cursor-help">
-          <ItemIcon itemId={item.id} name={item.name} />
-        </span>
-      </ItemTooltip>
-      <div className="min-w-0 flex-1">
-        <div className="break-words font-medium">{item.name}</div>
-        <div className="text-[.78em] text-menu-muted">
-          <span className="block text-gold">{fmt.format(item.buyPrice)} ouro</span>
-          Na mochila: {fmt.format(owned)}
-        </div>
-      </div>
-    </>
-  )
+function corDaPrateleira(item: GeneratedItem): string {
+  const p = prateleiraDe(item)
+  return PRATELEIRAS.find((x) => x.id === p)?.cor ?? 'var(--color-gold)'
 }
 
 /** Campo, atalhos e confirmar. Usada inline no amplo e dentro do sheet no dedo. */
@@ -99,55 +89,87 @@ export function TransacaoCompra({
   )
 }
 
-/** Corpo do sheet: o titulo ja diz o nome, aqui vai so o que a decisao pede. */
-export function FichaCompra(props: AcoesCompra) {
+/** A ficha do produto escolhido: o que ele faz, quanto o ouro paga e a compra. */
+export function FichaCompra({ comNome = true, ...props }: AcoesCompra & { comNome?: boolean }) {
+  const { item, owned, gold } = props
+  const prateleira = PRATELEIRAS.find((x) => x.id === prateleiraDe(item))
+  const efeitos = infoDoItem(item).efeitos
+  const daPara = quantasDaPara(gold, item.buyPrice)
   return (
-    <div className="flex flex-col gap-[.5em]">
-      <div className="text-[.85em] text-menu-muted">
-        tem {fmt.format(props.owned)} ·{' '}
-        <span className="text-gold">{fmt.format(props.item.buyPrice)}</span> cada
+    <div className="loja-ficha" style={{ '--prateleira': corDaPrateleira(item) } as CSSProperties}>
+      <div className="loja-ficha-topo">
+        <span className="loja-ficha-icone"><ItemIcon itemId={item.id} name={item.name} tamanho="2.8em" /></span>
+        <div className="min-w-0 flex-1">
+          {comNome && <div className="truncate font-semibold">{item.name}</div>}
+          <div className="loja-ficha-beneficio">{beneficioCurto(item)}</div>
+          {prateleira && <div className="text-[.72em] text-menu-muted">{prateleira.nome} · {prateleira.para}</div>}
+        </div>
       </div>
+      {efeitos.length > 0 && (
+        <ul className="loja-ficha-efeitos">
+          {efeitos.map((e) => <li key={e}>{e}</li>)}
+        </ul>
+      )}
+      <dl className="loja-ficha-numeros">
+        <div><dt>Cada</dt><dd className="text-gold"><Coin weight="fill" aria-hidden /> {fmt.format(item.buyPrice)}</dd></div>
+        <div><dt>Na mochila</dt><dd key={owned} className="loja-pulo">{fmt.format(owned)}</dd></div>
+        <div><dt>Seu ouro paga</dt><dd>{daPara > 0 ? fmt.format(daPara) : <span className="text-menu-muted">nenhum</span>}</dd></div>
+      </dl>
       <TransacaoCompra {...props} />
     </div>
   )
 }
 
-export function ItemCompraCard({ onAbrir, ...props }: AcoesCompra & { onAbrir: () => void }) {
-  // `mode === 'compacto'` e nao o booleano `compacto`: o que decide a forma aqui
-  // e a LARGURA DA COLUNA, nao o dedo. Deitado (844x390) tambem e `compacto`
-  // pra fins de sheet-vs-janela, mas cada coluna tem ~470px — a transacao
-  // inteira cabe inline e mandar o jogador abrir um sheet ali seria um toque
-  // cobrado por nada.
+/**
+ * O produto na vitrine. É um botão só: tocar escolhe (no amplo, troca a ficha;
+ * no celular, abre o sheet). Nunca compra direto.
+ */
+export function ItemCompraCard({
+  item, owned, gold, beneficio, forcaRelativa, selecionado = false, onAbrir,
+}: {
+  item: GeneratedItem
+  owned: number
+  gold: number
+  beneficio: string
+  forcaRelativa: number
+  selecionado?: boolean
+  onAbrir: () => void
+}) {
+  // `mode === 'compacto'` e não o booleano `compacto`: o que decide a forma é a
+  // LARGURA DA COLUNA (~170px no celular em pé), não o dedo.
   const estreito = useDeviceMode().mode === 'compacto'
-  const { item, owned } = props
-
-  if (estreito) {
-    return (
-      <GameCard
-        className="shop-product grid grid-cols-[auto_minmax(0,1fr)] items-center gap-[.3em] p-[.3em]"
-      >
-        <ItemTooltip item={item}><span className="cursor-help"><ItemIcon itemId={item.id} name={item.name} /></span></ItemTooltip>
-        <button type="button" aria-label={`Comprar ${item.name}`} onClick={onAbrir}
-          className="flex min-h-[44px] min-w-0 cursor-pointer flex-col justify-center text-left font-[inherit]">
-          {/* Auditoria dos menus (26/11/2026): no celular a coluna tem ~120px e
-              "Great Ball" / "Na mochila: 12.345" quebravam em quatro linhas.
-              Nome numa linha so e preco + quantidade numa segunda. */}
-          <span className="truncate font-medium">{item.name}</span>
-          <span className="truncate text-[.78em]">
-            <span className="text-gold">{fmt.format(item.buyPrice)} ouro</span>
-            <span className="text-menu-muted"> · <span className="sr-only">Na mochila: </span>×{fmt.format(owned)}</span>
-          </span>
-        </button>
-      </GameCard>
-    )
-  }
-
+  const caro = item.buyPrice > gold
   return (
-    <GameCard className="shop-product flex flex-col gap-[.55em] p-[.65em]">
-      <div className="flex items-center gap-[.45em]">
-        <Identidade item={item} owned={owned} />
-      </div>
-      <TransacaoCompra {...props} />
-    </GameCard>
+    <button
+      type="button"
+      className="loja-produto"
+      data-estreito={estreito || undefined}
+      data-caro={caro || undefined}
+      aria-pressed={estreito ? undefined : selecionado}
+      aria-label={`Comprar ${item.name}`}
+      onClick={onAbrir}
+      style={{ '--prateleira': corDaPrateleira(item) } as CSSProperties}
+    >
+      <span className="loja-produto-icone">
+        <ItemIcon itemId={item.id} name="" tamanho={estreito ? '2.2em' : '2.6em'} />
+        {owned > 0 && (
+          <span key={owned} className="loja-produto-qtd loja-pulo">
+            <span className="sr-only">Na mochila: </span>×{fmtCurto(owned)}
+          </span>
+        )}
+      </span>
+      <span className="loja-produto-texto">
+        <span className="loja-produto-nome">{item.name}</span>
+        {!estreito && <span className="loja-produto-beneficio">{beneficio}</span>}
+        {!estreito && (
+          <span className="loja-forca" aria-hidden>
+            <i style={{ width: `${Math.round(forcaRelativa * 100)}%` }} />
+          </span>
+        )}
+        <span className="loja-produto-preco">
+          <Coin weight="fill" aria-hidden /> {fmt.format(item.buyPrice)}
+        </span>
+      </span>
+    </button>
   )
 }

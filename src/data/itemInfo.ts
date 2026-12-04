@@ -11,6 +11,7 @@
 // A frase da planilha continua aparecendo como primeira linha.
 import { SPECIAL_EVOLUTION_LEVEL, SPECIAL_EVOLUTION_STONE_COUNT } from './pokes'
 import type { AnyItem } from './items'
+import { nomeDoStatus } from './statusEffects'
 
 const fmt = new Intl.NumberFormat('pt-BR')
 
@@ -43,8 +44,12 @@ export function infoDoItem(item: AnyItem): InfoDeItem {
   }
 
   if (item.kind === 'ball' && item.captureRate != null) {
-    efeitos.push(`Multiplica a chance de captura por ${item.captureRate}x.`)
+    efeitos.push(`Multiplica a chance de captura por ${fmt.format(item.captureRate)}x.`)
     efeitos.push('Capturados entram na Mochila no Nível 1.')
+  }
+
+  if (item.kind === 'status_heal' && item.healsStatus?.length) {
+    efeitos.push(`Tira o status ${item.healsStatus.map(nomeDoStatus).join(', ')} do POKE.`)
   }
 
   if (item.kind === 'rod') {
