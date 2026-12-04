@@ -1,0 +1,65 @@
+---
+// Aviso de cookies + Microsoft Clarity. Nada é carregado antes do "Aceitar";
+// a escolha fica no navegador e pode ser refeita pelo link "Cookies" do rodapé.
+import { CLARITY_ID } from '../config.mjs'
+
+interface Props {
+  lang: 'pt' | 'en'
+}
+const { lang } = Astro.props
+const T = {
+  pt: {
+    texto: 'Usamos o Microsoft Clarity para entender como o site é usado (cliques e rolagem, sem dados pessoais). Pode?',
+    aceitar: 'Aceitar',
+    recusar: 'Recusar',
+  },
+  en: {
+    texto: 'We use Microsoft Clarity to understand how the site is used (clicks and scrolling, no personal data). OK?',
+    aceitar: 'Accept',
+    recusar: 'Decline',
+  },
+}[lang]
+---
+
+{
+  CLARITY_ID && (
+    <>
+      <div class="cookie frame" id="cookie" role="dialog" aria-live="polite" aria-label="Cookies" hidden>
+        <p>{T.texto}</p>
+        <div class="cookie-btns">
+          <button class="btn small" type="button" data-escolha="sim">{T.aceitar}</button>
+          <button class="btn small alt" type="button" data-escolha="nao">{T.recusar}</button>
+        </div>
+      </div>
+      <script is:inline define:vars={{ id: CLARITY_ID }}>
+        const CHAVE = 'pi-cookies'
+        const ler = () => { try { return localStorage.getItem(CHAVE) } catch { return null } }
+        const gravar = (v) => { try { localStorage.setItem(CHAVE, v) } catch {} }
+        const aviso = document.getElementById('cookie')
+        const carregar = () => {
+          if (window.clarity) return
+          ;(function (c, l, a, r, i, t, y) {
+            c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments) }
+            t = l.createElement(r); t.async = 1; t.src = 'https://www.clarity.ms/tag/' + i
+            y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y)
+          })(window, document, 'clarity', 'script', id)
+          window.clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: 'granted' })
+        }
+        const escolha = ler()
+        if (escolha === 'sim') carregar()
+        else if (escolha !== 'nao') aviso.hidden = false
+        aviso.addEventListener('click', (e) => {
+          const v = e.target.closest('[data-escolha]')?.dataset.escolha
+          if (!v) return
+          gravar(v)
+          aviso.hidden = true
+          if (v === 'sim') carregar()
+          else if (window.clarity) window.clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: 'denied' })
+        })
+        document.querySelectorAll('[data-reabrir-cookies]').forEach((b) =>
+          b.addEventListener('click', () => { aviso.hidden = false }),
+        )
+      </script>
+    </>
+  )
+}
