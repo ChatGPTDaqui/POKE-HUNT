@@ -16,7 +16,7 @@
 // cadeado tinha coluna propria; numa grade, se ele nao estiver no slot, o
 // jogador descobre a trava so ao tentar vender).
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, act, within } from '@testing-library/react'
 
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { ITEMS } from '@/data/items'
@@ -56,14 +56,25 @@ describe('Mochila em grade (PH-118)', () => {
   it('filtra categorias reais e não mantém ficha de um item fora do filtro', () => {
     renderizar()
     fireEvent.click(screen.getByRole('radio', { name: `${ITEMS[BALL].name} (x30)` }))
-    const category = screen.getByRole('combobox', { name: 'Categoria dos itens' })
-    fireEvent.change(category, { target: { value: 'consumiveis' } })
+    const gavetas = screen.getByRole('radiogroup', { name: 'Categoria dos itens' })
+    // Só aparecem gavetas com alguma coisa: Captura e Cura, sem Status nem TMs.
+    expect(within(gavetas).queryByRole('radio', { name: /^TMs/ })).toBeNull()
+    fireEvent.click(within(gavetas).getByRole('radio', { name: /^Cura/ }))
     expect(screen.queryByRole('radio', { name: `${ITEMS[BALL].name} (x30)` })).toBeNull()
     expect(screen.queryByText(ITEMS[BALL].description)).toBeNull()
     expect(screen.getByRole('radio', { name: `${ITEMS[POCAO].name} (x4) — trancado` })).toBeTruthy()
-    fireEvent.change(category, { target: { value: 'todos' } })
+    fireEvent.click(within(gavetas).getByRole('radio', { name: /^Todos/ }))
     expect(screen.getByRole('radio', { name: `${ITEMS[BALL].name} (x30)` })).toBeTruthy()
   })
+  it('a ficha diz o efeito real e quanto o item vale na Loja', () => {
+    renderizar()
+    fireEvent.click(screen.getByRole('radio', { name: `${ITEMS[BALL].name} (x30)` }))
+    expect(screen.getByText('Captura ×1')).toBeTruthy()
+    expect(screen.getByText(/Multiplica a chance de captura/)).toBeTruthy()
+    expect(screen.getByText(/de ouro na Loja/).textContent).toContain(String(ITEMS[BALL].sellPrice * 30))
+    expect(screen.getByRole('button', { name: 'Comprar mais' })).toBeTruthy()
+  })
+
   it('cada item e um slot com nome acessivel e contador', () => {
     renderizar()
     expect(screen.getByRole('radiogroup', { name: 'Itens da mochila' })).toBeTruthy()
@@ -134,13 +145,14 @@ describe('Mochila em grade (PH-118)', () => {
     const clientHeightSpy = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200)
     try {
       renderizar()
-      expect(screen.getAllByRole('radio')).toHaveLength(LOTE_INCREMENTAL)
-
+      // Só os slots da grade: os chips de gaveta também são `radio`.
       const grade = screen.getByRole('radiogroup', { name: 'Itens da mochila' })
+      expect(within(grade).getAllByRole('radio')).toHaveLength(LOTE_INCREMENTAL)
+
       Object.defineProperty(grade, 'scrollTop', { configurable: true, value: 950 })
       fireEvent.scroll(grade)
 
-      expect(screen.getAllByRole('radio')).toHaveLength(Math.min(LOTE_INCREMENTAL * 2, todosOsIds.length))
+      expect(within(grade).getAllByRole('radio')).toHaveLength(Math.min(LOTE_INCREMENTAL * 2, todosOsIds.length))
     } finally {
       scrollHeightSpy.mockRestore()
       clientHeightSpy.mockRestore()

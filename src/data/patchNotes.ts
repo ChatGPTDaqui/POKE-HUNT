@@ -13,6 +13,16 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.03',
+    date: '2026-12-03',
+    title: 'Mochila mais clara',
+    highlights: [
+      'Os itens da Mochila ganharam gavetas com as cores da Loja (Captura, Cura, Reanimar, Status, Evolução, TMs), com a quantidade de cada uma, e a grade agora segue essa ordem.',
+      'A ficha do item diz o que ele faz de verdade ("Cura veneno", "Captura ×1,5"), quanto vale na Loja e tem um atalho para comprar mais.',
+      'A ficha do POKE mostra HP e IV em barras, com cor por faixa de IV, e o topo da aba resume quantos POKEs, shiny e trancados você tem.',
+    ],
+  },
+  {
     version: '9.02',
     date: '2026-12-03',
     title: 'Loja em vitrine',
