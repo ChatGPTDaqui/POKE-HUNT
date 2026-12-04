@@ -3,6 +3,7 @@ import '@fontsource-variable/pixelify-sans'
 import '@fontsource/atkinson-hyperlegible/400.css'
 import '@fontsource/atkinson-hyperlegible/700.css'
 import '../styles.css'
+import '../fx.css'
 import { SITE_URL, GAME_URL } from '../config.mjs'
 import { ROUTES, UI } from '../i18n.mjs'
 
@@ -105,5 +106,43 @@ const year = new Date().getFullYear()
         </nav>
       </div>
     </footer>
+    <script>
+      // Efeitos leves: sombra no topo ao rolar e entrada dos cartões ao aparecer.
+      // Nada roda para quem pede menos movimento no sistema.
+      const topo = document.querySelector('.top')
+      const marcarTopo = () => topo?.classList.toggle('rolou', scrollY > 8)
+      addEventListener('scroll', marcarTopo, { passive: true })
+      marcarTopo()
+
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+        const alvos = [
+          ...document.querySelectorAll(
+            'main .section h2, main .frame:not(.dialog):not(.card-hp):not(.biome), .biomes, .feat-list li, .trainers figure, .chapters .grupo',
+          ),
+        ].filter((el) => !el.closest('.hero, .page-hero, .stage') && el.getBoundingClientRect().top > innerHeight)
+        document.documentElement.classList.add('fx')
+        const io = new IntersectionObserver(
+          (entradas) => {
+            for (const e of entradas) {
+              if (!e.isIntersecting) continue
+              const el = e.target as HTMLElement
+              io.unobserve(el)
+              const irmaos = [...(el.parentElement?.children ?? [])].filter((x) => x.classList.contains('rv'))
+              el.style.transitionDelay = `${Math.min(irmaos.indexOf(el), 5) * 70}ms`
+              el.classList.add('in')
+              setTimeout(() => {
+                el.classList.remove('rv', 'in')
+                el.style.transitionDelay = ''
+              }, 900)
+            }
+          },
+          { rootMargin: '0px 0px -8% 0px' },
+        )
+        for (const el of alvos) {
+          el.classList.add('rv')
+          io.observe(el)
+        }
+      }
+    </script>
   </body>
 </html>
