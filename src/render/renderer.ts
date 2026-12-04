@@ -6,7 +6,7 @@
 // worldStore para cura e cabeçalho. Apresentação nunca muta o estado do motor.
 import {
   drawEntity, drawCorpoPorCima, drawCuraDaEntidade, drawHpBar, drawNameLevelTag, drawEffect, drawMapBackground, readyImage,
-  drawMarcaDoAlvo, drawMarcaDoJogador, planejarTextoDeCombate, definirMovimentoReduzidoNoCorpo,
+  drawMarcaDoAlvo, drawMarcaDoJogador, planejarTextoDeCombate, definirMovimentoReduzidoNoCorpo, definirDueloNoCorpo,
 } from './sprites'
 import { desenharAmbiente } from './ambiente'
 import { drawBalaoDaAbertura } from './balaoDaAbertura'
@@ -15,7 +15,8 @@ import { CENA_HOSPITAL, ZOOM_DA_CENA } from '@/data/hospital'
 import { DEFAULT_ZOOM, MAX_ZOOM, MIN_ZOOM } from './zoom'
 import type { WorldEntity, WorldState } from '@/engine/types'
 import { protetorDaSala } from '@/engine/systems/salaSystem'
-import { arteParaSala, backgroundParaSala, isCellBlocked } from '@/data/maps'
+import { arteParaSala, backgroundParaSala, isCellBlocked, spawnInimigoParaSala, spawnPointParaSala } from '@/data/maps'
+import { CoreografiaDoDuelo, trancoDaCamera } from './coreografiaDoDuelo'
 import type { MapDef } from '@/data/maps'
 import { iniciarQuadroDeVfx } from './vfx/orcamento'
 import { novoQuadroDoPixelizador } from './vfx/pixelizador'
@@ -65,6 +66,14 @@ function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: num
   ctx.closePath()
 }
 
+/** As duas bolas pintadas de um duelo fora da arena (`encarada`), ou `null`. */
+function lugaresDaBolaNoDuelo(mapDef: MapDef, sala: WorldState['sala']): { meu: { x: number; y: number }; dele: { x: number; y: number } } | null {
+  if (!mapDef.encarada) return null
+  const meu = spawnPointParaSala(mapDef.id, sala)
+  const dele = spawnInimigoParaSala(mapDef.id, sala)
+  return meu && dele ? { meu, dele } : null
+}
+
 export class Renderer {
   movimentoReduzido = false
   private curaNoCentro: { inicio: number; equipe: number } | null = null
@@ -81,6 +90,9 @@ export class Renderer {
   readonly treinador = new TreinadorEmCampo()
   /** Treinador do RIVAL no duelo de PvP (09/10); fora da arena nao aparece. */
   readonly treinadorRival = new TreinadorEmCampo()
+  /** Coreografia de luta do duelo (04/12/2026), so desenho. Uma por cena. */
+  private readonly coreografiaDoDuelo = new CoreografiaDoDuelo()
+  private ultimoQuadroDoDuelo = 0
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas
@@ -277,6 +289,17 @@ export class Renderer {
     const ctx = this.ctx
     this.clear()
     definirMovimentoReduzidoNoCorpo(this.movimentoReduzido)
+    // DUELO (04/12/2026): investida de luta, arremesso, rastro e tranco da
+    // camera em todo duelo treinador x treinador (Lance, bots, PvP). So desenho.
+    const emDuelo = !!mapDef.encarada
+    const agoraDoDuelo = typeof performance !== 'undefined' ? performance.now() : 0
+    this.coreografiaDoDuelo.avancar(this.ultimoQuadroDoDuelo ? Math.min(0.1, (agoraDoDuelo - this.ultimoQuadroDoDuelo) / 1000) : 0)
+    this.ultimoQuadroDoDuelo = agoraDoDuelo
+    definirDueloNoCorpo(emDuelo ? this.coreografiaDoDuelo : null)
+    if (emDuelo) {
+      const vivos = world.enemies.filter((e) => e.poke.hp > 0)
+      this.coreografiaDoDuelo.medirDistancias(world.player && world.player.poke.hp > 0 ? [world.player] : [], vivos)
+    }
     // Teto de particulas do VFX de golpe e POR QUADRO, somado entre todos os
     // efeitos: renova aqui, uma vez, antes de qualquer efeito pedir. E solta o
     // quadro guardado de efeito que ja acabou (vfx/pixelizador.ts).
@@ -284,6 +307,12 @@ export class Renderer {
     novoQuadroDoPixelizador()
 
     const camera = this._computeCamera(mapDef, world.player)
+    if (emDuelo && !this.movimentoReduzido) {
+      // Tranco curto no sentido do golpe nos impactos fortes (forte, critico, KO).
+      const tranco = trancoDaCamera([world.player, ...world.enemies].map((e) => e?.impactoVisual))
+      camera.x -= tranco.dx
+      camera.y -= tranco.dy
+    }
     ctx.save()
     ctx.scale(this.zoom, this.zoom)
     ctx.translate(-camera.x, -camera.y)
@@ -358,12 +387,22 @@ export class Renderer {
     const dtDoTreinador = this.ultimoQuadro ? Math.min(0.1, (agora - this.ultimoQuadro) / 1000) : 0
     this.ultimoQuadro = agora
     const arena = world.arena
-    if (arena) {
-      const meu = lugarNoDuelo(arena.meuSpawn, arena.rivalSpawn)
-      const dele = lugarNoDuelo(arena.rivalSpawn, arena.meuSpawn)
+    // Duelo fora da arena (Campeao Lance, 04/12/2026): o treinador tambem fica
+    // parado atras da bola do proprio lado, olhando o duelo, em vez de seguir o
+    // POKE pela arena inteira. Sem bola pintada, segue como na hunt.
+    const lugaresDoDuelo = arena
+      ? { meu: arena.meuSpawn, dele: arena.rivalSpawn }
+      : lugaresDaBolaNoDuelo(mapDef, world.sala)
+    if (lugaresDoDuelo) {
+      const meu = lugarNoDuelo(lugaresDoDuelo.meu, lugaresDoDuelo.dele)
       this.treinador.parado(meu.pe, meu.olhando, dtDoTreinador)
-      this.treinadorRival.parado(dele.pe, dele.olhando, dtDoTreinador)
-      for (const t of [this.treinador, this.treinadorRival].sort((a, b) => a.pe!.y - b.pe!.y)) t.desenhar(ctx)
+      const treinadores = [this.treinador]
+      if (arena) {
+        const dele = lugarNoDuelo(lugaresDoDuelo.dele, lugaresDoDuelo.meu)
+        this.treinadorRival.parado(dele.pe, dele.olhando, dtDoTreinador)
+        treinadores.push(this.treinadorRival)
+      }
+      for (const t of treinadores.sort((a, b) => a.pe!.y - b.pe!.y)) t.desenhar(ctx)
     } else {
       const mapa = world.mapDef
       this.treinador.atualizar(world.player, dtDoTreinador, mapa ? (x, y) => isCellBlocked(mapa, x, y) : undefined)
@@ -385,7 +424,7 @@ export class Renderer {
         for (const id of this.arremessosFeitos) if (!vivos.has(id)) this.arremessosFeitos.delete(id)
       }
     }
-    const peDoTreinadorAgora = arena ? null : this.treinador.pe
+    const peDoTreinadorAgora = lugaresDoDuelo ? null : this.treinador.pe
     const treinadorAtras = !!peDoTreinadorAgora && (!jogadorVivo || peDoTreinadorAgora.y <= jogadorVivo.y + 8)
 
     for (const enemy of world.enemies) {

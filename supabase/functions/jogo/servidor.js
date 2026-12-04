@@ -67488,6 +67488,34 @@ function effectDone(effect) {
 function tickEffect(effect, dt) {
 	effect.age += dt;
 }
+/** As duas casas do duelo atual, ou `null` fora de duelo / sem bola pintada. */
+function casasDoDuelo(world) {
+	const mapDef = world.mapDef;
+	if (!mapDef?.encarada) return null;
+	if (world.arena) return {
+		meu: world.arena.meuSpawn,
+		dele: world.arena.rivalSpawn
+	};
+	const meu = spawnPointParaSala(mapDef.id, world.sala);
+	const dele = spawnInimigoParaSala(mapDef.id, world.sala);
+	return meu && dele ? {
+		meu,
+		dele
+	} : null;
+}
+/** Ja esta na casa? */
+function estaEmCasa(corpo, casa) {
+	return Math.hypot(corpo.x - casa.x, corpo.y - casa.y) <= 6;
+}
+/** Vira o corpo pra `para` (sem mudar a posicao). */
+function olharPara(corpo, para) {
+	const dx = para.x - corpo.x, dy = para.y - corpo.y;
+	const n = Math.hypot(dx, dy);
+	if (n > 0) corpo.facing = {
+		x: dx / n,
+		y: dy / n
+	};
+}
 //#endregion
 //#region src/data/generated/status.generated.ts
 var STATUS_RULES = {
@@ -144305,6 +144333,13 @@ var HURT_ANIM_DURATION = .45;
 var HITSTOP_FORTE = .09;
 var HITSTOP_CRITICO = .12;
 var HITSTOP_DE_DERROTA = .15;
+/**
+* Duelo treinador x treinador (04/12/2026): TODO acerto que tira HP congela o
+* alvo ao menos isto — a coreografia de luta (render/coreografiaDoDuelo.ts)
+* precisa do instante de contato pra o golpe "pesar". So `impactoVisual`
+* (desenho); o Hurt e os timers que o servidor desconta nao mudam.
+*/
+var HITSTOP_NO_DUELO = .07;
 function grauDoImpacto(dano, hpMaximo, detalhe = {}) {
 	const fracao = hpMaximo > 0 ? dano / hpMaximo : 1;
 	let grau = fracao >= .25 ? 3 : fracao >= .1 ? 2 : 1;
@@ -148996,7 +149031,8 @@ function duelVencido(world) {
 function tickVitoriaDoDuelo(world) {
 	const player = world.player;
 	if (!player) return;
-	if (duelVencido(world)) player.animOverride = "Hop";
+	const casas = casasDoDuelo(world);
+	if (duelVencido(world) && (!casas || estaEmCasa(player, casas.meu))) player.animOverride = "Hop";
 	else if (player.animOverride === "Hop") delete player.animOverride;
 }
 //#endregion
@@ -149294,6 +149330,34 @@ function naoAnda(entity) {
 	return imobilizadoPorStatus(entity) || (entity.travaDoGolpe ?? 0) > 0;
 }
 /**
+* Duelo: anda ate a `casa` e, chegando, para virado pro rival. Sem sorteio —
+* cliente e servidor chegam no mesmo lugar no mesmo tick.
+*/
+function voltarPraCasa(entity, casa, rival, dt, mapDef) {
+	if (estaEmCasa(entity, casa) || naoAnda(entity)) {
+		entity.state = "idle";
+		olharPara(entity, rival);
+		return;
+	}
+	entity.state = "wander";
+	if (moveToward(entity, casa.x, casa.y, entity.moveSpeed, dt, mapDef)) {
+		entity.state = "idle";
+		olharPara(entity, rival);
+	}
+}
+/**
+* Arena PvP depois do resultado: `stepArena` para a simulacao, mas quem ficou
+* de pe ainda volta pra frente da propria bola (e so entao comemora). So o
+* cliente chama (fora do silent): o resultado ja esta decidido.
+*/
+function voltarTodosPraCasa(world, dt) {
+	const casas = casasDoDuelo(world);
+	const { player, mapDef } = world;
+	if (!casas || !mapDef) return;
+	if (player && !isDead(player) && player.attackAnimTimer <= 0) voltarPraCasa(player, casas.meu, casas.dele, dt, mapDef);
+	for (const enemy of world.enemies) if (!isDead(enemy) && enemy.attackAnimTimer <= 0) voltarPraCasa(enemy, enemy.spawnPoint, casas.meu, dt, mapDef);
+}
+/**
 * Sono e paralisia travam o POKE onde ele esta (data/statusEffects.ts#imobiliza).
 *
 * O que e pulado e SO o deslocamento — o resto da maquina de estado continua
@@ -149328,6 +149392,7 @@ function updateMovement(world, dt) {
 	const mapCx = mapDef.bounds.width / 2;
 	const mapCy = mapDef.bounds.height / 2;
 	const mapRadius = mapWalkRadius(mapDef) - WANDER_MARGIN;
+	const casas = casasDoDuelo(world);
 	if (player.fainted) player.state = "dead";
 	else if (player.attackAnimTimer > 0) player.state = "engaged";
 	else if (world.lure?.fase === "reunindo") {
@@ -149345,6 +149410,9 @@ function updateMovement(world, dt) {
 				if (!naoAnda(player)) moveToward(player, targetEnemy.x, targetEnemy.y, player.moveSpeed, dt, mapDef);
 				player.wanderTarget = null;
 			}
+		} else if (casas) {
+			player.wanderTarget = null;
+			voltarPraCasa(player, casas.meu, casas.dele, dt, mapDef);
 		} else if (duelVencido(world)) {
 			player.state = "idle";
 			player.wanderTarget = null;
@@ -149364,6 +149432,13 @@ function updateMovement(world, dt) {
 			continue;
 		}
 		const enemyImobilizado = naoAnda(enemy);
+		if (player.fainted && casas) {
+			enemy.targetId = null;
+			enemy.wanderTarget = null;
+			if (enemyImobilizado) enemy.state = "idle";
+			else voltarPraCasa(enemy, enemy.spawnPoint, casas.meu, dt, mapDef);
+			continue;
+		}
 		if (player.fainted) {
 			enemy.state = "wander";
 			enemy.targetId = null;
@@ -151689,7 +151764,7 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 	if (!silent && grauVisual !== 0) registrarImpactoVisual(target, attacker, grauVisual, {
 		pulsos: pulsosVisuais,
 		intervalo: intervaloDosAcertos,
-		hitstop: hitstopVisual,
+		hitstop: world.mapDef?.encarada ? Math.max(hitstopVisual, HITSTOP_NO_DUELO) : hitstopVisual,
 		danos: danosDosPulsos
 	});
 	if (danoFinal > 0 && !isDead(target)) {
@@ -152480,6 +152555,12 @@ function apresentarEntrada(world, entidades) {
 		e.targetId = null;
 	}
 	if (world.player) world.player.targetId = null;
+	const casas = casasDoDuelo(world);
+	for (const e of [world.player, ...world.enemies]) {
+		if (!e || isDead(e) || e.nascendo) continue;
+		if (e.state === "wander" || e.state === "chase") e.state = "idle";
+		if (casas) olharPara(e, e === world.player ? casas.dele : casas.meu);
+	}
 	world.rodadaDeDuelo = null;
 	world.encarada = null;
 	const atual = world.aberturaDoDuelo;
@@ -152742,6 +152823,10 @@ function stepArena(world, dt, opts = {}) {
 	if (!arena || !player || !world.mapDef) return;
 	const silent = opts.silent ?? false;
 	if (arena.resultado !== "lutando") {
+		if (!silent) {
+			tickAttackAnimTimers(world, dt);
+			voltarTodosPraCasa(world, dt);
+		}
 		tickVitoriaDoDuelo(world);
 		if (!silent) updateAnimations(world, dt);
 		return;

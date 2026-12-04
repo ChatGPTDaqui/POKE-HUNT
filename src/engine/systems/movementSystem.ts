@@ -10,6 +10,7 @@ import { imobilizadoPorStatus } from './statusSystem'
 import { canOccupy, clampToMapCircle, empurrarCorpo } from './corpoNoMapa'
 import { aplicarEncarada } from './encaradaSystem'
 import { duelVencido } from './vitoriaDoDuelo'
+import { casasDoDuelo, estaEmCasa, olharPara } from './casaNoDuelo'
 import type { EnemyEntity, PlayerEntity, Point, WorldState } from '../types'
 
 const WANDER_MARGIN = 40
@@ -439,6 +440,39 @@ function naoAnda(entity: PlayerEntity | EnemyEntity): boolean {
 }
 
 /**
+ * Duelo: anda ate a `casa` e, chegando, para virado pro rival. Sem sorteio —
+ * cliente e servidor chegam no mesmo lugar no mesmo tick.
+ */
+function voltarPraCasa(entity: PlayerEntity | EnemyEntity, casa: Point, rival: Point, dt: number, mapDef: MapDef): void {
+  if (estaEmCasa(entity, casa) || naoAnda(entity)) {
+    entity.state = 'idle'
+    olharPara(entity, rival)
+    return
+  }
+  entity.state = 'wander'
+  if (moveToward(entity, casa.x, casa.y, entity.moveSpeed, dt, mapDef)) {
+    entity.state = 'idle'
+    olharPara(entity, rival)
+  }
+}
+
+/**
+ * Arena PvP depois do resultado: `stepArena` para a simulacao, mas quem ficou
+ * de pe ainda volta pra frente da propria bola (e so entao comemora). So o
+ * cliente chama (fora do silent): o resultado ja esta decidido.
+ */
+export function voltarTodosPraCasa(world: WorldState, dt: number): void {
+  const casas = casasDoDuelo(world)
+  const { player, mapDef } = world
+  if (!casas || !mapDef) return
+  // Ninguem anda no meio da propria pose de golpe.
+  if (player && !isDead(player) && player.attackAnimTimer <= 0) voltarPraCasa(player, casas.meu, casas.dele, dt, mapDef)
+  for (const enemy of world.enemies) {
+    if (!isDead(enemy) && enemy.attackAnimTimer <= 0) voltarPraCasa(enemy, enemy.spawnPoint, casas.meu, dt, mapDef)
+  }
+}
+
+/**
  * Sono e paralisia travam o POKE onde ele esta (data/statusEffects.ts#imobiliza).
  *
  * O que e pulado e SO o deslocamento — o resto da maquina de estado continua
@@ -473,6 +507,8 @@ export function updateMovement(world: WorldState, dt: number): void {
   const mapCx = mapDef.bounds.width / 2
   const mapCy = mapDef.bounds.height / 2
   const mapRadius = mapWalkRadius(mapDef) - WANDER_MARGIN
+  // Duelo (encarada): cada lado tem a sua bola. Ver casaNoDuelo.ts.
+  const casas = casasDoDuelo(world)
 
   if (player.fainted) {
     player.state = 'dead'
@@ -515,9 +551,16 @@ export function updateMovement(world: WorldState, dt: number): void {
         if (!naoAnda(player)) moveToward(player, targetEnemy.x, targetEnemy.y, player.moveSpeed, dt, mapDef)
         player.wanderTarget = null
       }
+    } else if (casas) {
+      // Duelo sem adversario em pe (o rival caiu e o proximo ainda vai entrar,
+      // ou o duelo acabou): volta pra frente da propria bola e espera la,
+      // virado pro rival (casaNoDuelo.ts). A comemoracao de vitoria
+      // (vitoriaDoDuelo.ts) so comeca quando ele chega.
+      player.wanderTarget = null
+      voltarPraCasa(player, casas.meu, casas.dele, dt, mapDef)
     } else if (duelVencido(world)) {
-      // Duelo vencido (Lance zerado, covil resolvido) e ninguem mais vem pra
-      // lutar: para no lugar pra comemorar (ver vitoriaDoDuelo.ts#tickVitoriaDoDuelo,
+      // Duelo vencido (covil resolvido, sem bola pintada) e ninguem mais vem
+      // pra lutar: para no lugar pra comemorar (ver vitoriaDoDuelo.ts#tickVitoriaDoDuelo,
       // que arma a pose) em vez de vagar pelo mapa vazio ate o jogador sair.
       player.state = 'idle'
       player.wanderTarget = null
@@ -541,6 +584,15 @@ export function updateMovement(world: WorldState, dt: number): void {
     }
 
     const enemyImobilizado = naoAnda(enemy)
+
+    if (player.fainted && casas) {
+      // Duelo: o rival que derrubou o meu POKE volta pra frente da bola dele.
+      enemy.targetId = null
+      enemy.wanderTarget = null
+      if (enemyImobilizado) enemy.state = 'idle'
+      else voltarPraCasa(enemy, enemy.spawnPoint, casas.meu, dt, mapDef)
+      continue
+    }
 
     if (player.fainted) {
       enemy.state = 'wander'

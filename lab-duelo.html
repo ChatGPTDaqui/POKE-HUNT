@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Lab Duelo</title>
+  <!--
+    Bancada de DESENVOLVIMENTO da coreografia do duelo (04/12/2026). Roda o
+    motor real da arena (criarMundoArena + stepArena) e o Renderer real, sem
+    conta nem servidor. Servida pelo `vite dev` e pelo build do STAGING, como
+    o lab-vfx (vite.config.ts); o build de producao nao a empacota.
+  -->
+  <style>
+    body { margin: 0; background: #0f1117; color: #e8eaf0; font: 13px/1.4 system-ui, sans-serif; padding: 12px }
+    .barra { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; color: #8a90a2 }
+    button, select { background: #252a37; color: #e8eaf0; border: 1px solid #343a4a; border-radius: 8px; padding: 6px 10px; font: inherit; cursor: pointer }
+    .tela { position: relative; width: 375px; height: 560px; overflow: hidden; border-radius: 8px; background: #000 }
+    .tela canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+  </style>
+</head>
+<body>
+  <div class="barra">
+    <label>duelo <select id="duelo"></select></label>
+    <label>velocidade <select id="velocidade"><option value="1">1×</option><option value="0.5">0,5×</option><option value="0.25">0,25×</option></select></label>
+    <label><input type="checkbox" id="reduzido" /> reduzir movimento</label>
+    <button id="reiniciar">Reiniciar</button>
+  </div>
+  <div class="tela"><canvas id="jogo"></canvas><canvas id="vfx"></canvas></div>
+  <script type="module" src="/src/dev/labDuelo.ts"></script>
+</body>
+</html>
