@@ -15,6 +15,7 @@
 // duelo usa) quanto pra FACE do HUD — `useFaceDoPoke` le `duelVencido` pelo
 // mesmo motivo que le level-up, ver hooks/useFaceDoPoke.ts.
 import { isDead } from '../entity'
+import { casasDoDuelo, estaEmCasa } from './casaNoDuelo'
 import type { WorldState } from '../types'
 
 /** Pose de comemoracao — igual level-up e cura (ver nota acima). */
@@ -52,7 +53,10 @@ export function duelVencido(world: Pick<WorldState, 'mapDef' | 'player' | 'enemi
 export function tickVitoriaDoDuelo(world: WorldState): void {
   const player = world.player
   if (!player) return
-  if (duelVencido(world)) {
+  // 04/12/2026: comemora depois de voltar pra frente da propria bola
+  // (casaNoDuelo.ts); ate la, anda.
+  const casas = casasDoDuelo(world)
+  if (duelVencido(world) && (!casas || estaEmCasa(player, casas.meu))) {
     player.animOverride = POSE_DE_VITORIA
   } else if (player.animOverride === POSE_DE_VITORIA) {
     delete player.animOverride

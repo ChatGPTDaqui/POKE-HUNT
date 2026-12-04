@@ -25,7 +25,7 @@ import { tickVitoriaDoDuelo } from './systems/vitoriaDoDuelo'
 import { updateAnimations, tickAttackAnimTimers } from './systems/animationSystem'
 import { tickClimaDeGolpe } from './systems/climaAmbiente'
 import { tickEffects, updateCombat } from './systems/combatSystem'
-import { updateMovement } from './systems/movementSystem'
+import { updateMovement, voltarTodosPraCasa } from './systems/movementSystem'
 import { apagarTodosOsEstagios } from './systems/statusSystem'
 import type { EnemyEntity, WorldEntity, WorldState } from './types'
 import { emptyWorldState } from './worldState'
@@ -180,6 +180,13 @@ export function stepArena(world: WorldState, dt: number, opts: { silent?: boolea
   if (arena.resultado !== 'lutando') {
     // PH: comemoracao ao vencer (vitoriaDoDuelo.ts) — a arena ja congela tudo
     // aqui, so falta a pose. Silent tambem: e estado, nao efeito visual.
+    // 04/12/2026: antes, quem ficou de pe volta pra frente da propria bola
+    // (casaNoDuelo.ts). So desenho de fato — o resultado ja esta decidido e o
+    // servidor (silent) nem chega aqui de novo.
+    if (!silent) {
+      tickAttackAnimTimers(world, dt)
+      voltarTodosPraCasa(world, dt)
+    }
     tickVitoriaDoDuelo(world)
     if (!silent) updateAnimations(world, dt)
     return

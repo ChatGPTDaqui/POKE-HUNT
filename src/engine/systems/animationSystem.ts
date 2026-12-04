@@ -36,6 +36,13 @@ export type GrauDoImpacto = 1 | 2 | 3
 export const HITSTOP_FORTE = 0.09
 export const HITSTOP_CRITICO = 0.12
 export const HITSTOP_DE_DERROTA = 0.15
+/**
+ * Duelo treinador x treinador (04/12/2026): TODO acerto que tira HP congela o
+ * alvo ao menos isto — a coreografia de luta (render/coreografiaDoDuelo.ts)
+ * precisa do instante de contato pra o golpe "pesar". So `impactoVisual`
+ * (desenho); o Hurt e os timers que o servidor desconta nao mudam.
+ */
+export const HITSTOP_NO_DUELO = 0.07
 
 export interface DetalheDoImpacto {
   critico?: boolean

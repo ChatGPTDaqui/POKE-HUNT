@@ -57,7 +57,7 @@ import { FORMULAS } from '@/data/generated/formulas.generated'
 import { getEffectiveness } from '@/data/generated/typeChart.generated'
 import { rollChance, randRange, clamp } from '@/core/random'
 import {
-  grauDoImpacto, hitstopDoImpacto, registrarDanoParaHurt, registrarImpactoVisual, triggerAttackAnim,
+  grauDoImpacto, hitstopDoImpacto, HITSTOP_NO_DUELO, registrarDanoParaHurt, registrarImpactoVisual, triggerAttackAnim,
   type GrauDoImpacto,
 } from './animationSystem'
 import { poseDoGolpe } from '@/data/poseDoGolpe'
@@ -3150,7 +3150,8 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
   // desenho (fora do silent); a simulacao nao le `impactoVisual`.
   if (!silent && grauVisual !== 0) {
     registrarImpactoVisual(target, attacker, grauVisual, {
-      pulsos: pulsosVisuais, intervalo: intervaloDosAcertos, hitstop: hitstopVisual,
+      pulsos: pulsosVisuais, intervalo: intervaloDosAcertos,
+      hitstop: world.mapDef?.encarada ? Math.max(hitstopVisual, HITSTOP_NO_DUELO) : hitstopVisual,
       // A barra de HP cai um acerto por vez, junto do numero (`hpEmCena`).
       danos: danosDosPulsos,
     })
