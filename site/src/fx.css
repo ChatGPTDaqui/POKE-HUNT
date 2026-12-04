@@ -1,0 +1,156 @@
+/*
+ * EFEITOS — reações ao mouse e entrada ao rolar, no mesmo "pixel" do jogo:
+ * movimentos curtos em degraus (steps), sombra dura deslocada em vez de blur,
+ * sprites que dão um pulinho. Hover só em aparelhos com mouse; quem pede menos
+ * movimento no sistema não vê nada disso (regra final de styles.css + script).
+ */
+
+::selection { background: var(--gold); color: var(--ink); }
+
+/* sombra da moldura + sombra dura de "levantado" */
+:root {
+  --frame-ring:
+    0 calc(var(--px) * -1) 0 0 var(--ink),
+    0 var(--px) 0 0 var(--ink),
+    calc(var(--px) * -1) 0 0 0 var(--ink),
+    var(--px) 0 0 0 var(--ink),
+    inset 0 calc(var(--px) * -1) 0 0 var(--paper-3),
+    inset var(--px) var(--px) 0 0 #fff8e6;
+  --lift-shadow: 8px 8px 0 0 rgba(29, 26, 22, .3);
+}
+
+/* Cartões que reagem: links em moldura, índice de dicas, galeria, passos, números, wiki. */
+a.frame,
+.post-indice li,
+.post-lista li,
+.biome,
+.steps .frame,
+.stat,
+.cards .frame,
+.dex .frame,
+.updates .frame,
+.lugar,
+.faq details {
+  transition: transform .14s steps(3), box-shadow .14s steps(3);
+}
+
+@keyframes hop {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-8px); }
+  70% { transform: translateY(-2px); }
+}
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-18deg); }
+  75% { transform: rotate(18deg); }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* o índice de dicas vira cartão inteiro clicável */
+.post-indice li { position: relative; }
+.post-indice h2 a::after { content: ''; position: absolute; inset: 0; }
+
+/* barra do topo ganha sombra quando a página rola */
+.top { transition: box-shadow .2s; }
+.top.rolou { box-shadow: 0 6px 0 0 rgba(29, 26, 22, .12); }
+
+/* menu: sublinhado pixel que cresce do centro */
+.top nav a:not(.lang) {
+  background: linear-gradient(var(--ember), var(--ember)) 50% 100% / 0 3px no-repeat;
+  transition: background-size .16s steps(4), color .1s;
+}
+
+/* biomas da página inicial: a imagem aproxima dentro da moldura */
+.biome { overflow: hidden; }
+.biome img { transition: transform .3s steps(5), filter .3s; }
+
+@media (hover: hover) and (pointer: fine) {
+  a.frame:hover,
+  .post-indice li:hover,
+  .post-lista li:hover,
+  .biome:hover,
+  .steps li:hover .frame,
+  .stat:hover,
+  .cards .frame:hover,
+  .dex .frame:hover,
+  .updates .frame:hover,
+  .lugar:hover,
+  .faq details:hover {
+    transform: translate(-3px, -3px);
+    box-shadow: var(--frame-ring), var(--lift-shadow);
+  }
+
+  /* sprites pulam quando o cartão deles é apontado */
+  a.frame:hover img,
+  .post-indice li:hover img,
+  .post-lista li:hover img,
+  .feat-list li:hover img,
+  .dex .frame:hover img,
+  .trainers figure:hover img,
+  .cta .frame:hover img.sprite,
+  .journey .prof:hover img,
+  .wiki-nav a:hover img,
+  .prose h2:hover img {
+    animation: hop .45s steps(6);
+  }
+  .biome-grid a.frame:hover img { animation: none; }
+
+  .post-indice li:hover h2 a { color: var(--ember); }
+  .post-lista li:hover a { color: var(--ember); }
+
+  .biome:hover img,
+  .biome-grid a.frame:hover img { transform: scale(1.07); filter: saturate(1.15) brightness(1.05); }
+  .biome-grid a.frame { overflow: hidden; }
+  .biome-grid img { transition: transform .3s steps(5), filter .3s; }
+  .biome:hover figcaption,
+  .biome-grid a.frame:hover .cap { color: var(--ember-deep); }
+
+  /* passos da jornada: o número acende */
+  .steps li:hover .num { color: var(--ember-deep); transform: scale(1.12); }
+  .steps .num { transition: transform .14s steps(3), color .1s; }
+
+  /* lista de recursos: faixa clara atrás do item */
+  .feat-list li { transition: background-color .12s; }
+  .feat-list li:hover { background: rgba(240, 189, 69, .16); }
+
+  /* treinadores: o chefe brilha */
+  .trainers figure:hover figcaption { color: var(--gold); }
+  .trainers .boss:hover img { filter: drop-shadow(0 0 10px rgba(240, 189, 69, .75)); }
+
+  /* botões sobem um degrau e a pokébola balança */
+  .btn { transition: transform .08s steps(2), filter .1s; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:hover .ball { animation: wiggle .4s steps(4); }
+  .btn:active { transform: translateY(2px); }
+
+  /* marca: a pokébola gira */
+  .brand:hover .ball { animation: spin .6s steps(8); }
+
+  .top nav a:not(.lang):hover { background-size: 100% 3px; border-color: transparent; }
+  .top nav .lang:hover { color: var(--ember); }
+
+  /* perguntas: a pergunta desliza e o sinal ganha cor */
+  .faq summary { transition: padding-left .12s steps(3), color .1s; }
+  .faq summary:hover { padding-left: 26px; color: var(--ember-deep); }
+
+  /* tabelas e índice */
+  .tbl tbody tr { transition: background-color .1s; }
+  .tbl tbody tr:hover { background: #f6e6b8; }
+  .toc a { transition: color .1s; }
+  .toc a:hover { color: var(--ember); }
+  .tipo-pick button:hover { opacity: .9; transform: translateY(-2px); }
+  .tipo-pick button { transition: transform .1s steps(2), opacity .1s; }
+
+  footer a { transition: color .1s; }
+  footer a:hover { color: var(--gold); }
+}
+
+/* entrada ao rolar: só quando o script marcou a página (sem JS, tudo aparece).
+   Usa `translate` (não `transform`) para não brigar com o hover; o script tira
+   as classes depois que o item entrou. */
+.fx .rv { opacity: 0; translate: 0 18px; transition: opacity .45s ease-out, translate .45s steps(6); }
+.fx .rv.in { opacity: 1; translate: 0 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx .rv { opacity: 1; translate: none; }
+}

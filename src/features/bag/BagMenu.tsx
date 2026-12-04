@@ -5,13 +5,13 @@
 // `refresh()` dele reconstruia o painel inteiro). Em React o input e um node
 // estavel entre renders, entao da pra filtrar o array de verdade — esse
 // workaround nao precisa ser portado.
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { ArrowDown, ArrowUp, Backpack, Disc, Egg, LockSimple, LockSimpleOpen, Package } from '@phosphor-icons/react'
 import { MenuScene, SelectionHint } from '@/components/game/MenuScene'
 import { TypeChip } from '@/components/shared/TypeChip'
 import { pedirAcao } from '@/data/remote/autoridade'
 import { SPECIES, averageIvPercent, type PokeInstance } from '@/data/pokes'
-import { ITEMS } from '@/data/items'
+import { ITEMS, SHOP_STOCK } from '@/data/items'
 import { TM_ITEMS } from '@/data/maquinas'
 import { getAbility, type Ability } from '@/data/abilities'
 import type { ElementType } from '@/data/generated/types'
@@ -26,7 +26,6 @@ import { useAcaoPendente } from '@/hooks/useAcaoPendente'
 import { PokeSwatch } from '@/components/shared/PokeSwatch'
 import { PokeNameTag } from '@/components/shared/PokeNameTag'
 import { linkarItem, linkarPoke, tratouComoLink } from '@/components/shared/linkarNoChat'
-import { ItemTooltip } from '@/components/shared/ItemTooltip'
 import { GameButton, GameCard, GameCheck, GameIconButton, GameInput, GameSelect, SegmentedTabs, StickyHeader, EstadoVazio } from '@/components/game/controls'
 import { GradeDeInventario } from '@/components/game/GradeDeInventario'
 import { IconeDeItemNaGrade } from '@/components/shared/IconeDeItemNaGrade'
@@ -40,6 +39,11 @@ import { chaveDeItem, chaveDePoke, faixaDeIv, ivPercentDoPoke } from '@/features
 import { useMercadoStore } from '@/features/mercado/mercadoStore'
 import { useUiStore } from '@/stores/uiStore'
 import { EnsinarTm } from './EnsinarTm'
+import { FichaDoItem } from './FichaDoItem'
+import { GAVETAS, gavetaDe, ordemDaGaveta, type Gaveta } from './categoriasDaMochila'
+import { valorDaMochila } from '@/features/shop/vitrine'
+import { fmtCurto } from '@/features/shop/utils'
+import './mochila.css'
 
 type SortKey = 'rarity' | 'iv' | 'level'
 const SORT_LABELS: Record<SortKey, string> = { rarity: 'Raridade', iv: 'IV', level: 'Nível' }
@@ -65,6 +69,43 @@ function LockButton({ locked, onToggle, carregando }: { locked: boolean; onToggl
     >
       {locked ? <LockSimple weight="fill" /> : <LockSimpleOpen />}
     </GameIconButton>
+  )
+}
+
+/** IV médio em faixas de cor: o jogador acha o POKE bom sem ler número. */
+function corDoIv(pct: number): string {
+  if (pct >= 90) return '#e8b923'
+  if (pct >= 70) return '#4caf50'
+  if (pct >= 40) return '#42a5f5'
+  return 'var(--color-menu-muted)'
+}
+
+function Medidor({ rotulo, valor, max, texto, cor }: { rotulo: string; valor: number; max: number; texto: string; cor: string }) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, (valor / max) * 100)) : 0
+  return (
+    <div className="moc-medidor" style={{ '--medidor': cor } as CSSProperties}>
+      <span className="moc-medidor-rotulo">{rotulo}</span>
+      <span className="moc-medidor-trilho" role="meter" aria-label={rotulo} aria-valuenow={Math.round(valor)} aria-valuemin={0} aria-valuemax={max}>
+        <i style={{ width: `${pct}%` }} />
+      </span>
+      <span className="moc-medidor-texto">{texto}</span>
+    </div>
+  )
+}
+
+/** Uma linha com o que a mochila guarda: total, shiny, trancados e o melhor IV. */
+function ResumoDosPokes({ pokes }: { pokes: PokeInstance[] }) {
+  const validos = pokes.filter((p) => p.ivs)
+  const shiny = validos.filter((p) => p.isShiny).length
+  const trancados = validos.filter((p) => p.locked).length
+  const melhorIv = validos.reduce((m, p) => Math.max(m, averageIvPercent(p.ivs)), 0)
+  return (
+    <div className="moc-resumo">
+      <span><b>{validos.length}</b> POKEs</span>
+      {shiny > 0 && <span><span aria-hidden>✨</span> <b>{shiny}</b> shiny</span>}
+      {trancados > 0 && <span><LockSimple weight="fill" className="text-gold" aria-hidden /> <b>{trancados}</b> {trancados === 1 ? 'trancado' : 'trancados'}</span>}
+      {validos.length > 0 && <span>melhor IV <b style={{ color: corDoIv(melhorIv) }}>{melhorIv.toFixed(0)}%</b></span>}
+    </div>
   )
 }
 
@@ -168,6 +209,8 @@ export function PokemonsTab() {
         <GameCheck checked={shinyOnly} onChange={setShinyOnly} className="shrink-0">Shiny</GameCheck>
       </div>
 
+      <ResumoDosPokes pokes={bagPokes} />
+
       {visible.length === 0 ? (
         <p className="text-menu-muted">Nenhum POKE encontrado.</p>
       ) : (
@@ -227,9 +270,10 @@ export function PokemonsTab() {
                   <PokeNameTag poke={pokeEmFoco} species={SPECIES[pokeEmFoco.speciesId]} />
                   <span className="text-menu-muted">Lv{pokeEmFoco.level}</span>
                 </div>
-                <div className="text-[.75em] text-menu-muted">
-                  HP {Math.floor(pokeEmFoco.hp)}/{pokeEmFoco.stats.hp} · IV {averageIvPercent(pokeEmFoco.ivs).toFixed(0)}%
-                </div>
+                <Medidor rotulo="HP" valor={pokeEmFoco.hp} max={pokeEmFoco.stats.hp}
+                  texto={`${Math.floor(pokeEmFoco.hp)}/${pokeEmFoco.stats.hp}`} cor="var(--color-hp)" />
+                <Medidor rotulo="IV" valor={averageIvPercent(pokeEmFoco.ivs)} max={100}
+                  texto={`${averageIvPercent(pokeEmFoco.ivs).toFixed(0)}%`} cor={corDoIv(averageIvPercent(pokeEmFoco.ivs))} />
                 <div className="mt-[.4em] flex flex-wrap gap-[.25em]">
                   {[SPECIES[pokeEmFoco.speciesId].type, SPECIES[pokeEmFoco.speciesId].type2].map((type) => type && <TypeChip key={type} type={type} />)}
                 </div>
@@ -318,7 +362,7 @@ export function ItensTab() {
   const [foco, setFoco] = useState<string | null>(null)
 
   const [busca, setBusca] = useState('')
-  const [categoria, setCategoria] = useState('todos')
+  const [categoria, setCategoria] = useState<Gaveta | 'todos'>('todos')
 
   // Memo pra `usePaginacao` nao recortar um array novo a cada render (o objeto
   // `items` muda de identidade em todo flush do servidor).
@@ -334,6 +378,10 @@ export function ItensTab() {
         const travaA = lockedItems[a] ? 1 : 0
         const travaB = lockedItems[b] ? 1 : 0
         if (travaA !== travaB) return travaA - travaB
+        // Mesma ordem das gavetas (Captura, Cura, ... TMs): a grade se lê por
+        // blocos de cor em vez de alfabeto.
+        const gav = ordemDaGaveta(ITEMS[a]) - ordemDaGaveta(ITEMS[b])
+        if (gav !== 0) return gav
         return ITEMS[a].name.localeCompare(ITEMS[b].name)
       }),
     [items, lockedItems],
@@ -342,10 +390,16 @@ export function ItensTab() {
   // ja passa de 30 linhas, cada uma com icone proprio.
   const filtrados = useMemo(() => ids.filter((id) =>
     ITEMS[id].name.toLocaleLowerCase().includes(busca.trim().toLocaleLowerCase())
-    && (categoria === 'todos' || (categoria === 'consumiveis'
-      ? ['potion', 'revive', 'status_heal'].includes(ITEMS[id].kind)
-      : ITEMS[id].kind === categoria)),
+    && (categoria === 'todos' || gavetaDe(ITEMS[id]) === categoria),
   ), [ids, busca, categoria])
+  // Só as gavetas que têm alguma coisa: chip "Varas (0)" é ruído.
+  const gavetas = useMemo(() => GAVETAS
+    .map((g) => ({ ...g, n: ids.filter((id) => gavetaDe(ITEMS[id]) === g.id).length }))
+    .filter((g) => g.n > 0), [ids])
+  const valorTotal = useMemo(
+    () => valorDaMochila(items, lockedItems, (id) => ITEMS[id]?.sellPrice ?? 0),
+    [items, lockedItems],
+  )
   const revelacao = useRevelacaoIncremental(filtrados)
 
   if (ids.length === 0) return <EstadoVazio icone={<Package weight="duotone" />} titulo="Nenhum item">Itens caem das hunts e podem ser comprados na Loja.</EstadoVazio>
@@ -359,12 +413,26 @@ export function ItensTab() {
 
   return (
     <div className="flex flex-col gap-[.3em]">
-      <div className="journey-item-filters">
-        <GameInput aria-label="Buscar item" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar item…" />
-        <GameSelect aria-label="Categoria dos itens" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
-        <option value="todos">Todos</option><option value="ball">Bolas</option><option value="consumiveis">Consumíveis</option><option value="stone">Evolução</option><option value="tm">TMs</option><option value="rod">Varas</option>
-      </GameSelect></div>
-      <span className="text-[.75em] text-menu-muted">{filtrados.length} {filtrados.length === 1 ? 'tipo' : 'tipos'}</span>
+      <GameInput aria-label="Buscar item" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar item…" />
+      {/* Gavetas em chips, e não num <select>: o jogador vê de cara o que tem
+          (e quanto) sem abrir nada. Mesmas cores das prateleiras da Loja. */}
+      <div className="moc-gavetas" role="radiogroup" aria-label="Categoria dos itens">
+        <button type="button" role="radio" aria-checked={categoria === 'todos'} className="moc-gaveta"
+          onClick={() => setCategoria('todos')}>
+          Todos <span className="moc-gaveta-n">{ids.length}</span>
+        </button>
+        {gavetas.map((g) => (
+          <button key={g.id} type="button" role="radio" aria-checked={categoria === g.id} className="moc-gaveta"
+            style={{ '--gaveta': g.cor } as CSSProperties}
+            onClick={() => setCategoria(categoria === g.id ? 'todos' : g.id)}>
+            {g.nome} <span className="moc-gaveta-n">{g.n}</span>
+          </button>
+        ))}
+      </div>
+      <span className="text-[.75em] text-menu-muted">
+        {filtrados.length} {filtrados.length === 1 ? 'tipo' : 'tipos'}
+        {valorTotal > 0 && <> · tudo que não está trancado vale <b className="text-gold">{fmtCurto(valorTotal)}</b> de ouro</>}
+      </span>
       <div className="inventory-workspace">
       {/* Grade, e nao uma linha por item (PH-118). O contador do slot e o
           "x30" que estava no texto da linha, e ele fica visivel em TODOS os
@@ -396,45 +464,42 @@ export function ItensTab() {
       {itemEmFoco ? (
         <GameCard
           title="Shift+clique para linkar no chat"
-          onClick={(e) => { tratouComoLink(e, () => linkarItem(itemEmFoco, items[itemEmFoco.id])) }
-          }
+          onClick={(e) => { tratouComoLink(e, () => linkarItem(itemEmFoco, items[itemEmFoco.id])) }}
           className={cn('inventory-detail', lockedItems[itemEmFoco.id] && 'border-gold/40')}
         >
-          <ItemTooltip item={itemEmFoco}>
-            <span className="cursor-help journey-item-stage">
-              <IconeDeItemNaGrade itemId={itemEmFoco.id} nome={itemEmFoco.name} tamanho="4.5em" />
-            </span>
-          </ItemTooltip>
-          <ItemTooltip item={itemEmFoco}>
-            <div className="detail-identity cursor-help">
-              <div className="font-medium">
-                {itemEmFoco.name} <span className="text-menu-muted">x{items[itemEmFoco.id]}</span>
-              </div>
-              <div className="text-[.75em] text-menu-muted">{itemEmFoco.description}</div>
-            </div>
-          </ItemTooltip>
-          <LinhaDePrecoNoMercado chave={chaveDeItem(itemEmFoco.id)} />
-          <div className="detail-actions">
-          <LockButton
-            locked={Boolean(lockedItems[itemEmFoco.id])}
-            carregando={acao.isPending(`lock:${itemEmFoco.id}`)}
-            onToggle={() => {
-              void acao.run(`lock:${itemEmFoco.id}`, () =>
-                pedirAcao({ tipo: 'alternarTravaItem', itemId: itemEmFoco.id }, () => toggleItemLock(itemEmFoco.id)),
-              )
-            }}
-          />
-          {/* "Usar" so aparece quando de fato faz alguma coisa AGORA: pocao
-              com o POKE ferido, revive com ele desmaiado. Um botao que sempre
-              existe e sempre recusa e pior que a ausencia dele.
+          <FichaDoItem
+            item={itemEmFoco}
+            quantidade={items[itemEmFoco.id]}
+            travado={Boolean(lockedItems[itemEmFoco.id])}
+            acoes={<>
+              <LockButton
+                locked={Boolean(lockedItems[itemEmFoco.id])}
+                carregando={acao.isPending(`lock:${itemEmFoco.id}`)}
+                onToggle={() => {
+                  void acao.run(`lock:${itemEmFoco.id}`, () =>
+                    pedirAcao({ tipo: 'alternarTravaItem', itemId: itemEmFoco.id }, () => toggleItemLock(itemEmFoco.id)),
+                  )
+                }}
+              />
+              {/* "Usar" so aparece quando de fato faz alguma coisa AGORA: pocao
+                  com o POKE ferido, revive com ele desmaiado. Um botao que sempre
+                  existe e sempre recusa e pior que a ausencia dele.
 
-              `vidaCheia` entrou junto com a recusa no servidor: antes a pocao
-              era consumida por nada nesse caso, e so tirar o desperdicio
-              deixaria a UI oferecendo um botao que sempre da erro. */}
-          {podeUsar && (
-            <GameButton variant="primary" onClick={(e) => { e.stopPropagation(); controller.useItem(itemEmFoco.id) }}>Usar</GameButton>
-          )}
-          </div>
+                  `vidaCheia` entrou junto com a recusa no servidor: antes a pocao
+                  era consumida por nada nesse caso, e so tirar o desperdicio
+                  deixaria a UI oferecendo um botao que sempre da erro. */}
+              {podeUsar && (
+                <GameButton variant="primary" onClick={(e) => { e.stopPropagation(); controller.useItem(itemEmFoco.id) }}>Usar</GameButton>
+              )}
+              {/* Vendido na Loja: um toque leva para repor. */}
+              {SHOP_STOCK.some((s) => s.itemId === itemEmFoco.id) && (
+                <GameButton variant="ghost" onClick={(e) => { e.stopPropagation(); useUiStore.getState().openScreen('loja') }}>
+                  Comprar mais
+                </GameButton>
+              )}
+            </>}
+          />
+          <LinhaDePrecoNoMercado chave={chaveDeItem(itemEmFoco.id)} />
         </GameCard>
       ) : <SelectionHint>Selecione um item para ver seu efeito e as ações disponíveis.</SelectionHint>}
       </div>
