@@ -4,13 +4,11 @@ import MiniHunt from './MiniHunt.astro'
 import { GAME_URL, SITE_URL, CONTACT_EMAIL, spriteUrl, trainerUrl, sceneUrl, biomeUrl } from '../config.mjs'
 import { ROUTES, UI } from '../i18n.mjs'
 
-interface Props { lang: 'pt' | 'en' }
+interface Props { lang: 'pt' | 'en' | 'es' }
 const { lang } = Astro.props
 const t = UI[lang]
-const pt = lang === 'pt'
-
-const C = pt
-  ? {
+const C = {
+  pt: {
       title: 'Poke Inspiration — jogo idle de captura e batalha grátis no navegador',
       description:
         'Jogo de fã grátis no navegador: escolha seu inicial, cace em 12 biomas, capture shinies e evolua sua equipe com batalha automática. Sem download, no PC e no celular.',
@@ -45,8 +43,8 @@ const C = pt
       boss: 'Campeão',
       ctaTitle: 'Pronto para a primeira caçada?',
       ctaText: 'É grátis, roda no navegador e o seu inicial já está esperando.',
-    }
-  : {
+    },
+  en: {
       title: 'Poke Inspiration — free idle catching & battle game in your browser',
       description:
         'Free fan-made browser game: pick your starter, hunt across 12 biomes, catch shinies and grow your team with automatic battles. No download, on PC and mobile.',
@@ -81,7 +79,44 @@ const C = pt
       boss: 'Champion',
       ctaTitle: 'Ready for your first hunt?',
       ctaText: "It's free, runs in your browser, and your starter is already waiting.",
-    }
+    },
+  es: {
+      title: 'Poke Inspiration — juego idle de captura y batalla gratis en el navegador',
+      description:
+        'Juego de fans gratis en el navegador: elige tu inicial, caza en 12 biomas, captura shinies y haz crecer tu equipo con batallas automáticas. Sin descargas, en PC y móvil.',
+      eyebrow: 'Idle de captura · gratis en el navegador',
+      lead: 'Tu equipo recorre el mapa y lucha solo. Tú eliges dónde cazar, a quién evolucionar y qué hacer con cada captura.',
+      how: 'Cómo funciona',
+      facts: ['Sin descargas', 'PC y móvil', 'Cuenta gratis', 'Juego en portugués'],
+      journeyEyebrow: 'Primeros pasos',
+      journeyTitle: 'Del inicial a la primera captura',
+      prof: 'Prof. Oak',
+      steps: [
+        ['Crea tu cuenta', 'Tarda menos de un minuto, y el juego se abre directo en el navegador.'],
+        ['Elige a Bulbasaur, Charmander o Squirtle', 'Tu inicial va directo a la Ruta 46, hecha para quien está empezando.'],
+        ['Deja que la caza avance', 'Mientras el juego está abierto, lucha, gana EXP y — con la captura automática activada — llena tu Pokédex.'],
+      ],
+      biomesEyebrow: 'El mundo',
+      biomesTitle: '12 biomas para cazar',
+      biomesText: 'Cada bioma tiene sus especies, etapas, salas y jefes. Desliza hacia el lado para conocerlos.',
+      biomes: ['Campo Abierto', 'Bosque', 'Marino', 'Aguas Interiores', 'Áridos', 'Subterráneo', 'Gélido', 'Ígneo', 'Urbano', 'Industrial', 'Sombrío', 'Sagrado'],
+      featEyebrow: 'Dentro del juego',
+      featTitle: 'Idle, pero con decisiones de verdad',
+      featLead: 'Nada de hacer clic mil veces: las automatizaciones se encargan de pociones, estados, capturas y revivir. Tu trabajo es armar el equipo correcto para cada lugar.',
+      feats: [
+        ['pikachu', 'Batalla automática', 'Tu POKE en el campo elige el movimiento de mayor daño contra cada objetivo y prefiere movimientos en área cuando alcanzan a varios.'],
+        ['eevee', 'Capturas y shinies', 'Cientos de especies, rarezas hasta Mítico y shinies que se vuelven el objetivo prioritario al instante.'],
+        ['gyarados', 'Jefes y Modo Pesadilla', 'Cada bioma esconde jefes de sala, clima propio y un modo mucho más difícil para quien busca desafío.'],
+        ['dragonite', 'Mercado y PvP', 'Intercambia objetos y POKEs con otros jugadores, compite en el ranking y enfrenta a otros entrenadores.'],
+      ],
+      chalEyebrow: 'Desafíos',
+      chalTitle: 'Gimnasios, rivales y el Campeón Lance',
+      chalText: 'Cuando tu equipo esté listo, los líderes de gimnasio te esperan. Al final del camino, el Campeón.',
+      boss: 'Campeón',
+      ctaTitle: '¿Listo para tu primera caza?',
+      ctaText: 'Es gratis, funciona en el navegador y tu inicial ya te está esperando.',
+    },
+}[lang]
 
 const biomeIds = ['campo_aberto', 'mata', 'marinho', 'aguas_interiores', 'aridos', 'subterraneo', 'gelido', 'igneo', 'urbano', 'industrial', 'sombrio', 'sagrado']
 const trainers = [
@@ -102,7 +137,7 @@ const jsonLd = {
       name: 'Poke Inspiration',
       alternateName: ['PokeInspiration', 'Poke Inspiration Idle'],
       url: `${SITE_URL}/`,
-      inLanguage: ['pt-BR', 'en'],
+      inLanguage: ['pt-BR', 'en', 'es'],
       publisher: { '@id': `${SITE_URL}/#org` },
     },
     {
@@ -112,7 +147,7 @@ const jsonLd = {
       url: `${SITE_URL}/`,
       logo: new URL('/icon-512.png', SITE_URL).href,
       email: CONTACT_EMAIL,
-      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: CONTACT_EMAIL, availableLanguage: ['Portuguese', 'English'] },
+      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: CONTACT_EMAIL, availableLanguage: ['Portuguese', 'English', 'Spanish'] },
     },
     {
       '@type': ['VideoGame', 'WebApplication'],
@@ -123,7 +158,7 @@ const jsonLd = {
       description: C.description,
       image: new URL('/og-image.png', SITE_URL).href,
       genre: ['Idle', 'RPG'],
-      inLanguage: lang === 'pt' ? 'pt-BR' : 'en',
+      inLanguage: t.hreflang,
       applicationCategory: 'GameApplication',
       operatingSystem: 'Web browser',
       gamePlatform: 'Web browser',

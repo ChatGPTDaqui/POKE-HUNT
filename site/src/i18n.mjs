@@ -1,20 +1,23 @@
 // Pares de páginas PT <-> EN. A chave é o id da página; o layout usa isto para
 // o hreflang, o seletor de idioma e o menu.
 export const ROUTES = {
-  home: { pt: '/', en: '/en/' },
-  howto: { pt: '/como-jogar/', en: '/en/how-to-play/' },
-  faq: { pt: '/perguntas/', en: '/en/faq/' },
-  wiki: { pt: '/wiki/', en: null },
-  updates: { pt: '/novidades/', en: null },
-  blog: { pt: '/dicas/', en: null },
+  home: { pt: '/', en: '/en/', es: '/es/' },
+  howto: { pt: '/como-jogar/', en: '/en/how-to-play/', es: '/es/como-jugar/' },
+  faq: { pt: '/perguntas/', en: '/en/faq/', es: '/es/preguntas/' },
+  wiki: { pt: '/wiki/', en: null, es: null },
+  updates: { pt: '/novidades/', en: null, es: null },
+  blog: { pt: '/dicas/', en: null, es: null },
   // Fora do menu do topo: só no rodapé (ver LEGAL).
-  contact: { pt: '/contato/', en: null },
-  privacy: { pt: '/privacidade/', en: null },
-  terms: { pt: '/termos/', en: null },
+  contact: { pt: '/contato/', en: null, es: null },
+  privacy: { pt: '/privacidade/', en: null, es: null },
+  terms: { pt: '/termos/', en: null, es: null },
 }
 
 // Páginas que aparecem só no rodapé, nesta ordem.
 export const LEGAL = ['contact', 'privacy', 'terms']
+
+// Idiomas do site, na ordem do seletor do topo.
+export const LANGS = ['pt', 'en', 'es']
 
 export const UI = {
   pt: {
@@ -22,7 +25,10 @@ export const UI = {
     nav: { home: 'Início', howto: 'Como jogar', faq: 'Perguntas', wiki: 'Wiki', updates: 'Novidades', blog: 'Dicas', contact: 'Contato', privacy: 'Privacidade', terms: 'Termos de uso' },
     skip: 'Pular para o conteúdo',
     play: 'Jogar grátis',
-    switchLabel: 'English',
+    langName: 'Português',
+    hreflang: 'pt-BR',
+    locale: 'pt_BR',
+    footerLabel: 'Rodapé',
     footerNote: 'Jogo grátis no navegador, no PC e no celular.',
     disclaimer:
       'Poke Inspiration é um jogo de fã, gratuito e sem vínculo com Nintendo, Game Freak, Creatures ou The Pokémon Company. Pokémon e os nomes relacionados são marcas de seus respectivos donos.',
@@ -32,9 +38,25 @@ export const UI = {
     nav: { home: 'Home', howto: 'How to play', faq: 'FAQ', wiki: 'Wiki (PT)', updates: 'Updates (PT)', blog: 'Tips (PT)', contact: 'Contact (PT)', privacy: 'Privacy (PT)', terms: 'Terms (PT)' },
     skip: 'Skip to content',
     play: 'Play free',
-    switchLabel: 'Português',
+    langName: 'English',
+    hreflang: 'en',
+    locale: 'en_US',
+    footerLabel: 'Footer',
     footerNote: 'Free browser game, on PC and mobile. The game itself is in Portuguese.',
     disclaimer:
       'Poke Inspiration is a free fan game with no affiliation with Nintendo, Game Freak, Creatures or The Pokémon Company. Pokémon and related names are trademarks of their respective owners.',
+  },
+  es: {
+    lang: 'es',
+    nav: { home: 'Inicio', howto: 'Cómo jugar', faq: 'Preguntas', wiki: 'Wiki (PT)', updates: 'Novedades (PT)', blog: 'Consejos (PT)', contact: 'Contacto (PT)', privacy: 'Privacidad (PT)', terms: 'Términos (PT)' },
+    skip: 'Saltar al contenido',
+    play: 'Jugar gratis',
+    langName: 'Español',
+    hreflang: 'es',
+    locale: 'es_ES',
+    footerLabel: 'Pie de página',
+    footerNote: 'Juego gratis en el navegador, en PC y móvil. Por ahora el juego está en portugués.',
+    disclaimer:
+      'Poke Inspiration es un juego de fans, gratuito y sin vínculo con Nintendo, Game Freak, Creatures ni The Pokémon Company. Pokémon y los nombres relacionados son marcas de sus respectivos dueños.',
   },
 }

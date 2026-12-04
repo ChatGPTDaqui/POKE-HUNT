@@ -4,7 +4,7 @@
 import { CLARITY_ID } from '../config.mjs'
 
 interface Props {
-  lang: 'pt' | 'en'
+  lang: 'pt' | 'en' | 'es'
 }
 const { lang } = Astro.props
 const T = {
@@ -19,6 +19,12 @@ const T = {
     politica: 'Learn more (PT)',
     aceitar: 'Accept',
     recusar: 'Decline',
+  },
+  es: {
+    texto: 'Usamos Microsoft Clarity para entender cómo se usa el sitio (clics y desplazamiento, sin datos personales). ¿Está bien?',
+    politica: 'Más información (PT)',
+    aceitar: 'Aceptar',
+    recusar: 'Rechazar',
   },
 }[lang]
 ---

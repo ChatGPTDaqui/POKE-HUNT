@@ -4,7 +4,7 @@ import PageHero from './PageHero.astro'
 import { GAME_URL, spriteUrl } from '../config.mjs'
 import { UI } from '../i18n.mjs'
 
-interface Props { lang: 'pt' | 'en' }
+interface Props { lang: 'pt' | 'en' | 'es' }
 const { lang } = Astro.props
 const t = UI[lang]
 
@@ -79,6 +79,41 @@ const C = {
       ]],
     ],
     tip: 'The in-game Wiki has the full guide for every system.',
+  },
+  es: {
+    title: 'Cómo jugar Poke Inspiration — guía para principiantes',
+    description:
+      'Guía rápida de Poke Inspiration: elección del inicial, primera caza en la Ruta 46, combate automático, automatizaciones de captura y poción, y los menús del juego.',
+    eyebrow: 'Guía rápida',
+    h1: 'Cómo jugar',
+    intro: 'Poke Inspiration es un juego idle: tu POKE en el campo camina y lucha solo, y nunca pulsas un botón de ataque. Tu trabajo es decidir dónde cazar, cuidar al equipo y administrar objetos, oro y capturas. Por ahora el juego está en portugués; abajo van los nombres que verás dentro del juego.',
+    sections: [
+      ['bulbasaur', 'Tu inicial y la primera caza', [
+        'La primera vez eliges uno de los 3 iniciales clásicos: Bulbasaur, Charmander o Squirtle.',
+        'Empieza por la <strong>Rota 46</strong> (Ruta 46), arriba en la lista de cazas. Está hecha para el comienzo y solo tiene enemigos de nivel bajo.',
+        'Los biomas vienen después, cuando tu POKE tenga nivel para ellos.',
+      ]],
+      ['charmander', 'Combate automático', [
+        'Al entrar en una caza, tu POKE busca al enemigo más cercano y elige los movimientos solo, por el mayor daño estimado contra ese objetivo.',
+        'Los movimientos en área tienen preferencia cuando alcanzan a 2 o más enemigos.',
+        'Si hay un <strong>shiny</strong> en la caza, se vuelve el objetivo prioritario.',
+        '¿Quieres otro orden? Activa <strong>Rotação de golpes</strong> (rotación de movimientos) en las automatizaciones, o desactiva un movimiento específico.',
+      ]],
+      ['squirtle', 'Automatizaciones', [
+        '<strong>Auto-Poção</strong> (poción automática) y <strong>Auto-Status</strong> empiezan activadas.',
+        '<strong>Auto-Captura</strong> y <strong>Auto-Revive</strong> empiezan desactivadas, porque gastan un objeto en cada uso. Para capturar, activa la Auto-Captura: no hay botón manual para lanzar la bola.',
+        'Todo está en el botón del robot, junto a los movimientos, donde eliges qué objeto usa cada automatización.',
+      ]],
+      ['pikachu', 'Los menús', [
+        '<strong>Equipe</strong> (Equipo): tus POKEs activos, cambios, evolución y atributos.',
+        '<strong>Mochila</strong>: capturas extra y todos los objetos.',
+        '<strong>Hunt</strong> (Caza): elegir dónde cazar.',
+        '<strong>Loja</strong> (Tienda) y <strong>Mercado</strong>: comprar y vender, con el juego o con otros jugadores.',
+        '<strong>Missões</strong> (Misiones): diario, objetivos, contratos, especialidades, logros y bestiario.',
+        '<strong>Hospital</strong>: haz clic en la enfermera del campo para curar al equipo gratis.',
+      ]],
+    ],
+    tip: 'La Wiki dentro del juego tiene la guía completa de cada sistema.',
   },
 }[lang]
 ---
