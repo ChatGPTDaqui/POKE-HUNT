@@ -1,0 +1,31 @@
+---
+// Moldura das páginas de rodapé (contato, privacidade, termos): cabeçalho e
+// coluna de leitura no mesmo visual dos posts de Dicas.
+import Base from '../layouts/Base.astro'
+import '../wiki.css'
+
+interface Props {
+  page: 'contact' | 'privacy' | 'terms'
+  title: string
+  description: string
+  heading: string
+  intro: string
+  /** ISO. Mostrada como "Atualizado em". */
+  updated?: string
+}
+const { page, title, description, heading, intro, updated } = Astro.props
+const quando = updated && new Date(`${updated}T12:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
+---
+
+<Base lang="pt" page={page} title={title} description={description}>
+  <header class="wiki-head">
+    <div class="wrap post-wrap">
+      <p class="crumb"><a href="/">Início</a>{quando && <> · Atualizado em <time datetime={updated}>{quando}</time></>}</p>
+      <h1>{heading}</h1>
+      <p>{intro}</p>
+    </div>
+  </header>
+  <article class="wrap post-wrap wiki-body post">
+    <slot />
+  </article>
+</Base>

@@ -161,3 +161,13 @@ a.frame,
 .cookie-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .link-cookies { font: inherit; color: #e6dcc0; background: none; border: 0; padding: 0; text-align: left; text-decoration: underline; cursor: pointer; }
 .link-cookies:hover { color: var(--gold); }
+
+/* Acessibilidade: "Pular para o conteúdo" só aparece no foco do teclado. */
+.pular {
+  position: absolute; left: 12px; top: -60px; z-index: 60;
+  padding: 8px 14px; background: var(--ink); color: var(--paper);
+  font-weight: 700; text-decoration: none; border: 3px solid var(--gold, #e0b84a);
+}
+.pular:focus { top: 12px; }
+main:focus { outline: none; }
+.cookie p a { color: inherit; text-decoration: underline; }

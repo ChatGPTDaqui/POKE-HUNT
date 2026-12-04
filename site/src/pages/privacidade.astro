@@ -1,0 +1,94 @@
+---
+import Legal from '../components/Legal.astro'
+import { CONTACT_EMAIL, GAME_URL } from '../config.mjs'
+---
+
+<Legal
+  page="privacy"
+  title="Política de privacidade — Poke Inspiration"
+  description="Quais dados o Poke Inspiration coleta no site e no jogo, para que servem, com quem são compartilhados e como pedir acesso ou exclusão."
+  heading="Política de privacidade"
+  intro="O que coletamos, por quê e como você controla seus dados. Em linguagem simples."
+  updated="2026-12-04"
+>
+  <section>
+    <h2>Quem somos</h2>
+    <p>
+      O Poke Inspiration é um jogo de fã, gratuito, formado por este site e pelo jogo em
+      <a href={GAME_URL}>{GAME_URL.replace('https://', '')}</a>. Para qualquer assunto sobre seus dados, escreva para
+      <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+    </p>
+  </section>
+
+  <section>
+    <h2>No site (esta página, Wiki, Dicas)</h2>
+    <ul>
+      <li><b>Sem cadastro.</b> O site não pede nome, e-mail nem senha.</li>
+      <li>
+        <b>Estatística de visitas (Cloudflare Web Analytics):</b> conta visitas, páginas vistas, país e tipo de aparelho.
+        Não usa cookies e não identifica você.
+      </li>
+      <li>
+        <b>Microsoft Clarity, só se você aceitar:</b> registra cliques, rolagem e movimentos na página, para sabermos o que
+        está confuso. Textos digitados ficam mascarados. Ele usa cookies próprios e só é carregado depois do “Aceitar” no
+        aviso. Você pode mudar de ideia a qualquer momento pelo link <b>Cookies</b> no rodapé. Veja também a
+        <a href="https://privacy.microsoft.com/pt-br/privacystatement" rel="noopener">declaração de privacidade da Microsoft</a>.
+      </li>
+      <li><b>Sua escolha no aviso</b> fica guardada no seu próprio navegador (armazenamento local), não em nosso servidor.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>No jogo</h2>
+    <ul>
+      <li><b>Conta:</b> e-mail e senha para entrar. A senha é guardada cifrada pelo serviço de login; nós não a vemos.</li>
+      <li><b>Perfil e progresso:</b> nome de treinador, Pokémon, itens, conquistas e o restante do seu jogo salvo.</li>
+      <li><b>Social:</b> mensagens enviadas no chat e lista de amigos, para que cheguem a quem você escreveu.</li>
+      <li><b>Preferências</b> como volume e tela ficam no seu navegador.</li>
+      <li>O jogo não tem anúncios e não vende nem repassa seus dados para publicidade.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Para que usamos</h2>
+    <p>
+      Para manter sua conta e seu progresso, fazer o chat e os amigos funcionarem, proteger o jogo contra abuso e
+      entender como melhorar o site e o jogo. A base legal é a execução do serviço que você pediu ao criar a conta e,
+      no caso do Clarity, o seu consentimento (Lei Geral de Proteção de Dados, Lei 13.709/2018).
+    </p>
+  </section>
+
+  <section>
+    <h2>Com quem os dados ficam</h2>
+    <ul>
+      <li><b>Supabase:</b> banco de dados e login do jogo.</li>
+      <li><b>Cloudflare:</b> hospedagem do site e do jogo, e estatística de visitas.</li>
+      <li><b>Microsoft:</b> Clarity, só com o seu consentimento.</li>
+    </ul>
+    <p>Esses serviços podem guardar dados fora do Brasil, com as proteções dos próprios contratos. Não compartilhamos dados com mais ninguém, salvo obrigação legal.</p>
+  </section>
+
+  <section>
+    <h2>Por quanto tempo</h2>
+    <p>Os dados da conta ficam enquanto ela existir. Quando você pede a exclusão, apagamos a conta e o progresso; cópias de segurança são substituídas com o tempo.</p>
+  </section>
+
+  <section>
+    <h2>Seus direitos</h2>
+    <p>
+      Você pode pedir para ver, corrigir, levar ou apagar seus dados, e retirar o consentimento do Clarity. Escreva para
+      <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> a partir do e-mail cadastrado no jogo, para confirmarmos que a
+      conta é sua.
+    </p>
+  </section>
+
+  <section>
+    <h2>Crianças</h2>
+    <p>Menores de 18 anos devem jogar com o conhecimento de um responsável. Se você é responsável e quer apagar a conta de uma criança, escreva para o e-mail acima.</p>
+  </section>
+
+  <section>
+    <h2>Mudanças</h2>
+    <p>Quando esta política mudar, a data no topo da página muda junto. Mudanças importantes também aparecem em <a href="/novidades/">Novidades</a>.</p>
+  </section>
+</Legal>

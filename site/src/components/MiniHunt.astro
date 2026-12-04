@@ -5,7 +5,7 @@
 // prefers-reduced-motion (fica a cena parada).
 import { spriteUrl } from '../config.mjs'
 
-interface Props { lang: 'pt' | 'en' }
+interface Props { lang: 'pt' | 'en' | 'es' }
 const { lang } = Astro.props
 
 const T = {
@@ -27,14 +27,26 @@ const T = {
     caught: '{w} was caught!',
     lv: 'Lv',
   },
+  es: {
+    label: 'Demostración: tu POKE cazando solo',
+    wildAppears: '¡Un {w} salvaje apareció!',
+    used: '¡{m} usó {mv}!',
+    fainted: '{w} se debilitó. +{xp} EXP',
+    thrown: 'Captura automática: ¡Poké Ball!',
+    caught: '¡{w} fue capturado!',
+    lv: 'Nv',
+  },
 }[lang]
+
+// Nome do golpe em cada idioma.
+const mv = (pt: string, en: string, es: string) => ({ pt, en, es })[lang]
 
 const data = {
   t: T,
   starters: [
-    { id: 'charmander', name: 'Charmander', moves: lang === 'pt' ? ['Brasa', 'Arranhão'] : ['Ember', 'Scratch'] },
-    { id: 'squirtle', name: 'Squirtle', moves: lang === 'pt' ? ["Jato d'Água", 'Investida'] : ['Water Gun', 'Tackle'] },
-    { id: 'bulbasaur', name: 'Bulbasaur', moves: lang === 'pt' ? ['Chicote de Vinha', 'Investida'] : ['Vine Whip', 'Tackle'] },
+    { id: 'charmander', name: 'Charmander', moves: [mv('Brasa', 'Ember', 'Ascuas'), mv('Arranhão', 'Scratch', 'Arañazo')] },
+    { id: 'squirtle', name: 'Squirtle', moves: [mv("Jato d'Água", 'Water Gun', 'Pistola Agua'), mv('Investida', 'Tackle', 'Placaje')] },
+    { id: 'bulbasaur', name: 'Bulbasaur', moves: [mv('Chicote de Vinha', 'Vine Whip', 'Látigo Cepa'), mv('Investida', 'Tackle', 'Placaje')] },
   ],
   wilds: [
     { id: 'pidgey', name: 'Pidgey' },

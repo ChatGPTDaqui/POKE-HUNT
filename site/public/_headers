@@ -1,3 +1,12 @@
+# Seguranca em todas as respostas. Sem CSP de proposito: o Clarity e o beacon
+# da Cloudflare carregam scripts de fora, e uma CSP errada quebraria as metricas.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
 # Cloudflare Pages: cache do navegador do site (auditoria de 23/11/2026).
 #
 # Sem este arquivo o Pages manda `max-age=0, must-revalidate` em tudo, e cada

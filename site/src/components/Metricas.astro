@@ -4,19 +4,27 @@
 import { CLARITY_ID } from '../config.mjs'
 
 interface Props {
-  lang: 'pt' | 'en'
+  lang: 'pt' | 'en' | 'es'
 }
 const { lang } = Astro.props
 const T = {
   pt: {
     texto: 'Usamos o Microsoft Clarity para entender como o site é usado (cliques e rolagem, sem dados pessoais). Pode?',
+    politica: 'Saiba mais',
     aceitar: 'Aceitar',
     recusar: 'Recusar',
   },
   en: {
     texto: 'We use Microsoft Clarity to understand how the site is used (clicks and scrolling, no personal data). OK?',
+    politica: 'Learn more (PT)',
     aceitar: 'Accept',
     recusar: 'Decline',
+  },
+  es: {
+    texto: 'Usamos Microsoft Clarity para entender cómo se usa el sitio (clics y desplazamiento, sin datos personales). ¿Está bien?',
+    politica: 'Más información (PT)',
+    aceitar: 'Aceptar',
+    recusar: 'Rechazar',
   },
 }[lang]
 ---
@@ -25,7 +33,7 @@ const T = {
   CLARITY_ID && (
     <>
       <div class="cookie frame" id="cookie" role="dialog" aria-live="polite" aria-label="Cookies" hidden>
-        <p>{T.texto}</p>
+        <p>{T.texto} <a href="/privacidade/">{T.politica}</a></p>
         <div class="cookie-btns">
           <button class="btn small" type="button" data-escolha="sim">{T.aceitar}</button>
           <button class="btn small alt" type="button" data-escolha="nao">{T.recusar}</button>

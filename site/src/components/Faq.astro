@@ -4,7 +4,7 @@ import PageHero from './PageHero.astro'
 import { GAME_URL } from '../config.mjs'
 import { UI } from '../i18n.mjs'
 
-interface Props { lang: 'pt' | 'en' }
+interface Props { lang: 'pt' | 'en' | 'es' }
 const { lang } = Astro.props
 const t = UI[lang]
 
@@ -32,10 +32,25 @@ const C = {
       ['Is the game free?', 'Yes. You only need a free account to play.'],
       ['Do I need to download anything?', 'No. The game runs right in your browser.'],
       ['Does it work on mobile?', 'Yes, in the browser on both phone and computer.'],
-      ['What language is the game in?', 'The game is currently in Portuguese. This site is available in English and Portuguese.'],
+      ['What language is the game in?', 'The game is currently in Portuguese. This site is available in English, Spanish and Portuguese.'],
       ['Does the hunt keep going when the game is closed?', 'No. The hunt runs on its own while the game is open.'],
       ['Can I play with other people?', 'Yes: there is PvP, rankings, gyms and a Market to trade items and POKEs with other players.'],
       ['Is this an official Pokémon game?', 'No. Poke Inspiration is a fan game with no affiliation with Nintendo, Game Freak, Creatures or The Pokémon Company.'],
+    ],
+  },
+  es: {
+    title: 'Preguntas frecuentes — Poke Inspiration',
+    description: 'Respuestas rápidas sobre Poke Inspiration: ¿es gratis?, ¿hay que descargarlo?, ¿funciona en el móvil?, ¿sigue con la pestaña cerrada?, ¿es oficial?',
+    eyebrow: 'Dudas',
+    h1: 'Preguntas frecuentes',
+    qa: [
+      ['¿El juego es gratis?', 'Sí. Solo necesitas crear una cuenta gratuita para jugar.'],
+      ['¿Hay que descargar algo?', 'No. El juego funciona directo en el navegador.'],
+      ['¿Funciona en el móvil?', 'Sí, en el navegador del móvil y del computador.'],
+      ['¿En qué idioma está el juego?', 'Por ahora el juego está en portugués. Este sitio está disponible en español, inglés y portugués.'],
+      ['¿La caza sigue con el juego cerrado?', 'No. La caza avanza sola mientras el juego está abierto.'],
+      ['¿Se puede jugar con otras personas?', 'Sí: hay PvP, ranking, gimnasios y un Mercado para intercambiar objetos y POKEs con otros jugadores.'],
+      ['¿Es un juego oficial de Pokémon?', 'No. Poke Inspiration es un juego de fans, sin vínculo con Nintendo, Game Freak, Creatures ni The Pokémon Company.'],
     ],
   },
 }[lang]
