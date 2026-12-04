@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro'
 import MiniHunt from './MiniHunt.astro'
-import { GAME_URL, SITE_URL, spriteUrl, trainerUrl, sceneUrl, biomeUrl } from '../config.mjs'
+import { GAME_URL, SITE_URL, CONTACT_EMAIL, spriteUrl, trainerUrl, sceneUrl, biomeUrl } from '../config.mjs'
 import { ROUTES, UI } from '../i18n.mjs'
 
 interface Props { lang: 'pt' | 'en' }
@@ -103,6 +103,16 @@ const jsonLd = {
       alternateName: ['PokeInspiration', 'Poke Inspiration Idle'],
       url: `${SITE_URL}/`,
       inLanguage: ['pt-BR', 'en'],
+      publisher: { '@id': `${SITE_URL}/#org` },
+    },
+    {
+      '@type': 'Organization',
+      '@id': `${SITE_URL}/#org`,
+      name: 'Poke Inspiration',
+      url: `${SITE_URL}/`,
+      logo: new URL('/icon-512.png', SITE_URL).href,
+      email: CONTACT_EMAIL,
+      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: CONTACT_EMAIL, availableLanguage: ['Portuguese', 'English'] },
     },
     {
       '@type': ['VideoGame', 'WebApplication'],

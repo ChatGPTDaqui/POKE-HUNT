@@ -6,7 +6,7 @@ import '../styles.css'
 import '../fx.css'
 import { SITE_URL, GAME_URL, CLARITY_ID } from '../config.mjs'
 import Metricas from '../components/Metricas.astro'
-import { ROUTES, UI } from '../i18n.mjs'
+import { ROUTES, UI, LEGAL } from '../i18n.mjs'
 
 interface Props {
   lang: 'pt' | 'en'
@@ -25,7 +25,7 @@ const pair = ROUTES[page]
 const canonical = new URL(pair[lang] ?? pair.pt, SITE_URL).href
 const other = lang === 'pt' ? 'en' : 'pt'
 const otherHref = pair[other] ?? ROUTES.home[other]
-const navIds = Object.keys(ROUTES) as (keyof typeof ROUTES)[]
+const navIds = (Object.keys(ROUTES) as (keyof typeof ROUTES)[]).filter((id) => !LEGAL.includes(id))
 const ogImage = new URL('/og-image.png', SITE_URL).href
 const year = new Date().getFullYear()
 ---
@@ -67,10 +67,12 @@ const year = new Date().getFullYear()
     <meta name="application-name" content="Poke Inspiration" />
     <meta name="apple-mobile-web-app-title" content="Poke Inspiration" />
     <link rel="sitemap" href="/sitemap.xml" />
+    <link rel="alternate" type="application/rss+xml" title="Dicas do Poke Inspiration" href="/dicas/rss.xml" />
     {preload && <link rel="preload" as="image" href={preload} fetchpriority="high" />}
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   </head>
   <body>
+    <a class="pular" href="#conteudo">{t.skip}</a>
     <header class="top">
       <div class="wrap">
         <a class="brand" href={ROUTES.home[lang]}><span class="ball" aria-hidden="true"></span>Poke Inspiration</a>
@@ -90,7 +92,7 @@ const year = new Date().getFullYear()
         <a class="btn small" href={`${GAME_URL}/registro`}>{t.play}</a>
       </div>
     </header>
-    <main>
+    <main id="conteudo" tabindex="-1">
       <slot />
     </main>
     <footer>
@@ -104,6 +106,7 @@ const year = new Date().getFullYear()
         <nav aria-label={lang === 'pt' ? 'Rodapé' : 'Footer'}>
           {navIds.map((id) => <a href={ROUTES[id][lang] ?? ROUTES[id].pt}>{t.nav[id]}</a>)}
           <a href={`${GAME_URL}/registro`}>{t.play}</a>
+          {LEGAL.map((id) => <a href={ROUTES[id].pt}>{t.nav[id]}</a>)}
           {CLARITY_ID && <button class="link-cookies" type="button" data-reabrir-cookies>Cookies</button>}
         </nav>
       </div>

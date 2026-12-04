@@ -1,0 +1,33 @@
+---
+import Legal from '../components/Legal.astro'
+import { CONTACT_EMAIL, GAME_URL } from '../config.mjs'
+---
+
+<Legal
+  page="contact"
+  title="Contato — Poke Inspiration"
+  description="Fale com a equipe do Poke Inspiration: dúvidas, problemas na conta, sugestões e pedidos sobre seus dados."
+  heading="Contato"
+  intro="Dúvida, problema na conta, ideia ou parceria: escreva para nós."
+>
+  <section>
+    <h2>E-mail</h2>
+    <p><a class="btn" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
+    <p>Respondemos em português ou inglês, normalmente em poucos dias.</p>
+  </section>
+  <section>
+    <h2>Para ajudar a gente a ajudar você</h2>
+    <ul>
+      <li><b>Problema no jogo:</b> diga o nome do seu treinador, o aparelho e o navegador, e o que aconteceu. Um print ajuda muito.</li>
+      <li><b>Conta e dados:</b> escreva do mesmo e-mail cadastrado no jogo. Assim confirmamos que a conta é sua.</li>
+      <li><b>Sugestões:</b> são bem-vindas. Muitas novidades vieram de pedidos de jogadores.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Antes de escrever</h2>
+    <p>
+      Muitas dúvidas já têm resposta nas <a href="/perguntas/">Perguntas frequentes</a>, na <a href="/wiki/">Wiki</a> e nas
+      <a href="/dicas/">Dicas</a>. Para jogar, é só <a href={`${GAME_URL}/registro`}>criar sua conta grátis</a>.
+    </p>
+  </section>
+</Legal>
