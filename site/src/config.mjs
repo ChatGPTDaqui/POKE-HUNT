@@ -6,3 +6,6 @@ export const spriteUrl = (id) => `/art/sprites/${id}.gif`
 export const trainerUrl = (id) => `/art/treinadores/${id}.png`
 export const sceneUrl = (id, w = 1600) => `/art/cenarios/${id}-${w}.webp`
 export const biomeUrl = (id) => `/art/biomas/${id}.webp`
+// Microsoft Clarity (cliques, rolagem, mapas de calor). Vazio = desligado.
+// Só carrega depois que o visitante aceita no aviso de cookies.
+export const CLARITY_ID = 'znq33zjoez'
