@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { pedirAcao, pedirAcaoComLocal } from '@/data/remote/autoridade'
-import { SHOP_STOCK, getItem, ITEMS } from '@/data/items'
+import { getItem, ITEMS } from '@/data/items'
 import { buyItem, sellItem, sellAllItems } from '@/engine/systems/economySystem'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useDeviceMode } from '@/stores/uiStore'
@@ -12,7 +12,8 @@ import { IconeDeItemNaGrade } from '@/components/shared/IconeDeItemNaGrade'
 import { Sheet } from '@/components/game/Sheet'
 import { Paginacao, usePaginacao } from '@/components/game/Paginacao'
 import { ItemTooltip } from '@/components/shared/ItemTooltip'
-import { fmt, toast } from '../utils'
+import { fmt, fmtCurto, toast } from '../utils'
+import { vitrine, valorDaMochila } from '../vitrine'
 import { ItemCompraCard, FichaCompra, type AcoesCompra } from './ItemCompraCard'
 import { FichaVenda, type AcoesVenda } from './ItemVendaCard'
 
@@ -120,7 +121,16 @@ export function ItensTab() {
     }
   }
 
-  const fichaCompra = compraAberta ? acoesCompra(compraAberta) : null
+  // No amplo sempre há um produto na ficha (o primeiro, até o jogador escolher
+  // outro): comprar Poké Ball continua sendo um clique. No celular, null = sheet
+  // fechado.
+  const grupos = useMemo(() => vitrine(), [])
+  const compraNaFicha = estreito ? compraAberta : (compraAberta ?? grupos[0]?.itens[0]?.item.id ?? null)
+  const fichaCompra = compraNaFicha ? acoesCompra(compraNaFicha) : null
+  const valorVendavel = useMemo(
+    () => valorDaMochila(items, lockedItems, (id) => ITEMS[id]?.sellPrice ?? 0),
+    [items, lockedItems],
+  )
   const fichaVenda = vendaAberta ? acoesVenda(vendaAberta) : null
 
   return (
@@ -143,17 +153,39 @@ export function ItensTab() {
           <div className="flex min-h-[2em] items-center">
             <SectionLabel>COMPRAR</SectionLabel>
           </div>
-          {SHOP_STOCK.map((stock) => {
-            const acoes = acoesCompra(stock.itemId)
-            if (!acoes) return null
-            return (
-              <ItemCompraCard
-                key={stock.itemId}
-                {...acoes}
-                onAbrir={() => setCompraAberta(stock.itemId)}
-              />
-            )
-          })}
+          {!estreito && fichaCompra && (
+            <GameCard className="loja-ficha-fixa p-[.55em]">
+              <FichaCompra {...fichaCompra} />
+            </GameCard>
+          )}
+
+          {grupos.map(({ prateleira, itens }) => (
+            <section
+              key={prateleira.id}
+              className="loja-prateleira"
+              aria-label={prateleira.nome}
+              style={{ '--prateleira': prateleira.cor } as CSSProperties}
+            >
+              <div className="loja-prateleira-titulo">
+                {prateleira.nome}
+                {!estreito && <span className="loja-prateleira-para">{prateleira.para}</span>}
+              </div>
+              <div className={estreito ? 'loja-lista' : 'loja-vitrine'}>
+                {itens.map(({ item, beneficio, forcaRelativa }) => (
+                  <ItemCompraCard
+                    key={item.id}
+                    item={item}
+                    owned={items[item.id] || 0}
+                    gold={gold}
+                    beneficio={beneficio}
+                    forcaRelativa={forcaRelativa}
+                    selecionado={compraNaFicha === item.id}
+                    onAbrir={() => setCompraAberta(item.id)}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
         </div>
 
         <div className="shop-counter flex min-w-0 flex-col gap-[.4em]">
@@ -181,6 +213,11 @@ export function ItensTab() {
           </div>
 
           {ownedItemIds.length === 0 && <p className="text-menu-muted">Nenhum item para vender.</p>}
+          {valorVendavel > 0 && (
+            <div className="loja-valor">
+              Vender tudo rende <b>{fmtCurto(valorVendavel)}</b> de ouro{Object.values(lockedItems).some(Boolean) ? ' (trancados ficam)' : ''}.
+            </div>
+          )}
 
           {/* No amplo a ficha fica ACIMA da grade; no compacto ela e o sheet no fim
               do arquivo. Mesma ficha nos dois — a diferenca e so onde ela cabe.
@@ -249,7 +286,7 @@ export function ItensTab() {
           title={`Comprar ${fichaCompra.item.name}`}
           onClose={() => setCompraAberta(null)}
         >
-          <FichaCompra {...fichaCompra} />
+          <FichaCompra {...fichaCompra} comNome={false} />
         </Sheet>
       )}
 

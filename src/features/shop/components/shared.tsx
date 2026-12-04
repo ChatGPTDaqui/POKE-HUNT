@@ -1,7 +1,7 @@
 import { itemIconUrl, itemIconBorderColor } from '@/data/sprites'
 import { GameButton, GameInput } from '@/components/game/controls'
 
-export function ItemIcon({ itemId, name }: { itemId: string; name: string }) {
+export function ItemIcon({ itemId, name, tamanho = '2.2em' }: { itemId: string; name: string; tamanho?: string }) {
   const url = itemIconUrl(itemId)
   const borderColor = itemIconBorderColor(itemId)
   // Sem arte, um espaco VAZIO do mesmo tamanho — nao `null`. Nas colunas da
@@ -9,13 +9,13 @@ export function ItemIcon({ itemId, name }: { itemId: string; name: string }) {
   // vizinhas e a coluna inteira parecer desalinhada.
   // `block`: um `<span>` e inline e ignora altura/largura — o `<img>` honra as
   // duas por ser elemento substituido, entao a versao sem arte precisa dizer.
-  if (!url) return <span className="block h-[2.2em] w-[2.2em] shrink-0" aria-hidden />
+  if (!url) return <span className="block shrink-0" style={{ width: tamanho, height: tamanho }} aria-hidden />
   return (
     <img
       src={url}
       alt={name}
-      className="h-[2.2em] w-[2.2em] shrink-0 rounded-[.4em] object-contain"
-      style={borderColor ? { border: `3px solid ${borderColor}` } : undefined}
+      className="shrink-0 rounded-[.4em] object-contain"
+      style={{ width: tamanho, height: tamanho, ...(borderColor ? { border: `3px solid ${borderColor}` } : {}) }}
     />
   )
 }
