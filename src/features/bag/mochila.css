@@ -1,0 +1,103 @@
+/* Mochila: gavetas de itens, ficha do item e medidores da ficha do POKE.
+   A cor da gaveta entra por --gaveta (as mesmas prateleiras da Loja). */
+
+/* ---------- Resumo ---------- */
+.moc-resumo {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .25em .9em;
+  font-size: .75em; color: var(--color-menu-muted);
+}
+.moc-resumo > span { display: inline-flex; align-items: center; gap: .25em; }
+.moc-resumo b { color: var(--color-menu-ink); font-variant-numeric: tabular-nums; }
+
+/* ---------- Gavetas ---------- */
+.moc-gavetas { display: flex; flex-wrap: wrap; gap: .3em; min-width: 0; }
+.moc-gaveta {
+  --gaveta: var(--color-menu-brand);
+  display: inline-flex; align-items: center; gap: .35em;
+  flex-shrink: 0;
+  min-height: 2em; padding: .15em .6em;
+  border: 1px solid var(--color-menu-line);
+  border-radius: 99em;
+  background: var(--color-menu-card);
+  color: var(--color-menu-ink);
+  font: inherit; font-size: .76em; white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s;
+}
+.moc-gaveta::before {
+  content: ''; width: .55em; height: .55em; border-radius: 50%;
+  background: var(--gaveta);
+}
+.moc-gaveta:first-child::before { display: none; }
+.moc-gaveta:hover { border-color: var(--gaveta); }
+.moc-gaveta:focus-visible { outline: 2px solid var(--color-menu-brand); outline-offset: 2px; }
+.moc-gaveta[aria-checked='true'] {
+  border-color: var(--gaveta);
+  background: color-mix(in srgb, var(--gaveta) 16%, var(--color-menu-card));
+  font-weight: 700;
+}
+.moc-gaveta-n { font-size: .85em; color: var(--color-menu-muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- Ficha do item ---------- */
+.moc-ficha {
+  --moc-tinta: color-mix(in srgb, var(--gaveta) 62%, var(--color-menu-ink));
+  display: flex; flex-direction: column; gap: .5em;
+  flex: 1 1 100%; min-width: 0;
+}
+.moc-ficha-topo { display: flex; align-items: center; gap: .65em; }
+.moc-ficha-palco {
+  display: grid; place-items: center; flex-shrink: 0;
+  padding: .35em;
+  border-radius: .9em;
+  background: radial-gradient(circle, color-mix(in srgb, var(--gaveta) 30%, transparent), transparent 70%);
+  animation: moc-surge .3s ease-out both;
+}
+.moc-ficha-efeito { font-weight: 700; color: var(--moc-tinta); }
+.moc-gaveta-selo {
+  display: inline-block;
+  padding: 0 .45em;
+  border-radius: 99em;
+  background: color-mix(in srgb, var(--gaveta) 18%, transparent);
+  color: var(--moc-tinta); font-weight: 600;
+}
+.moc-ficha-efeitos {
+  margin: 0; padding: 0 0 0 1em;
+  display: flex; flex-direction: column; gap: .15em;
+  font-size: .78em; color: var(--color-menu-muted);
+}
+.moc-ficha-valor {
+  display: flex; align-items: center; gap: .35em;
+  padding: .35em .5em;
+  border: 1px solid var(--color-menu-line);
+  border-radius: .55em;
+  font-size: .8em;
+}
+.moc-ficha-valor > svg { color: var(--color-gold); flex-shrink: 0; }
+.moc-ficha-valor b { color: var(--color-gold); font-variant-numeric: tabular-nums; }
+
+/* ---------- Medidores da ficha do POKE ---------- */
+.moc-medidor {
+  display: grid; grid-template-columns: 1.6em minmax(3em, 1fr) auto; align-items: center; gap: .4em;
+  margin-top: .2em;
+  font-size: .75em;
+}
+.moc-medidor-rotulo { color: var(--color-menu-muted); font-weight: 700; }
+.moc-medidor-trilho {
+  display: block; height: .45em;
+  border-radius: 99em;
+  background: var(--color-menu-line);
+  overflow: hidden;
+}
+.moc-medidor-trilho > i {
+  display: block; height: 100%; border-radius: inherit;
+  background: var(--medidor);
+  transition: width .4s ease-out;
+}
+.moc-medidor-texto { color: var(--color-menu-ink); font-variant-numeric: tabular-nums; }
+
+@keyframes moc-surge { from { opacity: 0; transform: scale(.85); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .moc-ficha-palco { animation: none; }
+  .moc-medidor-trilho > i, .moc-gaveta { transition: none; }
+}
