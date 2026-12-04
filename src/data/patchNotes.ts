@@ -13,6 +13,18 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.04',
+    date: '2026-12-04',
+    title: 'Duelos com mais pegada',
+    highlights: [
+      'Nos duelos (Arena PvP, Campeão Lance e bots), o golpe de contato virou uma investida: o POKE toma impulso, dispara até o adversário e salta de volta.',
+      'Todo golpe que acerta dá uma pausa curta no impacto, e quem apanha é arremessado mais longe no golpe forte, levantando poeira. Golpes fortes e críticos sacodem a câmera.',
+      'Entre um golpe e outro, os POKEs ficam em guarda, saltitando. Quem derruba o adversário volta para a frente da própria bola e comemora ali.',
+      'No duelo do Lance, o treinador agora fica atrás da própria bola, como na Arena.',
+      'Com "reduzir movimento" ligado no aparelho, a investida, o arremesso e o tremor ficam desligados.',
+    ],
+  },
+  {
     version: '9.03',
     date: '2026-12-03',
     title: 'Mochila mais clara',
