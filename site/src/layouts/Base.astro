@@ -4,7 +4,8 @@ import '@fontsource/atkinson-hyperlegible/400.css'
 import '@fontsource/atkinson-hyperlegible/700.css'
 import '../styles.css'
 import '../fx.css'
-import { SITE_URL, GAME_URL } from '../config.mjs'
+import { SITE_URL, GAME_URL, CLARITY_ID } from '../config.mjs'
+import Metricas from '../components/Metricas.astro'
 import { ROUTES, UI } from '../i18n.mjs'
 
 interface Props {
@@ -103,9 +104,11 @@ const year = new Date().getFullYear()
         <nav aria-label={lang === 'pt' ? 'Rodapé' : 'Footer'}>
           {navIds.map((id) => <a href={ROUTES[id][lang] ?? ROUTES[id].pt}>{t.nav[id]}</a>)}
           <a href={`${GAME_URL}/registro`}>{t.play}</a>
+          {CLARITY_ID && <button class="link-cookies" type="button" data-reabrir-cookies>Cookies</button>}
         </nav>
       </div>
     </footer>
+    <Metricas lang={lang} />
     <script>
       // Efeitos leves: sombra no topo ao rolar e entrada dos cartões ao aparecer.
       // Nada roda para quem pede menos movimento no sistema.
