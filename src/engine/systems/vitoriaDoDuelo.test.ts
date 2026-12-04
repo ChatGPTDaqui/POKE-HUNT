@@ -14,6 +14,7 @@ import { buildMapWorld, stepWorld } from '../simulation'
 import { pularAbertura } from '../testes/aberturaDeTeste'
 import type { WorldState } from '../types'
 import { duelVencido, POSE_DE_VITORIA } from './vitoriaDoDuelo'
+import { CHEGOU_EM_CASA, casasDoDuelo } from './casaNoDuelo'
 
 const PASSO = 0.1
 const IV_FULL = { hp: 31, atkFis: 31, atkEsp: 31, def: 31, defEsp: 31, speed: 31 }
@@ -106,7 +107,9 @@ describe('vitoria do duelo: integrado', () => {
     useGameStateStore.getState().resetToDefaults()
   })
 
-  it('arena: para de vagar e repete Hop apos vencer', () => {
+  // 04/12/2026 (casaNoDuelo.ts): o vencedor volta pra frente da propria bola
+  // e SO ENTAO comemora; parado no lugar errado ou vagando, nunca.
+  it('arena: volta pra propria bola e repete Hop apos vencer', () => {
     const world = criarMundoArena({
       semente: 3,
       meuTime: [pokeForte('m1', 'dragonite')],
@@ -116,19 +119,20 @@ describe('vitoria do duelo: integrado', () => {
     while (world.arena!.resultado === 'lutando') stepArena(world, PASSO, { silent: true })
     expect(world.arena!.resultado).toBe('vitoria')
 
+    // O servidor (silent) para tudo no resultado: ninguem anda.
     const antes = { x: world.player!.x, y: world.player!.y }
     for (let i = 0; i < 50; i++) stepArena(world, PASSO, { silent: true })
     expect(world.player!.x).toBe(antes.x)
     expect(world.player!.y).toBe(antes.y)
-    expect(world.player!.state).not.toBe('wander')
 
-    // So o desenho (`!silent`) resolve o animOverride em animacao de verdade,
-    // mas o campo que `desiredAnimName` le ja esta armado independente disso.
-    stepArena(world, PASSO, { silent: false })
+    // No cliente, volta pra bola amarela e comemora la.
+    const casa = world.arena!.meuSpawn
+    for (let i = 0; i < 600 && world.player!.animOverride !== POSE_DE_VITORIA; i++) stepArena(world, PASSO, { silent: false })
     expect(world.player!.animOverride).toBe(POSE_DE_VITORIA)
+    expect(Math.hypot(world.player!.x - casa.x, world.player!.y - casa.y)).toBeLessThanOrEqual(CHEGOU_EM_CASA)
   })
 
-  it('Lance: depois de zerar a sequencia, para no lugar e comemora', () => {
+  it('Lance: depois de zerar a sequencia, volta pra propria bola e comemora la', () => {
     const gs = useGameStateStore.getState()
     gs.addPokeToTeam(pokeForte('destruidor', 'mewtwo'))
     gs.setActiveIndex(0)
@@ -142,9 +146,14 @@ describe('vitoria do duelo: integrado', () => {
     expect(world.sequenceCleared).toBe(true)
     expect(duelVencido(world)).toBe(true)
 
+    const casa = casasDoDuelo(world)!.meu
+    for (let i = 0; i < 600 && world.player!.animOverride !== POSE_DE_VITORIA; i++) stepWorld(world, PASSO, gameState, { silent: true })
+    expect(world.player!.animOverride).toBe(POSE_DE_VITORIA)
+    expect(Math.hypot(world.player!.x - casa.x, world.player!.y - casa.y)).toBeLessThanOrEqual(CHEGOU_EM_CASA)
+    // E fica: nao sai vagando depois de chegar.
     const antes = { x: world.player!.x, y: world.player!.y }
     for (let i = 0; i < 100; i++) stepWorld(world, PASSO, gameState, { silent: true })
-    expect(world.player!.state).not.toBe('wander')
+    expect(world.player!.state).toBe('idle')
     expect(world.player!.x).toBe(antes.x)
     expect(world.player!.y).toBe(antes.y)
     expect(world.player!.animOverride).toBe(POSE_DE_VITORIA)

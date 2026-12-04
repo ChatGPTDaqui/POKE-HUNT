@@ -1,0 +1,97 @@
+// Bancada da coreografia do duelo (lab-duelo.html) — `vite dev` e staging,
+// nunca producao. Motor real da arena + Renderer real, numa tela de 375 px
+// (celular), pra revisar investida, arremesso, guarda e a volta pra bola sem
+// depender de conta logada nem de rival real.
+import { createRng } from '@/core/rng'
+import { createPokeInstance, type PokeInstance } from '@/data/pokes'
+import { criarMundoArena, stepArena } from '@/engine/arena'
+import { LIVE_SIM_STEP_SECONDS } from '@/engine/simulation'
+import type { WorldState } from '@/engine/types'
+import { Renderer } from '@/render/renderer'
+import { desenharVfx, registrarCanvasDeVfx } from '@/render/camadaVfx'
+
+const IV = { hp: 31, atkFis: 31, atkEsp: 31, def: 31, defEsp: 31, speed: 31 }
+function time(seed: number, especies: string[], nivel: number): PokeInstance[] {
+  const rng = createRng(seed)
+  return especies.map((id) => createPokeInstance(rng, id, nivel, { ivs: { ...IV }, rarity: 'legendary' }))
+}
+
+const DUELOS: Record<string, { meu: string[]; dele: string[]; nivelDele: number }> = {
+  'Blaziken × Machamp (contato)': { meu: ['blaziken', 'gengar'], dele: ['machamp', 'scizor'], nivelDele: 74 },
+  'Dragonite × Tyranitar': { meu: ['dragonite'], dele: ['tyranitar', 'salamence'], nivelDele: 76 },
+  'Sceptile × bot fraco (KO e troca)': { meu: ['sceptile'], dele: ['rattata', 'pidgey', 'zubat'], nivelDele: 30 },
+}
+
+const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
+const selDuelo = el<HTMLSelectElement>('duelo')
+for (const nome of Object.keys(DUELOS)) selDuelo.add(new Option(nome, nome))
+const jogo = el<HTMLCanvasElement>('jogo')
+const vfx = el<HTMLCanvasElement>('vfx')
+for (const c of [jogo, vfx]) {
+  c.width = c.clientWidth
+  c.height = c.clientHeight
+}
+registrarCanvasDeVfx(vfx)
+const renderer = new Renderer(jogo)
+renderer.handleResize()
+renderer.treinador.nome = 'Você'
+
+let world: WorldState
+function reiniciar(): void {
+  const d = DUELOS[selDuelo.value]
+  world = criarMundoArena({ semente: 7, meuTime: time(1, d.meu, 80), rivalTime: time(2, d.dele, d.nivelDele), nomeDoRival: 'Bot' })
+  renderer.treinadorRival.nome = 'Bot'
+}
+reiniciar()
+selDuelo.onchange = reiniciar
+el<HTMLButtonElement>('reiniciar').onclick = reiniciar
+
+// CAPTURA: relogio controlado de fora, pra tirar quadros com o ritmo exato do
+// jogo mesmo com a aba em segundo plano (rAF parado). `quadro(ms)` avanca
+// simulacao, relogio do desenho e VFX juntos e desenha uma vez.
+const relogioReal = performance.now.bind(performance)
+let relogioFalso: number | null = null
+performance.now = () => relogioFalso ?? relogioReal()
+
+let sobra = 0
+function avancar(dt: number): void {
+  sobra += dt
+  while (sobra >= LIVE_SIM_STEP_SECONDS) {
+    stepArena(world, LIVE_SIM_STEP_SECONDS)
+    sobra -= LIVE_SIM_STEP_SECONDS
+  }
+}
+function desenhar(dt: number): void {
+  renderer.movimentoReduzido = el<HTMLInputElement>('reduzido').checked
+  if (world.mapDef) renderer.renderMap(world.mapDef, world)
+  desenharVfx(dt)
+}
+
+const lab = {
+  get world() { return world },
+  reiniciar,
+  /** Liga o modo de captura: o rAF para de mexer no mundo. */
+  capturar(): void { relogioFalso = relogioReal() },
+  /** Avanca `ms` de jogo em passos de quadro e desenha. */
+  quadro(ms: number): void {
+    const passos = Math.max(1, Math.round(ms / (1000 / 60)))
+    for (let i = 0; i < passos; i++) {
+      relogioFalso! += 1000 / 60
+      avancar(1 / 60)
+      desenhar(1 / 60)
+    }
+  },
+}
+;(window as unknown as { labDuelo: typeof lab }).labDuelo = lab
+
+let ultimo = performance.now()
+requestAnimationFrame(function quadro() {
+  if (relogioFalso === null) {
+    const agora = performance.now()
+    const dt = Math.min(1 / 15, (agora - ultimo) / 1000)
+    ultimo = agora
+    avancar(dt * Number(el<HTMLSelectElement>('velocidade').value))
+    desenhar(dt)
+  }
+  requestAnimationFrame(quadro)
+})

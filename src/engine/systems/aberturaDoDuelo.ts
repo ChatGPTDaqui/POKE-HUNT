@@ -51,6 +51,7 @@ import type { AnimName } from '@/data/battleSpriteAnims'
 import { captureAnimFrameDuration } from '@/data/captureAnim'
 import { createWorldEffect } from '../effect'
 import { isDead } from '../entity'
+import { casasDoDuelo, olharPara } from './casaNoDuelo'
 import type { WorldEntity, WorldState } from '../types'
 import { resolveEntryHook, traitTemHookDeEntrada } from './combatSystem'
 
@@ -124,6 +125,16 @@ export function apresentarEntrada(world: WorldState, entidades: WorldEntity[]): 
   }
   // Quem ja esta em campo tambem para de mirar: "sem alvo" durante a abertura.
   if (world.player) world.player.targetId = null
+  // E para de andar (04/12/2026): quem voltava pra propria bola
+  // (casaNoDuelo.ts) espera a apresentacao parado, e nao "andando no lugar" —
+  // o movimento fica congelado ate a abertura acabar e recalcula o estado.
+  // E vira pro lado do rival, pra receber quem entra de frente.
+  const casas = casasDoDuelo(world)
+  for (const e of [world.player, ...world.enemies]) {
+    if (!e || isDead(e) || e.nascendo) continue
+    if (e.state === 'wander' || e.state === 'chase') e.state = 'idle'
+    if (casas) olharPara(e, e === world.player ? casas.dele : casas.meu)
+  }
   // O round e a encarada em curso morrem: quando a abertura acabar, o
   // proximo round abre do zero com a ordem recalculada (o que ele faria de
   // qualquer jeito com um id novo na dupla).

@@ -17,6 +17,9 @@ import { effectProgress } from '@/engine/effect'
 import { desenharVfxDeGolpe } from './vfx/desenharVfx'
 import { deslocamentoDaEsquiva, deslocamentoDoImpacto } from './reacaoAoGolpe'
 import { avancoDoGolpe } from './avancoDoGolpe'
+import {
+  arremessoNoDuelo, golpeNoDuelo, poeiraDoArremesso, saltitoDaGuarda, type CoreografiaDoDuelo,
+} from './coreografiaDoDuelo'
 import { TEXTO_DO_ERRO } from '@/data/textoDoErro'
 import { divisoriasDoHp } from '@/data/divisoriasDoHp'
 import { SPECIES } from '@/data/pokes'
@@ -319,8 +322,35 @@ export function definirMovimentoReduzidoNoCorpo(reduzido: boolean): void {
   movimentoReduzidoNoCorpo = reduzido
 }
 
+/**
+ * Duelo treinador x treinador (`mapDef.encarada`): a coreografia propria
+ * (coreografiaDoDuelo.ts) troca a investida curta pela de luta. O renderer
+ * escreve isto a cada quadro; `null` = combate livre.
+ */
+let dueloNoCorpo: CoreografiaDoDuelo | null = null
+export function definirDueloNoCorpo(coreografia: CoreografiaDoDuelo | null): void {
+  dueloNoCorpo = coreografia
+}
+
+/** Pe do corpo no duelo (sem o salto): golpe + arremesso + tremor, com a volta ao lugar deslizada. */
+function corpoNoDuelo(entity: WorldEntity, duelo: CoreografiaDoDuelo): { dx: number; dy: number } {
+  const golpe = golpeNoDuelo(entity, duelo.distanciaDoAlvo(entity))
+  const reacao = deslocamentoDoImpacto(entity.impactoVisual, false)
+  const arremesso = arremessoNoDuelo(entity.impactoVisual)
+  const esquiva = deslocamentoDaEsquiva(entity.esquivaVisual, false)
+  return duelo.corpo(entity, {
+    dx: golpe.dx + reacao.dx + arremesso.dx + esquiva.dx,
+    dy: golpe.dy + reacao.dy + arremesso.dy + esquiva.dy,
+  }, golpe.investindo)
+}
+
 /** Quanto a sprite (e a sombra) saem do lugar neste quadro: reacao ao golpe + investida. */
 function deslocamentoDoCorpo(entity: WorldEntity): { dx: number; dy: number } {
+  if (dueloNoCorpo && !movimentoReduzidoNoCorpo) {
+    const corpo = corpoNoDuelo(entity, dueloNoCorpo)
+    const salto = golpeNoDuelo(entity, dueloNoCorpo.distanciaDoAlvo(entity)).salto
+    return { dx: corpo.dx, dy: corpo.dy - salto + saltitoDaGuarda(entity, dueloNoCorpo.relogio) }
+  }
   const reacao = deslocamentoDoImpacto(entity.impactoVisual, movimentoReduzidoNoCorpo)
   const investida = avancoDoGolpe(entity, movimentoReduzidoNoCorpo)
   const esquiva = deslocamentoDaEsquiva(entity.esquivaVisual, movimentoReduzidoNoCorpo)
@@ -476,6 +506,37 @@ function visualTopOffset(entity: WorldEntity): number {
   return entity.battleAnim.frameHeight * (scale * (0.5 + footFraction - topoVazio) - footFraction)
 }
 
+/** Poeira no chao por onde o arremesso arrastou o corpo (so no duelo). */
+function drawPoeiraDoArremesso(ctx: CanvasRenderingContext2D, entity: WorldEntity, groundY: number): void {
+  const tufos = poeiraDoArremesso(entity.impactoVisual)
+  if (tufos.length === 0) return
+  ctx.save()
+  for (const [x, y, r, a] of tufos) {
+    ctx.fillStyle = `rgba(214, 200, 176, ${a.toFixed(3)})`
+    ctx.beginPath()
+    ctx.ellipse(entity.x + x, groundY + y, r, r * 0.55, 0, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
+/** Silhuetas que ficam pra tras na investida do duelo. */
+function drawRastroDoDuelo(ctx: CanvasRenderingContext2D, entity: WorldEntity): void {
+  if (!dueloNoCorpo || movimentoReduzidoNoCorpo || !entity.battleAnim) return
+  const rastro = dueloNoCorpo.rastro(entity)
+  if (rastro.length === 0) return
+  const frame = currentFrameSource(entity)
+  const caixa = spriteBounds(entity)
+  if (!frame || !caixa) return
+  ctx.save()
+  ctx.imageSmoothingEnabled = false
+  for (const r of rastro) {
+    ctx.globalAlpha = r.alpha
+    ctx.drawImage(frame.img, frame.sx, frame.sy, frame.sw, frame.sh, caixa.x + r.dx, caixa.y + r.dy, caixa.w, caixa.h)
+  }
+  ctx.restore()
+}
+
 function drawShadow(ctx: CanvasRenderingContext2D, entity: WorldEntity): void {
   const groundY = entity.y + groundOffset(entity)
   const baseWidth = entity.battleAnim
@@ -483,7 +544,10 @@ function drawShadow(ctx: CanvasRenderingContext2D, entity: WorldEntity): void {
     : entity.radius * 2
   const rx = baseWidth * 0.32
   // A sombra acompanha a investida (o corpo vai junto do chao), nao o tremor.
-  const investida = avancoDoGolpe(entity, movimentoReduzidoNoCorpo)
+  // No duelo, acompanha o corpo inteiro (investida e arremesso) menos o salto.
+  const investida = dueloNoCorpo && !movimentoReduzidoNoCorpo
+    ? corpoNoDuelo(entity, dueloNoCorpo)
+    : avancoDoGolpe(entity, movimentoReduzidoNoCorpo)
   ctx.save()
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'
   ctx.beginPath()
@@ -527,8 +591,10 @@ function drawAuraDoProtetor(ctx: CanvasRenderingContext2D, entity: WorldEntity):
 
 export function drawEntity(ctx: CanvasRenderingContext2D, entity: WorldEntity): void {
   drawShadow(ctx, entity)
+  if (dueloNoCorpo && !movimentoReduzidoNoCorpo) drawPoeiraDoArremesso(ctx, entity, entity.y + groundOffset(entity))
   drawAuraDoProtetor(ctx, entity)
   drawAura(ctx, entity)
+  drawRastroDoDuelo(ctx, entity)
   const drewSprite = Boolean(entity.battleAnim) && drawBattleSprite(ctx, entity)
   // O placeholder geometrico (triangulo/circulo colorido) e pra especie que NAO
   // TEM arte — nao pra especie cuja arte ainda esta baixando. Antes ele cobria os
