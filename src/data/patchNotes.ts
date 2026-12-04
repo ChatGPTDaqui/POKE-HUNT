@@ -13,6 +13,17 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.02',
+    date: '2026-12-03',
+    title: 'Loja em vitrine',
+    highlights: [
+      'Os itens da Loja agora ficam em prateleiras: Captura, Cura, Reanimar e Status, do mais fraco ao mais forte.',
+      'Cada item diz o que faz numa frase ("Captura ×1,5", "Cura 50 HP") e tem uma barra de força perto dos vizinhos.',
+      'A ficha do item mostra o efeito completo, quantos você tem e quantos o seu ouro paga, com a compra logo abaixo.',
+      'A coluna de venda mostra quanto rende vender tudo que não está trancado.',
+    ],
+  },
+  {
     version: '9.01',
     date: '2026-12-03',
     title: 'Hunt: salas e POKEs de cada estágio',

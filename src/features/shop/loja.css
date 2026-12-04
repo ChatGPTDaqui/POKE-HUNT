@@ -1,0 +1,138 @@
+/* Loja como vitrine: prateleiras, produtos e a ficha do escolhido.
+   A cor da prateleira entra por --prateleira. */
+
+/* Texto na cor da prateleira, puxado para a tinta do tema: amarelo puro some no
+   papel claro. */
+.loja-prateleira, .loja-produto, .loja-ficha { --loja-tinta: color-mix(in srgb, var(--prateleira) 62%, var(--color-menu-ink)); }
+
+/* ---------- Prateleira ---------- */
+.loja-prateleira { display: flex; flex-direction: column; gap: .35em; }
+.loja-prateleira-titulo {
+  display: flex; align-items: baseline; gap: .4em;
+  font-size: .74em; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--color-menu-ink); font-weight: 700;
+}
+.loja-prateleira-titulo::before {
+  content: ''; align-self: center;
+  width: .55em; height: .55em; border-radius: 50%;
+  background: var(--prateleira);
+  box-shadow: 0 0 .5em var(--prateleira);
+}
+.loja-prateleira-para { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--color-menu-muted); }
+.loja-vitrine { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.4em, 1fr)); gap: .35em; }
+.loja-lista { display: flex; flex-direction: column; gap: .3em; }
+
+/* ---------- Produto ---------- */
+.loja-produto {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: .3em;
+  min-width: 0;
+  padding: .55em .4em .45em;
+  border: 1px solid var(--color-menu-line);
+  border-radius: .65em;
+  background:
+    radial-gradient(80% 60% at 50% 0%, color-mix(in srgb, var(--prateleira) 20%, transparent), transparent 70%),
+    var(--color-menu-card);
+  color: var(--color-menu-ink);
+  font: inherit; text-align: center;
+  cursor: pointer;
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.loja-produto:hover { border-color: var(--prateleira); transform: translateY(-1px); }
+.loja-produto:focus-visible { outline: 2px solid var(--color-menu-brand); outline-offset: 2px; }
+.loja-produto[aria-pressed='true'] {
+  border-color: var(--prateleira);
+  box-shadow: 0 0 0 1px var(--prateleira), 0 0 .8em color-mix(in srgb, var(--prateleira) 35%, transparent);
+}
+/* Sem ouro para uma unidade: continua escolhível (para ver o que faz), mas apagado. */
+.loja-produto[data-caro] .loja-produto-icone,
+.loja-produto[data-caro] .loja-produto-preco { opacity: .45; }
+.loja-produto[data-caro] .loja-produto-preco { color: var(--color-menu-muted); }
+
+/* No celular a coluna tem ~170px: o produto vira linha (ícone + nome + preço). */
+.loja-produto[data-estreito] {
+  flex-direction: row; text-align: left; gap: .4em;
+  min-height: 44px; padding: .3em .35em;
+}
+.loja-produto-icone { position: relative; display: block; flex-shrink: 0; }
+.loja-produto:not([data-estreito]) .loja-produto-icone::after {
+  content: ''; position: absolute; inset: 15% 10% -10%; z-index: -1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--prateleira) 30%, transparent);
+  filter: blur(.5em);
+}
+.loja-produto-qtd {
+  position: absolute; right: -.5em; bottom: -.35em;
+  padding: 0 .3em;
+  border-radius: 99em;
+  background: var(--color-menu-ink);
+  font-size: .6em; font-weight: 700; color: var(--color-menu-card);
+  font-variant-numeric: tabular-nums;
+}
+.loja-produto-texto { display: flex; flex-direction: column; align-items: center; gap: .15em; min-width: 0; width: 100%; }
+.loja-produto[data-estreito] .loja-produto-texto { align-items: flex-start; }
+.loja-produto-nome {
+  max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: .82em; font-weight: 600;
+}
+.loja-produto-beneficio { font-size: .7em; color: var(--loja-tinta); font-weight: 600; white-space: nowrap; }
+.loja-produto-preco {
+  display: inline-flex; align-items: center; gap: .2em;
+  font-size: .74em; color: var(--color-gold); font-variant-numeric: tabular-nums;
+}
+.loja-forca {
+  display: block; width: 70%; height: .22em;
+  border-radius: 99em;
+  background: var(--color-menu-line);
+  overflow: hidden;
+}
+.loja-forca > i { display: block; height: 100%; border-radius: inherit; background: var(--prateleira); }
+
+/* ---------- Ficha ---------- */
+.loja-ficha { display: flex; flex-direction: column; gap: .5em; }
+.loja-ficha-topo { display: flex; align-items: center; gap: .6em; }
+.loja-ficha-icone {
+  position: relative; display: grid; place-items: center;
+  padding: .3em;
+  border-radius: .8em;
+  background: radial-gradient(circle, color-mix(in srgb, var(--prateleira) 32%, transparent), transparent 70%);
+}
+.loja-ficha-beneficio { font-weight: 700; color: var(--loja-tinta); }
+.loja-ficha-efeitos {
+  margin: 0; padding: 0 0 0 1em;
+  font-size: .78em; color: var(--color-menu-muted);
+  display: flex; flex-direction: column; gap: .15em;
+}
+.loja-ficha-numeros {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3em;
+  margin: 0;
+}
+.loja-ficha-numeros > div {
+  padding: .3em .4em;
+  border: 1px solid var(--color-menu-line);
+  border-radius: .5em;
+  min-width: 0;
+}
+.loja-ficha-numeros dt { font-size: .64em; color: var(--color-menu-muted); white-space: nowrap; }
+.loja-ficha-numeros dd {
+  display: flex; align-items: center; gap: .2em;
+  margin: 0; font-weight: 700; font-variant-numeric: tabular-nums;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* A ficha fica presa no topo da coluna enquanto a vitrine rola por baixo. */
+.loja-ficha-fixa { position: sticky; top: 2.9em; z-index: 3; backdrop-filter: blur(10px); box-shadow: 0 .4em 1em rgb(0 0 0 / .12); }
+
+/* ---------- Venda ---------- */
+.loja-valor { font-size: .72em; color: var(--color-menu-muted); }
+.loja-valor b { color: var(--color-gold); font-variant-numeric: tabular-nums; }
+
+/* Contador que pula quando muda (o `key` remonta o nó). */
+.loja-pulo { animation: loja-pulo .4s ease-out; }
+@keyframes loja-pulo { 40% { transform: scale(1.25); color: var(--color-gold); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .loja-pulo { animation: none; }
+  .loja-produto { transition: none; }
+  .loja-produto:hover { transform: none; }
+}
