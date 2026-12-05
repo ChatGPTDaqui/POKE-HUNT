@@ -1,7 +1,7 @@
 // Um anuncio de POKE (28/10/2026): extraido de ComprarPokes pra servir a pagina
 // do grupo. Comprar, ofertar e dar lance continuam nos mesmos fluxos de
 // sempre — este arquivo so mudou de endereco, as regras nao.
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { AvatarDoTreinador } from '@/components/shared/AvatarDoTreinador'
 import { BookmarkSimple, ChatCircleDots, Gavel } from '@phosphor-icons/react'
 import * as mercadoRpc from '@/data/remote/mercadoRpc'
@@ -12,7 +12,7 @@ import { RARITIES, type RarityKey } from '@/data/rarity'
 import { useUiStore } from '@/stores/uiStore'
 import { useAuthStore } from '@/stores/authStore'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
-import { GameButton, GameCard, GameInput } from '@/components/game/controls'
+import { GameButton, GameInput } from '@/components/game/controls'
 import { cn } from '@/lib/utils'
 import { useAcaoMercado } from '../hooks/useAcaoMercado'
 import { anuncioParaConversa, fmt } from '../utils'
@@ -76,7 +76,7 @@ function LinhaDeLeilao({
   return (
     <>
       <span className="flex flex-col text-[.78em] text-menu-muted">
-        <span className="flex items-center gap-[.25em] text-warn">
+        <span className="mc-modo">
           <Gavel weight="fill" /> Leilão · <TempoRestante expiraEm={anuncio.expira_em} />
         </span>
         <span>
@@ -121,26 +121,27 @@ export function CartaoDeAnuncio({ anuncio: a }: { anuncio: AnuncioMercado }) {
   const darLance = useAcaoMercado(mercadoRpc.darLance)
   const species = SPECIES[a.species_id]
   const cor = RARITIES[a.rarity as RarityKey]?.color
+  const reservadoPraMim = !!a.reservado_para && a.reservado_para === meuId
   return (
-    <GameCard className="flex flex-wrap items-center gap-[.45em] p-[.4em]">
-      <img
-        src={faceIconUrl(a.species_id, a.is_shiny) ?? undefined}
-        alt=""
-        className="h-[2.4em] w-[2.4em] shrink-0 rounded-[.4em] object-cover"
-        style={cor ? { border: `2px solid ${cor}` } : undefined}
-      />
-      <div className="min-w-[8em] flex-1">
-        <div className="flex flex-wrap items-center gap-[.35em]">
-          <b className={cn('font-medium', a.is_shiny && 'text-shiny')}>
+    <article className="mc-anuncio" data-reservado={reservadoPraMim || undefined} style={{ '--mc-cor': cor } as CSSProperties}>
+      <span className="mc-anuncio-rosto">
+        <img src={faceIconUrl(a.species_id, a.is_shiny) ?? undefined} alt="" />
+      </span>
+      <div className="mc-anuncio-meio">
+        <div className="mc-anuncio-linha">
+          <b className={cn('font-semibold', a.is_shiny && 'text-shiny')}>
             {a.is_shiny ? '✨ ' : ''}{species?.name ?? a.species_id}
           </b>
-          <span className="text-menu-muted">Lv{a.level}</span>
-          <span className="text-[.78em]" style={cor ? { color: cor } : undefined}>
+          <span className="text-[.85em] text-menu-muted">Lv{a.level}</span>
+          <span className="mc-selo text-[.7em]" style={cor ? { color: cor } : undefined}>
             {RARITIES[a.rarity as RarityKey]?.label ?? a.rarity}
           </span>
         </div>
-        <div className="text-[.75em] text-menu-muted">
-          IV {a.iv_percent}% · vendedor{' '}
+        <div className="mc-anuncio-sub">
+          <span className="mc-iv" title={`IV médio ${a.iv_percent}%`}>
+            <i aria-hidden><i style={{ width: `${a.iv_percent}%` }} /></i>IV {a.iv_percent}%
+          </span>
+          <span aria-hidden>·</span>
           {/* PH-119: o nome do vendedor era texto morto. Vira o caminho
               pro perfil dele, e de lá pra conversa — negociar preço era
               o pedido, e antes exigia achar o sujeito no Painel de
@@ -152,7 +153,7 @@ export function CartaoDeAnuncio({ anuncio: a }: { anuncio: AnuncioMercado }) {
               mensagem pra si mesmo" — erro depois do clique, para uma
               situação que dava pra não oferecer. */}
           {/* PH-548: a foto do vendedor ao lado do nome, em linha. */}
-          <AvatarDoTreinador userId={a.seller_id} tamanho={1.4} className="mr-[.25em] align-middle" />
+          <AvatarDoTreinador userId={a.seller_id} tamanho={1.4} className="align-middle" />
           {a.seller_id === meuId ? (
             <span className="text-menu-muted">{a.vendedor} (você)</span>
           ) : (
@@ -169,7 +170,7 @@ export function CartaoDeAnuncio({ anuncio: a }: { anuncio: AnuncioMercado }) {
                   conversa) e perdia o anúncio na primeira: o vendedor
                   recebia "aceita 1.8M?" sem saber de qual POKE se tratava.
                   Aqui o anúncio vai junto e vira card no fio dos dois. */}
-              {' · '}
+              <span aria-hidden>·</span>
               <button
                 type="button"
                 aria-label={`Negociar ${SPECIES[a.species_id]?.name ?? a.species_id} com ${a.vendedor ?? 'o vendedor'}`}
@@ -184,18 +185,19 @@ export function CartaoDeAnuncio({ anuncio: a }: { anuncio: AnuncioMercado }) {
               </button>
             </>
           )}
-          {a.apenas_oferta && ` · ${a.ofertas ?? 0} oferta(s)`}
+          {a.apenas_oferta && <span>· {a.ofertas ?? 0} oferta(s)</span>}
         </div>
         {/* PH-437: este anuncio esta na vitrine DELE e de mais ninguem.
             Sem dizer isso, o comprador ve um preco que nao existe pra
             outros jogadores e nao tem como saber que ele foi combinado
             nem que ninguem vai passar na frente. */}
-        {a.reservado_para && a.reservado_para === meuId && (
+        {reservadoPraMim && (
           <span className="mt-[.15em] flex w-fit items-center gap-[.2em] rounded-full bg-menu-brand/15 px-[.4em] text-[.72em] text-menu-brand">
             <BookmarkSimple aria-hidden weight="fill" /> reservado para você
           </span>
         )}
       </div>
+      <div className="mc-anuncio-acao">
       {a.modo === 'leilao' ? (
         <LinhaDeLeilao
           anuncio={a}
@@ -207,7 +209,7 @@ export function CartaoDeAnuncio({ anuncio: a }: { anuncio: AnuncioMercado }) {
       ) : a.apenas_oferta ? (
         <>
           <span className="flex flex-col text-[.78em] text-menu-muted">
-            <span className="flex items-center gap-[.25em] text-warn">
+            <span className="mc-modo">
               <Gavel weight="fill" /> Somente lance
             </span>
             {a.melhorOferta != null && (
@@ -217,7 +219,7 @@ export function CartaoDeAnuncio({ anuncio: a }: { anuncio: AnuncioMercado }) {
           <GameInput
             type="number"
             min={1}
-            className="w-[6.5em]"
+            className="w-[7.5em]"
             placeholder="Seu lance"
             value={valor ?? ''}
             onChange={(e) => setValor(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
@@ -233,7 +235,7 @@ export function CartaoDeAnuncio({ anuncio: a }: { anuncio: AnuncioMercado }) {
         </>
       ) : (
         <>
-          <Moeda valor={a.price ?? 0} tipo={a.currency} />
+          <b className="mc-valor text-[1.1em]"><Moeda valor={a.price ?? 0} tipo={a.currency} /></b>
           <GameButton
             variant="primary"
             carregando={comprar.isPending}
@@ -248,6 +250,7 @@ export function CartaoDeAnuncio({ anuncio: a }: { anuncio: AnuncioMercado }) {
           Ver
         </GameButton>
       )}
-    </GameCard>
+      </div>
+    </article>
   )
 }

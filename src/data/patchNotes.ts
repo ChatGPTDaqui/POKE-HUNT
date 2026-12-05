@@ -13,6 +13,17 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.08',
+    date: '2026-12-05',
+    title: 'Mercado repaginado',
+    highlights: [
+      'A vitrine do Mercado virou uma grade de cartões, como a da Loja: cada item e cada POKE mostra o retrato, o preço "a partir de" em destaque e quantos estão à venda. A janela ficou mais larga para caberem mais cartões por linha.',
+      'Cada item agora tem a própria página: o livro de ofertas com barras do tamanho de cada lote, o gráfico de preço, a compra com botões de − e + e os últimos negócios.',
+      'Vender ficou em três passos: escolher, definir o preço e confirmar. O modo de venda (preço fixo, somente lance ou leilão) virou três cartões, e um recibo mostra o preço, a taxa e quanto você recebe antes de confirmar.',
+      'Em Anúncios Ativos os lances recebidos ficam em destaque no topo, e cada ordem de item mostra uma barra com quanto já foi negociado. O Histórico agrupa os negócios por dia e soma o que você recebeu e gastou.',
+    ],
+  },
+  {
     version: '9.07',
     date: '2026-12-05',
     title: 'Conquistas e títulos repaginados',
