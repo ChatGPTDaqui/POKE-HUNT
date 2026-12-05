@@ -8,6 +8,11 @@ import { Painel } from '@/components/game/Painel'
 import { GameButton } from '@/components/game/controls'
 import { cn } from '@/lib/utils'
 
+// Abaixo da barra de status do topo (~4,7em, z 59, acima do tutorial em 56).
+// O padrao da janela (7,5vh) fica por baixo dela em tela de ate ~1100px de
+// altura e esconde o titulo.
+const TOPO = 'max(7.5vh, 6em)'
+
 export function TutorialModal() {
   const aberto = useTutorialStore((s) => s.aberto)
   const passo = useTutorialStore((s) => s.passo)
@@ -23,6 +28,7 @@ export function TutorialModal() {
       <Painel
         winKey="tutorial"
         widthEm={26}
+        defaultTop={TOPO}
         snap="conteudo"
         zIndex={56}
         backdropZIndex={55}
@@ -46,6 +52,7 @@ export function TutorialModal() {
     <Painel
       winKey="tutorial"
       widthEm={30}
+      defaultTop={TOPO}
       // Sheet de altura de conteudo no celular: o tutorial tem tres linhas de
       // texto e um rodape, e um sheet de meia tela ficaria com metade vazia.
       snap="conteudo"
