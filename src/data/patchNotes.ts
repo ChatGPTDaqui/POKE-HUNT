@@ -13,6 +13,16 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.10',
+    date: '2026-12-05',
+    title: 'Ranking repaginado',
+    highlights: [
+      'Cada lista do Ranking agora abre com um pódio: os três primeiros aparecem em destaque, com coroa no primeiro lugar e medalhas de ouro, prata e bronze.',
+      'Quando você (ou um POKE seu) está na lista, a sua linha fica destacada e o topo mostra a sua posição. Tocar no nome de um treinador abre o perfil dele; tocar no nome de um POKE abre a ficha.',
+      'No ranking de Pokémon os sete critérios viraram pílulas, sem menu suspenso. No de Conquistas cada treinador ganhou uma barra de progresso até a platina.',
+    ],
+  },
+  {
     version: '9.09',
     date: '2026-12-05',
     title: 'Social repaginado',
