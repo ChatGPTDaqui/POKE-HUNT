@@ -52,6 +52,13 @@ export interface Tutorial {
   id: string
   titulo: string
   resumo: string
+  /**
+   * Uma ou duas frases que o disparo AUTOMATICO mostra (FTUE, 05/12/2026). O
+   * texto completo continua a um toque ("Ver tudo") e no menu Repetir
+   * Tutoriais. Antes o novato recebia 2 + 4 + 3 paginas de texto nos primeiros
+   * minutos, por cima da caçada que ele tinha acabado de abrir.
+   */
+  curto: string
   passos: PassoTutorial[]
 }
 
@@ -74,6 +81,7 @@ export const TUTORIAIS: Tutorial[] = [
     id: TUTORIAL_BOAS_VINDAS,
     titulo: 'Bem-vindo ao Poke Inspiration',
     resumo: 'O essencial: seu POKE luta sozinho, o cartão de Primeiros Passos mostra o que fazer, e errar não custa nada.',
+    curto: 'Seu POKE caça e luta sozinho. A faixa acima dos botões mostra o próximo passo; quando ela encher, toque em Coletar.',
     passos: [
       {
         titulo: 'Seu POKE luta sozinho',
@@ -84,7 +92,7 @@ export const TUTORIAIS: Tutorial[] = [
       {
         titulo: 'Siga os Primeiros Passos',
         corpo:
-          'O cartão no topo da tela mostra uma tarefa por vez e o que ela paga. Toque nele para ir até onde ela ' +
+          'A faixa acima dos botões mostra uma tarefa por vez e o que ela paga. Toque nela para ir até onde ela ' +
           'se cumpre; quando a barra encher, toque em Coletar. O botão que a tarefa pede pisca em verde. Se seu ' +
           'POKE desmaiar, a cura no Hospital é grátis, quantas vezes quiser.',
       },
@@ -101,6 +109,7 @@ export const TUTORIAIS: Tutorial[] = [
     id: TUTORIAL_BOT,
     titulo: 'As Automações (o Bot)',
     resumo: 'As quatro automações que agem pelo seu POKE, quais nascem ligadas e por que duas nascem desligadas.',
+    curto: 'Aqui ficam as automações que agem pelo seu POKE. Com o Auto-Catch ligado, cada selvagem vencido gasta uma Poké Ball numa tentativa de captura.',
     passos: [
       {
         titulo: 'O que este painel faz',
@@ -116,11 +125,11 @@ export const TUTORIAIS: Tutorial[] = [
           'queimado, paralisado ou congelado. Sem o item na mochila, nada acontece — o POKE continua apanhando.',
       },
       {
-        titulo: 'Auto-Catch nasce DESLIGADO',
+        titulo: 'Auto-Catch: uma bola por selvagem vencido',
         corpo:
-          'Com ele ligado, todo selvagem derrotado consome uma bola numa tentativa de captura. Nasce desligado ' +
-          'de propósito: a bola é gasta mesmo quando a captura falha, e sua conta começa com 500 Poke Balls — ' +
-          'o que acaba rápido com ele ligado. Ligue quando quiser encher a Pokédex ou vender captura na Loja.',
+          'Com ele ligado, todo selvagem derrotado consome uma bola numa tentativa de captura, mesmo quando ela ' +
+          'falha. Ele já vem ligado quando você escolhe o inicial, para a primeira captura sair logo. Sua conta ' +
+          'começa com 500 Poke Balls; desligue quando quiser guardar bolas.',
       },
       {
         titulo: 'Auto-Revive nasce DESLIGADO',
@@ -140,6 +149,7 @@ export const TUTORIAIS: Tutorial[] = [
     id: TUTORIAL_ESTAGIOS,
     titulo: 'Estágios, salas e o Lord',
     resumo: 'Como um bioma é dividido, o que abre o estágio seguinte e por que a barra para em 29 de 30.',
+    curto: 'Cada bioma tem 10 estágios. Vença o Lord no fim de um estágio para abrir o seguinte.',
     passos: [
       {
         titulo: 'Cada bioma tem 10 estágios',
@@ -183,6 +193,7 @@ export const TUTORIAIS: Tutorial[] = [
     id: TUTORIAL_CAPTURA,
     titulo: 'Seu primeiro POKE capturado',
     resumo: 'Para onde o POKE capturado vai, por que ele volta ao Nível 1 e o que a raridade dele significa.',
+    curto: 'O POKE capturado foi para a Mochila, no Nível 1. Para ele caçar junto, abra Equipe e traga-o da Mochila.',
     passos: [
       {
         titulo: 'Ele foi pra Mochila, não pra Equipe',
