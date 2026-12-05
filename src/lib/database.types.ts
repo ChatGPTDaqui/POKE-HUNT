@@ -4177,6 +4177,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      raridade_das_conquistas: { Args: Record<PropertyKey, never>; Returns: Json }
       recusar_ofertas_pendentes: {
         Args: { p_anuncio_id: string; p_exceto?: string; p_motivo: string }
         Returns: number
@@ -8654,6 +8655,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      raridade_das_conquistas: { Args: Record<PropertyKey, never>; Returns: Json }
       recusar_ofertas_pendentes: {
         Args: { p_anuncio_id: string; p_exceto?: string; p_motivo: string }
         Returns: number
