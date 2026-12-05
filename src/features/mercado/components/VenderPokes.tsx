@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Coin, Diamond, Gavel, HandCoins, PawPrint, Tag } from '@phosphor-icons/react'
 import * as mercadoRpc from '@/data/remote/mercadoRpc'
 import { SPECIES, averageIvPercent } from '@/data/pokes'
 import { rarityOf } from '@/data/rarity'
 import { useGameStateStore } from '@/stores/gameStateStore'
-import { GameButton, GameCard, GameInput, GameSelect, SectionLabel } from '@/components/game/controls'
+import { EstadoVazio, GameButton } from '@/components/game/controls'
 import { GradeDeInventario } from '@/components/game/GradeDeInventario'
 import { PokeSwatch } from '@/components/shared/PokeSwatch'
 import { useAcaoMercado } from '../hooks/useAcaoMercado'
@@ -16,6 +17,7 @@ import { EstadoDaMochila } from '@/features/bag/EstadoDaMochila'
 import { chaveDePoke, faixaDeIv, ivPercentDoPoke } from '../faixaDeIv'
 import { useMercadoStore } from '../mercadoStore'
 import { AvisoDaReferencia } from './ReferenciaDePreco'
+import { CampoComPasso } from './shared'
 import { useReferenciaNaVenda } from '../precoDeReferencia'
 
 /** Os tres jeitos de anunciar um POKE. Excludentes por construcao — ver a nota
@@ -24,6 +26,12 @@ type Modo = 'preco_fixo' | 'lance' | 'leilao'
 /** Duracoes fechadas, iguais as que `criar_leilao` aceita. A RPC recusa
  *  qualquer outro valor com frase, entao a lista aqui nao e a unica defesa. */
 type Horas = 6 | 12 | 24
+
+const MODOS: { id: Modo; nome: string; texto: string; icone: ReactNode }[] = [
+  { id: 'preco_fixo', nome: 'Preço fixo', texto: 'Compra direta, no preço que você der', icone: <Tag weight="duotone" aria-hidden /> },
+  { id: 'lance', nome: 'Somente lance', texto: 'Você aceita ou recusa cada oferta', icone: <HandCoins weight="duotone" aria-hidden /> },
+  { id: 'leilao', nome: 'Leilão', texto: 'Maior lance no fim do prazo leva', icone: <Gavel weight="duotone" aria-hidden /> },
+]
 
 export function VenderPokes() {
   // Mochila sob demanda: anunciar exige a lista, entao esta tela a pede.
@@ -74,19 +82,23 @@ export function VenderPokes() {
   if (!carregada) return <EstadoDaMochila />
 
   if (elegiveis.length === 0) {
-    return <p className="text-menu-muted">Nenhum POKE destravado na mochila para anunciar.</p>
+    return (
+      <EstadoVazio icone={<PawPrint weight="duotone" />} titulo="Nenhum POKE destravado na mochila para anunciar.">
+        POKEs travados ficam fora do Mercado. Destrave na Mochila para anunciar.
+      </EstadoVazio>
+    )
   }
 
+  const nomeDaMoeda = moeda === 'gold' ? 'ouro' : 'diamante'
   return (
-    <GameCard className="flex flex-col gap-[.45em] p-[.55em]">
-      <SectionLabel>ANUNCIAR POKE</SectionLabel>
-      {/* Grade, e nao dropdown (PH-114): o que se escolhe aqui sai da mochila,
-          e o texto do `<select>` não mostrava sprite, borda de raridade nem
-          shiny. O dado que estava no rotulo da opcao nao se perdeu — ele passou
-          pro `title`/`aria-label` do slot e pra linha de resumo abaixo, que
-          descreve o SELECIONADO em vez de todos ao mesmo tempo. */}
-      <div className="flex flex-col gap-[.2em] text-[.78em] text-menu-muted">
-        POKE
+    <div className="mc-passos">
+      <section className="mc-etapa">
+        <div className="mc-etapa-titulo"><i>1</i> Escolha o POKE</div>
+        {/* Grade, e nao dropdown (PH-114): o que se escolhe aqui sai da mochila,
+            e o texto do `<select>` não mostrava sprite, borda de raridade nem
+            shiny. O dado que estava no rotulo da opcao nao se perdeu — ele passou
+            pro `title`/`aria-label` do slot e pra linha de resumo abaixo, que
+            descreve o SELECIONADO em vez de todos ao mesmo tempo. */}
         <FiltroDePokes
           filtro={filtro}
           onFiltro={setFiltro}
@@ -96,7 +108,7 @@ export function VenderPokes() {
         {visiveis.length === 0 ? (
           // "Nada casa com o filtro" e "não tenho nada" são coisas diferentes, e
           // a lista vazia sozinha não distingue as duas.
-          <p className="py-[.4em] text-menu-muted">Nenhum POKE casa com o filtro.</p>
+          <p className="py-[.4em] text-[.8em] text-menu-muted">Nenhum POKE casa com o filtro.</p>
         ) : (
         <GradeDeInventario
           rotuloDoGrupo="POKE para anunciar"
@@ -112,135 +124,144 @@ export function VenderPokes() {
         />
         )}
         {escolhido && (
-          <span className="text-menu-ink">
+          <span className="mc-escolhido">
             {escolhido.isShiny ? '✨ ' : ''}
-            {SPECIES[escolhido.speciesId].name} Lv{escolhido.level} · {rarityOf(escolhido).label}
+            <b>{SPECIES[escolhido.speciesId].name}</b> Lv{escolhido.level} · {rarityOf(escolhido).label}
             {' · '}IV {averageIvPercent(escolhido.ivs).toFixed(0)}%
           </span>
         )}
-      </div>
-      {/* Os tres modos sao MUTUAMENTE EXCLUSIVOS, entao viraram uma selecao e
-          nao dois checkboxes (PH-101). Com dois booleanos haveria quatro
-          estados, dois deles sem significado — "leilao e preco fixo ao mesmo
-          tempo" e uma combinacao que a check do banco recusa, e a tela nao
-          deveria nem ser capaz de montar. */}
-      <label className="flex flex-col gap-[.2em] text-[.78em] text-menu-muted">
-        Como vender
-        <GameSelect value={modo} onChange={(e) => setModo(e.target.value as Modo)}>
-          <option value="preco_fixo">Preço fixo — compra direta</option>
-          <option value="lance">Somente lance — você aceita ou recusa</option>
-          <option value="leilao">Leilão — maior lance no fim leva</option>
-        </GameSelect>
-      </label>
+      </section>
 
-      <div className="flex flex-wrap items-end gap-[.5em]">
-        {/* Sem compra direta nao existe preco — o campo sai da tela em vez de
-            ficar desabilitado com um numero que nao vale nada. */}
-        {modo === 'preco_fixo' && (
-          <label className="flex flex-col gap-[.2em] text-[.78em] text-menu-muted">
-            Preço
-            <GameInput
-              type="number" min={1} className="w-[8em]" value={preco}
-              onChange={(e) => { ref.marcarEditado(); setPreco(Math.max(1, Math.floor(Number(e.target.value) || 1))) }}
+      <section className="mc-etapa">
+        <div className="mc-etapa-titulo"><i>2</i> Como vender</div>
+        {/* Os tres modos sao MUTUAMENTE EXCLUSIVOS, entao sao uma escolha unica
+            e nao dois checkboxes (PH-101). Com dois booleanos haveria quatro
+            estados, dois deles sem significado — "leilao e preco fixo ao mesmo
+            tempo" e uma combinacao que a check do banco recusa, e a tela nao
+            deveria nem ser capaz de montar. */}
+        <div role="radiogroup" aria-label="Como vender" className="mc-modos">
+          {MODOS.map((m) => (
+            <button
+              key={m.id} type="button" role="radio" aria-checked={modo === m.id}
+              className="mc-modo-opcao" onClick={() => setModo(m.id)}
+            >
+              {m.icone}
+              <b>{m.nome}</b>
+              <span>{m.texto}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="mc-campos">
+          <div className="mc-campo">
+            Moeda
+            <span role="radiogroup" aria-label="Moeda" className="mc-escolhas">
+              <button type="button" role="radio" aria-checked={moeda === 'gold'} onClick={() => setMoeda('gold')}>
+                <span className="text-gold"><Coin weight="fill" aria-hidden /></span> Ouro
+              </button>
+              <button type="button" role="radio" aria-checked={moeda === 'diamond'} onClick={() => setMoeda('diamond')}>
+                <span className="text-diamond"><Diamond weight="fill" aria-hidden /></span> Diamante
+              </button>
+            </span>
+          </div>
+          {/* Sem compra direta nao existe preco — o campo sai da tela em vez de
+              ficar desabilitado com um numero que nao vale nada. */}
+          {modo === 'preco_fixo' && (
+            <CampoComPasso
+              rotulo="Preço" valor={preco}
+              onValor={(v) => { ref.marcarEditado(); setPreco(Math.max(1, v)) }}
             />
-          </label>
+          )}
+          {modo === 'leilao' && (
+            <>
+              <div className="mc-campo">
+                Duração
+                <span role="radiogroup" aria-label="Duração" className="mc-escolhas">
+                  {([6, 12, 24] as const).map((h) => (
+                    <button key={h} type="button" role="radio" aria-checked={horas === h} onClick={() => setHoras(h)}>{h}h</button>
+                  ))}
+                </span>
+              </div>
+              <CampoComPasso
+                rotulo="Lance mínimo" valor={lanceMinimo}
+                onValor={(v) => { ref.marcarEditado(); setLanceMinimo(Math.max(1, v)) }}
+              />
+              <CampoComPasso rotulo="Incremento" valor={incremento} largura="4.5em" onValor={(v) => setIncremento(Math.max(1, v))} />
+            </>
+          )}
+        </div>
+
+        {escolhido && (
+          <AvisoDaReferencia referencia={ref.referencia} aviso={modo === 'lance' ? null : ref.aviso} moeda={moeda} confirmandoBaixo={ref.confirmandoBaixo} />
+        )}
+      </section>
+
+      <section className="mc-etapa">
+        <div className="mc-etapa-titulo"><i>3</i> Confirmar</div>
+        {/* So em preco fixo. Nos outros dois modos nao ha preco pra descontar
+            ainda: em "somente lance" o valor sai do lance aceito (a taxa
+            aparece na hora de aceitar, em Ativos) e em leilao sai do maior
+            lance no fim do prazo. Descontar `preco` neles mostraria um
+            liquido calculado sobre um campo que aquele modo nem usa. */}
+        {modo === 'preco_fixo' && (
+          <div className="mc-recibo">
+            <div className="mc-recibo-linha"><span>Preço</span><span>{fmt.format(preco)}</span></div>
+            <div className="mc-recibo-linha">
+              <span>{taxa > 0 ? `Taxa do Mercado (${regra.percentual}%)` : `Sem taxa em ${nomeDaMoeda}`}</span>
+              <span>{taxa > 0 ? `− ${fmt.format(taxa)}` : '0'}</span>
+            </div>
+            <div className="mc-recibo-linha" data-total>
+              <span>Você recebe</span>
+              <span className={moeda === 'gold' ? 'text-gold' : 'text-diamond'}>{fmt.format(preco - taxa)}</span>
+            </div>
+          </div>
+        )}
+        {modo === 'lance' && (
+          <p className="mc-nota">
+            O anúncio sai sem preço: outros jogadores enviam ofertas em {nomeDaMoeda} e
+            você aceita ou recusa em <b>Anúncios Ativos</b>. O valor de quem oferta fica retido até você responder.
+          </p>
         )}
         {modo === 'leilao' && (
-          <>
-            <label className="flex flex-col gap-[.2em] text-[.78em] text-menu-muted">
-              Duração
-              <GameSelect value={horas} onChange={(e) => setHoras(Number(e.target.value) as Horas)}>
-                <option value={6}>6 horas</option>
-                <option value={12}>12 horas</option>
-                <option value={24}>24 horas</option>
-              </GameSelect>
-            </label>
-            <label className="flex flex-col gap-[.2em] text-[.78em] text-menu-muted">
-              Lance mínimo
-              <GameInput
-                type="number" min={1} className="w-[8em]" value={lanceMinimo}
-                onChange={(e) => { ref.marcarEditado(); setLanceMinimo(Math.max(1, Math.floor(Number(e.target.value) || 1))) }}
-              />
-            </label>
-            <label className="flex flex-col gap-[.2em] text-[.78em] text-menu-muted">
-              Incremento
-              <GameInput
-                type="number" min={1} className="w-[7em]" value={incremento}
-                onChange={(e) => setIncremento(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
-              />
-            </label>
-          </>
+          <p className="mc-nota">
+            Encerra sozinho no fim do prazo e o maior lance leva —{' '}
+            <b>você não decide, e não dá para retirar depois do primeiro lance</b>. Cada lance novo tem que superar o
+            anterior pelo incremento. Lance nos últimos 30 segundos estende o leilão em 30 segundos, então quem quer
+            ganhar precisa cobrir de verdade em vez de esperar o último instante.
+          </p>
         )}
-        <label className="flex flex-col gap-[.2em] text-[.78em] text-menu-muted">
-          Moeda
-          <GameSelect value={moeda} onChange={(e) => setMoeda(e.target.value as typeof moeda)}>
-            <option value="gold">Ouro</option>
-            <option value="diamond">Diamante</option>
-          </GameSelect>
-        </label>
-        <div className="flex-1 text-[.8em] text-menu-muted">
-          {/* So em preco fixo. Nos outros dois modos nao ha preco pra descontar
-              ainda: em "somente lance" o valor sai do lance aceito (a taxa
-              aparece na hora de aceitar, em Ativos) e em leilao sai do maior
-              lance no fim do prazo. Descontar `preco` neles mostraria um
-              liquido calculado sobre um campo que aquele modo nem usa. */}
-          {modo === 'preco_fixo' && (
-            taxa > 0
-              ? <>Você recebe <b className="text-gold">{fmt.format(preco - taxa)}</b>
-                <span className="text-menu-muted"> (taxa de {regra.percentual}%: {fmt.format(taxa)})</span>.{' '}</>
-              : <>Você recebe <b className="text-gold">{fmt.format(preco)}</b>
-                <span className="text-menu-muted"> (sem taxa em {moeda === 'gold' ? 'ouro' : 'diamante'})</span>.{' '}</>
-          )}
-          O POKE sai da sua mochila enquanto o anuncio estiver de pe.
-        </div>
-      </div>
+        <p className="mc-nota">O POKE sai da sua mochila enquanto o anuncio estiver de pe.</p>
 
-      {escolhido && (
-        <AvisoDaReferencia referencia={ref.referencia} aviso={modo === 'lance' ? null : ref.aviso} moeda={moeda} confirmandoBaixo={ref.confirmandoBaixo} />
-      )}
-
-      {modo === 'lance' && (
-        <p className="text-[.78em] text-menu-muted">
-          O anúncio sai sem preço: outros jogadores enviam ofertas em {moeda === 'gold' ? 'ouro' : 'diamante'} e
-          você aceita ou recusa em <b>Anúncios Ativos</b>. O valor de quem oferta fica retido até você responder.
-        </p>
-      )}
-      {modo === 'leilao' && (
-        <p className="text-[.78em] text-menu-muted">
-          Encerra sozinho no fim do prazo e o maior lance leva —{' '}
-          <b>você não decide, e não dá para retirar depois do primeiro lance</b>. Cada lance novo tem que superar o
-          anterior pelo incremento. Lance nos últimos 30 segundos estende o leilão em 30 segundos, então quem quer
-          ganhar precisa cobrir de verdade em vez de esperar o último instante.
-        </p>
-      )}
-
-      <GameButton
-        variant="primary"
-        carregando={anunciar.isPending || leiloar.isPending}
-        disabled={!escolhido}
-        onClick={() => {
-          if (!escolhido) return
-          if (modo !== 'lance' && !ref.podeConfirmar()) return
-          if (modo === 'leilao') {
-            leiloar.mutate({
+        <GameButton
+          variant="primary"
+          block
+          carregando={anunciar.isPending || leiloar.isPending}
+          disabled={!escolhido}
+          onClick={() => {
+            if (!escolhido) return
+            if (modo !== 'lance' && !ref.podeConfirmar()) return
+            if (modo === 'leilao') {
+              leiloar.mutate({
+                pokeUid: escolhido.uid,
+                currency: moeda,
+                horas,
+                lanceMinimo,
+                incrementoMinimo: incremento,
+              })
+              return
+            }
+            anunciar.mutate({
               pokeUid: escolhido.uid,
+              price: modo === 'lance' ? null : preco,
               currency: moeda,
-              horas,
-              lanceMinimo,
-              incrementoMinimo: incremento,
+              apenasOferta: modo === 'lance',
             })
-            return
-          }
-          anunciar.mutate({
-            pokeUid: escolhido.uid,
-            price: modo === 'lance' ? null : preco,
-            currency: moeda,
-            apenasOferta: modo === 'lance',
-          })
-        }}
-      >
-        {modo === 'leilao' ? 'Abrir leilão' : modo === 'lance' ? 'Abrir para lances' : 'Colocar a venda'}
-      </GameButton>
-    </GameCard>
+          }}
+        >
+          <Tag weight="fill" aria-hidden />
+          {modo === 'leilao' ? 'Abrir leilão' : modo === 'lance' ? 'Abrir para lances' : 'Colocar a venda'}
+        </GameButton>
+      </section>
+    </div>
   )
 }
