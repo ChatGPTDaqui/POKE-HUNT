@@ -8,14 +8,43 @@ import { Painel } from '@/components/game/Painel'
 import { GameButton } from '@/components/game/controls'
 import { cn } from '@/lib/utils'
 
+// Abaixo da barra de status do topo (~4,7em, z 59, acima do tutorial em 56).
+// O padrao da janela (7,5vh) fica por baixo dela em tela de ate ~1100px de
+// altura e esconde o titulo.
+const TOPO = 'max(7.5vh, 6em)'
+
 export function TutorialModal() {
   const aberto = useTutorialStore((s) => s.aberto)
   const passo = useTutorialStore((s) => s.passo)
   const fechar = useTutorialStore((s) => s.fechar)
   const proximo = useTutorialStore((s) => s.proximo)
   const anterior = useTutorialStore((s) => s.anterior)
+  const compacto = useTutorialStore((s) => s.compacto)
+  const expandir = useTutorialStore((s) => s.expandir)
 
   if (!aberto) return null
+  if (compacto) {
+    return (
+      <Painel
+        winKey="tutorial"
+        widthEm={26}
+        defaultTop={TOPO}
+        snap="conteudo"
+        zIndex={56}
+        backdropZIndex={55}
+        onClose={fechar}
+        title={aberto.titulo}
+        footer={
+          <div className="flex items-center justify-end gap-[.4em]">
+            {aberto.passos.length > 0 && <GameButton onClick={expandir}>Ver tudo</GameButton>}
+            <GameButton variant="primary" onClick={fechar}>Entendi</GameButton>
+          </div>
+        }
+      >
+        <p className="text-[.95em] leading-[1.55] text-menu-ink">{aberto.curto}</p>
+      </Painel>
+    )
+  }
   const atual = aberto.passos[passo]
   const ultimo = passo === aberto.passos.length - 1
 
@@ -23,6 +52,7 @@ export function TutorialModal() {
     <Painel
       winKey="tutorial"
       widthEm={30}
+      defaultTop={TOPO}
       // Sheet de altura de conteudo no celular: o tutorial tem tres linhas de
       // texto e um rodape, e um sheet de meia tela ficaria com metade vazia.
       snap="conteudo"

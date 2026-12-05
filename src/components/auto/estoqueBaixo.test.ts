@@ -139,3 +139,16 @@ describe('item comum continua medido sozinho (PH-144)', () => {
     expect(estoqueDoItemDeRegra({ poke_ball: 3, ultra_ball: 99 }, 'poke_ball')).toBe(3)
   })
 })
+
+describe('bola de shiny sem estoque não acende o robô (FTUE, 05/12/2026)', () => {
+  const shiny = { ballId: 'poke_ball', shinyBallId: 'great_ball', catchShinyEnabled: true }
+  it('conta nova com 0 Great Ball: só a bola comum entra em uso', () => {
+    const ids = itensEmUso(estado({ autoCatchConfig: shiny, items: { poke_ball: 500, great_ball: 0 } }))
+    expect(ids).toContain('poke_ball')
+    expect(ids).not.toContain('great_ball')
+  })
+  it('com alguma Great Ball, a bola de shiny volta a ser vigiada', () => {
+    const ids = itensEmUso(estado({ autoCatchConfig: shiny, items: { poke_ball: 500, great_ball: 3 } }))
+    expect(ids).toContain('great_ball')
+  })
+})

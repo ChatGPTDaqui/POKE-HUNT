@@ -48,6 +48,7 @@ import { useMedirAltura } from '@/hooks/useMedirAltura'
 import { useGestaoAberta } from '@/hooks/useGestaoAberta'
 import { cn } from '@/lib/utils'
 import { useCarregarDiario } from '@/features/primeirosPassos/Diario'
+import { FaixaDoPasso } from '@/features/primeirosPassos/FaixaDoPasso'
 import { useAvisoSemGolpeDeDano } from './useAvisoSemGolpeDeDano'
 import { useCarregarConquistas } from './useCarregarConquistas'
 
@@ -167,6 +168,7 @@ export function HudLayer() {
             mode === 'deitado' ? 'max-w-[38em]' : 'max-w-[52em]',
           )}
         >
+          {!painelAberto && <FaixaDoPasso />}
           {!chatFlutuante && !painelAberto && <ChatMobile />}
           <ActionDock />
         </div>

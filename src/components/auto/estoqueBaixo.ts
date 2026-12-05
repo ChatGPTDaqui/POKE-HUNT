@@ -126,12 +126,21 @@ export function itensEmUso(estado: {
   autoCatchConfig: { ballId: string; shinyBallId: string; catchShinyEnabled: boolean }
   autoCatchRules: { ballItemId: string }[]
   autoStatusConfig: Record<string, boolean>
+  items?: Record<string, number>
 }): string[] {
   const ids: string[] = []
   if (estado.autoToggles.autoPot) ids.push(...estado.autoPotRules.map((r) => r.itemId))
   if (estado.autoToggles.autoCatch) {
     ids.push(estado.autoCatchConfig.ballId)
-    if (estado.autoCatchConfig.catchShinyEnabled) ids.push(estado.autoCatchConfig.shinyBallId)
+    // A bola de shiny so entra quando o jogador TEM alguma. Conta nova nasce com
+    // 0 Great Ball (as 25 chegam no Passo 3), e com o Auto-Catch ligado no
+    // inicial o robo piscava em vermelho desde o primeiro segundo, por uma bola
+    // que so seria usada num shiny. A bola comum continua avisando sempre.
+    const { shinyBallId, ballId } = estado.autoCatchConfig
+    if (estado.autoCatchConfig.catchShinyEnabled
+      && (shinyBallId === ballId || !estado.items || (estado.items[shinyBallId] ?? 0) > 0)) {
+      ids.push(shinyBallId)
+    }
     ids.push(...estado.autoCatchRules.map((r) => r.ballItemId))
   }
   // A FAMILIA, e nao `'revive'`: o bot usa o revive mais barato que tiver (ver

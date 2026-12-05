@@ -57,6 +57,12 @@ export function totalDePendencias(p: PendenciasDeMissoes): number {
  */
 export function abaInicial(
   p: PendenciasDeMissoes, ultima: AbaDeMissoes, trancada: (aba: AbaDeMissoes) => boolean,
+  prioridade?: AbaDeMissoes,
 ): AbaDeMissoes {
+  // FTUE (05/12/2026): enquanto houver Primeiro Passo pela frente, a janela abre
+  // em Objetivos. Antes o selo da bandeira (o login do dia) abria o calendario do
+  // Diario, e o Passo 1 ficava numa aba que o novato nao sabia que existia. O
+  // login do dia tambem aparece em Objetivos, entao nada some.
+  if (prioridade && !trancada(prioridade)) return prioridade
   return ABAS_DE_MISSOES.find(({ aba }) => (p[aba] ?? 0) > 0 && !trancada(aba))?.aba ?? ultima
 }

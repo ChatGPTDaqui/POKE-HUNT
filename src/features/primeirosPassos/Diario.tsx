@@ -54,7 +54,25 @@ export async function coletar(item: ItemDoDiario, recompensa: RecompensaDoPasso,
   // aba, virada do dia) para a tela parar de oferecer o que não vale mais.
   await useDiarioStore.getState().abrir()
   if (ok && avisar) useToastStore.getState().pushToast(`Diário: ${textoDaRecompensa(recompensa)}`, 'success', 'world')
+  if (ok && item === 'login') avisarAmanha()
   return ok
+}
+
+/**
+ * FTUE (05/12/2026): o gancho do dia seguinte. Nenhum dos novatos de dezembro
+ * voltou no D1, e nada na tela dizia que voltar pagava. Depois de coletar o
+ * login do dia, uma linha diz o que o próximo dia paga.
+ */
+function avisarAmanha(): void {
+  // A contagem é por mês: se amanhã já é outro mês, o calendário recomeça no dia 1.
+  const agora = new Date()
+  const mesQueVira = diaDeBrasilia(agora).slice(0, 7) !== diaDeBrasilia(new Date(agora.getTime() + msAteVirarODia(agora) + 60_000)).slice(0, 7)
+  const proximo = mesQueVira ? 1 : useDiarioStore.getState().loginsNoMes + 1
+  const nivel = useGameStateStore.getState().trainer.level
+  useToastStore.getState().pushToast(
+    `Volte amanhã: o dia ${proximo} do login paga ${textoDaRecompensa(recompensaDoLogin(proximo, nivel))}.`,
+    'info', 'world',
+  )
 }
 
 /** Prêmios do Diário prontos agora (login + metas batidas), com o valor de cada um. */
