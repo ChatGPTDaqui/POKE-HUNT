@@ -101,7 +101,7 @@ const WIDTHS: Partial<Record<ScreenName, number>> = {
   social: 48,
   // Linha de ranking: posicao + icone + nome + treinador + nivel + valor. Em
   // 36em o nome do POKE e o do treinador brigam pelo mesmo espaco truncado.
-  ranking: 44,
+  ranking: 46,
   // Grade de 18 tipos + painel de detalhe lado a lado, mesmo raciocinio do Bestiario.
   especialidades: 56,
   conquistas: 44,

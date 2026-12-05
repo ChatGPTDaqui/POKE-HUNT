@@ -1,13 +1,20 @@
-// Ranking: Treinadores, Pokemon (por sete criterios) e Hall da Fama.
+// Ranking: Treinadores, Pokemon (por sete criterios), Hall da Fama e
+// Conquistas.
 //
 // TUDO vem do servidor. O cliente nao tem como montar isso sozinho — ele so
 // enxerga o proprio save, e a RLS (corretamente) nao deixa ler a linha de
-// outro jogador. Sem `VITE_SERVIDOR_URL` a tela diz isso em vez de mostrar uma
-// lista com um jogador so.
-import { useState } from 'react'
-import { AvatarDoTreinador } from '@/components/shared/AvatarDoTreinador'
-import { Crown, Medal, Sword, UserPlus } from '@phosphor-icons/react'
+// outro jogador.
+//
+// As quatro abas desenham a MESMA coisa: um podio com os tres primeiros e a
+// lista do quarto em diante. Cada aba so traduz as suas entradas para
+// `Posto` (rosto, nome, linha de baixo, valor e acoes); o podio, a lista, o
+// destaque de "voce" e os estados de carga/erro/vazio sao um codigo so.
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  Crown, Lightning, Medal, PawPrint, ShieldStar, Sword, Trophy, UserPlus, UsersThree,
+} from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
+import { AvatarDoTreinador } from '@/components/shared/AvatarDoTreinador'
 import type { CriterioPoke, EntradaTreinador, EntradaPoke, EntradaHall } from '@/data/remote/servidor'
 import * as rankingRpc from '@/data/remote/rankingRpc'
 import { usePedirAmizade } from '@/features/social/usePedirAmizade'
@@ -17,8 +24,9 @@ import { faceIconUrl } from '@/data/sprites'
 import { rarityOf } from '@/data/rarity'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
 import { useGameStateStore } from '@/stores/gameStateStore'
-import { SegmentedTabs, GameSelect, SectionLabel, GameButton } from '@/components/game/controls'
-import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/authStore'
+import { useDeviceMode, useUiStore } from '@/stores/uiStore'
+import { Carregando, EstadoVazio, PilulasDeFiltro, SegmentedTabs } from '@/components/game/controls'
 import { entrarNaArena } from '@/features/arena/arena'
 import { randomSeed } from '@/core/rng'
 import { rankingConquistas, type EntradaRankingConquistas } from '@/data/remote/conquistasRpc'
@@ -26,14 +34,15 @@ import { CATALOGO_DE_CONQUISTAS } from '@/data/generated/conquistas.generated'
 import { COR_DO_NIVEL_DE_CONQUISTA } from '@/features/conquistas/nivelDeConquista'
 import { nivelDaMoldura, resumoDaPlatina } from '@/features/conquistas/resumoDeConquistas'
 import { TituloDoTreinador } from '@/features/conquistas/ConquistasDoTreinador'
+import './ranking.css'
 
 type Aba = 'treinadores' | 'pokemon' | 'hall' | 'conquistas'
 
-const ABAS: { value: Aba; label: string }[] = [
-  { value: 'treinadores', label: 'Treinadores' },
-  { value: 'pokemon', label: 'Pokémon' },
-  { value: 'hall', label: 'Hall da Fama' },
-  { value: 'conquistas', label: 'Conquistas' },
+const ABAS: { value: Aba; label: string; icone: ReactNode }[] = [
+  { value: 'treinadores', label: 'Treinadores', icone: <UsersThree /> },
+  { value: 'pokemon', label: 'Pokémon', icone: <PawPrint /> },
+  { value: 'hall', label: 'Hall da Fama', icone: <Medal /> },
+  { value: 'conquistas', label: 'Conquistas', icone: <Trophy /> },
 ]
 
 const CRITERIOS: { value: CriterioPoke; label: string }[] = [
@@ -51,22 +60,49 @@ const CRITERIOS: { value: CriterioPoke; label: string }[] = [
 // segundo.
 const STALE_MS = 60000
 
+const fmt = new Intl.NumberFormat('pt-BR')
+const MEDALHA = ['rk-ouro', 'rk-prata', 'rk-bronze'] as const
+
+/** Uma posição do ranking, já pronta para o pódio ou para a lista. */
+interface Posto {
+  chave: string
+  /** Dono da linha: decide o destaque de "você" e abre o perfil público. */
+  userId: string
+  rosto: (tamanho: number) => ReactNode
+  nome: string
+  shiny?: boolean
+  /** Clique no nome. Sem ele o nome abre o perfil público do treinador. */
+  aoAbrir?: () => void
+  sub?: ReactNode
+  valor: string
+  valorRotulo: string
+  acoes?: ReactNode
+  /** Cor do aro do rosto na lista (raridade do POKE, moldura de conquista). */
+  cor?: string
+  extra?: ReactNode
+}
+
 export function RankingMenu() {
+  const { compacto } = useDeviceMode()
   const [aba, setAba] = useState<Aba>('treinadores')
   const [criterio, setCriterio] = useState<CriterioPoke>('level')
+  // No celular as quatro abas não cabem com ícone.
+  const abas = compacto ? ABAS.map(({ value, label }) => ({ value, label })) : ABAS
 
   return (
-    <div className="flex flex-col gap-[.5em]">
-      <SegmentedTabs value={aba} onChange={setAba} options={ABAS} />
+    <div className="flex flex-col gap-[.6em]">
+      <SegmentedTabs value={aba} onChange={setAba} options={abas} />
       {aba === 'treinadores' && <AbaTreinadores />}
       {aba === 'pokemon' && (
         <>
-          <label className="flex items-center gap-[.5em] text-[.82em] text-menu-ink">
-            Critério
-            <GameSelect value={criterio} onChange={(e) => setCriterio(e.target.value as CriterioPoke)}>
-              {CRITERIOS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-            </GameSelect>
-          </label>
+          <PilulasDeFiltro
+            rotulo="Critério"
+            value={criterio}
+            onChange={setCriterio}
+            options={CRITERIOS}
+            // Sete pílulas viram três linhas no celular; lá elas rolam de lado.
+            className={compacto ? 'rk-criterios' : undefined}
+          />
           <AbaPokemon criterio={criterio} />
         </>
       )}
@@ -76,10 +112,19 @@ export function RankingMenu() {
   )
 }
 
-function Estado({ carregando, erro, vazio, children }: {
-  carregando: boolean; erro: unknown; vazio: boolean; children: React.ReactNode
+// ---------------------------------------------------------------- comum
+
+function Quadro({ carregando, erro, postos, legenda, vazio, deQuem = 'treinador' }: {
+  /** No ranking de POKE a linha destacada é o SEU POKE, não você. */
+  deQuem?: 'treinador' | 'poke'
+  carregando: boolean
+  erro: unknown
+  postos: Posto[]
+  legenda: ReactNode
+  vazio?: ReactNode
 }) {
-  if (carregando) return <div className="p-[1em] text-center text-[.85em] text-menu-muted">Carregando…</div>
+  const meuId = useAuthStore((s) => s.user?.id ?? null)
+  if (carregando) return <Carregando />
   if (erro) {
     return (
       <div className="p-[1em] text-center text-[.85em] text-bad">
@@ -87,39 +132,104 @@ function Estado({ carregando, erro, vazio, children }: {
       </div>
     )
   }
-  if (vazio) return <div className="p-[1em] text-center text-[.85em] text-menu-muted">Ninguém por aqui ainda.</div>
-  return <>{children}</>
-}
+  if (postos.length === 0) {
+    return <EstadoVazio icone={<Trophy weight="duotone" />} titulo="Ninguém por aqui ainda.">{vazio}</EstadoVazio>
+  }
 
-function Posicao({ n }: { n: number }) {
-  // Ouro/prata/bronze nos tres primeiros; o resto e so o numero.
-  const cor = n === 1 ? 'text-gold' : n === 2 ? 'text-menu-ink' : n === 3 ? 'text-[#c07a3e]' : 'text-menu-muted'
-  return <span className={cn('w-[2.2em] shrink-0 text-right font-mono text-[.9em] font-bold', cor)}>#{n}</span>
-}
+  const minhaPosicao = meuId ? postos.findIndex((p) => p.userId === meuId) + 1 : 0
+  // Pódio só com três: com um ou dois ele parece um gráfico quebrado.
+  const podio = postos.length >= 3 ? postos.slice(0, 3) : []
+  const resto = postos.slice(podio.length)
 
-function Linha({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) {
-  const classe = 'journey-ranking-row flex w-full items-center gap-[.45em] rounded-[.45em] border border-menu-line px-[.6em] py-[.4em] text-left'
-  // `<button>` e nao um `<div onClick>`: a linha vira foco de teclado e
-  // anuncia como acionavel, sem nenhum handler extra.
-  if (!onClick) return <div className={classe}>{children}</div>
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(classe, 'cursor-pointer bg-transparent font-[inherit] text-[inherit] hover:border-menu-line hover:bg-menu-card')}
+    <div className="flex flex-col gap-[.55em]">
+      <div className="rk-cabeca">
+        <span className="rk-legenda">{legenda}</span>
+        {minhaPosicao > 0 && (
+          <span className="rk-voce"><ShieldStar weight="fill" aria-hidden /> {deQuem === 'poke' ? 'Seu melhor POKE está em' : 'Você está em'} <b>#{minhaPosicao}</b></span>
+        )}
+      </div>
+
+      {podio.length === 3 && (
+        <div className="rk-podio" role="list" aria-label="Pódio">
+          {/* Ordem de leitura 1-2-3; o `order` do CSS põe o 1º no meio. */}
+          {[0, 1, 2].map((i) => <Degrau key={podio[i].chave} p={podio[i]} lugar={i + 1} />)}
+        </div>
+      )}
+
+      {resto.length > 0 && (
+        <ol className="rk-lista" start={podio.length + 1}>
+          {resto.map((p, i) => (
+            <LinhaDoRanking key={p.chave} p={p} lugar={podio.length + i + 1} eu={p.userId === meuId} marcaEu={deQuem === 'poke' ? '(seu)' : '(você)'} />
+          ))}
+        </ol>
+      )}
+    </div>
+  )
+}
+
+function abrirPerfil(p: Posto) {
+  return p.aoAbrir ?? (() => useUiStore.getState().abrirPerfilPublico({ userId: p.userId, nome: p.nome }))
+}
+
+function Degrau({ p, lugar }: { p: Posto; lugar: number }) {
+  return (
+    <div
+      role="listitem"
+      className={`rk-degrau ${MEDALHA[lugar - 1]}`}
+      data-lugar={lugar}
+      style={{ order: lugar === 1 ? 2 : lugar === 2 ? 1 : 3 }}
     >
-      {children}
-    </button>
+      <span className="rk-degrau-rosto">
+        {lugar === 1 && <Crown className="rk-coroa" weight="fill" aria-hidden />}
+        {p.rosto(lugar === 1 ? 4.4 : 3.6)}
+        <span className="rk-selo-lugar" aria-label={`${lugar}º lugar`}>{lugar}</span>
+      </span>
+      <button type="button" className="rk-degrau-botao" onClick={abrirPerfil(p)}>
+        <span className="rk-degrau-nome" data-shiny={p.shiny || undefined}>{p.shiny && '✨ '}{p.nome}</span>
+        {p.sub && <span className="rk-degrau-sub">{p.sub}</span>}
+      </button>
+      <span className="rk-degrau-valor">{p.valor}{p.valorRotulo && <small> {p.valorRotulo}</small>}</span>
+      <span className="rk-degrau-acoes">{p.acoes}</span>
+      <span className="rk-degrau-base" aria-hidden>{lugar}</span>
+    </div>
+  )
+}
+
+function LinhaDoRanking({ p, lugar, eu, marcaEu }: { p: Posto; lugar: number; eu: boolean; marcaEu: string }) {
+  return (
+    <li className="rk-linha" data-eu={eu || undefined} style={p.cor ? ({ '--rk-cor': p.cor } as CSSProperties) : undefined}>
+      <span className="rk-pos">{lugar}</span>
+      {p.rosto(2.2)}
+      <button type="button" className="rk-meio" onClick={abrirPerfil(p)}>
+        <span className="rk-nome" data-shiny={p.shiny || undefined}>
+          {p.shiny && '✨ '}{p.nome}{eu && <span className="font-medium text-menu-muted"> {marcaEu}</span>}
+        </span>
+        {p.sub && <span className="rk-sub">{p.sub}</span>}
+        {p.extra}
+      </button>
+      <span className="rk-valor">
+        <b>{p.valor}</b>
+        {p.valorRotulo && <small>{p.valorRotulo}</small>}
+      </span>
+      {p.acoes && <span className="rk-acoes">{p.acoes}</span>}
+    </li>
+  )
+}
+
+function RostoDoTreinador({ userId, tamanho, cor }: { userId: string; tamanho: number; cor?: string }) {
+  return (
+    <span className="rk-rosto" style={cor ? { borderRadius: '50%', boxShadow: `0 0 0 2px ${cor}` } : undefined}>
+      <AvatarDoTreinador userId={userId} tamanho={tamanho} />
+    </span>
   )
 }
 
 /**
- * Icone de pedir amizade no fim de uma linha do ranking (PH-214).
- *
- * Icone, e nao botao com texto: o ranking e uma LISTA pra ler, e um "Adicionar
- * amigo" escrito em cada linha competiria com o nome e o nivel, que sao o
- * conteudo. A regra e a resposta vem toda de `usePedirAmizade` — ver o cabecalho
- * daquele arquivo pra por que nada disso mora no cliente.
+ * Icone de pedir amizade (PH-214). Icone, e nao botao com texto: o ranking e
+ * uma LISTA pra ler, e um "Adicionar amigo" escrito em cada linha competiria
+ * com o nome e o nivel, que sao o conteudo. A regra e a resposta vem toda de
+ * `usePedirAmizade`.
  */
 function BotaoAdicionarAmigo({ nick }: { nick: string }) {
   const { pedir, enviando, souEu } = usePedirAmizade()
@@ -127,16 +237,18 @@ function BotaoAdicionarAmigo({ nick }: { nick: string }) {
   return (
     <button
       type="button"
+      className="rk-btn"
       aria-label={`Adicionar ${nick} como amigo`}
       title={`Adicionar ${nick} como amigo`}
       disabled={enviando}
       onClick={() => pedir(nick)}
-      className="shrink-0 rounded-[.35em] p-[.25em] text-menu-muted transition-colors hover:bg-menu-wash hover:text-menu-ink disabled:opacity-40"
     >
-      <UserPlus className="text-[1.05em]" />
+      <UserPlus />
     </button>
   )
 }
+
+// ---------------------------------------------------------------- abas
 
 function AbaTreinadores() {
   const { data, isLoading, error } = useQuery({
@@ -145,29 +257,22 @@ function AbaTreinadores() {
     staleTime: STALE_MS,
   })
   const entradas: EntradaTreinador[] = data?.entradas ?? []
-
-  return (
-    <Estado carregando={isLoading} erro={error} vazio={entradas.length === 0}>
-      <div className="flex flex-col gap-[.3em]">
-        {entradas.map((e, i) => (
-          <Linha key={e.userId}>
-            <Posicao n={i + 1} />
-            <Crown className={cn('shrink-0 text-[1.1em]', i === 0 ? 'text-gold' : 'text-menu-muted')} />
-            <AvatarDoTreinador userId={e.userId} tamanho={1.6} />
-            <span className="journey-ranking-name min-w-0 flex-1 truncate">{e.nome}</span>
-            <span className="shrink-0 text-[.85em] text-menu-ink">Lv {e.nivel}</span>
-            <span className="shrink-0 font-mono text-[.75em] text-menu-muted">{e.exp.toLocaleString('pt-BR')} XP</span>
-            {/* Ultimo da linha, e um icone: o ranking e uma LISTA pra ler, e um
-                botao com texto em cada linha competiria com o nome e o nivel,
-                que sao o conteudo. `Linha` sem `onClick` continua sendo `div`,
-                entao nao ha botao dentro de botao. */}
-            <BotaoAdicionarAmigo nick={e.nome} />
-            <BotaoConvidarTroca userId={e.userId} />
-          </Linha>
-        ))}
-      </div>
-    </Estado>
-  )
+  const postos: Posto[] = entradas.map((e) => ({
+    chave: e.userId,
+    userId: e.userId,
+    rosto: (t) => <RostoDoTreinador userId={e.userId} tamanho={t} />,
+    nome: e.nome,
+    sub: `${fmt.format(e.exp)} XP`,
+    valor: `Nv ${e.nivel}`,
+    valorRotulo: '',
+    acoes: (
+      <>
+        <BotaoAdicionarAmigo nick={e.nome} />
+        <BotaoConvidarTroca userId={e.userId} />
+      </>
+    ),
+  }))
+  return <Quadro carregando={isLoading} erro={error} postos={postos} legenda="Os 50 treinadores de nível mais alto." />
 }
 
 function AbaPokemon({ criterio }: { criterio: CriterioPoke }) {
@@ -183,58 +288,55 @@ function AbaPokemon({ criterio }: { criterio: CriterioPoke }) {
     staleTime: STALE_MS,
   })
   const entradas: EntradaPoke[] = data?.entradas ?? []
+  const rotulo = CRITERIOS.find((c) => c.value === criterio)?.label ?? ''
+  const semTime = meuTime.length === 0
 
+  const postos: Posto[] = entradas.map((e) => {
+    const species = SPECIES[e.poke.speciesId]
+    const url = faceIconUrl(e.poke.speciesId, e.poke.isShiny)
+    const cor = rarityOf(e.poke).color
+    const nome = species?.name ?? e.poke.speciesId
+    return {
+      chave: e.poke.uid,
+      userId: e.userId,
+      rosto: (t) => (url
+        ? <img src={url} alt="" className="rk-rosto-poke" style={{ width: `${t}em`, height: `${t}em`, '--rk-cor': cor } as CSSProperties} />
+        : <span className="rk-rosto-poke" style={{ width: `${t}em`, height: `${t}em` }} />),
+      nome,
+      shiny: e.poke.isShiny,
+      // POKE abre o cartão do POKE, não o perfil do treinador.
+      aoAbrir: () => { if (species) showProfile(e.poke, species) },
+      sub: <>{e.treinadorOriginal ?? e.treinador} · Nv {e.poke.level}</>,
+      valor: fmt.format(e.valor),
+      valorRotulo: criterio === 'level' ? 'nível' : rotulo,
+      cor,
+      acoes: (
+        <button
+          type="button"
+          className="rk-duelo"
+          disabled={semTime}
+          title={semTime ? 'Monte uma equipe antes de duelar' : `Duelar contra ${nome}`}
+          aria-label={`Duelar contra ${nome}`}
+          onClick={() => {
+            const meuPoke = meuTime[activeIndex] ?? meuTime[0]
+            if (!meuPoke) return
+            // Duelo local, sem stakes: arena com semente sorteada, sem veredito de servidor.
+            entrarNaArena({ semente: randomSeed(), meuTime: [meuPoke], rivalTime: [e.poke], nomeDoRival: e.treinador, rivalId: e.userId, veredito: null })
+          }}
+        >
+          <Sword weight="bold" /><span>Duelar</span>
+        </button>
+      ),
+    }
+  })
   return (
-    <>
-      <Estado carregando={isLoading} erro={error} vazio={entradas.length === 0}>
-        <div className="flex flex-col gap-[.3em]">
-          {entradas.map((e, i) => {
-            const species = SPECIES[e.poke.speciesId]
-            const url = faceIconUrl(e.poke.speciesId, e.poke.isShiny)
-            const raridade = rarityOf(e.poke)
-            const abrivel = Boolean(species)
-            return (
-              <Linha key={e.poke.uid}>
-                <Posicao n={i + 1} />
-                {url && (
-                  <img
-                    src={url}
-                    alt=""
-                    className="h-[1.8em] w-[1.8em] shrink-0 rounded-[.25em] border-2 object-cover"
-                    style={{ borderColor: raridade.color }}
-                  />
-                )}
-                <button
-                  type="button"
-                  disabled={!abrivel}
-                  onClick={() => { if (species) showProfile(e.poke, species) }}
-                  className="min-w-0 flex-1 cursor-pointer truncate bg-transparent p-0 text-left font-[inherit] text-[inherit] disabled:cursor-default"
-                >
-                  {e.poke.isShiny && <span className="text-shiny">✨ </span>}
-                  {species?.name ?? e.poke.speciesId}
-                  <span className="text-menu-muted"> · {e.treinadorOriginal ?? e.treinador}</span>
-                </button>
-                <span className="shrink-0 text-[.75em] text-menu-muted">Lv {e.poke.level}</span>
-                <span className="shrink-0 font-mono text-[.9em] font-bold">{e.valor}</span>
-                <GameButton
-                  variant="ghost"
-                  disabled={meuTime.length === 0}
-                  title={meuTime.length === 0 ? 'Monte uma equipe antes de duelar' : `Duelar contra ${species?.name ?? e.poke.speciesId}`}
-                  onClick={() => {
-                    const meuPoke = meuTime[activeIndex] ?? meuTime[0]
-                    if (!meuPoke) return
-                    // Duelo local, sem stakes: arena com semente sorteada, sem veredito de servidor.
-                    entrarNaArena({ semente: randomSeed(), meuTime: [meuPoke], rivalTime: [e.poke], nomeDoRival: e.treinador, rivalId: e.userId, veredito: null })
-                  }}
-                >
-                  <Sword /> PvP
-                </GameButton>
-              </Linha>
-            )
-          })}
-        </div>
-      </Estado>
-    </>
+    <Quadro
+      carregando={isLoading}
+      erro={error}
+      postos={postos}
+      legenda={<><Lightning weight="fill" aria-hidden className="inline align-[-.1em]" /> Top 50 em {rotulo}. Toque no nome para ver a ficha.</>}
+      deQuem="poke"
+    />
   )
 }
 
@@ -245,26 +347,22 @@ function AbaHall() {
     staleTime: STALE_MS,
   })
   const entradas: EntradaHall[] = data?.entradas ?? []
-
+  const postos: Posto[] = entradas.map((e) => ({
+    chave: e.userId,
+    userId: e.userId,
+    rosto: (t) => <RostoDoTreinador userId={e.userId} tamanho={t} />,
+    nome: e.nome,
+    valor: new Date(e.conquistadoEm).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }),
+    valorRotulo: String(new Date(e.conquistadoEm).getFullYear()),
+  }))
   return (
-    <div className="flex flex-col gap-[.5em]">
-      <SectionLabel>Primeiros a derrotar o Campeão Lance</SectionLabel>
-      <Estado carregando={isLoading} erro={error} vazio={entradas.length === 0}>
-        <div className="flex flex-col gap-[.3em]">
-          {entradas.map((e, i) => (
-            <Linha key={e.userId}>
-              <Posicao n={i + 1} />
-              <Medal className={cn('shrink-0 text-[1.1em]', i === 0 ? 'text-gold' : 'text-menu-muted')} />
-              <AvatarDoTreinador userId={e.userId} tamanho={1.6} />
-              <span className="min-w-0 flex-1 truncate">{e.nome}</span>
-              <span className="shrink-0 text-[.75em] text-menu-muted">
-                {new Date(e.conquistadoEm).toLocaleDateString('pt-BR')}
-              </span>
-            </Linha>
-          ))}
-        </div>
-      </Estado>
-    </div>
+    <Quadro
+      carregando={isLoading}
+      erro={error}
+      postos={postos}
+      legenda="Primeiros a derrotar o Campeão Lance."
+      vazio="Ninguém derrotou o Campeão ainda. O primeiro nome desta lista pode ser o seu."
+    />
   )
 }
 
@@ -278,32 +376,27 @@ function AbaConquistas() {
     staleTime: STALE_MS,
   })
   const entradas: EntradaRankingConquistas[] = data ?? []
-
-  return (
-    <Estado carregando={isLoading} erro={error} vazio={entradas.length === 0}>
-      <div className="flex flex-col gap-[.3em]">
-        {entradas.map((e, i) => {
-          const moldura = nivelDaMoldura(e.feitas, TOTAL_DA_PLATINA, e.platinado)
-          const cor = moldura ? COR_DO_NIVEL_DE_CONQUISTA[moldura] : undefined
-          return (
-            <Linha key={e.userId}>
-              <Posicao n={i + 1} />
-              <span
-                className={cn('shrink-0 rounded-full', cor ? 'border-2' : 'border border-transparent')}
-                style={cor ? { borderColor: cor } : undefined}
-              >
-                <AvatarDoTreinador userId={e.userId} tamanho={1.6} />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                <span className="journey-ranking-name truncate">{e.nome}</span>
-                <TituloDoTreinador id={e.titulo} className="truncate text-[.68em]" animado={false} />
-              </span>
-              <span className="shrink-0 text-[.75em] text-menu-muted tabular-nums">{e.feitas}/{TOTAL_DA_PLATINA}</span>
-              <span className="shrink-0 font-mono text-[.85em] font-bold tabular-nums">{e.pontos.toLocaleString('pt-BR')} pts</span>
-            </Linha>
-          )
-        })}
-      </div>
-    </Estado>
-  )
+  const postos: Posto[] = entradas.map((e) => {
+    const moldura = nivelDaMoldura(e.feitas, TOTAL_DA_PLATINA, e.platinado)
+    const cor = moldura ? COR_DO_NIVEL_DE_CONQUISTA[moldura] : undefined
+    const pct = TOTAL_DA_PLATINA ? Math.min(100, (e.feitas / TOTAL_DA_PLATINA) * 100) : 0
+    return {
+      chave: e.userId,
+      userId: e.userId,
+      rosto: (t) => <RostoDoTreinador userId={e.userId} tamanho={t} cor={cor} />,
+      nome: e.nome,
+      sub: e.titulo
+        ? <TituloDoTreinador id={e.titulo} className="truncate" animado={false} />
+        : `${e.feitas}/${TOTAL_DA_PLATINA} conquistas`,
+      valor: fmt.format(e.pontos),
+      valorRotulo: 'pontos',
+      cor,
+      extra: (
+        <span className="rk-barra" title={`${e.feitas} de ${TOTAL_DA_PLATINA} conquistas`}>
+          <i style={{ width: `${pct}%` }} />
+        </span>
+      ),
+    }
+  })
+  return <Quadro carregando={isLoading} erro={error} postos={postos} legenda="Pontos de conquista. O aro mostra a moldura do treinador." />
 }
