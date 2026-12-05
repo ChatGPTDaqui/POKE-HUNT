@@ -18,7 +18,7 @@ export function SeletorDeTitulo({ className }: { className?: string }) {
   if (opcoes.length === 0) {
     return (
       <p className={cn('text-[.8em] text-menu-muted', className)}>
-        Ganhe títulos com conquistas Ouro, Impossível e Platina, e com Especialidade nos níveis 3, 7 e 10.
+        Ganhe títulos com conquistas Ouro, Lenda Viva e Platina, fechando uma categoria inteira de conquistas (selo) e com Especialidade nos níveis 3, 7 e 10.
       </p>
     )
   }

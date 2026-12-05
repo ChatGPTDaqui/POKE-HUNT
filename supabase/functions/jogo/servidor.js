@@ -155312,6 +155312,9 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 	if (enemy.isProtetor) contarParaOsTipos(world, "protetor_tipo", poke.speciesId);
 	if (temVantagemDeTipo(enemy.poke.speciesId, poke.speciesId)) contarParaOsTipos(world, "vantagem_tipo", poke.speciesId);
 	if (poke.hp > 0 && poke.hp < poke.stats.hp * .25) contarParaOsTipos(world, "critico_tipo", poke.speciesId);
+	if (enemy.isProtetor) contarFeito(world, "protetor_total");
+	if (temVantagemDeTipo(enemy.poke.speciesId, poke.speciesId)) contarFeito(world, "vantagem_total");
+	if (poke.hp > 0 && poke.hp < poke.stats.hp * .25) contarFeito(world, "critico_total");
 	if (enemy.isProtetor) {
 		const ultimaDoEstagio = quantidadeDeSalas(world.mapDef?.id ?? "") - 1;
 		if (world.sala?.indice === ultimaDoEstagio) {
