@@ -46,7 +46,7 @@ useAvatarStore.setState({ porUsuario: { [EU]: new URLSearchParams(location.searc
 const ids = CATALOGO_DE_CONQUISTAS.slice(0, 14).map((c) => c.id)
 useConquistasStore.setState({ titulo: new URLSearchParams(location.search).has('semtitulo') ? null : 'esp:FIRE:7', vitrine: ids.slice(0, 3), carregado: true, desbloqueadas: Object.fromEntries(ids.map((i) => [i, '2026-11-01'])) })
 
-function viewport() { useUiStore.setState({ viewportWidth: innerWidth, viewportHeight: innerHeight, coarsePointer: innerWidth < 900, footerHeight: 0 }) }
+function viewport() { useUiStore.setState({ viewportWidth: innerWidth, viewportHeight: innerHeight, coarsePointer: innerWidth < 900, footerHeight: innerWidth < 600 ? 64 : 0, navHeight: innerWidth < 900 ? 56 : 0 }) }
 viewport()
 window.addEventListener('resize', viewport)
 useUiStore.setState({ perfilOpen: true })

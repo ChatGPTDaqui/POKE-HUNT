@@ -155,24 +155,6 @@ export function PerfilTreinador() {
           <SegmentedTabs value={aba} onChange={setAba} options={ABAS} />
         </div>
       )}
-      footer={(
-        <div className="pf-rodape">
-          <button
-            type="button"
-            className="pf-sair"
-            onClick={() =>
-              askConfirm({
-                title: 'Sair da conta?',
-                message: 'Seu progresso já está salvo. Você precisará entrar de novo com email e senha.',
-                confirmLabel: 'Sair da conta',
-                onConfirm: () => void signOut(),
-              })
-            }
-          >
-            <SignOut aria-hidden /> Sair da conta
-          </button>
-        </div>
-      )}
     >
       {aba === 'resumo' && <Resumo remoto={remoto} irPara={irPara} meuId={meuId} />}
       {aba === 'capturas' && <Capturas />}
@@ -189,6 +171,24 @@ export function PerfilTreinador() {
           </Secao>
         </div>
       )}
+      {/* Sair fica no fim da rolagem, e não num rodapé fixo: no celular o
+          rodapé comia uma faixa da pouca altura que sobra embaixo do cartão. */}
+      <div className="pf-rodape">
+        <button
+          type="button"
+          className="pf-sair"
+          onClick={() =>
+            askConfirm({
+              title: 'Sair da conta?',
+              message: 'Seu progresso já está salvo. Você precisará entrar de novo com email e senha.',
+              confirmLabel: 'Sair da conta',
+              onConfirm: () => void signOut(),
+            })
+          }
+        >
+          <SignOut aria-hidden /> Sair da conta
+        </button>
+      </div>
     </Painel>
   )
 }
