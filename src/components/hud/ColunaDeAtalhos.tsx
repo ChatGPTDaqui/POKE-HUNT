@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils'
 import { MarcaDeCadeado } from '@/features/primeirosPassos/MarcaDeCadeado'
 import { avisarTrancado, useTrancas } from '@/features/primeirosPassos/useDesbloqueio'
 import { useDestaqueDoPasso } from '@/features/primeirosPassos/useDestaqueDoPasso'
+import { usePassosStore } from '@/stores/passosStore'
+import { PRIMEIROS_PASSOS } from '@/data/primeirosPassos'
 
 /**
  * Os tres destinos da coluna. Exportado porque `ActionDock` precisa filtrar
@@ -39,13 +41,16 @@ export function ColunaDeAtalhos() {
   const destaques: Record<string, ReturnType<typeof useDestaqueDoPasso> | undefined> = {}
   const trilhoHeight = useUiStore((s) => s.trilhoHeight)
   const pendencias = usePendenciasDeMissoes()
+  const cadeiaDePassosAtiva = usePassosStore((s) => s.carregado
+    && PRIMEIROS_PASSOS.some((p) => !s.reivindicados.has(p.id)))
   const totalMissoes = totalDePendencias(pendencias)
   const missoesAbertas = currentScreen === 'missoes'
   const abrirMissoes = () => {
     destaqueMissoes.aoTocar()
     if (missoesAbertas) return useUiStore.getState().closeScreen()
     const ui = useUiStore.getState()
-    ui.abrirMissoes(abaInicial(pendencias, ui.abaDeMissoes, (a) => tranca(a) != null))
+    ui.abrirMissoes(abaInicial(pendencias, ui.abaDeMissoes, (a) => tranca(a) != null,
+      cadeiaDePassosAtiva ? 'objetivos' : undefined))
   }
   const navHeight = useUiStore((s) => s.navHeight)
 

@@ -39,6 +39,9 @@ interface TutorialState {
   aberto: Tutorial | null
   passo: number
   vistos: Set<string>
+  /** Disparo automatico: mostra so `curto`, com "Ver tudo" para as paginas. */
+  compacto: boolean
+  expandir: () => void
 
   abrir: (id: string) => void
   fechar: () => void
@@ -53,11 +56,13 @@ export const useTutorialStore = create<TutorialState>((set, get) => ({
   aberto: null,
   passo: 0,
   vistos: lerVistos(),
+  compacto: false,
+  expandir: () => set({ compacto: false, passo: 0 }),
 
   abrir: (id) => {
     const tutorial = tutorialPorId(id)
     if (!tutorial) return
-    set({ aberto: tutorial, passo: 0 })
+    set({ aberto: tutorial, passo: 0, compacto: false })
   },
 
   // Fechar (por qualquer caminho: X, "Entendi", clique fora) conta como visto.
@@ -104,6 +109,7 @@ export const useTutorialStore = create<TutorialState>((set, get) => ({
     const { vistos, aberto } = get()
     if (aberto || vistos.has(id)) return
     get().abrir(id)
+    if (get().aberto) set({ compacto: true })
   },
 
   marcarTodosComoNaoVistos: () => {

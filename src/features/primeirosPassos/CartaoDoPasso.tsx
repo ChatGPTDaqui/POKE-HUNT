@@ -30,7 +30,7 @@ export function textoDaRecompensa(r: RecompensaDoPasso): string {
   return partes.join(' + ')
 }
 
-function useSituacao() {
+export function useSituacao() {
   const pokedexKills = useGameStateStore(s => s.pokedexKills)
   const team = useGameStateStore(s => s.team)
   const bagPokes = useGameStateStore(s => s.bagPokes)
@@ -45,13 +45,13 @@ function useSituacao() {
   )
 }
 
-function abrirDestino(p: PassoDef): void {
+export function abrirDestino(p: PassoDef): void {
   const ui = useUiStore.getState()
   if (p.destino === 'auto') ui.setAutoOpen(true)
   else ui.openScreen(p.destino ?? 'hunts')
 }
 
-async function coletar(p: PassoDef): Promise<void> {
+export async function coletar(p: PassoDef): Promise<void> {
   // A RPC lê o save GRAVADO. Liquidar a caçada antes põe no banco os abates
   // que a tela já mostra; sem sessão aberta isso não faz nada.
   await liquidar().catch(() => {})

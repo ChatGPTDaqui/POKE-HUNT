@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
 
 import { avisoDeTetoDeHunt } from './controller'
 import { getMap } from '@/data/maps'
+import { STARTER_HUNT_ID } from '@/data/huntSpawnOverrides'
 
 const HUNT = 'mata_e1'
 const TETO = getMap(HUNT)!.levelRange[1] // Faixa I => 30
@@ -33,5 +34,17 @@ describe('avisoDeTetoDeHunt', () => {
 
   it('hunt desconhecida: nenhum aviso, sem estourar', () => {
     expect(avisoDeTetoDeHunt(999, 'hunt_que_nao_existe')).toBeNull()
+  })
+
+  // FTUE (05/12/2026): o inicial nasce Lv 5 e o teto da Rota 46 e menor. O
+  // primeiro segundo de jogo do novato era um aviso mandando sair do "Comece aqui".
+  it('novato na Rota 46 nao recebe aviso de teto', () => {
+    expect(avisoDeTetoDeHunt(50, STARTER_HUNT_ID, true)).toBeNull()
+  })
+
+  it('veterano na Rota 46 continua avisado, e o novato fora dela tambem', () => {
+    const teto = getMap(STARTER_HUNT_ID)!.levelRange[1]
+    expect(avisoDeTetoDeHunt(teto + 5, STARTER_HUNT_ID, false)).not.toBeNull()
+    expect(avisoDeTetoDeHunt(TETO + 3, HUNT, true)).not.toBeNull()
   })
 })

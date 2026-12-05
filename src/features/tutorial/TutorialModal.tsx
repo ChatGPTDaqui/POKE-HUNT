@@ -14,8 +14,31 @@ export function TutorialModal() {
   const fechar = useTutorialStore((s) => s.fechar)
   const proximo = useTutorialStore((s) => s.proximo)
   const anterior = useTutorialStore((s) => s.anterior)
+  const compacto = useTutorialStore((s) => s.compacto)
+  const expandir = useTutorialStore((s) => s.expandir)
 
   if (!aberto) return null
+  if (compacto) {
+    return (
+      <Painel
+        winKey="tutorial"
+        widthEm={26}
+        snap="conteudo"
+        zIndex={56}
+        backdropZIndex={55}
+        onClose={fechar}
+        title={aberto.titulo}
+        footer={
+          <div className="flex items-center justify-end gap-[.4em]">
+            {aberto.passos.length > 0 && <GameButton onClick={expandir}>Ver tudo</GameButton>}
+            <GameButton variant="primary" onClick={fechar}>Entendi</GameButton>
+          </div>
+        }
+      >
+        <p className="text-[.95em] leading-[1.55] text-menu-ink">{aberto.curto}</p>
+      </Painel>
+    )
+  }
   const atual = aberto.passos[passo]
   const ultimo = passo === aberto.passos.length - 1
 

@@ -17,6 +17,8 @@ import { useGameStateStore } from '@/stores/gameStateStore'
 import { useWorldStore } from '@/stores/worldStore'
 import { useUltimaHuntStore } from '@/stores/ultimaHuntStore'
 import { useToastStore } from '@/stores/toastStore'
+import { usePassosStore } from '@/stores/passosStore'
+import { STARTER_HUNT_ID } from '@/data/huntSpawnOverrides'
 import { useCutsceneStore } from '@/stores/cutsceneStore'
 import { useRendererStore } from '@/stores/rendererStore'
 import { preloadEspecies, preloadHunt, preloadArteDeCena, aquecerHuntEmSegundoPlano, pararAquecimento } from '@/data/preload'
@@ -36,7 +38,12 @@ import { servidorAtivo } from '@/data/remote/servidor'
  * (`salaSystem.janelaDaSala`) afunda a partir dele, entao passar do teto
  * nominal ja significa que nenhuma sala rende XP cheio.
  */
-export function avisoDeTetoDeHunt(pokeLevel: number, mapId: string): string | null {
+export function avisoDeTetoDeHunt(pokeLevel: number, mapId: string, novato = false): string | null {
+  // FTUE (05/12/2026): o inicial nasce Lv 5 e a Rota 46 vai ate Lv 3. Sem esta
+  // excecao, o primeiro segundo de jogo do novato era um aviso mandando sair do
+  // "Comece aqui". Enquanto os quatro primeiros Primeiros Passos nao foram
+  // coletados, a Rota 46 e o lugar certo, com ou sem XP cheio.
+  if (novato && mapId === STARTER_HUNT_ID) return null
   const teto = getMap(mapId)?.levelRange[1]
   if (teto == null || pokeLevel <= teto) return null
   return `Seu POKE (Lv ${pokeLevel}) já passou do teto desta hunt (Lv ${teto}). `
@@ -237,7 +244,8 @@ export const controller = {
     // so por entrada: este caminho roda uma vez por sessao de hunt, nunca por
     // abate ou tick. Silenciado junto com os avisos de recusa na reentrada de
     // boot (`silencioso`), onde o jogador nao pediu nada.
-    const avisoTeto = avisar ? avisoDeTetoDeHunt(activePoke.level, mapId) : null
+    const novato = !usePassosStore.getState().reivindicados.has('equipe_de_dois')
+    const avisoTeto = avisar ? avisoDeTetoDeHunt(activePoke.level, mapId, novato) : null
     if (avisoTeto) useToastStore.getState().pushToast(avisoTeto, 'info', 'world')
     return true
   },
@@ -271,7 +279,16 @@ export const controller = {
       // caminho local ela ja esta na store. Ler de `team[0]` aqui cobre os dois
       // sem duplicar a montagem da cena.
       const poke = useGameStateStore.getState().team[0]
-      if (poke) useWorldStore.getState().setWorld(buildHospitalWorld(poke, hospitalSpot, useWorldStore.getState()))
+      if (!poke) return
+      useWorldStore.getState().setWorld(buildHospitalWorld(poke, hospitalSpot, useWorldStore.getState()))
+      // FTUE (05/12/2026): primeira vitoria em segundos. Antes o novato caia no
+      // Hospital sem instrucao, com 9 botoes na doca; um dos 6 que confirmaram
+      // o e-mail parou exatamente ali. Agora a escolha do inicial ja abre a
+      // Rota 46 com o Auto-Catch ligado — capturar e o gancho do genero, e o
+      // Passo 3 pedia para ligar um interruptor escondido no robo.
+      const g = useGameStateStore.getState()
+      if (!g.autoToggles.autoCatch) g.setAutoToggle('autoCatch', true)
+      void controller.enterMap(STARTER_HUNT_ID)
     })
   },
 

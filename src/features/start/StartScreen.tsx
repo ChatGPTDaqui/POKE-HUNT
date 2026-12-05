@@ -14,9 +14,18 @@ import { controller } from '@/engine/controller'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { nomeDoTipo } from '@/data/nomesDosTipos'
 
 // Trio inicial fixo — separado do roster (bem maior) que vem da planilha.
 const STARTER_SPECIES_IDS = ['charmander', 'squirtle', 'bulbasaur']
+
+// Uma linha de jogo por inicial, no lugar da descricao da Pokedex ("Nº4 · tipo
+// FIRE"), que nao ajudava a escolher e mostrava o tipo em ingles (FTUE, 05/12).
+const DICA_DO_INICIAL: Record<string, string> = {
+  charmander: 'Forte contra Planta e Inseto.',
+  squirtle: 'Forte contra Fogo, Pedra e Terra.',
+  bulbasaur: 'Forte contra Água, Pedra e Terra.',
+}
 
 // `hospitalSpot` e so a posicao INICIAL guardada na entidade do jogador:
 // Renderer.renderHospital sempre recalcula a posicao real de desenho a partir
@@ -45,21 +54,27 @@ function validaNick(nick: string): string | null {
 
 export function StartScreen() {
   const nomeAtual = useGameStateStore((s) => s.trainer.name)
-  const [passo, setPasso] = useState<'nome' | 'inicial'>('nome')
+  // FTUE (05/12/2026): o formulario de cadastro ja pede o nome. Quando ele chegou
+  // valido, pedir de novo aqui era repetir a pergunta; so sobra para quem caiu
+  // no nome padrao ('Treinador') ou no sufixo de colisao ('Nome#ab12').
+  const [passo, setPasso] = useState<'nome' | 'inicial'>(
+    nomeAtual !== NOME_PADRAO && validaNick(nomeAtual) == null ? 'inicial' : 'nome',
+  )
+  const [nomeEscolhido, setNomeEscolhido] = useState(nomeAtual)
 
   return (
     <div data-appearance="journey" className="journey-entry flex h-full flex-col items-center justify-center gap-3 overflow-y-auto bg-background/95 p-4">
       <h2 className="font-heading text-2xl font-semibold">Sua jornada começa aqui</h2>
       {passo === 'nome' ? (
-        <PassoNome nomeAtual={nomeAtual} aoConfirmar={() => setPasso('inicial')} />
+        <PassoNome nomeAtual={nomeAtual} aoConfirmar={(nome) => { setNomeEscolhido(nome); setPasso('inicial') }} />
       ) : (
-        <PassoInicial nome={nomeAtual} aoVoltar={() => setPasso('nome')} />
+        <PassoInicial nome={nomeEscolhido} aoVoltar={() => setPasso('nome')} />
       )}
     </div>
   )
 }
 
-function PassoNome({ nomeAtual, aoConfirmar }: { nomeAtual: string; aoConfirmar: () => void }) {
+function PassoNome({ nomeAtual, aoConfirmar }: { nomeAtual: string; aoConfirmar: (nome: string) => void }) {
   const [nome, setNome] = useState(nomeAtual === NOME_PADRAO ? '' : nomeAtual)
   const [erro, setErro] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -77,7 +92,7 @@ function PassoNome({ nomeAtual, aoConfirmar }: { nomeAtual: string; aoConfirmar:
     // Recusa do servidor (nome em uso) ja virou toast no `pedirAcao`. A tela so
     // nao avanca — avancar aqui registraria o inicial sob um nome que nao e o
     // que o jogador escolheu.
-    if (ok) aoConfirmar()
+    if (ok) aoConfirmar(limpo)
   }
 
   return (
@@ -125,7 +140,7 @@ function PassoInicial({ nome, aoVoltar }: { nome: string; aoVoltar: () => void }
                 className="row-span-2 h-14 w-14 object-contain [image-rendering:pixelated] sm:h-24 sm:w-24"
               />
               <div className="col-start-2 text-base font-medium">{species.name}</div>
-              <div className="col-start-2 row-start-2 text-xs text-muted-foreground sm:text-center">{species.description}</div>
+              <div className="col-start-2 row-start-2 text-xs text-muted-foreground sm:text-center">Tipo {nomeDoTipo(species.type)}. {DICA_DO_INICIAL[species.id] ?? ''}</div>
               <Button className="col-start-3 row-span-2 row-start-1 sm:mt-1 sm:w-full" onClick={() => controller.chooseStarter(species.id, INERT_HOSPITAL_SPOT)}>
                 Escolher
               </Button>

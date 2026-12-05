@@ -35,6 +35,9 @@ describe('janela Missões', () => {
     expect(abaInicial({ tasks: 2 }, 'conquistas', livre)).toBe('tasks')
     expect(abaInicial({}, 'conquistas', livre)).toBe('conquistas')
     expect(abaInicial({ tasks: 2 }, 'conquistas', (a) => a === 'tasks')).toBe('conquistas')
+    // FTUE: com Primeiro Passo pela frente, Objetivos vence o selo do Diário.
+    expect(abaInicial({ diario: 1 }, 'diario', livre, 'objetivos')).toBe('objetivos')
+    expect(abaInicial({ diario: 1 }, 'diario', (a) => a === 'objetivos', 'objetivos')).toBe('diario')
   })
 
   it('o selo soma as fontes sem repetir', () => {
