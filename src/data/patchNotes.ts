@@ -13,6 +13,18 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.11',
+    date: '2026-12-05',
+    title: 'Primeira sessão guiada',
+    highlights: [
+      'O cadastro agora leva direto ao jogo, sem esperar e-mail de confirmação, e o nome do treinador só é pedido uma vez.',
+      'Cada inicial mostra o tipo e contra quem ele é forte. Ao escolher, você já começa caçando na Rota 46 com o Auto-Catch ligado.',
+      'Uma faixa acima dos botões mostra o próximo passo e o progresso, com botão Coletar quando ele fecha. A bandeira abre direto em Objetivos enquanto houver passos.',
+      'Os tutoriais que abrem sozinhos agora cabem em uma frase, com "Ver tudo" para o texto completo, e não ficam mais escondidos atrás da barra do topo.',
+      'Ao coletar o login do dia, um aviso mostra o que o dia seguinte paga. O robô não acusa mais falta de Great Ball para quem ainda não tem nenhuma.',
+    ],
+  },
+  {
     version: '9.10',
     date: '2026-12-05',
     title: 'Ranking repaginado',
