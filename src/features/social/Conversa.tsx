@@ -10,9 +10,9 @@
 // cresce por DUAS fontes (paginar pra tras e chegada por Realtime) e encolhe
 // por nenhuma. Uma query com `invalidate` a cada mensagem recebida jogaria fora
 // o historico ja paginado e devolveria a rolagem pro fim a cada linha nova.
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUp, Gift, PaperPlaneRight } from '@phosphor-icons/react'
-import { GameButton, GameInput, SectionLabel } from '@/components/game/controls'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ArrowUp, Check, Gift, HandWaving, PaperPlaneRight } from '@phosphor-icons/react'
+import { GameButton, GameInput } from '@/components/game/controls'
 import { getItem } from '@/data/items'
 import { itemIconUrl } from '@/data/sprites'
 import { ErroServidor, detalheDeErro } from '@/data/remote/servidor'
@@ -20,10 +20,10 @@ import type { MensagemSocial } from '@/data/remote/servidor'
 import * as social from '@/data/remote/socialRealtime'
 import { useToastStore, type ToastErroDetalhe } from '@/stores/toastStore'
 import type { AnuncioParaConversa } from '@/stores/uiStore'
-import { cn } from '@/lib/utils'
 import { AcaoDeReserva } from './AcaoDeReserva'
 import { CardDoAnuncio } from './CardDoAnuncio'
 import { idsComCardDeAnuncio } from './cardsDoAnuncio'
+import { RostoDoContato } from './RostoDoContato'
 
 /** Mesmo teto do `enviar_mensagem` no banco. */
 export const MAX_MENSAGEM = 1000
@@ -56,9 +56,11 @@ interface Props {
    * tem o card no historico e repetir seria ruido.
    */
   anuncio?: AnuncioParaConversa | null
+  /** Botões do topo do fio (trocar, apagar, fechar), vindos da tela-mãe. */
+  acoes?: ReactNode
 }
 
-export function Conversa({ contato, meuId, aoMarcarLidas, anuncio }: Props) {
+export function Conversa({ contato, meuId, aoMarcarLidas, anuncio, acoes }: Props) {
   const [mensagens, setMensagens] = useState<MensagemSocial[]>([])
   const [temMais, setTemMais] = useState(false)
   const [carregando, setCarregando] = useState(true)
@@ -199,39 +201,45 @@ export function Conversa({ contato, meuId, aoMarcarLidas, anuncio }: Props) {
   }
 
   return (
-    <div className="flex min-h-[18em] flex-col gap-[.4em]">
-      <div className="flex items-center gap-[.4em]">
-        <span
-          aria-hidden
-          className={cn('h-[.5em] w-[.5em] rounded-full', contato.online ? 'bg-ok' : 'bg-menu-card')}
-        />
-        <b className="font-medium">{contato.nick}</b>
-        {contato.online !== undefined && (
-          <span className="text-[.75em] text-menu-muted">{contato.online ? 'online' : 'offline'}</span>
-        )}
+    <div className="sc-fio">
+      <div className="sc-fio-topo">
+        <RostoDoContato userId={contato.userId} online={contato.online} tamanho={2.3} />
+        <div className="sc-fio-quem">
+          <b>{contato.nick}</b>
+          {contato.online !== undefined && (
+            <small data-online={contato.online || undefined}>{contato.online ? 'online agora' : 'offline'}</small>
+          )}
+        </div>
+        {acoes && <div className="sc-fio-acoes">{acoes}</div>}
       </div>
 
-      <div className="flex flex-1 flex-col gap-[.3em] overflow-y-auto rounded-[.5em] border border-menu-line bg-menu-card p-[.5em]">
+      <div className="sc-fio-corpo">
         {temMais && (
           <GameButton variant="ghost" carregando={carregandoMais} onClick={() => void carregarMais()}>
             <ArrowUp /> Ver mensagens anteriores
           </GameButton>
         )}
-        {carregando && <p className="text-[.8em] text-menu-muted">Carregando conversa...</p>}
+        {carregando && <p className="sc-vazio-fio">Carregando conversa...</p>}
         {!carregando && mensagens.length === 0 && (
-          <p className="text-[.8em] text-menu-muted">
+          <p className="sc-vazio-fio">
+            <HandWaving aria-hidden weight="duotone" />
             Nenhuma mensagem ainda. Diga oi para {contato.nick}.
           </p>
         )}
-        {mensagens.map((m) => {
+        {mensagens.map((m, i) => {
           const minha = m.de_id === meuId
           const abreAnuncio = comCard.has(m.id)
           const anexos = m.anexo_itens ?? []
           // So o DESTINATARIO coleta, e so uma vez. Do lado de quem mandou o
           // anexo aparece como registro do que saiu, sem botao.
           const podeColetar = !minha && anexos.length > 0 && !m.anexo_coletado_em
+          // Separador de dia, como nos aplicativos de mensagem: a hora na bolha
+          // não diz se aquilo foi hoje ou semana passada.
+          const dia = rotuloDoDia(m.created_at)
+          const novoDia = i === 0 || rotuloDoDia(mensagens[i - 1].created_at) !== dia
           return (
             <Fragment key={m.id}>
+              {novoDia && <div className="sc-dia">{dia}</div>}
               {/* Largura inteira e fora da bolha: o card nao e fala de ninguem,
                   e o ponto dele e os DOIS lados lerem a mesma linha. Dentro da
                   bolha ele herdaria o alinhamento de quem mandou e pareceria
@@ -250,97 +258,104 @@ export function Conversa({ contato, meuId, aoMarcarLidas, anuncio }: Props) {
                 && m.contexto_anuncio.modo !== 'leilao' && !m.contexto_anuncio.apenasOferta && (
                 <AcaoDeReserva ctx={m.contexto_anuncio} paraId={contato.userId} nick={contato.nick} />
               )}
-            <div className={cn('flex', minha ? 'justify-end' : 'justify-start')}>
-              <div
-                className={cn(
-                  'max-w-[80%] rounded-[.5em] px-[.5em] py-[.3em] text-[.85em]',
-                  minha ? 'bg-menu-brand/20 text-menu-ink' : 'bg-menu-wash text-menu-ink',
-                )}
-              >
-                <div className="whitespace-pre-wrap break-words">{m.corpo}</div>
+              <div className="sc-linha" data-minha={minha || undefined}>
+                <div className="sc-bolha">
+                  <span className="sc-bolha-texto">{m.corpo}</span>
+                  <span className="sc-bolha-hora">
+                    {new Date(m.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                  </span>
 
-                {anexos.length > 0 && (
-                  <div className="mt-[.3em] flex flex-wrap items-center gap-[.3em] border-t border-menu-line pt-[.3em]">
-                    {anexos.map((a) => (
-                      <span
-                        key={a.itemId}
-                        className="flex items-center gap-[.25em] rounded-[.35em] border border-menu-line bg-menu-card px-[.35em] py-[.1em] text-[.78em]"
-                      >
-                        <img
-                          src={itemIconUrl(a.itemId) ?? undefined}
-                          alt=""
-                          aria-hidden
-                          className="h-[1.2em] w-[1.2em] object-contain"
-                          style={{ imageRendering: 'pixelated' }}
-                        />
-                        {getItem(a.itemId)?.name ?? a.itemId} x{a.quantity}
-                      </span>
-                    ))}
-                    {podeColetar && (
-                      <GameButton
-                        variant="primary"
-                        carregando={coletando === m.id}
-                        onClick={() => void coletar(m.id)}
-                      >
-                        <Gift /> Coletar
-                      </GameButton>
-                    )}
-                    {!podeColetar && m.anexo_coletado_em && (
-                      <span className="text-[.72em] text-menu-muted">coletado</span>
-                    )}
-                  </div>
-                )}
-
-                <div className="mt-[.15em] text-right text-[.68em] text-menu-muted">
-                  {new Date(m.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                  {anexos.length > 0 && (
+                    <div className="sc-anexos">
+                      {anexos.map((a) => (
+                        <span key={a.itemId} className="sc-anexo">
+                          <img src={itemIconUrl(a.itemId) ?? undefined} alt="" aria-hidden />
+                          {getItem(a.itemId)?.name ?? a.itemId} x{a.quantity}
+                        </span>
+                      ))}
+                      {podeColetar && (
+                        <GameButton
+                          variant="primary"
+                          carregando={coletando === m.id}
+                          onClick={() => void coletar(m.id)}
+                        >
+                          <Gift /> Coletar
+                        </GameButton>
+                      )}
+                      {!podeColetar && m.anexo_coletado_em && (
+                        <span className="sc-estado" data-ok><Check aria-hidden /> coletado</span>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
-            </div>
             </Fragment>
           )
         })}
         <div ref={fimDoFio} />
       </div>
 
-      {/* O chip do que VAI junto. Fica sobre o campo de texto, e nao dentro do
-          fio, porque ainda nao e historico: fechar a conversa sem enviar nao
-          deixa registro nenhum, e o chip desaparece com ele. */}
-      {anuncioPendente && (
-        <CardDoAnuncio
-          ctx={{
-            anuncioId: anuncioPendente.id,
-            sellerId: anuncioPendente.sellerId,
-            speciesId: anuncioPendente.speciesId,
-            level: anuncioPendente.level,
-            isShiny: anuncioPendente.isShiny,
-            rarity: anuncioPendente.rarity,
-            ivPercent: anuncioPendente.ivPercent,
-            price: anuncioPendente.price,
-            currency: anuncioPendente.currency,
-            modo: anuncioPendente.modo,
-            apenasOferta: anuncioPendente.apenasOferta,
-          }}
-          meuId={meuId}
-          pendente
-          aoDescartar={() => setAnuncioPendente(null)}
-        />
-      )}
+      <div className="sc-fio-pe">
+        {/* O chip do que VAI junto. Fica sobre o campo de texto, e nao dentro do
+            fio, porque ainda nao e historico: fechar a conversa sem enviar nao
+            deixa registro nenhum, e o chip desaparece com ele. */}
+        {anuncioPendente && (
+          <CardDoAnuncio
+            ctx={{
+              anuncioId: anuncioPendente.id,
+              sellerId: anuncioPendente.sellerId,
+              speciesId: anuncioPendente.speciesId,
+              level: anuncioPendente.level,
+              isShiny: anuncioPendente.isShiny,
+              rarity: anuncioPendente.rarity,
+              ivPercent: anuncioPendente.ivPercent,
+              price: anuncioPendente.price,
+              currency: anuncioPendente.currency,
+              modo: anuncioPendente.modo,
+              apenasOferta: anuncioPendente.apenasOferta,
+            }}
+            meuId={meuId}
+            pendente
+            aoDescartar={() => setAnuncioPendente(null)}
+          />
+        )}
 
-      <div className="flex items-end gap-[.35em]">
-        <GameInput
-          className="flex-1"
-          aria-label={`Mensagem para ${contato.nick}`}
-          placeholder="Escreva uma mensagem"
-          maxLength={MAX_MENSAGEM}
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void enviar() } }}
-        />
-        <GameButton variant="primary" carregando={enviando} disabled={!texto.trim()} onClick={() => void enviar()}>
-          <PaperPlaneRight />
-        </GameButton>
+        <div className="sc-escrever">
+          <GameInput
+            aria-label={`Mensagem para ${contato.nick}`}
+            placeholder="Escreva uma mensagem"
+            maxLength={MAX_MENSAGEM}
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void enviar() } }}
+          />
+          <button
+            type="button"
+            className="sc-enviar"
+            aria-label="Enviar"
+            disabled={!texto.trim() || enviando}
+            onClick={() => void enviar()}
+          >
+            <PaperPlaneRight weight="fill" />
+          </button>
+        </div>
+        {/* O contador só aparece perto do limite: lá em 12/1000 ele é ruído. */}
+        {texto.length > MAX_MENSAGEM * 0.8 && (
+          <span className="sc-limite" data-cheio={texto.length >= MAX_MENSAGEM || undefined}>
+            {texto.length}/{MAX_MENSAGEM}
+          </span>
+        )}
       </div>
-      <SectionLabel className="self-end">{texto.length}/{MAX_MENSAGEM}</SectionLabel>
     </div>
   )
+}
+
+/** "Hoje", "Ontem" ou a data — o título que separa os dias no fio. */
+function rotuloDoDia(iso: string, agora = new Date()): string {
+  const d = new Date(iso)
+  const dia = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+  const dias = Math.round((dia(agora) - dia(d)) / 86_400_000)
+  if (dias === 0) return 'Hoje'
+  if (dias === 1) return 'Ontem'
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
 }
