@@ -15,9 +15,9 @@
 // tem interlocutor (`de_id` nulo) e o segundo e uma decisao a tomar, nao uma
 // fala num fio. Os dois chegam em rajada (venda no mercado, concessao inicial)
 // e afogariam a mensagem de gente de verdade.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, ChatCircleDots, Gift, PencilSimple, Trash, UserPlus, X } from '@phosphor-icons/react'
+import { Bell, ChatCircleDots, ChatsCircle, Gift, MagnifyingGlass, PencilSimple, Trash, UserPlus, UsersThree, X } from '@phosphor-icons/react'
 import {
   ErroServidor, detalheDeErro,
   type AnexoItemSocial, type ConversaResumo,
@@ -26,14 +26,16 @@ import * as socialRpc from '@/data/remote/socialRealtime'
 import { supabase } from '@/lib/supabase'
 import { useToastStore, type ToastErroDetalhe } from '@/stores/toastStore'
 import { useDeviceMode, useUiStore } from '@/stores/uiStore'
-import { GameButton, GameCard, GameInput, SectionLabel, SegmentedTabs, EstadoVazio } from '@/components/game/controls'
-import { cn } from '@/lib/utils'
+import { Carregando, EstadoVazio, GameButton, GameInput, SegmentedTabs } from '@/components/game/controls'
+import { useConfirmDialogStore } from '@/stores/confirmDialogStore'
 import { BotaoConvidarTroca } from '@/features/troca/BotaoConvidarTroca'
 import { ComporMensagem } from './ComporMensagem'
 import { Conversa, type Contato } from './Conversa'
 import { LinhaDeMensagem } from './LinhaDeMensagem'
 import { PainelAmigos } from './PainelAmigos'
 import { RecebimentoDePoke } from './RecebimentoDePoke'
+import { RostoDoContato } from './RostoDoContato'
+import './social.css'
 
 const STALE_MS = 15000
 
@@ -61,6 +63,7 @@ function quando(iso: string): string {
 
 export function SocialMenu() {
   const qc = useQueryClient()
+  const confirmar = useConfirmDialogStore((s) => s.confirm)
   const { compacto } = useDeviceMode()
   const [nick, setNick] = useState('')
   const [aba, setAba] = useState<Aba>('conversas')
@@ -227,79 +230,35 @@ export function SocialMenu() {
     setAba('conversas')
   }, [])
 
-  const abas: { value: Aba; label: string }[] = [
-    { value: 'conversas', label: `Conversas${naoLidasConversas ? ` (${naoLidasConversas})` : ''}` },
-    { value: 'avisos', label: `Avisos${naoLidosAvisos ? ` (${naoLidosAvisos})` : ''}` },
-    { value: 'amigos', label: 'Amigos' },
+  const amigos = data?.amigos ?? []
+  const onlineAgora = amigos.filter((a) => a.online)
+  const pedidos = avisos.filter((m) => m.tipo === 'pedido_amizade' && m.estado === 'pendente')
+  const outrosAvisos = avisos.filter((m) => !(m.tipo === 'pedido_amizade' && m.estado === 'pendente'))
+
+  // No celular as abas vão sem ícone e com o número curto: três abas com ícone
+  // e "(3)" não cabem em 375px.
+  const abas: { value: Aba; label: string; icone?: ReactNode }[] = [
+    { value: 'conversas', label: `Conversas${naoLidasConversas ? ` (${naoLidasConversas})` : ''}`, icone: compacto ? undefined : <ChatsCircle /> },
+    { value: 'avisos', label: `Avisos${naoLidosAvisos ? ` (${naoLidosAvisos})` : ''}`, icone: compacto ? undefined : <Bell /> },
+    { value: 'amigos', label: `Amigos${!compacto && amigos.length ? ` (${amigos.length})` : ''}`, icone: compacto ? undefined : <UsersThree /> },
   ]
 
-  function LinhaDeConversa({ c }: { c: ConversaResumo }) {
-    const aberta = contatoAtual?.userId === c.userId
-    return (
-      <GameCard
-        className={cn(
-          'flex cursor-pointer items-center gap-[.5em] p-[.45em]',
-          aberta && 'border-menu-brand/60',
-          c.naoLidas > 0 && !aberta && 'border-menu-brand/40',
-        )}
-        onClick={() => abrirFio({ userId: c.userId, nick: c.nick, online: c.online })}
-      >
-        <span
-          aria-hidden
-          className={cn('h-[.5em] w-[.5em] shrink-0 rounded-full', c.online ? 'bg-ok' : 'bg-menu-card')}
-        />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-[.4em]">
-            <b className="truncate font-medium text-menu-ink">{c.nick}</b>
-            <span className="shrink-0 text-[.7em] text-menu-muted">{quando(c.ultimaEm)}</span>
-          </div>
-          <div className="flex items-center gap-[.35em]">
-            <span className="min-w-0 flex-1 truncate text-[.8em] text-menu-muted">
-              {c.ultimaMinha && <span className="text-menu-muted">Você: </span>}
-              {c.ultimoTrecho}
-            </span>
-            {/* PH-287: O ICONE GANHOU PALAVRA. Ele ja existia, mas sozinho — e
-                com a explicacao num `title=`, que so abre com o mouse parado. No
-                celular a conversa com presente preso dentro era indistinguivel
-                de qualquer outra, e quem via o sino aceso nao tinha como saber
-                ONDE estava o que faltava.
-
-                O selo azul ao lado conta MENSAGEM por ler; este conta ITEM por
-                coletar. Sao duas coisas, e o sino soma as duas — era essa soma
-                sem legenda que fazia o contador parecer travado (PH-213). */}
-            {c.anexosPendentes > 0 && (
-              <span className="flex shrink-0 items-center gap-[.2em] rounded-full bg-menu-brand/15 px-[.4em] text-[.7em] font-medium text-menu-brand">
-                <Gift aria-hidden />
-                {c.anexosPendentes > 1 ? `${c.anexosPendentes} por coletar` : 'por coletar'}
-              </span>
-            )}
-            {c.naoLidas > 0 && (
-              <span className="shrink-0 rounded-full bg-menu-brand px-[.4em] text-[.7em] text-menu-ink">
-                {c.naoLidas}
-              </span>
-            )}
-          </div>
-        </div>
-        {/* PH-314: a troca costuma ser combinada aqui mesmo, e depois de
-            combinada o jogador precisaria sair pro Ranking e achar o outro numa
-            lista ordenada por XP. O botao para dentro do card, e por isso
-            `BotaoConvidarTroca` sempre chama `stopPropagation` — sem isso o
-            convite abriria a conversa por baixo. */}
-        <BotaoConvidarTroca userId={c.userId} />
-      </GameCard>
-    )
-  }
+  const linhaDeAviso = (m: (typeof avisos)[number]) => (
+    <LinhaDeMensagem
+      key={m.id}
+      m={m}
+      respondendo={responderPedido.isPending}
+      coletando={coletar.isPending}
+      excluindo={excluir.isPending}
+      onMarcarLida={marcarLida.mutate}
+      onResponderPedido={(id, aceitar) => responderPedido.mutate({ id, aceitar })}
+      onColetar={coletar.mutate}
+      onExcluir={excluir.mutate}
+    />
+  )
 
   const painelEsquerdo = (
-    <div className="flex flex-col gap-[.55em]">
-      {aba === 'conversas' && (
-        <div className="flex justify-end">
-          <GameButton variant="primary" onClick={() => abrirComposicao()}>
-            <PencilSimple /> Nova conversa
-          </GameButton>
-        </div>
-      )}
-
+    <div className="flex flex-col gap-[.6em]">
       {compondo && (
         <ComporMensagem
           nickInicial={compondo.nickInicial}
@@ -309,48 +268,92 @@ export function SocialMenu() {
         />
       )}
 
-      {isLoading && <p className="text-menu-muted">Carregando...</p>}
+      {isLoading && <Carregando />}
 
       {!isLoading && aba === 'conversas' && (
-        <div>
-          <SectionLabel>CONVERSAS {naoLidasConversas ? `(${naoLidasConversas} nova(s))` : ''}</SectionLabel>
-          {conversas.length === 0 && (
-            <EstadoVazio icone={<ChatCircleDots weight="duotone" />} titulo="Nenhuma conversa ainda">
-              Use "Nova conversa" pra falar com alguém pelo nick.
-            </EstadoVazio>
+        <>
+          {/* Quem está online primeiro, como nos aplicativos de mensagem: um
+              toque abre o fio sem procurar o nome na lista. */}
+          {onlineAgora.length > 0 && (
+            <section className="sc-online" aria-label="Amigos online">
+              <div className="sc-titulo">Online agora</div>
+              <div className="sc-online-faixa">
+                {onlineAgora.map((a) => (
+                  <button
+                    key={a.userId}
+                    type="button"
+                    className="sc-online-pessoa"
+                    aria-label={`Conversar com ${a.nome}`}
+                    onClick={() => abrirFio({ userId: a.userId, nick: a.nome, online: true })}
+                  >
+                    <RostoDoContato userId={a.userId} online tamanho={2.8} />
+                    <span>{a.nome}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
           )}
-          <div className="mt-[.4em] flex flex-col gap-[.35em]">
-            {conversas.map((c) => <LinhaDeConversa key={c.userId} c={c} />)}
-          </div>
-        </div>
+
+          <section className="flex flex-col gap-[.35em]">
+            <div className="sc-cabeca">
+              <span className="sc-titulo">
+                Conversas {naoLidasConversas > 0 && <b>{naoLidasConversas}</b>}
+              </span>
+              {!compondo && (
+                <GameButton variant="primary" onClick={() => abrirComposicao()}>
+                  <PencilSimple /> Nova conversa
+                </GameButton>
+              )}
+            </div>
+            {conversas.length === 0 ? (
+              <EstadoVazio icone={<ChatCircleDots weight="duotone" />} titulo="Nenhuma conversa ainda">
+                Use "Nova conversa" pra falar com alguém pelo nick.
+              </EstadoVazio>
+            ) : (
+              <div className="sc-lista">
+                {conversas.map((c) => (
+                  <LinhaDeConversa
+                    key={c.userId}
+                    c={c}
+                    aberta={contatoAtual?.userId === c.userId}
+                    onAbrir={() => abrirFio({ userId: c.userId, nick: c.nick, online: c.online })}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        </>
       )}
 
       {!isLoading && aba === 'avisos' && (
-        <div>
-          <SectionLabel>AVISOS {naoLidosAvisos ? `(${naoLidosAvisos} novo(s))` : ''}</SectionLabel>
-          {avisos.length === 0 && <EstadoVazio icone={<Bell weight="duotone" />} titulo="Nenhum aviso">Pedidos de amizade, presentes e recados aparecem aqui.</EstadoVazio>}
-          <div className="mt-[.4em] flex flex-col gap-[.4em]">
-            {avisos.map((m) => (
-              <LinhaDeMensagem
-                key={m.id}
-                m={m}
-
-                respondendo={responderPedido.isPending}
-                coletando={coletar.isPending}
-                excluindo={excluir.isPending}
-                onMarcarLida={marcarLida.mutate}
-                onResponderPedido={(id, aceitar) => responderPedido.mutate({ id, aceitar })}
-                onColetar={coletar.mutate}
-                onExcluir={excluir.mutate}
-              />
-            ))}
-          </div>
-        </div>
+        <>
+          {avisos.length === 0 && (
+            <EstadoVazio icone={<Bell weight="duotone" />} titulo="Nenhum aviso">
+              Pedidos de amizade, presentes e recados aparecem aqui.
+            </EstadoVazio>
+          )}
+          {/* Pedido de amizade pendente vai na frente: é a única coisa aqui
+              que espera uma decisão sua. */}
+          {pedidos.length > 0 && (
+            <section className="flex flex-col gap-[.35em]">
+              <span className="sc-titulo">Pedidos de amizade <b>{pedidos.length}</b></span>
+              <div className="sc-lista">{pedidos.map(linhaDeAviso)}</div>
+            </section>
+          )}
+          {outrosAvisos.length > 0 && (
+            <section className="flex flex-col gap-[.35em]">
+              <span className="sc-titulo">
+                Avisos {outrosAvisos.some((m) => m.estado === 'pendente') && <b>{outrosAvisos.filter((m) => m.estado === 'pendente').length}</b>}
+              </span>
+              <div className="sc-lista">{outrosAvisos.map(linhaDeAviso)}</div>
+            </section>
+          )}
+        </>
       )}
 
       {!isLoading && aba === 'amigos' && (
         <PainelAmigos
-          amigos={data?.amigos ?? []}
+          amigos={amigos}
           bloqueados={data?.bloqueados ?? []}
           selecionado={contatoAtual?.userId ?? null}
           ocupado={ocupado}
@@ -365,61 +368,84 @@ export function SocialMenu() {
   )
 
   const painelDireito = contatoAtual && meuId ? (
-    <GameCard className="p-[.6em]">
-      <div className="mb-[.35em] flex justify-end gap-[.3em]">
-        <GameButton
-          variant="ghost"
-          aria-label="Apagar conversa"
-          carregando={apagarFio.isPending}
-          onClick={() => apagarFio.mutate(contatoAtual.userId)}
-        >
-          <Trash />
-        </GameButton>
-        <GameButton variant="ghost" aria-label="Fechar conversa" onClick={() => setContatoAberto(null)}>
-          <X />
-        </GameButton>
-      </div>
-      <Conversa
-        // `key` por contato: trocar de conversa precisa REMONTAR, nao reusar.
-        // Sem isto o fio do contato anterior fica na tela ate o novo carregar.
-        //
-        // O ANUNCIO entra na chave (PH-435) porque o chip "vai junto" e estado
-        // interno do fio: sem ele aqui, reabrir o mesmo contato por outro
-        // anuncio — ou pela lista, sem anuncio — manteria na tela o chip da
-        // visita anterior.
-        key={`${contatoAtual.userId}:${contatoAtual.anuncio?.id ?? ''}`}
-        contato={contatoAtual}
-        meuId={meuId}
-        aoMarcarLidas={recarregar}
-        anuncio={contatoAtual.anuncio}
-      />
-    </GameCard>
+    <Conversa
+      // `key` por contato: trocar de conversa precisa REMONTAR, nao reusar.
+      // Sem isto o fio do contato anterior fica na tela ate o novo carregar.
+      //
+      // O ANUNCIO entra na chave (PH-435) porque o chip "vai junto" e estado
+      // interno do fio: sem ele aqui, reabrir o mesmo contato por outro
+      // anuncio — ou pela lista, sem anuncio — manteria na tela o chip da
+      // visita anterior.
+      key={`${contatoAtual.userId}:${contatoAtual.anuncio?.id ?? ''}`}
+      contato={contatoAtual}
+      meuId={meuId}
+      aoMarcarLidas={recarregar}
+      anuncio={contatoAtual.anuncio}
+      acoes={(
+        <>
+          {/* PH-314: a troca costuma ser combinada na própria conversa. */}
+          <BotaoConvidarTroca userId={contatoAtual.userId} />
+          <button
+            type="button"
+            className="sc-btn"
+            data-perigo
+            aria-label="Apagar conversa"
+            title="Apagar conversa"
+            disabled={apagarFio.isPending}
+            onClick={() => confirmar({
+              title: 'Apagar conversa',
+              message: `As mensagens com ${contatoAtual.nick} somem só pra você. ${contatoAtual.nick} continua vendo o histórico.`,
+              confirmLabel: 'Apagar',
+              onConfirm: () => apagarFio.mutate(contatoAtual.userId),
+            })}
+          >
+            <Trash />
+          </button>
+          <button
+            type="button"
+            className="sc-btn"
+            aria-label="Fechar conversa"
+            title="Fechar"
+            onClick={() => setContatoAberto(null)}
+          >
+            <X />
+          </button>
+        </>
+      )}
+    />
   ) : null
 
+  const enviarPedido = () => { if (nick.trim()) adicionar.mutate(nick.trim()) }
+
   return (
-    <div className="flex flex-col gap-[.55em]">
-      <GameCard className="flex flex-wrap items-end gap-[.5em] p-[.6em]">
-        <label className="flex min-w-[10em] flex-1 flex-col gap-[.2em] text-[.8em] text-menu-ink">
-          Adicionar amigo pelo nick
+    <div className="flex flex-col gap-[.6em]">
+      {/* Um campo só pra achar alguém pelo nick: daqui sai o pedido de amizade
+          ou a primeira mensagem. */}
+      <div className="sc-busca">
+        <label className="sc-busca-campo">
+          <MagnifyingGlass aria-hidden />
           <GameInput
-            placeholder="Nome exato do treinador"
+            aria-label="Nick do treinador"
+            placeholder="Nick exato do treinador"
             value={nick}
             onChange={(e) => setNick(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && nick.trim()) adicionar.mutate(nick.trim()) }}
+            onKeyDown={(e) => { if (e.key === 'Enter') enviarPedido() }}
           />
         </label>
-        <GameButton
-          variant="primary"
-          carregando={adicionar.isPending}
-          disabled={!nick.trim()}
-          onClick={() => adicionar.mutate(nick.trim())}
-        >
-          <UserPlus /> Enviar pedido
-        </GameButton>
-        <GameButton variant="secondary" disabled={!nick.trim()} onClick={() => abrirComposicao(nick.trim())}>
-          <ChatCircleDots /> Conversar
-        </GameButton>
-      </GameCard>
+        <div className="sc-busca-acoes">
+          <GameButton
+            variant="primary"
+            carregando={adicionar.isPending}
+            disabled={!nick.trim()}
+            onClick={enviarPedido}
+          >
+            <UserPlus /> Adicionar
+          </GameButton>
+          <GameButton variant="secondary" disabled={!nick.trim()} onClick={() => abrirComposicao(nick.trim())}>
+            <ChatCircleDots /> Conversar
+          </GameButton>
+        </div>
+      </div>
 
       <SegmentedTabs value={aba} options={abas} onChange={setAba} />
 
@@ -427,7 +453,7 @@ export function SocialMenu() {
           conversa OCUPA a tela: dividir 374px uteis em dois deixaria as duas
           metades inutilizaveis. */}
       {painelDireito && !compacto ? (
-        <div className="grid grid-cols-[1fr_1fr] items-start gap-[.65em]">
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] items-start gap-[.65em]">
           {painelEsquerdo}
           {painelDireito}
         </div>
@@ -437,5 +463,47 @@ export function SocialMenu() {
         <RecebimentoDePoke poke={pokeRecebido} onFechar={() => setPokeRecebido(null)} />
       )}
     </div>
+  )
+}
+
+/**
+ * Uma conversa na lista. Componente de topo (e não declarado dentro do menu)
+ * pra não remontar a cada render — mesmo motivo de PH-31.
+ */
+function LinhaDeConversa({ c, aberta, onAbrir }: { c: ConversaResumo; aberta: boolean; onAbrir: () => void }) {
+  const nova = c.naoLidas > 0 && !aberta
+  return (
+    <button
+      type="button"
+      className="sc-conversa"
+      data-nova={nova || undefined}
+      aria-current={aberta || undefined}
+      onClick={onAbrir}
+    >
+      <RostoDoContato userId={c.userId} online={c.online} />
+      <span className="sc-conversa-meio">
+        <span className="sc-conversa-linha">
+          <span className="sc-conversa-nome">{c.nick}</span>
+          <span className="sc-conversa-hora">{quando(c.ultimaEm)}</span>
+        </span>
+        <span className="sc-conversa-linha">
+          <span className="sc-conversa-trecho">
+            {c.ultimaMinha && 'Você: '}
+            {c.ultimoTrecho}
+          </span>
+          {/* PH-287: O ICONE GANHOU PALAVRA. O selo de mensagem conta MENSAGEM
+              por ler; este conta ITEM por coletar. Sao duas coisas, e o sino
+              soma as duas — era essa soma sem legenda que fazia o contador
+              parecer travado (PH-213). */}
+          {c.anexosPendentes > 0 && (
+            <span className="sc-presente">
+              <Gift aria-hidden weight="fill" />
+              {c.anexosPendentes > 1 ? `${c.anexosPendentes} por coletar` : 'por coletar'}
+            </span>
+          )}
+          {c.naoLidas > 0 && <span className="sc-contador" aria-label={`${c.naoLidas} não lidas`}>{c.naoLidas}</span>}
+        </span>
+      </span>
+    </button>
   )
 }

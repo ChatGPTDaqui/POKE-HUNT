@@ -98,7 +98,7 @@ const WIDTHS: Partial<Record<ScreenName, number>> = {
   mercado: 52,
   bestiario: 56,
   calc: 46,
-  social: 40,
+  social: 48,
   // Linha de ranking: posicao + icone + nome + treinador + nivel + valor. Em
   // 36em o nome do POKE e o do treinador brigam pelo mesmo espaco truncado.
   ranking: 44,

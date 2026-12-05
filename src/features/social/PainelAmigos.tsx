@@ -4,14 +4,14 @@
 // remover e bloquear. Remover e bloquear passam pelo ConfirmDialog — as duas
 // sao destrutivas e bloquear ainda desfaz a amizade junto, o que nao e obvio
 // pelo rotulo do botao.
-import { ChatCircle, Envelope, Prohibit, UserMinus } from '@phosphor-icons/react'
-import { AvatarDoTreinador } from '@/components/shared/AvatarDoTreinador'
-import { GameButton, GameCard, SectionLabel } from '@/components/game/controls'
+import { ChatCircle, Envelope, Prohibit, UserMinus, UsersThree } from '@phosphor-icons/react'
+import { EstadoVazio, GameButton } from '@/components/game/controls'
 import { PokeSwatch } from '@/components/shared/PokeSwatch'
 import { SPECIES } from '@/data/pokes'
 import { useConfirmDialogStore } from '@/stores/confirmDialogStore'
 import type { AmigoDetalhado, BloqueadoRemoto } from '@/data/remote/servidor'
-import { cn } from '@/lib/utils'
+import { BotaoConvidarTroca } from '@/features/troca/BotaoConvidarTroca'
+import { RostoDoContato } from './RostoDoContato'
 
 interface Props {
   amigos: AmigoDetalhado[]
@@ -38,136 +38,123 @@ export function PainelAmigos({
     || b.naoLidas - a.naoLidas
     || a.nome.localeCompare(b.nome))
 
+  const online = amigos.filter((a) => a.online).length
+
   return (
-    <div className="flex flex-col gap-[.55em]">
-      <div>
-        <SectionLabel>
-          AMIGOS ({amigos.length}){amigos.some((a) => a.online) && ` · ${amigos.filter((a) => a.online).length} online`}
-        </SectionLabel>
+    <div className="flex flex-col gap-[.65em]">
+      <section className="flex flex-col gap-[.35em]">
+        <span className="sc-titulo">
+          Amigos {amigos.length > 0 && <b>{amigos.length}</b>}
+          {online > 0 && <span className="text-ok normal-case tracking-normal">· {online} online</span>}
+        </span>
 
         {amigos.length === 0 && (
-          <p className="mt-[.3em] text-menu-muted">
-            Você ainda não tem amigos. Mande um pedido pelo nick acima.
-          </p>
+          <EstadoVazio icone={<UsersThree weight="duotone" />} titulo="Você ainda não tem amigos">
+            Digite o nick de um treinador no campo acima e toque em Adicionar.
+          </EstadoVazio>
         )}
 
-        <div className="mt-[.4em] flex flex-col gap-[.35em]">
+        <div className="sc-amigos">
           {ordenados.map((a) => {
             const especie = a.pokeAtivo ? SPECIES[a.pokeAtivo.speciesId] : undefined
             const ativo = selecionado === a.userId
             return (
-              <GameCard
-                key={a.userId}
-                className={cn(
-                  'flex flex-wrap items-center gap-[.5em] p-[.45em]',
-                  ativo && 'border-menu-brand',
-                )}
-                onClick={() => onSelecionar(a)}
-              >
-                <span
-                  aria-hidden
-                  title={a.online ? 'Online' : 'Offline'}
-                  className={cn('h-[.55em] w-[.55em] shrink-0 rounded-full', a.online ? 'bg-ok' : 'bg-menu-card')}
-                />
-                {/* PH-548: foto do amigo antes do POKE ativo. */}
-                <AvatarDoTreinador userId={a.userId} tamanho={2} />
-
-                {especie && a.pokeAtivo && (
-                  <PokeSwatch species={especie} isShiny={a.pokeAtivo.shiny} size={2} />
-                )}
-
-                <div className="min-w-[7em] flex-1">
-                  <div className="flex flex-wrap items-center gap-[.35em]">
-                    <b className="font-medium">{a.nome}</b>
-                    {a.naoLidas > 0 && (
-                      <span className="rounded-full bg-menu-brand px-[.4em] text-[.7em] text-menu-ink">
-                        {a.naoLidas}
-                      </span>
-                    )}
+              <article key={a.userId} className="sc-amigo" aria-current={ativo || undefined}>
+                <div className="sc-amigo-topo">
+                  {/* PH-548: foto do amigo. */}
+                  <RostoDoContato userId={a.userId} online={a.online} tamanho={2.6} />
+                  <div className="sc-amigo-nome">
+                    <b>{a.nome}</b>
+                    <small data-online={a.online || undefined}>
+                      {a.online ? 'Online' : 'Offline'} · Treinador Nv {a.nivel}
+                    </small>
                   </div>
-                  <div className="text-[.75em] text-menu-muted">
-                    Treinador Nv {a.nivel}
-                    {especie && a.pokeAtivo && ` · ${especie.name} Nv ${a.pokeAtivo.nivel}`}
-                  </div>
+                  {a.naoLidas > 0 && <span className="sc-contador" aria-label={`${a.naoLidas} não lidas`}>{a.naoLidas}</span>}
                 </div>
 
-                <div className="flex shrink-0 gap-[.25em]">
+                {especie && a.pokeAtivo && (
+                  <div className="sc-amigo-poke">
+                    <PokeSwatch species={especie} isShiny={a.pokeAtivo.shiny} size={1.9} />
+                    <span>
+                      Usando <b className={a.pokeAtivo.shiny ? 'text-shiny!' : undefined}>{especie.name}</b> Nv {a.pokeAtivo.nivel}
+                    </span>
+                  </div>
+                )}
+
+                <div className="sc-amigo-acoes">
                   <GameButton
+                    variant="secondary"
                     aria-pressed={ativo}
-                    title="Conversar"
                     aria-label={`Conversar com ${a.nome}`}
-                    onClick={(e) => { e.stopPropagation(); onSelecionar(a) }}
+                    onClick={() => onSelecionar(a)}
                   >
-                    <ChatCircle />
+                    <ChatCircle /> Conversar
                   </GameButton>
-                  <GameButton
-                    variant="ghost"
-                    title="Mandar mensagem"
+                  <button
+                    type="button"
+                    className="sc-btn"
+                    title="Mandar mensagem com presente"
                     aria-label={`Escrever para ${a.nome}`}
-                    onClick={(e) => { e.stopPropagation(); onEscrever(a.nome) }}
+                    onClick={() => onEscrever(a.nome)}
                   >
                     <Envelope />
-                  </GameButton>
-                  <GameButton
-                    variant="ghost"
+                  </button>
+                  <BotaoConvidarTroca userId={a.userId} />
+                  <button
+                    type="button"
+                    className="sc-btn"
+                    data-perigo
                     title="Remover amigo"
                     aria-label={`Remover ${a.nome}`}
                     disabled={ocupado}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      confirmar({
-                        title: 'Remover amigo',
-                        message: `${a.nome} sai da sua lista e você sai da lista dele. A conversa entre vocês some do alcance dos dois.`,
-                        confirmLabel: 'Remover',
-                        onConfirm: () => onRemover(a),
-                      })
-                    }}
+                    onClick={() => confirmar({
+                      title: 'Remover amigo',
+                      message: `${a.nome} sai da sua lista e você sai da lista dele. A conversa entre vocês some do alcance dos dois.`,
+                      confirmLabel: 'Remover',
+                      onConfirm: () => onRemover(a),
+                    })}
                   >
                     <UserMinus />
-                  </GameButton>
-                  <GameButton
-                    variant="ghost"
+                  </button>
+                  <button
+                    type="button"
+                    className="sc-btn"
+                    data-perigo
                     title="Bloquear"
                     aria-label={`Bloquear ${a.nome}`}
                     disabled={ocupado}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      confirmar({
-                        title: `Bloquear ${a.nome}`,
-                        // Diz o efeito colateral: bloquear tambem DESFAZ a
-                        // amizade, e ninguem espera isso lendo so "Bloquear".
-                        message: `${a.nome} deixa de ser seu amigo e não consegue mais mandar pedido, mensagem nem conversa. Você também não consegue mandar nada pra ele.`,
-                        confirmLabel: 'Bloquear',
-                        onConfirm: () => onBloquear(a),
-                      })
-                    }}
+                    onClick={() => confirmar({
+                      title: `Bloquear ${a.nome}`,
+                      // Diz o efeito colateral: bloquear tambem DESFAZ a
+                      // amizade, e ninguem espera isso lendo so "Bloquear".
+                      message: `${a.nome} deixa de ser seu amigo e não consegue mais mandar pedido, mensagem nem conversa. Você também não consegue mandar nada pra ele.`,
+                      confirmLabel: 'Bloquear',
+                      onConfirm: () => onBloquear(a),
+                    })}
                   >
                     <Prohibit />
-                  </GameButton>
+                  </button>
                 </div>
-              </GameCard>
+              </article>
             )
           })}
         </div>
-      </div>
+      </section>
 
       {bloqueados.length > 0 && (
-        <div>
-          <SectionLabel>BLOQUEADOS ({bloqueados.length})</SectionLabel>
-          <div className="mt-[.3em] flex flex-col gap-[.25em]">
+        <section className="flex flex-col gap-[.35em]">
+          <span className="sc-titulo">Bloqueados <b className="bg-menu-wash!">{bloqueados.length}</b></span>
+          <div className="sc-lista">
             {bloqueados.map((b) => (
-              <div
-                key={b.userId}
-                className="flex items-center justify-between rounded-[.45em] border border-menu-line px-[.6em] py-[.3em] text-[.85em]"
-              >
-                <span className="text-menu-ink">{b.nome}</span>
+              <div key={b.userId} className="sc-bloqueado">
+                <span className="inline-flex items-center gap-[.4em]"><Prohibit aria-hidden /> {b.nome}</span>
                 <GameButton variant="ghost" disabled={ocupado} onClick={() => onDesbloquear(b)}>
                   Desbloquear
                 </GameButton>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
     </div>
   )
