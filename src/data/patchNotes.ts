@@ -13,6 +13,17 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.05',
+    date: '2026-12-05',
+    title: 'Nova tela de entrada',
+    highlights: [
+      'Início, login, cadastro e recuperação de senha agora têm a cara do site: o mesmo cabeçalho, molduras pixeladas, letra pixel nos títulos, botões cor de brasa e a floresta vista de cima ao fundo, com os iniciais saltitando.',
+      'A floresta ganhou vida: sombras de nuvem passando, folhas caindo, brilhos piscando e o fundo acompanhando o mouse. Com "reduzir movimento" ligado no aparelho, a cena fica parada.',
+      'As telas de entrada agora têm português, inglês e espanhol: o idioma do navegador é escolhido sozinho e dá para trocar no canto da tela.',
+      'Um tema musical próprio toca depois do primeiro clique, com botão para desligar; a escolha fica salva.',
+    ],
+  },
+  {
     version: '9.04',
     date: '2026-12-04',
     title: 'Duelos com mais pegada',
