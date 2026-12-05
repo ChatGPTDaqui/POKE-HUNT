@@ -13,6 +13,16 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.09',
+    date: '2026-12-05',
+    title: 'Social repaginado',
+    highlights: [
+      'O Social ganhou cara de aplicativo de mensagem: cada conversa mostra a foto do treinador com uma bolinha verde quando ele está online, e no topo há uma faixa "Online agora" para abrir o papo com um toque.',
+      'A conversa tem balões arredondados, separadores de "Hoje" e "Ontem" e um campo de texto com botão de enviar redondo. Convidar para trocar, apagar e fechar ficam no topo do papo, e apagar agora pede confirmação.',
+      'Os avisos têm ícone e cor por tipo (pedido de amizade, presente, aviso do jogo), e os pedidos de amizade pendentes aparecem primeiro. A lista de amigos virou cartões com o POKE que cada um está usando.',
+    ],
+  },
+  {
     version: '9.08',
     date: '2026-12-05',
     title: 'Mercado repaginado',

@@ -9,14 +9,14 @@
 // Componente de topo, NAO uma funcao declarada dentro de SocialMenu: componente
 // definido no corpo de outro e recriado a cada render, o que remonta a subarvore
 // inteira e joga fora foco e estado interno. Mesmo motivo de PH-31.
-import { Check, Gift, Trash, X } from '@phosphor-icons/react'
+import type { CSSProperties } from 'react'
+import { Bell, Check, Gift, Trash, UserPlus, X } from '@phosphor-icons/react'
 import { AvatarDoTreinador } from '@/components/shared/AvatarDoTreinador'
-import { GameButton, GameCard } from '@/components/game/controls'
+import { GameButton } from '@/components/game/controls'
 import { getItem } from '@/data/items'
 import { SPECIES } from '@/data/pokes'
 import { faceIconUrl, itemIconUrl } from '@/data/sprites'
 import type { MensagemSocial } from '@/data/remote/servidor'
-import { cn } from '@/lib/utils'
 
 const ROTULO_TIPO: Record<MensagemSocial['tipo'], string> = {
   texto: 'Mensagem',
@@ -55,113 +55,119 @@ export function LinhaDeMensagem({
   const anexoPreso = temAnexo && !coletado
   const pedidoEmAberto = ehPedido && pendente
 
+  // Cor e ícone dizem o tipo antes do texto: pedido de amizade (verde),
+  // presente a coletar (ouro) e aviso do jogo (cor do menu).
+  const cor = ehPedido ? 'var(--color-ok)' : temAnexo ? 'var(--color-gold)' : undefined
+  const icone = ehPedido ? <UserPlus weight="fill" /> : temAnexo ? <Gift weight="fill" /> : <Bell weight="fill" />
+  const clicavel = pendente && !ehPedido && !temAnexo
+
   return (
-    <GameCard
-      className={cn('flex flex-wrap items-center gap-[.5em] p-[.4em]', pendente && 'border-menu-brand/40')}
-      onClick={() => { if (pendente && !ehPedido && !temAnexo) onMarcarLida(m.id) }}
+    <article
+      className="sc-aviso"
+      data-novo={pendente || undefined}
+      data-clicavel={clicavel || undefined}
+      style={cor ? ({ '--sc-cor': cor } as CSSProperties) : undefined}
+      onClick={() => { if (clicavel) onMarcarLida(m.id) }}
     >
-      <div className="min-w-[10em] flex-1">
-        <div className="flex flex-wrap items-center gap-[.4em]">
-          <b className="font-medium text-menu-ink">{m.assunto ?? ROTULO_TIPO[m.tipo]}</b>
-          <span className="text-[.75em] text-menu-muted">{ROTULO_TIPO[m.tipo]}</span>
-          {pendente && !ehPedido && <span className="text-[.75em] text-menu-brand">nova</span>}
+      <span className="sc-aviso-icone" aria-hidden>{icone}</span>
+
+      <div className="sc-aviso-meio">
+        <div className="sc-aviso-topo">
+          <b>{m.assunto ?? ROTULO_TIPO[m.tipo]}</b>
+          <small>{quandoFoi(m.created_at)}</small>
         </div>
-        <div className="whitespace-pre-wrap break-words text-[.85em] text-menu-ink">{m.corpo}</div>
+        <div className="sc-aviso-corpo">{m.corpo}</div>
 
         {temAnexo && (
-          <div className="mt-[.25em] flex flex-wrap items-center gap-[.3em]">
+          <div className="sc-anexos">
             {pokeAnexado && (
-              <span className="flex items-center gap-[.25em] rounded-[.35em] border border-menu-brand/50 bg-menu-wash px-[.35em] py-[.1em] text-[.78em] text-menu-ink">
-                <img
-                  src={faceIconUrl(pokeAnexado.speciesId, pokeAnexado.isShiny) ?? undefined}
-                  alt=""
-                  aria-hidden
-                  className="h-[1.2em] w-[1.2em] object-contain"
-                  style={{ imageRendering: 'pixelated' }}
-                />
+              <span className="sc-anexo" data-poke>
+                <img src={faceIconUrl(pokeAnexado.speciesId, pokeAnexado.isShiny) ?? undefined} alt="" aria-hidden />
                 {SPECIES[pokeAnexado.speciesId]?.name ?? pokeAnexado.speciesId}
                 {' '}
                 Lv{pokeAnexado.level}
               </span>
             )}
             {anexos.map((a) => (
-              <span
-                key={a.itemId}
-                className="flex items-center gap-[.25em] rounded-[.35em] border border-menu-line bg-menu-wash px-[.35em] py-[.1em] text-[.78em] text-menu-ink"
-              >
-                <img
-                  src={itemIconUrl(a.itemId) ?? undefined}
-                  alt=""
-                  aria-hidden
-                  className="h-[1.2em] w-[1.2em] object-contain"
-                  style={{ imageRendering: 'pixelated' }}
-                />
+              <span key={a.itemId} className="sc-anexo">
+                <img src={itemIconUrl(a.itemId) ?? undefined} alt="" aria-hidden />
                 {getItem(a.itemId)?.name ?? a.itemId} x{a.quantity}
               </span>
             ))}
           </div>
         )}
 
-        <div className="text-[.75em] text-menu-muted">
-          {m.de_id && <AvatarDoTreinador userId={m.de_id} tamanho={1.2} className="mr-[.25em] align-[-.25em]" />}
+        <span className="sc-aviso-de">
+          {m.de_id && <AvatarDoTreinador userId={m.de_id} tamanho={1.2} className="rounded-full!" />}
           {`de ${m.de_nome}`}
-          {' · '}
-          {new Date(m.created_at).toLocaleString('pt-BR')}
-        </div>
-      </div>
-
-      {temAnexo && (
-        coletado ? (
-          <span className="text-[.8em] text-ok">Recebido</span>
-        ) : (
-          <GameButton
-            variant="primary"
-            carregando={coletando}
-            onClick={(e) => { e.stopPropagation(); onColetar(m.id) }}
-          >
-            <Gift /> Coletar
-          </GameButton>
-        )
-      )}
-      {pedidoEmAberto && (
-        <div className="flex gap-[.35em]">
-          <GameButton
-            variant="primary"
-            carregando={respondendo}
-            onClick={(e) => { e.stopPropagation(); onResponderPedido(m.id, true) }}
-          >
-            <Check /> Aceitar
-          </GameButton>
-          <GameButton
-            variant="ghost"
-            carregando={respondendo}
-            onClick={(e) => { e.stopPropagation(); onResponderPedido(m.id, false) }}
-          >
-            <X /> Recusar
-          </GameButton>
-        </div>
-      )}
-      {ehPedido && !pendente && (
-        <span className="text-[.8em] text-menu-muted">
-          {m.estado === 'aceito' ? 'Aceito' : 'Recusado'}
+          {pendente && !ehPedido && <span className="sc-estado text-menu-brand!">· nova</span>}
         </span>
-      )}
 
-      <div className="flex gap-[.25em]">
-        <GameButton
-          variant="ghost"
-          title={
-            anexoPreso ? 'Colete o anexo antes de excluir'
-              : pedidoEmAberto ? 'Responda ao pedido antes de excluir'
-                : 'Excluir'
-          }
-          aria-label={`Excluir ${m.assunto ?? ROTULO_TIPO[m.tipo]}`}
-          disabled={anexoPreso || pedidoEmAberto || excluindo}
-          onClick={(e) => { e.stopPropagation(); onExcluir(m.id) }}
-        >
-          <Trash />
-        </GameButton>
+        {(temAnexo || ehPedido) && (
+          <div className="sc-aviso-acoes">
+            {temAnexo && (
+              coletado ? (
+                <span className="sc-estado" data-ok>Recebido</span>
+              ) : (
+                <GameButton
+                  variant="primary"
+                  carregando={coletando}
+                  onClick={(e) => { e.stopPropagation(); onColetar(m.id) }}
+                >
+                  <Gift /> Coletar
+                </GameButton>
+              )
+            )}
+            {pedidoEmAberto && (
+              <>
+                <GameButton
+                  variant="primary"
+                  carregando={respondendo}
+                  onClick={(e) => { e.stopPropagation(); onResponderPedido(m.id, true) }}
+                >
+                  <Check /> Aceitar
+                </GameButton>
+                <GameButton
+                  variant="ghost"
+                  carregando={respondendo}
+                  onClick={(e) => { e.stopPropagation(); onResponderPedido(m.id, false) }}
+                >
+                  <X /> Recusar
+                </GameButton>
+              </>
+            )}
+            {ehPedido && !pendente && (
+              <span className="sc-estado" data-ok={m.estado === 'aceito' || undefined}>
+                {m.estado === 'aceito' ? 'Aceito' : 'Recusado'}
+              </span>
+            )}
+          </div>
+        )}
       </div>
-    </GameCard>
+
+      <button
+        type="button"
+        className="sc-btn sc-aviso-lixo"
+        data-perigo
+        title={
+          anexoPreso ? 'Colete o anexo antes de excluir'
+            : pedidoEmAberto ? 'Responda ao pedido antes de excluir'
+              : 'Excluir'
+        }
+        aria-label={`Excluir ${m.assunto ?? ROTULO_TIPO[m.tipo]}`}
+        disabled={anexoPreso || pedidoEmAberto || excluindo}
+        onClick={(e) => { e.stopPropagation(); onExcluir(m.id) }}
+      >
+        <Trash />
+      </button>
+    </article>
   )
+}
+
+/** "14:32" pra hoje, "22/08" pra antes. */
+function quandoFoi(iso: string): string {
+  const d = new Date(iso)
+  return d.toDateString() === new Date().toDateString()
+    ? d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
 }
