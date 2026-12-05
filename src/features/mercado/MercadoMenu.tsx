@@ -9,20 +9,27 @@
 // Nada aqui calcula preco, taxa ou quem recebe o que: o cliente manda
 // intencao, o servidor responde com o estado novo. Mesmo contrato do resto do
 // jogo sob autoridade.
-import { useEffect, useState } from 'react'
-import { Tag } from '@phosphor-icons/react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { ClockCounterClockwise, Coin, Diamond, ListChecks, Package, PawPrint, Storefront, Tag } from '@phosphor-icons/react'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useDeviceMode } from '@/stores/uiStore'
-import { PilulasDeFiltro, SegmentedTabs, StickyHeader } from '@/components/game/controls'
+import { SegmentedTabs, StickyHeader } from '@/components/game/controls'
 import { ComprarItens } from './components/ComprarItens'
 import { ComprarPokes } from './components/ComprarPokes'
 import { VenderItens } from './components/VenderItens'
 import { VenderPokes } from './components/VenderPokes'
 import { Ativos } from './components/Ativos'
 import { Historico } from './components/Historico'
-import { Moeda } from './components/shared'
-import { ABAS, ABAS_CURTAS, type Aba } from './utils'
+import { ABAS, ABAS_CURTAS, fmt, type Aba } from './utils'
 import { useMercadoStore } from './mercadoStore'
+import './mercado.css'
+
+const ICONE_DA_ABA: Record<Aba, ReactNode> = {
+  comprar: <Storefront weight="duotone" />,
+  vender: <Tag weight="duotone" />,
+  ativos: <ListChecks weight="duotone" />,
+  historico: <ClockCounterClockwise weight="duotone" />,
+}
 
 export function MercadoMenu() {
   const [aba, setAba] = useState<Aba>('comprar')
@@ -49,18 +56,22 @@ export function MercadoMenu() {
     useMercadoStore.setState({ pedidoDeVenda: 0 })
   }, [pedidoDeVenda])
 
+  // Ícone só onde cabe: no celular as quatro abas com ícone passavam da largura
+  // e "Histórico" sumia atrás do degradê.
+  const abas = compacto ? ABAS_CURTAS : ABAS.map((o) => ({ ...o, icone: ICONE_DA_ABA[o.value] }))
+
   return (
-    <div className="flex flex-col gap-[.5em]">
+    <div className="flex flex-col gap-[.55em]">
       <StickyHeader>
-        <div className="flex flex-wrap items-center gap-[.5em]">
-          <SegmentedTabs value={aba} onChange={setAba} options={compacto ? ABAS_CURTAS : ABAS} />
+        <div className="mc-topo">
+          <SegmentedTabs value={aba} onChange={setAba} options={abas} />
           {/* A carteira sai no celular: ela ja esta no trilho de status, dois
               centimetros acima, e repeti-la aqui empurrava as abas pra uma
               segunda fileira. */}
           {!compacto && (
-            <span className="flex items-center gap-[.45em] text-[.85em]">
-              <Moeda valor={gold} tipo="gold" />
-              <Moeda valor={diamonds} tipo="diamond" />
+            <span className="mc-carteira">
+              <span className="mc-moeda-chip" data-moeda="gold" title="Ouro"><Coin weight="fill" aria-label="ouro" />{fmt.format(gold)}</span>
+              <span className="mc-moeda-chip" data-moeda="diamond" title="Diamantes"><Diamond weight="fill" aria-label="diamantes" />{fmt.format(diamonds)}</span>
             </span>
           )}
         </div>
@@ -68,12 +79,14 @@ export function MercadoMenu() {
         {(aba === 'comprar' || aba === 'vender') && (
           // Recorte da lista, nao outra tela: pilulas, para nao empilhar dois
           // trilhos de abas iguais (auditoria dos menus, 26/11/2026).
-          <PilulasDeFiltro
-            rotulo="Tipo de anúncio"
-            value={tipo}
-            onChange={setTipo}
-            options={[{ value: 'itens', label: 'Itens' }, { value: 'pokes', label: 'Pokémon' }]}
-          />
+          <div role="group" aria-label="Tipo de anúncio" className="mc-tipos">
+            <button type="button" className="mc-tipo" aria-pressed={tipo === 'itens'} onClick={() => setTipo('itens')}>
+              <Package weight="duotone" aria-hidden /> Itens
+            </button>
+            <button type="button" className="mc-tipo" aria-pressed={tipo === 'pokes'} onClick={() => setTipo('pokes')}>
+              <PawPrint weight="duotone" aria-hidden /> Pokémon
+            </button>
+          </div>
         )}
       </StickyHeader>
 
@@ -81,14 +94,6 @@ export function MercadoMenu() {
       {aba === 'vender' && (tipo === 'itens' ? <VenderItens /> : <VenderPokes />)}
       {aba === 'ativos' && <Ativos />}
       {aba === 'historico' && <Historico />}
-
-      {aba === 'comprar' && tipo === 'itens' && (
-        <p className="flex items-start gap-[.4em] text-[.75em] text-menu-muted">
-          <Tag className="mt-[.2em] shrink-0" />
-          Itens usam livro de ofertas: sua ordem casa com a melhor do outro lado e você paga o preço de
-          quem já estava lá — o troco volta na hora. O que não casar fica esperando.
-        </p>
-      )}
     </div>
   )
 }

@@ -1,16 +1,17 @@
+import type { CSSProperties } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { BookmarkSimple, ChatCircleDots, Gavel, X } from '@phosphor-icons/react'
+import { BookmarkSimple, ChatCircleDots, Check, Gavel, HandCoins, Package, PawPrint, X } from '@phosphor-icons/react'
 import * as mercadoRpc from '@/data/remote/mercadoRpc'
 import { type AnuncioMercado, type OrdemMercado } from '@/data/remote/servidor'
 import { ITEMS } from '@/data/items'
 import { SPECIES } from '@/data/pokes'
-import { faceIconUrl } from '@/data/sprites'
-import { GameButton, GameCard, SectionLabel, EstadoVazio } from '@/components/game/controls'
+import { faceIconUrl, itemIconUrl } from '@/data/sprites'
+import { GameButton, EstadoVazio } from '@/components/game/controls'
 import { useUiStore } from '@/stores/uiStore'
 import { useAcaoMercado } from '../hooks/useAcaoMercado'
 import { useTaxaDoMercado, taxaDeVenda } from '../useTaxaDoMercado'
 import { anuncioParaConversa, fmt, STALE_MS } from '../utils'
-import { Carregando, IconeItem, Moeda } from './shared'
+import { Carregando, Moeda } from './shared'
 import { TempoRestante } from './TempoRestante'
 
 export function Ativos() {
@@ -42,40 +43,38 @@ export function Ativos() {
       {/* Ofertas recebidas ficam no TOPO: sao a unica linha desta aba que exige
           uma decisao do jogador — o resto e so "cancelar se quiser". */}
       {recebidas.length > 0 && (
-        <>
-          <SectionLabel>LANCES RECEBIDOS ({recebidas.length})</SectionLabel>
+        <section className="mc-secao" data-destaque>
+          <div className="mc-secao-titulo"><HandCoins weight="duotone" aria-hidden /> LANCES RECEBIDOS <b>{recebidas.length}</b></div>
           {recebidas.map((o) => (
-            <GameCard key={o.id} className="flex flex-wrap items-center gap-[.5em] border-menu-brand/40 p-[.4em]">
+            <article key={o.id} className="mc-lote" data-destaque>
               {o.anuncio && (
-                <img
-                  src={faceIconUrl(o.anuncio.species_id, o.anuncio.is_shiny) ?? undefined}
-                  alt=""
-                  className="h-[2.2em] w-[2.2em] rounded-[.4em] object-cover"
-                />
+                <span className="mc-lote-icone">
+                  <img src={faceIconUrl(o.anuncio.species_id, o.anuncio.is_shiny) ?? undefined} alt="" />
+                </span>
               )}
-              <div className="min-w-[8em] flex-1">
-                <b className="font-medium">
+              <div className="mc-lote-meio">
+                <b className="font-semibold">
                   {o.anuncio ? SPECIES[o.anuncio.species_id]?.name ?? o.anuncio.species_id : 'POKE'}
                   {o.anuncio ? ` Lv${o.anuncio.level}` : ''}
                 </b>
-                <div className="text-[.78em] text-menu-muted">
-                  lance de {o.comprador}
+                <span className="mc-lote-sub">
+                  lance de <b className="text-menu-ink">{o.comprador}</b>
                   {/* Aceitar E vender, entao o liquido tem que estar na tela
                       antes do clique (PH-98) — nao depois, no extrato. */}
                   {taxaDeVenda(o.valor, o.currency, regra) > 0 && (
                     <> · você fica com {fmt.format(o.valor - taxaDeVenda(o.valor, o.currency, regra))}
                       {' '}(taxa de {regra.percentual}%: {fmt.format(taxaDeVenda(o.valor, o.currency, regra))})</>
                   )}
-                </div>
+                </span>
               </div>
-              <Moeda valor={o.valor} tipo={o.currency} />
-              <div className="flex gap-[.35em]">
+              <b className="mc-valor text-[1.1em]"><Moeda valor={o.valor} tipo={o.currency} /></b>
+              <div className="mc-lote-acao">
                 <GameButton
                   variant="primary"
                   carregando={responder.isPending}
                   onClick={() => responder.mutate({ id: o.id, aceitar: true })}
                 >
-                  Aceitar
+                  <Check weight="bold" aria-hidden /> Aceitar
                 </GameButton>
                 <GameButton
                   variant="ghost"
@@ -106,109 +105,129 @@ export function Ativos() {
                   <ChatCircleDots /> Falar
                 </GameButton>
               </div>
-            </GameCard>
+            </article>
           ))}
-        </>
+        </section>
       )}
 
       {minhas.length > 0 && (
-        <>
-          <SectionLabel>MEUS LANCES ({minhas.length})</SectionLabel>
+        <section className="mc-secao">
+          <div className="mc-secao-titulo"><Gavel weight="duotone" aria-hidden /> MEUS LANCES <b>{minhas.length}</b></div>
           {minhas.map((o) => (
-            <GameCard key={o.id} className="flex flex-wrap items-center gap-[.5em] p-[.4em]">
-              <Gavel className="text-warn" />
-              <div className="min-w-[8em] flex-1 text-[.85em] text-menu-muted">
+            <article key={o.id} className="mc-lote">
+              <span className="mc-lote-icone text-warn"><Gavel weight="fill" /></span>
+              <div className="mc-lote-meio mc-lote-sub">
                 {o.modo === 'leilao'
                   ? <>Lance em leilão · encerra em <TempoRestante expiraEm={o.expira_em} /> · valor retido enquanto você estiver na frente</>
                   : <>Lance enviado · valor retido até o vendedor responder</>}
               </div>
-              <Moeda valor={o.valor} tipo={o.currency} />
+              <b className="mc-valor"><Moeda valor={o.valor} tipo={o.currency} /></b>
               {/* Lance de LEILAO nao se retira (PH-101): se desse, o padrao
                   otimo seria dar um lance altissimo pra afastar todos e retirar
                   perto do fim. O servidor recusa; a tela nao oferece um botao
                   que so serve pra dar erro. */}
-              {o.modo === 'leilao' ? (
-                <span className="text-[.78em] text-menu-muted">vale até alguém cobrir</span>
-              ) : (
-                <GameButton variant="danger" carregando={cancelarOferta.isPending} onClick={() => cancelarOferta.mutate(o.id)}>
-                  <X /> Cancelar
-                </GameButton>
-              )}
-            </GameCard>
+              <div className="mc-lote-acao">
+                {o.modo === 'leilao' ? (
+                  <span className="text-[.78em] text-menu-muted">vale até alguém cobrir</span>
+                ) : (
+                  <GameButton variant="danger" carregando={cancelarOferta.isPending} onClick={() => cancelarOferta.mutate(o.id)}>
+                    <X /> Cancelar
+                  </GameButton>
+                )}
+              </div>
+            </article>
           ))}
-        </>
+        </section>
       )}
 
-      <SectionLabel>MINHAS ORDENS DE ITEM</SectionLabel>
-      {ordens.length === 0 && <EstadoVazio icone={<Gavel weight="duotone" />} titulo="Nenhuma ordem ativa">Suas ofertas de compra e venda de itens aparecem aqui.</EstadoVazio>}
-      {ordens.map((o) => (
-        <GameCard key={o.id} className="flex flex-wrap items-center gap-[.5em] p-[.4em]">
-          <IconeItem itemId={o.item_id} />
-          <div className="min-w-[8em] flex-1">
-            <b className="font-medium">{ITEMS[o.item_id]?.name ?? o.item_id}</b>
-            <div className="text-[.78em] text-menu-muted">
-              {o.side === 'venda' ? 'Vendendo' : 'Comprando'} {fmt.format(o.remaining)} de {fmt.format(o.quantity)}
-              {' · '}<span className="text-gold">{fmt.format(o.unit_price)}/un.</span>
-              {o.side === 'compra' && o.gold_retido > 0 && ` · ${fmt.format(o.gold_retido)} de ouro retido`}
-            </div>
-          </div>
-          <GameButton variant="danger" carregando={cancelarOrdem.isPending} onClick={() => cancelarOrdem.mutate(o.id)}>
-            <X /> Cancelar
-          </GameButton>
-        </GameCard>
-      ))}
-
-      <SectionLabel>MEUS POKES ANUNCIADOS</SectionLabel>
-      {anuncios.length === 0 && <EstadoVazio icone={<BookmarkSimple weight="duotone" />} titulo="Nenhum POKE anunciado">Anuncie pela aba Vender.</EstadoVazio>}
-      {anuncios.map((a) => (
-        <GameCard key={a.id} className="flex flex-wrap items-center gap-[.5em] p-[.4em]">
-          <img src={faceIconUrl(a.species_id, a.is_shiny) ?? undefined} alt="" className="h-[2.2em] w-[2.2em] rounded-[.4em] object-cover" />
-          <div className="min-w-[8em] flex-1">
-            <b className="font-medium">{SPECIES[a.species_id]?.name ?? a.species_id} Lv{a.level}</b>
-            <div className="text-[.78em] text-menu-muted">
-              IV {a.iv_percent}%{a.apenas_oferta && ` · ${a.ofertas ?? 0} lance(s)`}
-              {a.modo === 'leilao' && <> · encerra em <TempoRestante expiraEm={a.expira_em} /></>}
-            </div>
-            {/* PH-437: anuncio reservado esta FORA da vitrine publica, e o
-                vendedor precisa ver isso na lista dele — senao ele fica
-                esperando uma venda que ninguem mais pode fazer. */}
-            {a.reservado_para && (
-              <div className="mt-[.15em] flex flex-wrap items-center gap-[.3em] text-[.75em]">
-                <span className="flex items-center gap-[.2em] rounded-full bg-menu-brand/15 px-[.4em] text-menu-brand">
-                  <BookmarkSimple aria-hidden weight="fill" />
-                  reservado para {a.reservado_nome ?? 'outro jogador'}
+      <section className="mc-secao">
+        <div className="mc-secao-titulo"><Package weight="duotone" aria-hidden /> MINHAS ORDENS DE ITEM {ordens.length > 0 && <b>{ordens.length}</b>}</div>
+        {ordens.length === 0 && <EstadoVazio icone={<Gavel weight="duotone" />} titulo="Nenhuma ordem ativa">Suas ofertas de compra e venda de itens aparecem aqui.</EstadoVazio>}
+        {ordens.map((o) => {
+          const feito = o.quantity - o.remaining
+          return (
+            <article key={o.id} className="mc-lote" style={{ '--mc-cor': o.side === 'venda' ? 'var(--color-gold)' : 'var(--color-ok)' } as CSSProperties}>
+              <span className="mc-lote-icone"><img src={itemIconUrl(o.item_id) ?? undefined} alt="" /></span>
+              <div className="mc-lote-meio">
+                <span className="flex flex-wrap items-center gap-[.35em]">
+                  <b className="font-semibold">{ITEMS[o.item_id]?.name ?? o.item_id}</b>
+                  <span className="mc-lado" data-lado={o.side}>{o.side === 'venda' ? 'Vendendo' : 'Comprando'}</span>
                 </span>
-                <button
-                  type="button"
-                  className="text-menu-muted underline decoration-dotted underline-offset-2 hover:text-menu-ink"
-                  onClick={() => reservar.mutate({ anuncioId: a.id, paraId: null })}
-                >
-                  liberar
-                </button>
+                <span className="mc-lote-sub">
+                  {fmt.format(o.remaining)} de {fmt.format(o.quantity)}
+                  {' · '}<span className="text-gold">{fmt.format(o.unit_price)}/un.</span>
+                  {o.side === 'compra' && o.gold_retido > 0 && ` · ${fmt.format(o.gold_retido)} de ouro retido`}
+                </span>
+                {/* Quanto da ordem ja casou: a barra enche conforme o livro anda. */}
+                <span className="mc-progresso" title={`${fmt.format(feito)} de ${fmt.format(o.quantity)} já negociados`}>
+                  <i style={{ width: `${o.quantity > 0 ? (feito / o.quantity) * 100 : 0}%` }} />
+                </span>
               </div>
-            )}
-          </div>
-          {a.modo === 'leilao'
-            ? <span className="flex items-center gap-[.25em] text-[.8em] text-warn"><Gavel weight="fill" /> leilão</span>
-            : a.apenas_oferta
-              ? <span className="flex items-center gap-[.25em] text-[.8em] text-warn"><Gavel weight="fill" /> lances</span>
-              : <Moeda valor={a.price ?? 0} tipo={a.currency} />}
-          {/* Leilao com lance nao pode ser retirado (PH-101), e o botao diz isso
-              em vez de existir pra levar um erro: o vendedor que ve um lance
-              alto e cancela esta retratando uma venda ja comprometida. O
-              servidor recusa de qualquer forma — aqui a tela so nao mente sobre
-              o que da pra fazer. */}
-          {a.modo === 'leilao' && (a.ofertas ?? 0) > 0 ? (
-            <span className="text-[.78em] text-menu-muted">
-              travado até encerrar
-            </span>
-          ) : (
-            <GameButton variant="danger" carregando={cancelarAnuncio.isPending} onClick={() => cancelarAnuncio.mutate(a.id)}>
-              <X /> Retirar
-            </GameButton>
-          )}
-        </GameCard>
-      ))}
+              <div className="mc-lote-acao">
+                <GameButton variant="danger" carregando={cancelarOrdem.isPending} onClick={() => cancelarOrdem.mutate(o.id)}>
+                  <X /> Cancelar
+                </GameButton>
+              </div>
+            </article>
+          )
+        })}
+      </section>
+
+      <section className="mc-secao">
+        <div className="mc-secao-titulo"><PawPrint weight="duotone" aria-hidden /> MEUS POKES ANUNCIADOS {anuncios.length > 0 && <b>{anuncios.length}</b>}</div>
+        {anuncios.length === 0 && <EstadoVazio icone={<BookmarkSimple weight="duotone" />} titulo="Nenhum POKE anunciado">Anuncie pela aba Vender.</EstadoVazio>}
+        {anuncios.map((a) => (
+          <article key={a.id} className="mc-lote">
+            <span className="mc-lote-icone"><img src={faceIconUrl(a.species_id, a.is_shiny) ?? undefined} alt="" /></span>
+            <div className="mc-lote-meio">
+              <b className={a.is_shiny ? 'font-semibold text-shiny' : 'font-semibold'}>{SPECIES[a.species_id]?.name ?? a.species_id} Lv{a.level}</b>
+              <span className="mc-lote-sub">
+                IV {a.iv_percent}%{a.apenas_oferta && ` · ${a.ofertas ?? 0} lance(s)`}
+                {a.modo === 'leilao' && <> · encerra em <TempoRestante expiraEm={a.expira_em} /></>}
+              </span>
+              {/* PH-437: anuncio reservado esta FORA da vitrine publica, e o
+                  vendedor precisa ver isso na lista dele — senao ele fica
+                  esperando uma venda que ninguem mais pode fazer. */}
+              {a.reservado_para && (
+                <div className="mt-[.15em] flex flex-wrap items-center gap-[.3em] text-[.75em]">
+                  <span className="flex items-center gap-[.2em] rounded-full bg-menu-brand/15 px-[.4em] text-menu-brand">
+                    <BookmarkSimple aria-hidden weight="fill" />
+                    reservado para {a.reservado_nome ?? 'outro jogador'}
+                  </span>
+                  <button
+                    type="button"
+                    className="text-menu-muted underline decoration-dotted underline-offset-2 hover:text-menu-ink"
+                    onClick={() => reservar.mutate({ anuncioId: a.id, paraId: null })}
+                  >
+                    liberar
+                  </button>
+                </div>
+              )}
+            </div>
+            {a.modo === 'leilao'
+              ? <span className="mc-modo"><Gavel weight="fill" /> leilão{a.melhorOferta != null && <> · <Moeda valor={a.melhorOferta} tipo={a.currency} /></>}</span>
+              : a.apenas_oferta
+                ? <span className="mc-modo"><Gavel weight="fill" /> lances{a.melhorOferta != null && <> · <Moeda valor={a.melhorOferta} tipo={a.currency} /></>}</span>
+                : <b className="mc-valor"><Moeda valor={a.price ?? 0} tipo={a.currency} /></b>}
+            {/* Leilao com lance nao pode ser retirado (PH-101), e o botao diz isso
+                em vez de existir pra levar um erro: o vendedor que ve um lance
+                alto e cancela esta retratando uma venda ja comprometida. O
+                servidor recusa de qualquer forma — aqui a tela so nao mente sobre
+                o que da pra fazer. */}
+            <div className="mc-lote-acao">
+              {a.modo === 'leilao' && (a.ofertas ?? 0) > 0 ? (
+                <span className="text-[.78em] text-menu-muted">
+                  travado até encerrar
+                </span>
+              ) : (
+                <GameButton variant="danger" carregando={cancelarAnuncio.isPending} onClick={() => cancelarAnuncio.mutate(a.id)}>
+                  <X /> Retirar
+                </GameButton>
+              )}
+            </div>
+          </article>
+        ))}
+      </section>
     </div>
   )
 }

@@ -5,57 +5,49 @@
 // filtra antes de agrupar — vitrine_de_pokes), e o total de grupos vem do
 // banco, nunca de `.length`. O cartao de anuncio individual mora em
 // CartaoDeAnuncio.tsx e aparece na pagina do grupo.
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Coin, Diamond, Gavel } from '@phosphor-icons/react'
+import { Coin, Diamond, Gavel, MagnifyingGlass, Sliders } from '@phosphor-icons/react'
 import * as mercadoRpc from '@/data/remote/mercadoRpc'
 import { SPECIES } from '@/data/pokes'
 import { faceIconUrl } from '@/data/sprites'
 import { RARITIES, type RarityKey } from '@/data/rarity'
-import { GameButton, GameCard, GameCheck, GameInput, GameSelect, Recolhivel } from '@/components/game/controls'
-import { cn } from '@/lib/utils'
+import { EstadoVazio, GameButton, GameCheck, GameInput, GameSelect, Recolhivel } from '@/components/game/controls'
 import { fmt, STALE_MS } from '../utils'
 import { faixaDaPagina } from '../paginacao'
-import { precoNaMoeda, simbolo, usePrecoDeReferencia } from '../precoDeReferencia'
+import { precoNaMoeda, usePrecoDeReferencia } from '../precoDeReferencia'
 import { useMercadoStore } from '../mercadoStore'
-import { Carregando } from './shared'
+import { Carregando, IconeMoeda } from './shared'
+import { corDaEspecie } from '../corNaVitrine'
 import { FiltroToggle } from './FiltroToggle'
 import { PaginaDoGrupo, SelosDoGrupo } from './PaginaDoGrupo'
 
-/** Grupos por pagina: grade de 2 colunas, entao par. */
+/** Grupos por pagina: divide por 2, 3 e 4 colunas. */
 const POR_PAGINA = 24
 
 function CardDoGrupo({ grupo: g, onAbrir }: { grupo: mercadoRpc.GrupoDaVitrine; onAbrir: () => void }) {
   const { data } = usePrecoDeReferencia(`poke:${g.speciesId}:${g.isShiny ? 1 : 0}:${g.ivFaixa}`)
   const preco = precoNaMoeda(data, g.currency)
-  const s = simbolo(g.currency)
-  const corMoeda = g.currency === 'gold' ? 'text-gold' : 'text-diamond'
   return (
-    <GameCard
-      onClick={onAbrir}
-      className="flex cursor-pointer items-center gap-[.55em] p-[.5em] transition-colors hover:border-menu-brand/50"
-    >
-      <img
-        src={faceIconUrl(g.speciesId, g.isShiny) ?? undefined}
-        alt=""
-        className="h-[3em] w-[3em] shrink-0 rounded-[.45em] bg-menu-wash object-cover"
-      />
-      <div className="flex min-w-0 flex-1 flex-col gap-[.15em]">
-        <b className={cn('truncate font-medium', g.isShiny && 'text-shiny')}>{SPECIES[g.speciesId]?.name ?? g.speciesId}</b>
-        <SelosDoGrupo isShiny={g.isShiny} ivFaixa={g.ivFaixa} />
-        <span className="text-[.72em] text-menu-muted tabular-nums">
-          {preco?.medianaDe7Dias != null
-            ? <>preço médio <span className={corMoeda}>{s} {fmt.format(preco.medianaDe7Dias)}</span></>
-            : 'sem vendas recentes'}
-        </span>
-      </div>
-      <div className="flex flex-col items-end text-right tabular-nums">
-        <span className="text-[.7em] text-menu-muted">{fmt.format(g.anuncios)} à venda</span>
-        {g.aPartirDe != null
-          ? <span className={cn('font-semibold', corMoeda)}>{s} {fmt.format(g.aPartirDe)}</span>
-          : <span className="text-[.78em] text-menu-muted">só lance</span>}
-      </div>
-    </GameCard>
+    <button type="button" onClick={onAbrir} className="mc-cartao" style={{ '--mc-cor': corDaEspecie(g.speciesId) } as CSSProperties}>
+      <span className="mc-cartao-canto">{fmt.format(g.anuncios)} à venda</span>
+      <span className="mc-cartao-arte"><img src={faceIconUrl(g.speciesId, g.isShiny) ?? undefined} alt="" /></span>
+      <span className="mc-cartao-nome" data-shiny={g.isShiny || undefined}>{SPECIES[g.speciesId]?.name ?? g.speciesId}</span>
+      <SelosDoGrupo isShiny={g.isShiny} ivFaixa={g.ivFaixa} />
+      {g.aPartirDe != null ? (
+        <>
+          <span className="mc-cartao-de">a partir de</span>
+          <span className="mc-cartao-preco" data-moeda={g.currency}><IconeMoeda tipo={g.currency} />{fmt.format(g.aPartirDe)}</span>
+        </>
+      ) : (
+        <span className="mc-cartao-preco text-warn"><Gavel weight="fill" aria-hidden /> só lance</span>
+      )}
+      <span className="mc-cartao-info" data-media>
+        {preco?.medianaDe7Dias != null
+          ? <>preço médio {fmt.format(preco.medianaDe7Dias)}</>
+          : 'sem vendas recentes'}
+      </span>
+    </button>
   )
 }
 
@@ -147,13 +139,13 @@ export function ComprarPokes() {
       {/* Quatro fileiras de filtro (busca, moeda, faixa, raridades) somavam
           ~330px antes do primeiro anuncio — mais da metade do painel util no
           celular. Recolhidas, a vitrine comeca no topo. */}
-      <Recolhivel titulo="Filtros" resumo={resumo}>
+      <Recolhivel titulo="Filtros" icone={<Sliders weight="duotone" />} resumo={resumo}>
       <div className="flex flex-col gap-[.45em]">
       <div className="flex flex-wrap items-center gap-[.5em]">
-        <GameInput
-          placeholder="Buscar espécie..." value={busca}
-          onChange={(e) => setBusca(e.target.value)} className="min-w-[9em] flex-1"
-        />
+        <span className="mc-busca">
+          <MagnifyingGlass aria-hidden />
+          <GameInput placeholder="Buscar espécie..." value={busca} onChange={(e) => setBusca(e.target.value)} />
+        </span>
         <GameSelect value={ordem} onChange={(e) => setOrdem(e.target.value as typeof ordem)}>
           <option value="preco">Menor preço</option>
           <option value="anunciados">Mais anunciados</option>
@@ -213,24 +205,26 @@ export function ComprarPokes() {
       </Recolhivel>
 
       {total > 0 && (
-        <div className="flex items-center justify-between text-[.78em] text-menu-muted">
+        <div className="mc-contagem">
           <span>{inicio}–{fim} de {fmt.format(total)} grupos</span>
           {paginas > 1 && <span>página {pagina + 1} de {fmt.format(paginas)}</span>}
         </div>
       )}
 
-      {grupos.length === 0 && <p className="text-menu-muted">Nenhum POKE à venda com esses filtros.</p>}
+      {grupos.length === 0 && (
+        <EstadoVazio icone={<MagnifyingGlass weight="duotone" />} titulo="Nenhum POKE à venda com esses filtros." />
+      )}
 
       {/* Um card por GRUPO (espécie + shiny + faixa de IV + moeda), estilo
           Steam. Os anuncios do grupo ficam na pagina dele. */}
-      <div className="grid grid-cols-1 gap-[.45em] sm:grid-cols-2">
+      <div className="mc-vitrine">
         {grupos.map((g) => (
           <CardDoGrupo key={`${g.speciesId}:${g.isShiny}:${g.ivFaixa}:${g.currency}`} grupo={g} onAbrir={() => abrirGrupo(g)} />
         ))}
       </div>
 
       {paginas > 1 && (
-        <div className="flex items-center justify-center gap-[.5em] pt-[.3em]">
+        <div className="mc-paginas">
           <GameButton variant="ghost" disabled={pagina === 0} onClick={() => setPagina((p) => Math.max(0, p - 1))}>
             ← Anterior
           </GameButton>

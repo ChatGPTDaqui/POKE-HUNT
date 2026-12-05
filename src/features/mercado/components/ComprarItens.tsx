@@ -1,23 +1,49 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Tag } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowsLeftRight, Coin, MagnifyingGlass, ShoppingCart, Tag } from '@phosphor-icons/react'
 import * as mercadoRpc from '@/data/remote/mercadoRpc'
 import { type ResumoItemMercado } from '@/data/remote/servidor'
-import { ITEMS, getItem } from '@/data/items'
+import { ITEMS, getItem, type GeneratedItem } from '@/data/items'
+import { itemIconUrl } from '@/data/sprites'
+import { beneficioCurto } from '@/features/shop/vitrine'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useAcaoPendente } from '@/hooks/useAcaoPendente'
-import { ItemTooltip } from '@/components/shared/ItemTooltip'
-import { GameButton, GameCard, GameInput, SectionLabel } from '@/components/game/controls'
+import { EstadoVazio, GameButton, GameInput } from '@/components/game/controls'
 import { useAcaoMercado } from '../hooks/useAcaoMercado'
 import { fmt, STALE_MS } from '../utils'
-import { Carregando, IconeItem } from './shared'
-import { PrecoMedioCurto } from './ReferenciaDePreco'
+import { CampoComPasso, Carregando } from './shared'
+import { corDoItem } from '../corNaVitrine'
 import { chaveDeItem } from '../faixaDeIv'
+import { usePrecoDeReferencia, precoNaMoeda } from '../precoDeReferencia'
 import { HistoricoDePreco } from './HistoricoDePreco'
 
-function LivroDoItem({ itemId }: { itemId: string }) {
+/** Um lado do livro: cada preço com uma barra do tamanho da quantidade. */
+function LadoDoLivro({ titulo, lado, niveis, vazio }: {
+  titulo: string
+  lado: 'venda' | 'compra'
+  niveis: { unitPrice: number; quantity: number }[]
+  vazio: string
+}) {
+  const maior = Math.max(1, ...niveis.map((n) => n.quantity))
+  return (
+    <div className="mc-livro-lado">
+      <div className="mc-livro-cab"><span>{titulo}</span><span>qtd.</span></div>
+      {niveis.length === 0 && <p className="mc-livro-vazio">{vazio}</p>}
+      {niveis.map((n) => (
+        <div key={`${lado}${n.unitPrice}`} className="mc-livro-linha" data-lado={lado}>
+          <i style={{ width: `${Math.max(6, (n.quantity / maior) * 100)}%` }} aria-hidden />
+          <span>{fmt.format(n.unitPrice)}</span>
+          <span>x{fmt.format(n.quantity)}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function PaginaDoItem({ itemId, onVoltar }: { itemId: string; onVoltar: () => void }) {
   const item = getItem(itemId)
   const gold = useGameStateStore((s) => s.wallet.gold)
+  const tenho = useGameStateStore((s) => s.items[itemId] ?? 0)
   const [preco, setPreco] = useState(0)
   const [qtd, setQtd] = useState(1)
   const { data, isLoading } = useQuery({
@@ -34,91 +60,106 @@ function LivroDoItem({ itemId }: { itemId: string }) {
   const precoEfetivo = preco > 0 ? preco : melhorVenda
   const custo = precoEfetivo * qtd
 
+  const voltar = (
+    <button type="button" onClick={onVoltar} className="mc-voltar">
+      <ArrowLeft aria-hidden /> Voltar à vitrine
+    </button>
+  )
+
   // Sai antes de desenhar qualquer coisa porque TUDO aqui depende do livro, e
   // sem essa guarda o painel mentia em quatro lugares ao mesmo tempo enquanto
   // a query estava no ar: "Ninguem vendendo", "Ninguem procurando", "Nenhum
   // negocio ainda" — e, pior que os tres textos, o campo de preco nascia em 0
   // (`melhorVenda` sem dado e 0), que e um numero em que da pra clicar.
-  if (isLoading) return <Carregando />
+  if (isLoading) return <div className="flex flex-col gap-[.6em]">{voltar}<Carregando /></div>
 
   return (
-    <div className="flex flex-col gap-[.45em]">
-      <div className="grid grid-cols-2 gap-[.45em]">
-        <div>
-          <SectionLabel>OFERTAS DE VENDA</SectionLabel>
-          {(data?.vendas.length ?? 0) === 0 && <p className="text-menu-muted">Ninguém vendendo.</p>}
-          {data?.vendas.map((n) => (
-            <div key={`v${n.unitPrice}`} className="flex justify-between text-[.85em]">
-              <span className="text-gold">{fmt.format(n.unitPrice)}</span>
-              <span className="text-menu-muted">x{fmt.format(n.quantity)}</span>
-            </div>
-          ))}
+    <div className="flex flex-col gap-[.6em]" style={{ '--mc-cor': corDoItem(itemId) } as CSSProperties}>
+      {voltar}
+
+      <div className="mc-heroi">
+        <span className="mc-heroi-arte" data-item>
+          <img src={itemIconUrl(itemId) ?? undefined} alt="" />
+        </span>
+        <div className="mc-heroi-texto">
+          <h3 className="mc-heroi-nome">{item?.name ?? itemId}</h3>
+          {item && <p className="mc-heroi-desc">{beneficioCurto(item as GeneratedItem)}</p>}
+          <p className="mc-heroi-desc">Você tem {fmt.format(tenho)}</p>
         </div>
-        <div>
-          <SectionLabel>PROCURAS</SectionLabel>
-          {(data?.compras.length ?? 0) === 0 && <p className="text-menu-muted">Ninguém procurando.</p>}
-          {data?.compras.map((n) => (
-            <div key={`c${n.unitPrice}`} className="flex justify-between text-[.85em]">
-              <span className="text-ok">{fmt.format(n.unitPrice)}</span>
-              <span className="text-menu-muted">x{fmt.format(n.quantity)}</span>
-            </div>
-          ))}
+        <div className="mc-heroi-preco">
+          <small>MELHOR OFERTA DE VENDA</small>
+          {melhorVenda > 0
+            ? <b data-moeda="gold">{fmt.format(melhorVenda)}</b>
+            : <b className="text-menu-muted">—</b>}
+          <span>{melhorVenda > 0 ? 'ouro por unidade' : 'ninguém vendendo agora'}</span>
         </div>
       </div>
+
+      <section className="mc-bloco" aria-label="Livro de ofertas">
+        <div className="mc-livro">
+          <LadoDoLivro titulo="À venda" lado="venda" niveis={data?.vendas ?? []} vazio="Ninguém vendendo." />
+          <LadoDoLivro titulo="Procuras" lado="compra" niveis={data?.compras ?? []} vazio="Ninguém procurando." />
+        </div>
+      </section>
 
       {/* ANTES do formulario de propósito (PH-97): o campo de preco nasce no
           melhor preco do livro, que diz o que esta a venda AGORA e nao o que a
           coisa vale. Quem digita um preco antes de ver a mediana de 7 dias
           ancora no primeiro numero que apareceu na tela. */}
-      <HistoricoDePreco itemId={itemId} />
+      <section className="mc-bloco">
+        <HistoricoDePreco itemId={itemId} />
+      </section>
 
-      <GameCard className="flex flex-wrap items-end gap-[.5em] p-[.6em]">
-        <label className="flex flex-col gap-[.2em] text-[.78em] text-menu-muted">
-          Preço por unidade
-          <GameInput
-            type="number" min={1} className="w-[7em]"
-            value={precoEfetivo || ''} placeholder={String(melhorVenda || 1)}
-            onChange={(e) => setPreco(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
+      <section className="mc-bloco" aria-label="Comprar">
+        <div className="mc-bloco-titulo"><ShoppingCart weight="duotone" aria-hidden /> Comprar</div>
+        <div className="mc-ordem">
+          <CampoComPasso
+            rotulo="Preço por unidade" valor={precoEfetivo || undefined} placeholder={String(melhorVenda || 1)}
+            onValor={(v) => setPreco(Math.max(0, v))}
           />
-        </label>
-        <label className="flex flex-col gap-[.2em] text-[.78em] text-menu-muted">
-          Quantidade
-          <GameInput
-            type="number" min={1} className="w-[6em]" value={qtd}
-            onChange={(e) => setQtd(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
-          />
-        </label>
-        <div className="flex-1 text-[.8em] text-menu-muted">
-          Total: <b className={custo > gold ? 'text-bad' : 'text-gold'}>{fmt.format(custo)}</b>
-          <div className="text-[.9em] text-menu-muted">
-            {melhorVenda > 0
-              ? `Melhor venda agora: ${fmt.format(melhorVenda)}`
-              : 'Sem oferta — sua ordem fica no livro esperando.'}
+          <CampoComPasso rotulo="Quantidade" valor={qtd} largura="4.5em" onValor={(v) => setQtd(Math.max(1, v))} />
+          <div className="mc-total">
+            Total
+            <b className={custo > gold ? 'text-bad' : 'text-gold'}>{fmt.format(custo)}</b>
+            <span>
+              {melhorVenda > 0
+                ? `Melhor venda agora: ${fmt.format(melhorVenda)}`
+                : 'Sem oferta — sua ordem fica no livro esperando.'}
+            </span>
           </div>
+          <GameButton
+            variant="primary"
+            carregando={acao.isPending('criar-ordem')}
+            disabled={precoEfetivo <= 0 || custo > gold}
+            // `useAcaoPendente.run` cobre o round-trip inteiro pra fechar a janela de
+            // duplo clique (PH-8, mesmo defeito do PH-13) — `mutateAsync` rejeita no
+            // erro (diferente de `mutate`), e o `.catch` aqui e so pra `run` nao
+            // propagar unhandled rejection; o toast de erro ja vem do onError de
+            // useAcaoMercado.
+            onClick={() => void acao.run('criar-ordem', () => criar.mutateAsync({ itemId, side: 'compra', unitPrice: precoEfetivo, quantity: qtd }).catch(() => {}))}
+          >
+            <ShoppingCart weight="fill" aria-hidden /> Comprar
+          </GameButton>
         </div>
-        <GameButton
-          variant="primary"
-          carregando={acao.isPending('criar-ordem')}
-          disabled={precoEfetivo <= 0 || custo > gold}
-          // `useAcaoPendente.run` cobre o round-trip inteiro pra fechar a janela de
-          // duplo clique (PH-8, mesmo defeito do PH-13) — `mutateAsync` rejeita no
-          // erro (diferente de `mutate`), e o `.catch` aqui e so pra `run` nao
-          // propagar unhandled rejection; o toast de erro ja vem do onError de
-          // useAcaoMercado.
-          onClick={() => void acao.run('criar-ordem', () => criar.mutateAsync({ itemId, side: 'compra', unitPrice: precoEfetivo, quantity: qtd }).catch(() => {}))}
-        >
-          Comprar
-        </GameButton>
-      </GameCard>
+        <p className="mc-nota flex items-start gap-[.4em]">
+          <Tag className="mt-[.2em] shrink-0" aria-hidden />
+          Itens usam livro de ofertas: sua ordem casa com a melhor do outro lado e você paga o preço de
+          quem já estava lá — o troco volta na hora. O que não casar fica esperando.
+        </p>
+      </section>
 
-      <SectionLabel>ÚLTIMOS NEGOCIOS</SectionLabel>
-      {(data?.negocios.length ?? 0) === 0 && <p className="text-menu-muted">Nenhum negocio ainda.</p>}
-      {data?.negocios.map((n) => (
-        <div key={n.id} className="flex justify-between text-[.8em] text-menu-muted">
-          <span>{item?.name ?? itemId} x{n.quantity}</span>
-          <span className="text-gold">{fmt.format(n.unit_price)} / un.</span>
+      <section className="mc-bloco">
+        <div className="mc-bloco-titulo"><ArrowsLeftRight aria-hidden /> Últimos negócios</div>
+        {(data?.negocios.length ?? 0) === 0 && <p className="mc-livro-vazio">Nenhum negócio ainda.</p>}
+        <div className="mc-negocios">
+          {data?.negocios.map((n) => (
+            <div key={n.id} className="mc-negocio">
+              <span>x{fmt.format(n.quantity)} · {new Date(n.created_at).toLocaleDateString('pt-BR')}</span>
+              <span className="text-gold">{fmt.format(n.unit_price)} / un.</span>
+            </div>
+          ))}
         </div>
-      ))}
+      </section>
     </div>
   )
 }
@@ -159,18 +200,23 @@ export function ComprarItens() {
       .map((item) => ({ item, resumo: porId.get(item.id) ?? null }))
   }, [data, busca])
 
+  if (aberto) return <PaginaDoItem itemId={aberto} onVoltar={() => setAberto(null)} />
   if (isLoading) return <Carregando />
+
+  const campoDeBusca = (
+    <span className="mc-busca">
+      <MagnifyingGlass aria-hidden />
+      <GameInput placeholder="Buscar item..." value={busca} onChange={(e) => setBusca(e.target.value)} />
+    </span>
+  )
 
   // Dois vazios diferentes, e confundi-los mandaria o jogador pro lugar errado:
   // "ninguem esta anunciando" pede pra ele ir VENDER; "sua busca nao achou nada"
   // pede pra ele limpar a busca. A distincao e ter termo digitado.
   if (linhas.length === 0 && busca.trim()) {
     return (
-      <div className="flex flex-col gap-[.4em]">
-        <GameInput
-          placeholder="Buscar item..." value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-        />
+      <div className="flex flex-col gap-[.45em]">
+        {campoDeBusca}
         <p className="text-menu-muted">Nenhum item a venda com esse nome.</p>
       </div>
     )
@@ -178,63 +224,53 @@ export function ComprarItens() {
 
   if (linhas.length === 0) {
     return (
-      <GameCard className="flex flex-col items-center gap-[.3em] p-[1em] text-center">
-        <Tag className="text-[1.6em] text-menu-muted" />
-        <b className="font-medium">Nenhuma proposta existente no momento.</b>
-        <span className="text-[.85em] text-menu-muted">
-          Ninguém está anunciando itens agora. Use a aba <b>Vender</b> para ser o primeiro.
-        </span>
-      </GameCard>
+      <EstadoVazio icone={<Tag weight="duotone" />} titulo="Nenhuma proposta existente no momento.">
+        Ninguém está anunciando itens agora. Use a aba <b>Vender</b> para ser o primeiro.
+      </EstadoVazio>
     )
   }
 
   return (
-    <div className="flex flex-col gap-[.4em]">
-      <GameInput
-        placeholder="Buscar item..." value={busca}
-        onChange={(e) => setBusca(e.target.value)}
-      />
-      {linhas.map(({ item, resumo }) => (
-        <div key={item.id}>
-          <GameCard
-            onClick={() => setAberto(aberto === item.id ? null : item.id)}
-            className="flex items-center gap-[.5em] p-[.4em]"
-          >
-            {/* Duas linhas fixas (auditoria dos menus, 26/11/2026): com o preço
-                ao lado do nome, nomes longos jogavam o preço pra baixo e a lista
-                alternava entre uma e duas linhas. */}
-            <ItemTooltip item={item}>
-              <span className="flex shrink-0 cursor-help items-center">
-                <IconeItem itemId={item.id} />
-              </span>
-            </ItemTooltip>
-            <span className="flex min-w-0 flex-1 flex-col">
-            <span className="flex min-w-0 flex-wrap items-baseline gap-x-[.5em]">
-              <b className="truncate font-medium">{item.name}</b>
-              <PrecoMedioCurto chave={chaveDeItem(item.id)} />
-            </span>
-            {/* A lista so traz item com ordem ativa, mas a ordem pode ser de
-                COMPRA — e ai nao ha nada a venda. Dizer "sem oferta" seria
-                confuso ao lado de uma linha que so aparece porque tem gente
-                querendo comprar: mostra a procura em vez de um vazio. */}
-            <span className="text-[.8em] text-menu-muted">
-              {resumo?.melhorVenda != null ? (
-                <>a partir de <b className="text-gold">{fmt.format(resumo.melhorVenda)}</b> · {fmt.format(resumo.emVenda)} un.</>
-              ) : resumo?.melhorCompra != null ? (
-                <>procura-se a <b className="text-ok">{fmt.format(resumo.melhorCompra)}</b> · {fmt.format(resumo.emCompra)} un.</>
-              ) : (
-                <span className="text-menu-muted">sem oferta</span>
-              )}
-            </span>
-            </span>
-          </GameCard>
-          {aberto === item.id && (
-            <div className="mt-[.4em] rounded-[.6em] border border-menu-line p-[.6em]">
-              <LivroDoItem itemId={item.id} />
-            </div>
-          )}
-        </div>
-      ))}
+    <div className="flex flex-col gap-[.5em]">
+      {campoDeBusca}
+      <div className="mc-vitrine">
+        {linhas.map(({ item, resumo }) => (
+          <CartaoDoItem key={item.id} itemId={item.id} nome={item.name} resumo={resumo} onAbrir={() => setAberto(item.id)} />
+        ))}
+      </div>
     </div>
+  )
+}
+
+function CartaoDoItem({ itemId, nome, resumo, onAbrir }: {
+  itemId: string; nome: string; resumo: ResumoItemMercado | null; onAbrir: () => void
+}) {
+  const { data } = usePrecoDeReferencia(chaveDeItem(itemId))
+  const media = precoNaMoeda(data, 'gold')?.medianaDe7Dias
+  return (
+    <button type="button" className="mc-cartao" style={{ '--mc-cor': corDoItem(itemId) } as CSSProperties} onClick={onAbrir}>
+      <span className="mc-cartao-arte" data-item><img src={itemIconUrl(itemId) ?? undefined} alt="" /></span>
+      <span className="mc-cartao-nome">{nome}</span>
+      {/* A lista so traz item com ordem ativa, mas a ordem pode ser de
+          COMPRA — e ai nao ha nada a venda. Dizer "sem oferta" seria
+          confuso ao lado de uma linha que so aparece porque tem gente
+          querendo comprar: mostra a procura em vez de um vazio. */}
+      {resumo?.melhorVenda != null ? (
+        <>
+          <span className="mc-cartao-de">a partir de</span>
+          <span className="mc-cartao-preco" data-moeda="gold"><Coin weight="fill" aria-hidden />{fmt.format(resumo.melhorVenda)}</span>
+          <span className="mc-cartao-info">{fmt.format(resumo.emVenda)} un. à venda</span>
+        </>
+      ) : resumo?.melhorCompra != null ? (
+        <>
+          <span className="mc-cartao-de">procura-se a</span>
+          <span className="mc-cartao-preco" data-procura><Coin weight="fill" aria-hidden />{fmt.format(resumo.melhorCompra)}</span>
+          <span className="mc-cartao-info">{fmt.format(resumo.emCompra)} un. procuradas</span>
+        </>
+      ) : (
+        <span className="mc-cartao-info">sem oferta</span>
+      )}
+      {media != null && <span className="mc-cartao-info" data-media>preço médio {fmt.format(media)}</span>}
+    </button>
   )
 }

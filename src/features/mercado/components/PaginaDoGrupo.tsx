@@ -5,14 +5,14 @@
 // o botao de comprar o mais barato logo ao lado. Embaixo, o grafico de 30 dias
 // do grupo e os anuncios do mais barato pro mais caro — os mesmos cartoes da
 // vitrine antiga, com os mesmos fluxos de compra, lance e oferta.
-import { ArrowLeft, Sparkle } from '@phosphor-icons/react'
+import type { CSSProperties } from 'react'
+import { ArrowLeft, ShoppingCart, Sparkle, Tag } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
 import * as mercadoRpc from '@/data/remote/mercadoRpc'
 import { SPECIES } from '@/data/pokes'
 import { faceIconUrl } from '@/data/sprites'
 import { useGameStateStore } from '@/stores/gameStateStore'
-import { GameButton, GameCard, SectionLabel } from '@/components/game/controls'
-import { cn } from '@/lib/utils'
+import { GameButton } from '@/components/game/controls'
 import { useAcaoMercado } from '../hooks/useAcaoMercado'
 import { chaveDePoke, faixaDeIv, ivPercentDoPoke, ROTULO_DA_FAIXA } from '../faixaDeIv'
 import { precoNaMoeda, simbolo, usePrecoDeReferencia } from '../precoDeReferencia'
@@ -30,18 +30,9 @@ function chaveDoGrupo(g: GrupoAberto): string {
 
 export function SelosDoGrupo({ isShiny, ivFaixa }: { isShiny: boolean; ivFaixa: GrupoAberto['ivFaixa'] }) {
   return (
-    <span className="flex flex-wrap items-center gap-[.3em] text-[.72em]">
-      {isShiny && (
-        <span className="flex items-center gap-[.15em] rounded-full bg-shiny/15 px-[.45em] py-[.05em] text-shiny">
-          <Sparkle weight="fill" aria-hidden /> shiny
-        </span>
-      )}
-      <span className={cn(
-        'rounded-full px-[.45em] py-[.05em]',
-        ivFaixa === 'f95' ? 'bg-gold/15 text-gold' : 'bg-menu-wash text-menu-muted',
-      )}>
-        {ROTULO_DA_FAIXA[ivFaixa]}
-      </span>
+    <span className="mc-selos">
+      {isShiny && <span className="mc-selo" data-shiny><Sparkle weight="fill" aria-hidden /> shiny</span>}
+      <span className="mc-selo" data-ouro={ivFaixa === 'f95' || undefined}>{ROTULO_DA_FAIXA[ivFaixa]}</span>
     </span>
   )
 }
@@ -71,35 +62,23 @@ export function PaginaDoGrupo({ grupo }: { grupo: GrupoAberto }) {
   const s = simbolo(grupo.currency)
 
   return (
-    <div className="flex flex-col gap-[.6em]">
-      <button
-        type="button"
-        onClick={fechar}
-        className="flex w-fit items-center gap-[.3em] text-[.8em] text-menu-muted transition-colors hover:text-menu-ink"
-      >
+    <div className="flex flex-col gap-[.6em]" style={{ '--mc-cor': species?.color } as CSSProperties}>
+      <button type="button" onClick={fechar} className="mc-voltar">
         <ArrowLeft aria-hidden /> Voltar à vitrine
       </button>
 
-      <GameCard className="flex flex-wrap items-center gap-[.8em] p-[.7em]">
-        <img
-          src={faceIconUrl(grupo.speciesId, grupo.isShiny) ?? undefined}
-          alt=""
-          className="h-[4.5em] w-[4.5em] shrink-0 rounded-[.6em] bg-menu-wash object-cover"
-        />
-        <div className="flex min-w-[10em] flex-1 flex-col gap-[.25em]">
-          <h3 className={cn('text-[1.15em] font-semibold', grupo.isShiny && 'text-shiny')}>
-            {species?.name ?? grupo.speciesId}
-          </h3>
+      <div className="mc-heroi">
+        <span className="mc-heroi-arte"><img src={faceIconUrl(grupo.speciesId, grupo.isShiny) ?? undefined} alt="" /></span>
+        <div className="mc-heroi-texto">
+          <h3 className="mc-heroi-nome" data-shiny={grupo.isShiny || undefined}>{species?.name ?? grupo.speciesId}</h3>
           <SelosDoGrupo isShiny={grupo.isShiny} ivFaixa={grupo.ivFaixa} />
         </div>
-        <div className="flex flex-col items-end gap-[.1em] tabular-nums">
-          <span className="text-[.7em] tracking-[.08em] text-menu-muted">PREÇO MÉDIO (7 DIAS)</span>
+        <div className="mc-heroi-preco">
+          <small>PREÇO MÉDIO (7 DIAS)</small>
           {preco?.medianaDe7Dias != null ? (
             <>
-              <span className={cn('text-[1.6em] font-bold', grupo.currency === 'gold' ? 'text-gold' : 'text-diamond')}>
-                {s} {fmt.format(preco.medianaDe7Dias)}
-              </span>
-              <span className="text-[.72em] text-menu-muted">
+              <b data-moeda={grupo.currency}>{s} {fmt.format(preco.medianaDe7Dias)}</b>
+              <span>
                 {preco.vendasDe7Dias === 1 ? '1 venda' : `${fmt.format(preco.vendasDe7Dias)} vendas`} em 7 dias
               </span>
             </>
@@ -107,10 +86,10 @@ export function PaginaDoGrupo({ grupo }: { grupo: GrupoAberto }) {
             <span className="text-[1em] text-menu-muted">Sem vendas recentes</span>
           )}
         </div>
-      </GameCard>
+      </div>
 
-      <GameCard className="flex flex-wrap items-center gap-[.6em] p-[.55em]">
-        <div className="flex flex-1 flex-col text-[.85em]">
+      <section className="mc-bloco" data-linha>
+        <div className="flex min-w-[10em] flex-1 flex-col text-[.85em]">
           <span className="text-menu-muted">
             {daMoeda.length === 0 ? 'Nenhum à venda agora' : `${fmt.format(daMoeda.length)} à venda`}
           </span>
@@ -124,26 +103,28 @@ export function PaginaDoGrupo({ grupo }: { grupo: GrupoAberto }) {
             carregando={comprar.isPending}
             onClick={() => comprar.mutate(maisBarato.id)}
           >
-            Comprar o mais barato · {s} {fmt.format(maisBarato.price ?? 0)}
+            <ShoppingCart weight="fill" aria-hidden /> Comprar o mais barato · {s} {fmt.format(maisBarato.price ?? 0)}
           </GameButton>
         )}
         {tenho && (
           <GameButton variant="ghost" onClick={() => useMercadoStore.getState().pedirVenda(grupo)}>
-            Anunciar o meu
+            <Tag aria-hidden /> Anunciar o meu
           </GameButton>
         )}
-      </GameCard>
+      </section>
 
-      <GameCard className="p-[.55em]">
+      <section className="mc-bloco">
         <HistoricoDePreco grupo={grupo} currency={grupo.currency} />
-      </GameCard>
+      </section>
 
-      <SectionLabel>À VENDA</SectionLabel>
-      {isLoading && <Carregando />}
-      {!isLoading && daMoeda.length === 0 && (
-        <p className="text-[.85em] text-menu-muted">Ninguém está vendendo este grupo agora.</p>
-      )}
-      {daMoeda.map((a) => <CartaoDeAnuncio key={a.id} anuncio={a} />)}
+      <div className="mc-secao">
+        <div className="mc-secao-titulo">À VENDA</div>
+        {isLoading && <Carregando />}
+        {!isLoading && daMoeda.length === 0 && (
+          <p className="text-[.85em] text-menu-muted">Ninguém está vendendo este grupo agora.</p>
+        )}
+        {daMoeda.map((a) => <CartaoDeAnuncio key={a.id} anuncio={a} />)}
+      </div>
     </div>
   )
 }

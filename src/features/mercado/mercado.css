@@ -1,0 +1,310 @@
+/* Mercado entre jogadores. Cores dos tokens do menu (valem no claro e no
+   escuro); a cor do que está à venda entra por --mc-cor (tipo do POKE ou
+   prateleira do item). */
+
+.mc-cartao, .mc-heroi, .mc-lote, .mc-anuncio { --mc-tinta: color-mix(in srgb, var(--mc-cor, var(--color-menu-brand)) 62%, var(--color-menu-ink)); }
+
+/* ---------- Cabeçalho: abas + carteira ---------- */
+.mc-topo { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; }
+.mc-carteira { display: flex; gap: .35em; margin-left: auto; }
+.mc-moeda-chip {
+  display: inline-flex; align-items: center; gap: .3em;
+  padding: .2em .6em; border: 1px solid var(--color-menu-line); border-radius: 99em;
+  background: var(--color-menu-card);
+  font-size: .82em; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.mc-moeda-chip[data-moeda='gold'] { color: color-mix(in srgb, var(--color-gold) 70%, var(--color-menu-ink)); }
+.mc-moeda-chip[data-moeda='diamond'] { color: color-mix(in srgb, var(--color-diamond) 70%, var(--color-menu-ink)); }
+.mc-moeda-chip svg { color: var(--color-gold); }
+.mc-moeda-chip[data-moeda='diamond'] svg { color: var(--color-diamond); }
+
+/* Tipo de anúncio: duas pílulas com ícone. */
+.mc-tipos { display: inline-flex; align-self: flex-start; width: fit-content; gap: .3em; padding: .2em; border-radius: 99em; background: var(--color-menu-wash); }
+.mc-tipo {
+  display: inline-flex; align-items: center; gap: .35em;
+  min-height: 2.1em; padding: 0 .85em; border: 0; border-radius: 99em;
+  background: none; color: var(--color-menu-muted);
+  font: inherit; font-size: .82em; font-weight: 600; cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.mc-tipo:hover { color: var(--color-menu-ink); }
+.mc-tipo[aria-pressed='true'] { background: var(--color-menu-card); color: var(--color-menu-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+
+/* ---------- Vitrine (itens e POKEs) ---------- */
+.mc-busca { position: relative; flex: 1; min-width: 10em; }
+.mc-busca svg { position: absolute; left: .65em; top: 50%; transform: translateY(-50%); color: var(--color-menu-muted); pointer-events: none; }
+.mc-busca input { width: 100%; padding-left: 2em; }
+.mc-vitrine { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr)); gap: .45em; }
+.mc-cartao {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; gap: .15em;
+  min-width: 0; padding: .7em .5em .6em;
+  border: 1px solid var(--color-menu-line); border-radius: .8em;
+  background:
+    radial-gradient(85% 55% at 50% 0%, color-mix(in srgb, var(--mc-cor, var(--color-menu-brand)) 22%, transparent), transparent 72%),
+    var(--color-menu-card);
+  color: var(--color-menu-ink);
+  font: inherit; text-align: center; cursor: pointer;
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.mc-cartao:hover { border-color: var(--mc-cor, var(--color-menu-brand)); transform: translateY(-1px); box-shadow: 0 .35em .8em rgb(0 0 0 / .08); }
+.mc-cartao:focus-visible { outline: 2px solid var(--color-menu-brand); outline-offset: 2px; }
+.mc-cartao-arte { position: relative; display: grid; place-items: center; width: 3.6em; height: 3.6em; margin-bottom: .2em; }
+.mc-cartao-arte::before {
+  content: ''; position: absolute; inset: 18% 8% 0; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--mc-cor, var(--color-menu-brand)) 30%, transparent), transparent);
+}
+.mc-cartao-arte img { position: relative; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.mc-cartao-arte[data-item] img { width: 2.6em; height: 2.6em; }
+/* Rosto do POKE: o ícone vem com fundo próprio, então vira um círculo com aro
+   na cor do tipo em vez de um quadrado solto no cartão. */
+.mc-cartao-arte:not([data-item]) img, .mc-heroi-arte:not([data-item]) img {
+  width: 86%; height: 86%; border-radius: 50%; object-fit: cover;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mc-cor, var(--color-menu-line)) 60%, transparent), 0 .3em .7em rgb(0 0 0 / .12);
+}
+.mc-cartao-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.mc-cartao-nome[data-shiny] { color: var(--color-shiny); }
+.mc-cartao-preco { display: inline-flex; align-items: center; gap: .25em; font-size: 1.05em; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mc-cartao-preco[data-moeda='gold'] { color: color-mix(in srgb, var(--color-gold) 72%, var(--color-menu-ink)); }
+.mc-cartao-preco[data-moeda='diamond'] { color: color-mix(in srgb, var(--color-diamond) 72%, var(--color-menu-ink)); }
+.mc-cartao-preco[data-procura] { color: var(--color-ok); }
+.mc-cartao-de { font-size: .62em; font-weight: 500; color: var(--color-menu-muted); text-transform: uppercase; letter-spacing: .05em; }
+.mc-cartao-info { font-size: .7em; color: var(--color-menu-muted); font-variant-numeric: tabular-nums; }
+.mc-cartao-canto {
+  position: absolute; top: .45em; right: .45em;
+  padding: .05em .45em; border-radius: 99em;
+  background: var(--color-menu-wash); color: var(--color-menu-muted);
+  font-size: .64em; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.mc-selos { display: flex; flex-wrap: wrap; justify-content: center; gap: .25em; font-size: .68em; }
+.mc-selo { display: inline-flex; align-items: center; gap: .15em; padding: .05em .45em; border-radius: 99em; background: var(--color-menu-wash); color: var(--color-menu-muted); }
+.mc-selo[data-shiny] { background: color-mix(in srgb, var(--color-shiny) 16%, transparent); color: var(--color-shiny); }
+.mc-selo[data-ouro] { background: color-mix(in srgb, var(--color-gold) 18%, transparent); color: color-mix(in srgb, var(--color-gold) 70%, var(--color-menu-ink)); }
+
+.mc-contagem { display: flex; align-items: center; justify-content: space-between; font-size: .76em; color: var(--color-menu-muted); font-variant-numeric: tabular-nums; }
+.mc-paginas { display: flex; align-items: center; justify-content: center; gap: .5em; padding-top: .3em; }
+
+/* ---------- Página de um item / grupo ---------- */
+.mc-voltar {
+  display: inline-flex; align-items: center; gap: .3em; width: fit-content;
+  padding: .2em .1em; border: 0; background: none;
+  font: inherit; font-size: .8em; color: var(--color-menu-muted); cursor: pointer;
+}
+.mc-voltar:hover { color: var(--color-menu-ink); }
+.mc-heroi {
+  position: relative; overflow: hidden;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .9em;
+  padding: .85em .95em;
+  border: 1px solid var(--color-menu-line); border-radius: 1em;
+  background:
+    linear-gradient(100deg, color-mix(in srgb, var(--mc-cor, var(--color-menu-brand)) 18%, transparent), transparent 60%),
+    var(--color-menu-card);
+}
+.mc-heroi-arte { position: relative; display: grid; place-items: center; flex-shrink: 0; width: 5em; height: 5em; }
+.mc-heroi-arte::before {
+  content: ''; position: absolute; inset: 6%; border-radius: 50%;
+  background: color-mix(in srgb, var(--mc-cor, var(--color-menu-brand)) 18%, var(--color-menu-card));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--mc-cor, var(--color-menu-brand)) 45%, transparent);
+}
+.mc-heroi-arte img { position: relative; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.mc-heroi-arte[data-item] img { width: 3.2em; height: 3.2em; }
+.mc-heroi-texto { flex: 1; min-width: 9em; display: flex; flex-direction: column; gap: .25em; }
+.mc-heroi-nome { font-family: var(--font-heading); font-size: 1.35em; font-weight: 700; line-height: 1.1; color: var(--color-menu-ink); }
+.mc-heroi-nome[data-shiny] { color: var(--color-shiny); }
+.mc-heroi-desc { font-size: .78em; color: var(--color-menu-muted); }
+.mc-heroi-preco { display: flex; flex-direction: column; align-items: flex-end; gap: .05em; font-variant-numeric: tabular-nums; }
+.mc-heroi-preco > small { font-size: .64em; letter-spacing: .08em; color: var(--color-menu-muted); }
+.mc-heroi-preco > b { font-size: 1.55em; font-weight: 800; line-height: 1.15; }
+.mc-heroi-preco > b[data-moeda='gold'] { color: color-mix(in srgb, var(--color-gold) 72%, var(--color-menu-ink)); }
+.mc-heroi-preco > b[data-moeda='diamond'] { color: color-mix(in srgb, var(--color-diamond) 72%, var(--color-menu-ink)); }
+.mc-heroi-preco > span { font-size: .72em; color: var(--color-menu-muted); }
+
+.mc-bloco {
+  display: flex; flex-direction: column; gap: .45em;
+  padding: .7em .75em;
+  border: 1px solid var(--color-menu-line); border-radius: .85em;
+  background: var(--color-menu-card);
+}
+.mc-bloco[data-linha] { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .6em; }
+.mc-bloco-titulo { display: flex; align-items: center; gap: .4em; font-size: .72em; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--color-menu-muted); }
+.mc-bloco-titulo svg { font-size: 1.25em; }
+
+/* Livro de ofertas: barras proporcionais à quantidade em cada preço. */
+.mc-livro { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8em; }
+.mc-livro-lado { display: flex; flex-direction: column; gap: .2em; min-width: 0; }
+.mc-livro-cab { display: flex; justify-content: space-between; font-size: .68em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--color-menu-muted); }
+.mc-livro-linha {
+  position: relative; display: flex; justify-content: space-between; gap: .5em;
+  padding: .18em .45em; border-radius: .35em; overflow: hidden;
+  font-size: .82em; font-variant-numeric: tabular-nums;
+}
+.mc-livro-linha > i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; opacity: .18; }
+.mc-livro-linha[data-lado='venda'] > i { background: var(--color-gold); }
+.mc-livro-linha[data-lado='compra'] > i { background: var(--color-ok); }
+.mc-livro-linha > span { position: relative; }
+.mc-livro-linha[data-lado='venda'] > span:first-of-type { color: color-mix(in srgb, var(--color-gold) 72%, var(--color-menu-ink)); font-weight: 700; }
+.mc-livro-linha[data-lado='compra'] > span:first-of-type { color: var(--color-ok); font-weight: 700; }
+.mc-livro-linha > span:last-of-type { color: var(--color-menu-muted); }
+.mc-livro-vazio { padding: .3em .45em; font-size: .8em; color: var(--color-menu-muted); }
+
+/* Ordem de compra: campos com − e +, total e botão. */
+.mc-ordem { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6em; }
+.mc-campo { display: flex; flex-direction: column; gap: .2em; font-size: .78em; color: var(--color-menu-muted); }
+.mc-passo { display: inline-flex; align-items: stretch; border: 1px solid var(--color-menu-line); border-radius: .55em; overflow: hidden; background: var(--color-menu-card); }
+.mc-passo button {
+  display: grid; place-items: center; width: 2.2em; min-height: 2.3em;
+  border: 0; background: var(--color-menu-wash); color: var(--color-menu-ink);
+  font: inherit; font-size: 1.05em; cursor: pointer;
+}
+.mc-passo button:hover:not(:disabled) { background: color-mix(in srgb, var(--color-menu-brand) 14%, var(--color-menu-wash)); }
+.mc-passo button:disabled { opacity: .4; cursor: default; }
+.mc-passo input {
+  width: 6em; border: 0; background: none; text-align: center;
+  font: inherit; font-size: 1.12em; font-weight: 700; color: var(--color-menu-ink); font-variant-numeric: tabular-nums;
+}
+.mc-passo input:focus { outline: none; }
+.mc-passo:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-menu-brand) 45%, transparent); }
+.mc-total { flex: 1; min-width: 9em; display: flex; flex-direction: column; font-size: .8em; color: var(--color-menu-muted); }
+.mc-total b { font-size: 1.35em; font-variant-numeric: tabular-nums; }
+
+.mc-negocios { display: flex; flex-direction: column; }
+.mc-negocio { display: flex; justify-content: space-between; gap: .5em; padding: .3em 0; border-top: 1px solid var(--color-menu-line); font-size: .8em; color: var(--color-menu-muted); font-variant-numeric: tabular-nums; }
+.mc-negocio:first-child { border-top: 0; }
+
+/* ---------- Anúncio de POKE ---------- */
+.mc-anuncio {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .55em .7em;
+  padding: .55em .65em;
+  border: 1px solid var(--color-menu-line); border-radius: .8em;
+  background: var(--color-menu-card);
+}
+.mc-anuncio[data-reservado] { border-color: color-mix(in srgb, var(--color-menu-brand) 55%, transparent); }
+.mc-anuncio-rosto {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 2.9em; height: 2.9em; border-radius: 50%;
+  border: 2px solid var(--mc-cor, var(--color-menu-line));
+  background: color-mix(in srgb, var(--mc-cor, var(--color-menu-wash)) 14%, var(--color-menu-card));
+}
+.mc-anuncio-rosto img { width: 2.3em; height: 2.3em; object-fit: contain; image-rendering: pixelated; }
+.mc-anuncio-meio { flex: 1; min-width: 10em; display: flex; flex-direction: column; gap: .15em; }
+.mc-anuncio-linha { display: flex; flex-wrap: wrap; align-items: center; gap: .35em; }
+.mc-anuncio-sub { display: flex; flex-wrap: wrap; align-items: center; gap: .1em .3em; font-size: .75em; color: var(--color-menu-muted); }
+.mc-iv { display: inline-flex; align-items: center; gap: .3em; font-variant-numeric: tabular-nums; }
+.mc-iv > i { display: block; width: 2.6em; height: .3em; border-radius: 99em; background: var(--color-menu-line); overflow: hidden; }
+.mc-iv > i > i { display: block; height: 100%; border-radius: inherit; background: var(--color-ok); }
+.mc-anuncio-acao { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .4em; margin-left: auto; }
+.mc-modo { display: inline-flex; align-items: center; gap: .25em; font-size: .78em; font-weight: 600; color: var(--color-warn); }
+
+/* ---------- Ativos e histórico ---------- */
+.mc-secao { display: flex; flex-direction: column; gap: .35em; }
+.mc-secao + .mc-secao { margin-top: .5em; }
+.mc-secao-titulo { display: flex; align-items: center; gap: .4em; font-size: .74em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--color-menu-muted); }
+.mc-secao-titulo svg { font-size: 1.25em; }
+.mc-secao-titulo b {
+  min-width: 1.6em; padding: 0 .4em; border-radius: 99em;
+  background: var(--color-menu-wash); color: var(--color-menu-ink);
+  text-align: center; font-variant-numeric: tabular-nums;
+}
+.mc-secao[data-destaque] .mc-secao-titulo { color: var(--color-menu-brand); }
+.mc-secao[data-destaque] .mc-secao-titulo b { background: var(--color-menu-brand); color: var(--color-menu-card); }
+.mc-lote {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5em .7em;
+  padding: .55em .65em;
+  border: 1px solid var(--color-menu-line); border-radius: .8em;
+  background: var(--color-menu-card);
+}
+.mc-lote[data-destaque] {
+  border-color: color-mix(in srgb, var(--color-menu-brand) 55%, transparent);
+  background: color-mix(in srgb, var(--color-menu-brand) 7%, var(--color-menu-card));
+}
+.mc-lote-icone { display: grid; place-items: center; flex-shrink: 0; width: 2.5em; height: 2.5em; border-radius: .7em; background: var(--color-menu-wash); }
+.mc-lote-icone img { width: 2.1em; height: 2.1em; object-fit: contain; image-rendering: pixelated; }
+.mc-lote-meio { flex: 1; min-width: 9em; display: flex; flex-direction: column; gap: .15em; }
+.mc-lote-sub { font-size: .76em; color: var(--color-menu-muted); }
+.mc-progresso { display: block; height: .28em; margin-top: .15em; border-radius: 99em; background: var(--color-menu-line); overflow: hidden; }
+.mc-progresso > i { display: block; height: 100%; border-radius: inherit; background: var(--mc-cor, var(--color-menu-brand)); }
+.mc-lote-acao { display: flex; flex-wrap: wrap; align-items: center; gap: .35em; margin-left: auto; }
+.mc-lado { padding: .05em .45em; border-radius: 99em; font-size: .7em; font-weight: 700; }
+.mc-lado[data-lado='venda'] { background: color-mix(in srgb, var(--color-gold) 18%, transparent); color: color-mix(in srgb, var(--color-gold) 70%, var(--color-menu-ink)); }
+.mc-lado[data-lado='compra'] { background: color-mix(in srgb, var(--color-ok) 16%, transparent); color: var(--color-ok); }
+
+.mc-saldo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45em; }
+.mc-saldo-caixa { display: flex; flex-direction: column; gap: .1em; padding: .6em .7em; border: 1px solid var(--color-menu-line); border-radius: .8em; background: var(--color-menu-card); }
+.mc-saldo-caixa small { font-size: .68em; letter-spacing: .06em; text-transform: uppercase; color: var(--color-menu-muted); }
+.mc-saldo-caixa b { font-size: 1.15em; font-variant-numeric: tabular-nums; }
+.mc-saldo-caixa[data-sinal='+'] b { color: var(--color-ok); }
+.mc-saldo-caixa[data-sinal='-'] b { color: var(--color-menu-ink); }
+.mc-dia { padding: .35em .1em .1em; font-size: .7em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--color-menu-muted); }
+.mc-valor { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mc-valor[data-sinal='+'] { color: var(--color-ok); }
+.mc-valor[data-sinal='-'] { color: var(--color-menu-ink); }
+
+/* ---------- Vender ---------- */
+.mc-passos { display: flex; flex-direction: column; gap: .55em; }
+.mc-etapa { display: flex; flex-direction: column; gap: .45em; padding: .7em .75em; border: 1px solid var(--color-menu-line); border-radius: .85em; background: var(--color-menu-card); }
+.mc-etapa-titulo { display: flex; align-items: center; gap: .45em; font-size: .82em; font-weight: 700; color: var(--color-menu-ink); }
+.mc-etapa-titulo > i {
+  display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%;
+  background: var(--color-menu-brand); color: var(--color-menu-card);
+  font-style: normal; font-size: .85em;
+}
+.mc-etapa-titulo > span { font-weight: 400; color: var(--color-menu-muted); }
+.mc-escolhido { font-size: .84em; color: var(--color-menu-ink); }
+.mc-modos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4em; }
+.mc-modo-opcao {
+  display: flex; flex-direction: column; align-items: flex-start; gap: .15em;
+  padding: .55em .6em; border: 1px solid var(--color-menu-line); border-radius: .7em;
+  background: var(--color-menu-card); color: var(--color-menu-ink);
+  font: inherit; text-align: left; cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.mc-modo-opcao:hover { border-color: var(--color-menu-brand); }
+.mc-modo-opcao[aria-checked='true'] {
+  border-color: var(--color-menu-brand);
+  background: color-mix(in srgb, var(--color-menu-brand) 9%, var(--color-menu-card));
+  box-shadow: 0 0 0 1px var(--color-menu-brand);
+}
+.mc-modo-opcao svg { font-size: 1.2em; color: var(--color-menu-brand); }
+.mc-modo-opcao b { font-size: .86em; }
+.mc-modo-opcao span { font-size: .7em; color: var(--color-menu-muted); }
+.mc-escolhas { display: inline-flex; gap: .25em; padding: .2em; border-radius: .6em; background: var(--color-menu-wash); }
+.mc-escolhas button {
+  display: inline-flex; align-items: center; gap: .3em;
+  min-height: 2.1em; padding: 0 .75em; border: 0; border-radius: .45em;
+  background: none; color: var(--color-menu-muted); font: inherit; font-size: .85em; font-weight: 600; cursor: pointer;
+}
+.mc-escolhas button[aria-checked='true'] { background: var(--color-menu-card); color: var(--color-menu-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.mc-campos { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6em; }
+.mc-recibo { display: flex; flex-direction: column; gap: .2em; padding: .6em .7em; border-radius: .7em; background: var(--color-menu-wash); font-size: .82em; font-variant-numeric: tabular-nums; }
+.mc-recibo-linha { display: flex; justify-content: space-between; gap: .5em; color: var(--color-menu-muted); }
+.mc-recibo-linha[data-total] { margin-top: .15em; padding-top: .3em; border-top: 1px dashed var(--color-menu-line); color: var(--color-menu-ink); font-weight: 800; font-size: 1.08em; }
+.mc-nota { font-size: .76em; color: var(--color-menu-muted); }
+
+/* ---------- Telas estreitas ---------- */
+@media (max-width: 520px) {
+  .mc-vitrine { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35em; }
+  /* Cartão mais baixo: duas colunas de ~170px, e o preço médio fica na
+     página do item/grupo (um toque adiante). */
+  .mc-cartao { padding: .55em .4em .5em; gap: .1em; }
+  .mc-cartao-arte { width: 2.9em; height: 2.9em; margin-bottom: .1em; }
+  .mc-cartao-arte[data-item] img { width: 2.2em; height: 2.2em; }
+  .mc-cartao-info[data-media] { display: none; }
+  .mc-cartao-canto { top: .35em; right: .35em; }
+  .mc-livro { gap: .5em; }
+  .mc-modos { grid-template-columns: minmax(0, 1fr); }
+  .mc-ordem > [data-game-button] { flex-basis: 100%; }
+  .mc-anuncio-acao { width: 100%; }
+  .mc-lote-meio { min-width: 6.5em; }
+  .mc-heroi { gap: .65em; padding: .7em .75em; }
+  .mc-heroi-arte { width: 4em; height: 4em; }
+  .mc-heroi-preco { align-items: flex-start; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-cartao, .mc-tipo, .mc-modo-opcao { transition: none; }
+  .mc-cartao:hover { transform: none; }
+}
+.mc-heroi .mc-selos { justify-content: flex-start; }
+/* Dentro de um campo (rótulo em .78em) a escolha volta ao tamanho do texto e
+   fica da altura do campo com − e + ao lado. */
+.mc-campo > .mc-escolhas { font-size: 1.15em; }
+.mc-campo > .mc-escolhas button { min-height: 2.05em; }
