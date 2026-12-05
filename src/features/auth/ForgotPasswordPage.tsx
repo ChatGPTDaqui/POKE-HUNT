@@ -7,6 +7,8 @@ import { useAuthStore } from '@/stores/authStore'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { CenaDeEntrada } from './CenaDeEntrada'
+import { erroNoIdioma, useIdioma, useTextos } from './idioma'
 
 export function ForgotPasswordPage() {
   const enviarRecuperacaoDeSenha = useAuthStore((s) => s.enviarRecuperacaoDeSenha)
@@ -15,6 +17,8 @@ export function ForgotPasswordPage() {
   const [erro, setErro] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [enviado, setEnviado] = useState(false)
+  const idioma = useIdioma()
+  const t = useTextos()
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -22,30 +26,28 @@ export function ForgotPasswordPage() {
     setEnviando(true)
     const { error } = await enviarRecuperacaoDeSenha(email.trim())
     setEnviando(false)
-    if (error) return setErro(error)
+    if (error) return setErro(erroNoIdioma(error, idioma))
     setEnviado(true)
   }
 
   return (
-    <div data-appearance="journey" className="journey-entry flex min-h-svh items-center justify-center bg-background p-6">
+    <CenaDeEntrada>
       <div className="w-full max-w-sm space-y-3 rounded-lg border bg-card p-6">
         <div className="space-y-1">
-          <h1 className="text-xl font-semibold">Recuperar senha</h1>
+          <h1 className="text-xl font-semibold">{t.recuperarTitulo}</h1>
           <p className="text-sm text-muted-foreground">
-            {enviado
-              ? 'Se existir uma conta com este email, enviamos um link pra trocar a senha.'
-              : 'Digite o email da sua conta pra receber um link de recuperacao.'}
+            {enviado ? t.recuperarDepois : t.recuperarAntes}
           </p>
         </div>
 
         {enviado ? (
           <Button className="w-full" onClick={() => navigate('/login')}>
-            Voltar pro login
+            {t.voltarLogin}
           </Button>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t.email}</Label>
               <Input
                 id="email" type="email" required autoComplete="email"
                 value={email} onChange={(e) => setEmail(e.target.value)}
@@ -59,17 +61,17 @@ export function ForgotPasswordPage() {
             )}
 
             <Button type="submit" className="w-full" disabled={enviando}>
-              {enviando ? 'Aguarde...' : 'Enviar link de recuperacao'}
+              {enviando ? t.aguarde : t.recuperarEnviar}
             </Button>
 
             <p className="text-center text-sm text-muted-foreground">
               <Link to="/login" className="font-medium text-foreground underline underline-offset-4">
-                Voltar pro login
+                {t.voltarLogin}
               </Link>
             </p>
           </form>
         )}
       </div>
-    </div>
+    </CenaDeEntrada>
   )
 }

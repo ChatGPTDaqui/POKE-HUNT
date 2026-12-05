@@ -1,0 +1,99 @@
+/* Cenário das telas de entrada (CenaDeEntrada.tsx). */
+.journey-entry.entrada[data-appearance] {
+  position: relative; isolation: isolate;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 100svh; padding: 4.2rem 1rem 6.5rem;
+  overflow: hidden;
+  background: #8fc6e8;
+}
+.entrada > .entrada-fundo, .entrada > .entrada-veu { position: absolute; inset: 0; z-index: -1; border-radius: 0; }
+.entrada-fundo {
+  background-size: cover; background-position: 50% 70%;
+  transform-origin: 50% 80%;
+  animation: entrada-respira 40s ease-in-out infinite alternate;
+}
+/* Céu mais claro em cima (para a marca) e chão escurecido embaixo. */
+.entrada-veu {
+  background:
+    radial-gradient(60% 45% at 50% 46%, rgb(255 255 255 / .18), transparent 70%),
+    linear-gradient(to bottom, rgb(10 30 60 / .25), transparent 30%, transparent 62%, rgb(10 25 15 / .45));
+}
+@keyframes entrada-respira {
+  from { transform: scale(1.04) translateX(-1%); }
+  to { transform: scale(1.12) translateX(1%); }
+}
+
+/* ---------- Barra: idioma e música ---------- */
+.entrada-barra {
+  position: absolute; top: .75rem; right: .75rem; z-index: 2;
+  display: flex; gap: .5rem; align-items: center;
+}
+.entrada-idiomas, .entrada-musica {
+  border: 1px solid rgb(255 255 255 / .45);
+  border-radius: 99em;
+  background: rgb(20 30 45 / .45);
+  backdrop-filter: blur(8px);
+  color: #fff;
+}
+.entrada-idiomas { display: flex; padding: 3px; }
+.journey-entry .entrada-idiomas button {
+  min-width: 44px; min-height: 38px; padding: 0 .6em;
+  border-radius: 99em;
+  font: inherit; font-size: .8rem; font-weight: 700; letter-spacing: .04em;
+  color: rgb(255 255 255 / .8); cursor: pointer;
+}
+.entrada-idiomas button[aria-checked='true'] { background: #fff; color: #1d2a3a; }
+.entrada-idiomas button:focus-visible, .entrada-musica:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.journey-entry .entrada-musica {
+  display: grid; place-items: center;
+  width: 44px; height: 44px; padding: 0;
+  font-size: 1.2rem; cursor: pointer;
+}
+.entrada-musica[aria-pressed='false'] { color: rgb(255 255 255 / .65); }
+
+/* ---------- Centro: marca e cartão ---------- */
+.journey-entry > .entrada-centro {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; gap: 1rem;
+  width: 100%; max-width: 24rem;
+  border-radius: 0;
+}
+.entrada-centro[data-largo] { max-width: 40rem; }
+.entrada-marca {
+  font-family: var(--font-heading); font-weight: 700;
+  font-size: clamp(2rem, 9vw, 3.4rem); line-height: 1; white-space: nowrap;
+  text-align: center; color: #fff;
+  -webkit-text-stroke: .06em #1d2a3a; paint-order: stroke fill;
+  text-shadow: 0 .08em 0 #1d2a3a, 0 .2em .5em rgb(0 0 0 / .35);
+  animation: entrada-surge .7s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+@keyframes entrada-surge { from { opacity: 0; transform: translateY(-.4em) scale(.92); } }
+.entrada-centro > .border {
+  width: 100%;
+  background: color-mix(in srgb, var(--journey-card) 86%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 1rem 2.5rem rgb(0 0 0 / .25);
+  animation: entrada-sobe .5s .1s ease-out both;
+}
+@keyframes entrada-sobe { from { opacity: 0; transform: translateY(1rem); } }
+
+/* ---------- Iniciais na grama ---------- */
+.entrada-iniciais {
+  position: absolute; bottom: .75rem; left: 50%; z-index: 1;
+  display: flex; align-items: flex-end; gap: .5rem;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.entrada-iniciais img {
+  width: 4.5rem; height: 4.5rem; object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 .3rem .2rem rgb(0 0 0 / .35));
+}
+
+@media (max-height: 640px) {
+  .entrada-iniciais { display: none; }
+  .journey-entry.entrada[data-appearance] { padding-bottom: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entrada-fundo, .entrada-marca, .entrada-centro > .border { animation: none; }
+}
