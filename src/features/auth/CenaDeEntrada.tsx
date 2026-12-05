@@ -1,27 +1,37 @@
-// Cenário comum das telas de entrada: a arte do Campo Aberto ao fundo (a trilha
-// que sai da vila é o convite da jornada), os iniciais na grama, a marca do jogo
-// e uma barra com idioma e música. Cada tela só põe o cartão dela no meio.
+// Cenário comum das telas de entrada, com a MESMA identidade do site de
+// apresentação (site/src/styles.css): papel quente e tinta escura, molduras
+// pixeladas, títulos em Pixelify Sans, texto em Atkinson Hyperlegible, botões
+// cor de brasa com borda de tinta e a floresta vista de cima que abre o site.
+// Quem clica "Jogar grátis" no site cai aqui e não sente troca de produto.
+//
+// Cada tela só põe o conteúdo do cartão; o topo (marca, idioma, música), o
+// fundo e os iniciais ficam aqui.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { SpeakerHigh, SpeakerSlash } from '@phosphor-icons/react'
+import '@fontsource-variable/pixelify-sans'
+import '@fontsource/atkinson-hyperlegible/400.css'
+import '@fontsource/atkinson-hyperlegible/700.css'
 import { gen5SpriteUrl } from '@/data/gen5Sprites'
 import { IDIOMAS, escolherIdioma, useIdioma, useTextos } from './idioma'
 import { alternarMusica, montarMusicaDaEntrada, useMusicaLigada } from './musicaDaEntrada'
 import './entrada.css'
 
-const FUNDO = 'assets/biome-selector/campo_aberto.jpg'
+// A mesma arte do topo do site (o site usa uma cópia em webp dela).
+const FUNDO = 'assets/hunt-backgrounds/forest.jpg'
+export const POKEBOLA = 'assets/item-icons/poke_ball.png'
 const INICIAIS = ['bulbasaur', 'charmander', 'squirtle'] as const
 
-// Pólen e pétalas subindo da grama. Posições fixas (não aleatórias a cada
-// render): espalhadas pela razão áurea, cada uma com ritmo próprio.
-const PARTICULAS = Array.from({ length: 30 }, (_, i) => {
+// Folhas e brilhos caindo, em "pixel" quadrado como os efeitos do site.
+// Posições fixas (não aleatórias a cada render), espalhadas pela razão áurea.
+const PARTICULAS = Array.from({ length: 18 }, (_, i) => {
   const r = (i * 0.618034) % 1
   return {
     x: `${(r * 100).toFixed(1)}%`,
-    dur: `${(11 + ((i * 7) % 9)).toFixed(0)}s`,
-    atraso: `${(-((i * 3.7) % 14)).toFixed(1)}s`,
-    tam: `${(6 + ((i * 5) % 7)).toFixed(0)}px`,
-    deriva: `${(((i % 5) - 2) * 18).toFixed(0)}px`,
-    petala: i % 4 === 0,
+    dur: `${(12 + ((i * 7) % 9)).toFixed(0)}s`,
+    atraso: `${(-((i * 3.7) % 16)).toFixed(1)}s`,
+    deriva: `${(((i % 5) - 2) * 22).toFixed(0)}px`,
+    tipo: i % 3 === 0 ? 'brilho' : 'folha',
   }
 })
 
@@ -29,9 +39,8 @@ const PARTICULAS = Array.from({ length: 30 }, (_, i) => {
 const combina = (consulta: string) => typeof window.matchMedia === 'function' && window.matchMedia(consulta).matches
 
 /**
- * Parallax leve: o fundo e as nuvens seguem o mouse alguns pixels. Escreve
- * variáveis CSS direto no nó (sem re-render) e só com mouse fino e sem
- * "reduzir movimento".
+ * Parallax leve: o fundo segue o mouse alguns pixels. Escreve variáveis CSS
+ * direto no nó (sem re-render) e só com mouse fino e sem "reduzir movimento".
  */
 function useParallax() {
   const ref = useRef<HTMLDivElement>(null)
@@ -42,8 +51,8 @@ function useParallax() {
     const mover = (e: PointerEvent) => {
       cancelAnimationFrame(quadro)
       quadro = requestAnimationFrame(() => {
-        el.style.setProperty('--px', (e.clientX / innerWidth - 0.5).toFixed(3))
-        el.style.setProperty('--py', (e.clientY / innerHeight - 0.5).toFixed(3))
+        el.style.setProperty('--mx', (e.clientX / innerWidth - 0.5).toFixed(3))
+        el.style.setProperty('--my', (e.clientY / innerHeight - 0.5).toFixed(3))
       })
     }
     window.addEventListener('pointermove', mover)
@@ -52,12 +61,10 @@ function useParallax() {
   return ref
 }
 
-export function CenaDeEntrada({ children, largo = false, marcaEhTitulo = false }: {
+export function CenaDeEntrada({ children, largo = false }: {
   children: ReactNode
-  /** Início: cartão mais largo, para os três destaques lado a lado. */
+  /** Início: moldura mais larga, como o quadro de diálogo do topo do site. */
   largo?: boolean
-  /** No Início a marca é o título da página; nas outras, o cartão tem o seu. */
-  marcaEhTitulo?: boolean
 }) {
   const idioma = useIdioma()
   const t = useTextos()
@@ -71,24 +78,11 @@ export function CenaDeEntrada({ children, largo = false, marcaEhTitulo = false }
 
   return (
     <div ref={cena} data-appearance="journey" data-calmo={calmo || undefined} lang={lang} className="journey-entry entrada">
-      <div className="entrada-fundo" aria-hidden="true">
-        <div className="entrada-fundo-arte" style={{ backgroundImage: `url(${FUNDO})` }} />
-      </div>
-      <div className="entrada-raios" aria-hidden="true" />
-      <div className="entrada-sol" aria-hidden="true" />
-      <div className="entrada-nuvens" aria-hidden="true"><i /><i /><i /></div>
-      <div className="entrada-veu" aria-hidden="true" />
-      <div className="entrada-particulas" aria-hidden="true">
-        {PARTICULAS.map((p, i) => (
-          <i
-            key={i}
-            data-petala={p.petala || undefined}
-            style={{ '--x': p.x, '--dur': p.dur, '--atraso': p.atraso, '--tam': p.tam, '--deriva': p.deriva } as CSSProperties}
-          />
-        ))}
-      </div>
-
-      <div className="entrada-barra">
+      <header className="entrada-topo">
+        <Link to="/" className="entrada-marca">
+          <img src={POKEBOLA} alt="" className="entrada-bola" />
+          Poke Inspiration
+        </Link>
         <div role="radiogroup" aria-label={t.idioma} className="entrada-idiomas">
           {IDIOMAS.map((i) => (
             <button
@@ -115,21 +109,36 @@ export function CenaDeEntrada({ children, largo = false, marcaEhTitulo = false }
         >
           {musica ? <SpeakerHigh weight="fill" aria-hidden /> : <SpeakerSlash weight="fill" aria-hidden />}
         </button>
-      </div>
+      </header>
 
-      <main className="entrada-centro" data-largo={largo || undefined}>
-        {marcaEhTitulo
-          ? <h1 className="entrada-marca" data-texto="Poke Inspiration">Poke Inspiration</h1>
-          : <div className="entrada-marca" data-texto="Poke Inspiration">Poke Inspiration</div>}
-        {children}
-      </main>
+      <div className="entrada-palco">
+        <div className="entrada-fundo" aria-hidden="true">
+          <div className="entrada-fundo-arte" style={{ backgroundImage: `url(${FUNDO})` }} />
+        </div>
+        <div className="entrada-nuvens" aria-hidden="true"><i /><i /></div>
+        <div className="entrada-veu" aria-hidden="true" />
+        <div className="entrada-particulas" aria-hidden="true">
+          {PARTICULAS.map((p, i) => (
+            <i
+              key={i}
+              data-tipo={p.tipo}
+              style={{ '--x': p.x, '--dur': p.dur, '--atraso': p.atraso, '--deriva': p.deriva } as CSSProperties}
+            />
+          ))}
+        </div>
 
-      <div className="entrada-iniciais" aria-hidden="true">
-        {INICIAIS.map((id, i) => (
-          <span key={id} className="entrada-inicial" style={{ '--i': i } as CSSProperties}>
-            <img src={gen5SpriteUrl(id)} alt="" />
-          </span>
-        ))}
+        <main className="entrada-centro" data-largo={largo || undefined}>
+          <div className="entrada-moldura">
+            {children}
+            <span className="entrada-seta" aria-hidden="true" />
+          </div>
+        </main>
+
+        <div className="entrada-iniciais" aria-hidden="true">
+          {INICIAIS.map((id, i) => (
+            <img key={id} src={gen5SpriteUrl(id)} alt="" style={{ '--i': i } as CSSProperties} />
+          ))}
+        </div>
       </div>
     </div>
   )

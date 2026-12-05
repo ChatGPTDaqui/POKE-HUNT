@@ -38,9 +38,9 @@ export function ResetPasswordPage() {
 
   return (
     <CenaDeEntrada>
-      <div className="w-full max-w-sm space-y-3 rounded-lg border bg-card p-6">
+      <div className="space-y-3">
         <div className="space-y-1">
-          <h1 className="text-xl font-semibold">{t.novaSenhaTitulo}</h1>
+          <h1>{t.novaSenhaTitulo}</h1>
           <p className="text-sm text-muted-foreground">
             {concluido ? t.novaSenhaPronta : t.novaSenhaDescricao}
           </p>
@@ -48,7 +48,7 @@ export function ResetPasswordPage() {
 
         {concluido ? (
           <Button
-            className="w-full"
+            className="entrada-btn w-full"
             onClick={() => {
               sairDaRecuperacaoDeSenha()
               window.location.href = '/jogo'
@@ -81,7 +81,7 @@ export function ResetPasswordPage() {
               </p>
             )}
 
-            <Button type="submit" className="w-full" disabled={enviando}>
+            <Button type="submit" className="entrada-btn w-full" disabled={enviando}>
               {enviando ? t.aguarde : t.salvarSenha}
             </Button>
           </form>

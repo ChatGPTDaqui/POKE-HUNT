@@ -32,16 +32,16 @@ export function ForgotPasswordPage() {
 
   return (
     <CenaDeEntrada>
-      <div className="w-full max-w-sm space-y-3 rounded-lg border bg-card p-6">
+      <div className="space-y-3">
         <div className="space-y-1">
-          <h1 className="text-xl font-semibold">{t.recuperarTitulo}</h1>
+          <h1>{t.recuperarTitulo}</h1>
           <p className="text-sm text-muted-foreground">
             {enviado ? t.recuperarDepois : t.recuperarAntes}
           </p>
         </div>
 
         {enviado ? (
-          <Button className="w-full" onClick={() => navigate('/login')}>
+          <Button className="entrada-btn w-full" onClick={() => navigate('/login')}>
             {t.voltarLogin}
           </Button>
         ) : (
@@ -60,7 +60,7 @@ export function ForgotPasswordPage() {
               </p>
             )}
 
-            <Button type="submit" className="w-full" disabled={enviando}>
+            <Button type="submit" className="entrada-btn w-full" disabled={enviando}>
               {enviando ? t.aguarde : t.recuperarEnviar}
             </Button>
 

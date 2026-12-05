@@ -101,12 +101,12 @@ export function AuthForm({
 
   return (
     <CenaDeEntrada>
-      <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-3 rounded-lg border bg-card p-6">
-        <Link to="/" className="inline-block text-sm text-muted-foreground underline-offset-4 hover:underline">
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <Link to="/" className="entrada-voltar">
           {t.inicio}
         </Link>
         <div className="space-y-1">
-          <h1 className="font-heading text-xl font-semibold">{titulo}</h1>
+          <h1>{titulo}</h1>
           <p className="text-sm text-muted-foreground">{descricao}</p>
         </div>
 
@@ -165,7 +165,7 @@ export function AuthForm({
           </p>
         )}
 
-        <Button type="submit" variant="brand" className="w-full" disabled={enviando}>
+        <Button type="submit" variant="brand" className="entrada-btn w-full" disabled={enviando}>
           {enviando ? t.aguarde : rotuloAcao}
         </Button>
 
