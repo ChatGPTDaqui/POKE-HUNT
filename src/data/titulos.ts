@@ -8,7 +8,7 @@
 // 20261021130000_titulos_de_especialidade): conquista desbloqueada OU nivel de
 // Especialidade alcancado. `titulos.test.ts` tranca degraus, ids e o SQL.
 import { CATALOGO_DE_CONQUISTAS } from './generated/conquistas.generated'
-import type { NivelDeConquista } from './conquistas'
+import type { CategoriaDeConquista, NivelDeConquista } from './conquistas'
 import type { ElementType } from './generated/types'
 import type { EspecialidadeNiveis } from './especialidades'
 
@@ -61,7 +61,38 @@ export interface Titulo {
   id: string
   nome: string
   gema: Gema
-  origem: 'conquista' | 'especialidade'
+  origem: 'conquista' | 'especialidade' | 'selo'
+}
+
+/**
+ * Selos (05/12/2026, inspirados nos Seals do Destiny): fechar TODAS as Bronze,
+ * Prata e Ouro de uma categoria, secretas incluidas. O servidor confere a mesma
+ * conta em `definir_titulo` (migration conquistas_v2).
+ */
+export const TITULO_DO_SELO: Record<CategoriaDeConquista, string> = {
+  anime_s1: 'Veterano de Kanto',
+  anime_s2: 'Campeão do Arquipélago',
+  colecao: 'Curador',
+  cacada: 'Rastreador',
+  genetica: 'Geneticista',
+  combate: 'Estrategista',
+  treinador: 'Incansável',
+  social: 'Lenda da Liga',
+  universo: 'Historiador',
+}
+export const GEMA_DO_SELO: Gema = 'rubi'
+export const idDoTituloDeSelo = (categoria: CategoriaDeConquista) => `selo:${categoria}`
+
+const NIVEIS_DO_SELO = new Set<NivelDeConquista>(['bronze', 'prata', 'ouro'])
+
+/** Conquistas que o selo da categoria pede: Bronze/Prata/Ouro, secretas incluidas. */
+export function conquistasDoSelo(categoria: CategoriaDeConquista) {
+  return CATALOGO_DE_CONQUISTAS.filter((c) => c.categoria === categoria && NIVEIS_DO_SELO.has(c.nivel))
+}
+
+export function seloCompleto(categoria: CategoriaDeConquista, desbloqueadas: Record<string, unknown>): boolean {
+  const pedidas = conquistasDoSelo(categoria)
+  return pedidas.length > 0 && pedidas.every((c) => Boolean(desbloqueadas[c.id]))
 }
 
 export const idDoTituloDeEspecialidade = (tipo: ElementType, nivel: number) => `esp:${tipo}:${nivel}`
@@ -77,6 +108,9 @@ const TITULOS: Titulo[] = [
       gema: d.gema as Gema,
       origem: 'especialidade' as const,
     }))),
+  ...(Object.keys(TITULO_DO_SELO) as CategoriaDeConquista[]).map((cat) => ({
+    id: idDoTituloDeSelo(cat), nome: TITULO_DO_SELO[cat], gema: GEMA_DO_SELO, origem: 'selo' as const,
+  })),
 ]
 const POR_ID = new Map(TITULOS.map((t) => [t.id, t]))
 
@@ -95,6 +129,7 @@ export function titulosDisponiveis(
 ): Titulo[] {
   const meus = TITULOS.filter((t) => {
     if (t.origem === 'conquista') return Boolean(conquistasDesbloqueadas[t.id])
+    if (t.origem === 'selo') return seloCompleto(t.id.slice('selo:'.length) as CategoriaDeConquista, conquistasDesbloqueadas)
     const [, tipo, nivel] = t.id.split(':')
     const p = especialidades?.[tipo as ElementType]
     return p != null && Math.max(p.dano, p.defesa) >= Number(nivel)

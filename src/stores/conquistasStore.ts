@@ -4,7 +4,10 @@
 // flush (`conquistasNovas`) ou pela RPC `minhas_conquistas`. Este store so
 // guarda o que veio e dispara a celebracao — nunca avalia regra nenhuma.
 import { create } from 'zustand'
-import { conquistasPublicas, definirTitulo, definirVitrine, lerMinhasConquistas } from '@/data/remote/conquistasRpc'
+import {
+  conquistasPublicas, definirTitulo, definirVitrine, lerMinhasConquistas, lerRaridade,
+  type RaridadeDasConquistas,
+} from '@/data/remote/conquistasRpc'
 import { useAuthStore } from './authStore'
 import { celebracaoStore } from './celebracaoStoreVanilla'
 
@@ -17,6 +20,8 @@ interface ConquistasState {
   /** Titulo e vitrine do PROPRIO jogador (o que os outros veem). */
   titulo: string | null
   vitrine: string[]
+  /** % global de cada conquista. `null` ate chegar (ou se falhar: e enfeite). */
+  raridade: RaridadeDasConquistas | null
   carregado: boolean
   carregando: boolean
   erro: string | null
@@ -35,6 +40,7 @@ export const useConquistasStore = create<ConquistasState>()((set, get) => ({
   progresso: {},
   titulo: null,
   vitrine: [],
+  raridade: null,
   carregado: false,
   carregando: false,
   erro: null,
@@ -44,15 +50,18 @@ export const useConquistasStore = create<ConquistasState>()((set, get) => ({
     set({ carregando: true, erro: null })
     try {
       const uid = useAuthStore.getState().user?.id ?? null
-      const [r, publicas] = await Promise.all([
+      const [r, publicas, raridade] = await Promise.all([
         lerMinhasConquistas(),
         uid ? conquistasPublicas(uid) : Promise.resolve(null),
+        // Raridade e enfeite: falhar aqui nao pode esconder as conquistas.
+        lerRaridade().catch(() => get().raridade),
       ])
       set({
         desbloqueadas: r.desbloqueadas,
         progresso: r.progresso,
         titulo: publicas?.titulo ?? null,
         vitrine: publicas?.vitrine ?? [],
+        raridade,
         carregado: true,
       })
       if (r.novas.length) celebracaoStore.getState().celebrar({ tipo: 'conquista', ids: r.novas })
@@ -97,5 +106,5 @@ export const useConquistasStore = create<ConquistasState>()((set, get) => ({
     }
   },
 
-  limpar: () => set({ desbloqueadas: {}, progresso: {}, titulo: null, vitrine: [], carregado: false, erro: null }),
+  limpar: () => set({ desbloqueadas: {}, progresso: {}, titulo: null, vitrine: [], raridade: null, carregado: false, erro: null }),
 }))

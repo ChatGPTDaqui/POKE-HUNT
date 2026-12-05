@@ -73,6 +73,8 @@ export type Metrica =
   | 'trocas' | 'vendas_mercado' | 'especialidades_max' | 'especialidade_niveis' | 'tms'
   | 'diario_logins' | 'dias_jogados' | 'lance' | 'biomas_estagio' | 'pesadelo_estagio'
   | 'estagio_do_bioma' | 'conquistas'
+  /** Quantas conquistas do NIVEL `arg` o jogador tem (meta da Lenda Viva). */
+  | 'conquistas_do_nivel'
 
 /** A regra como o autor escreve (antes de resolver grupos de especies). */
 export type RegraAutoral =
@@ -158,6 +160,20 @@ const metrica = (m: Metrica, alvo: number, arg?: number | string): RegraAutoral 
 
 const UMA_HORA = 3600
 
+// Os 18 tipos, pras regras "um de cada tipo" e "soma de todos os tipos" (dez/2026).
+const TIPOS: ElementType[] = [
+  'NORMAL', 'FIRE', 'WATER', 'ELECTRIC', 'GRASS', 'ICE', 'FIGHTING', 'POISON', 'GROUND',
+  'FLYING', 'PSYCHIC', 'BUG', 'ROCK', 'GHOST', 'DRAGON', 'DARK', 'STEEL', 'FAIRY',
+]
+/** Soma de um feito de todos os tipos (`supereficaz_tipo:FIRE` + ...). */
+const somaDosTipos = (prefixo: string, alvo: number): RegraAutoral =>
+  ({ t: 'contadores', chaves: TIPOS.map((t) => `${prefixo}:${t}`), alvo })
+/** Quantos dos 18 tipos passaram de `alvoCada` no contador `prefixo:T`. */
+const cadaTipo = (prefixo: string, alvoCada: number): RegraAutoral =>
+  ({ t: 'contadores_todos', chaves: TIPOS.map((t) => `${prefixo}:${t}`), alvo_cada: alvoCada })
+const CLIMAS = ['chuva', 'sol', 'granizo', 'areia', 'neve', 'nevoa'] as const
+const ITENS_DE_STATUS = ['antidote', 'awakening', 'burn_heal', 'ice_heal', 'paralyze_heal', 'full_heal'] as const
+
 export const CONQUISTAS: ConquistaAutoral[] = [
   // --- Jornada de Kanto (temporada 1) ---------------------------------------
   { id: 'eu_escolho_voce', nome: 'Eu Escolho Você!', descricao: 'Comece sua jornada como treinador.', categoria: 'anime_s1', nivel: 'bronze', regra: metrica('nivel_treinador', 1), ref: 'EP001' },
@@ -198,6 +214,8 @@ export const CONQUISTAS: ConquistaAutoral[] = [
   { id: 'os_30_tauros', nome: 'Os 30 Tauros', descricao: 'Tenha 30 Tauros.', categoria: 'anime_s1', nivel: 'ouro', regra: ter({ especies: ['tauros'] }, 30), ref: 'Safari Zone (não dublado)' },
   { id: 'lenda_do_dratini', nome: 'Lenda do Dratini', descricao: 'Evolua um Dratini até Dragonite.', categoria: 'anime_s1', nivel: 'ouro', regra: evoluir('dragonite'), ref: 'Safari Zone (não dublado)' },
   { id: 'porygon_proibido', nome: 'Porygon Proibido', descricao: 'Tenha um Porygon.', categoria: 'anime_s1', nivel: 'prata', regra: ter({ especies: ['porygon'] }), secreta: true, ref: 'episódio não exibido' },
+  { id: 'endurecer', nome: 'Endurecer! Endurecer!', descricao: 'Cace por 1 hora com um Metapod como POKE ativo.', categoria: 'anime_s1', nivel: 'bronze', regra: { t: 'contador', chave: 'ativo_seg:metapod', alvo: UMA_HORA }, secreta: true, ref: 'EP003' },
+  { id: 'splash_nao_fez_nada', nome: 'Splash Não Fez Nada', descricao: 'Cace por 1 hora com um Magikarp como POKE ativo.', categoria: 'anime_s1', nivel: 'bronze', regra: { t: 'contador', chave: 'ativo_seg:magikarp', alvo: UMA_HORA }, secreta: true, ref: 'EP015' },
 
   // --- Ilhas Laranja (temporada 2) ------------------------------------------
   { id: 'pidgeot_liberto', nome: 'Pidgeot Liberto', descricao: 'Evolua um Pidgey até Pidgeot.', categoria: 'anime_s2', nivel: 'prata', regra: evoluir('pidgeot'), ref: 'EP081' },
@@ -238,6 +256,10 @@ export const CONQUISTAS: ConquistaAutoral[] = [
   { id: 'bercario', nome: 'Berçário', descricao: 'Tenha Pichu, Cleffa, Igglybuff, Togepi, Tyrogue, Smoochum, Elekid, Magby, Azurill e Wynaut.', categoria: 'colecao', nivel: 'ouro', regra: conjunto(['pichu', 'cleffa', 'igglybuff', 'togepi', 'tyrogue', 'smoochum', 'elekid', 'magby', 'azurill', 'wynaut']) },
   { id: 'nove_iniciais', nome: 'Nove Iniciais', descricao: 'Tenha os 9 iniciais de Kanto, Johto e Hoenn.', categoria: 'colecao', nivel: 'ouro', regra: conjunto(['bulbasaur', 'charmander', 'squirtle', 'chikorita', 'cyndaquil', 'totodile', 'treecko', 'torchic', 'mudkip']) },
   { id: 'evolucao_final_total', nome: 'Evolução Final Total', descricao: 'Tenha as 9 evoluções finais dos iniciais.', categoria: 'colecao', nivel: 'ouro', regra: conjunto(['venusaur', 'charizard', 'blastoise', 'meganium', 'typhlosion', 'feraligatr', 'sceptile', 'blaziken', 'swampert']) },
+  { id: 'evolucao_em_cadeia', nome: 'Evolução em Cadeia', descricao: 'Evolua 50 POKEs.', categoria: 'colecao', nivel: 'prata', regra: { t: 'contador', chave: 'evolucao_total', alvo: 50 } },
+  { id: 'teoria_da_evolucao', nome: 'Teoria da Evolução', descricao: 'Evolua 500 POKEs.', categoria: 'colecao', nivel: 'ouro', regra: { t: 'contador', chave: 'evolucao_total', alvo: 500 } },
+  { id: 'medalhista', nome: 'Medalhista', descricao: 'Capture 10 POKEs de cada um dos 18 tipos.', categoria: 'colecao', nivel: 'prata', regra: cadaTipo('captura_tipo', 10) },
+  { id: 'medalhista_de_ouro', nome: 'Medalhista de Ouro', descricao: 'Capture 200 POKEs de cada um dos 18 tipos.', categoria: 'colecao', nivel: 'ouro', regra: cadaTipo('captura_tipo', 200) },
   { id: 'box_cheia', nome: 'Box Cheia', descricao: 'Tenha 500 POKEs capturados por você.', categoria: 'colecao', nivel: 'prata', regra: ter({}, 500) },
 
   // --- Caçada ---------------------------------------------------------------
@@ -253,12 +275,20 @@ export const CONQUISTAS: ConquistaAutoral[] = [
   { id: 'campeao', nome: 'Campeão', descricao: 'Vença o Campeão Lance.', categoria: 'cacada', nivel: 'ouro', regra: metrica('lance', 1) },
   { id: 'seis_climas', nome: 'Seis Climas', descricao: 'Cace 10 minutos em cada clima: chuva, sol, granizo, areia, neve e névoa.', categoria: 'cacada', nivel: 'bronze', regra: { t: 'contadores_todos', chaves: ['clima_seg:chuva', 'clima_seg:sol', 'clima_seg:granizo', 'clima_seg:areia', 'clima_seg:neve', 'clima_seg:nevoa'], alvo_cada: 600 } },
   { id: 'cacador_de_shiny', nome: 'Caçador de Shiny', descricao: 'Derrote 100 POKEs shiny.', categoria: 'cacada', nivel: 'prata', regra: { t: 'abates_shiny', alvo: 100 } },
+  { id: 'brilho_no_mato', nome: 'Brilho no Mato', descricao: 'Derrote um POKE shiny.', categoria: 'cacada', nivel: 'bronze', regra: { t: 'abates_shiny', alvo: 1 } },
+  { id: 'olho_treinado', nome: 'Olho Treinado', descricao: 'Derrote 1.000 POKEs shiny.', categoria: 'cacada', nivel: 'ouro', regra: { t: 'abates_shiny', alvo: 1000 } },
+  { id: 'cacador_de_guardioes', nome: 'Caçador de Guardiões', descricao: 'Derrote 100 Guardiões ou Lords.', categoria: 'cacada', nivel: 'prata', regra: { t: 'contador', chave: 'protetor_total', alvo: 100 } },
+  { id: 'terror_dos_guardioes', nome: 'Terror dos Guardiões', descricao: 'Derrote 2.000 Guardiões ou Lords.', categoria: 'cacada', nivel: 'ouro', regra: { t: 'contador', chave: 'protetor_total', alvo: 2000 } },
+  { id: 'versatil', nome: 'Versátil', descricao: 'Cace 1 hora com um POKE de cada um dos 18 tipos em campo.', categoria: 'cacada', nivel: 'ouro', regra: cadaTipo('ativo_tipo_seg', UMA_HORA) },
+  { id: 'cacador_de_tempestades', nome: 'Caçador de Tempestades', descricao: 'Cace 5 horas em cada clima: chuva, sol, granizo, areia, neve e névoa.', categoria: 'cacada', nivel: 'ouro', regra: { t: 'contadores_todos', chaves: CLIMAS.map((c) => `clima_seg:${c}`), alvo_cada: 5 * UMA_HORA } },
+  { id: 'confianca_ultra', nome: 'Confiança Ultra', descricao: 'Use 1.000 Ultra Balls.', categoria: 'cacada', nivel: 'prata', regra: { t: 'contador', chave: 'item:ultra_ball', alvo: 1000 } },
   { id: 'veterano_das_hunts', nome: 'Veterano das Hunts', descricao: 'Cace por 100 horas.', categoria: 'cacada', nivel: 'ouro', regra: { t: 'contador', chave: 'hunt_seg', alvo: 100 * UMA_HORA } },
   { id: 'mil_capturas', nome: 'Mil Capturas', descricao: 'Capture 1.000 POKEs.', categoria: 'cacada', nivel: 'prata', regra: { t: 'contador', chave: 'captura_total', alvo: 1000 } },
   { id: 'dez_mil_capturas', nome: 'Dez Mil Capturas', descricao: 'Capture 10.000 POKEs.', categoria: 'cacada', nivel: 'ouro', regra: { t: 'contador', chave: 'captura_total', alvo: 10_000 } },
 
   // --- Raridade e genética ----------------------------------------------------
   { id: 'brilho_raro', nome: 'Brilho Raro', descricao: 'Tenha um POKE shiny.', categoria: 'genetica', nivel: 'prata', regra: ter({ shiny: true }) },
+  { id: 'galeria_brilhante', nome: 'Galeria Brilhante', descricao: 'Tenha 10 espécies diferentes shiny.', categoria: 'genetica', nivel: 'prata', regra: { t: 'colecao', de: 'possuidas', f: { shiny: true }, alvo: 10 } },
   { id: 'colecao_brilhante', nome: 'Coleção Brilhante', descricao: 'Tenha 25 espécies diferentes shiny.', categoria: 'genetica', nivel: 'ouro', regra: { t: 'colecao', de: 'possuidas', f: { shiny: true }, alvo: 25 } },
   { id: 'lago_da_furia', nome: 'Lago da Fúria', descricao: 'Tenha um Gyarados shiny.', categoria: 'genetica', nivel: 'ouro', regra: ter({ especies: ['gyarados'], shiny: true }), ref: 'Gold/Silver' },
   { id: 'pikachu_brilhante', nome: 'Pikachu Brilhante', descricao: 'Tenha um Pikachu shiny.', categoria: 'genetica', nivel: 'ouro', regra: ter({ especies: ['pikachu'], shiny: true }) },
@@ -272,7 +302,7 @@ export const CONQUISTAS: ConquistaAutoral[] = [
   { id: 'natureza_certa', nome: 'Natureza Certa', descricao: 'Tenha um Pikachu Timid com Velocidade 31.', categoria: 'genetica', nivel: 'prata', regra: ter({ especies: ['pikachu'], natureza: 'timid', iv_vel_min: 31 }) },
   { id: 'dupla_sorte', nome: 'Dupla Sorte', descricao: 'Tenha um shiny de raridade Legendary ou Mythic.', categoria: 'genetica', nivel: 'impossivel', regra: ter({ shiny: true, raridade_min: 'legendary' }) },
   { id: 'seis_perfeitos', nome: 'Seis Perfeitos', descricao: 'Tenha um POKE com os 6 atributos individuais em 31.', categoria: 'genetica', nivel: 'impossivel', regra: ter({ ivs31_min: 6 }) },
-  { id: 'oculto_e_brilhante', nome: 'Oculto e Brilhante', descricao: 'Tenha um shiny com a habilidade oculta.', categoria: 'genetica', nivel: 'impossivel', regra: ter({ shiny: true, oculto: true }) },
+  { id: 'oculto_e_brilhante', nome: 'Oculto e Brilhante', descricao: 'Tenha um shiny com a habilidade oculta.', categoria: 'genetica', nivel: 'ouro', regra: ter({ shiny: true, oculto: true }) },
   { id: 'joia_da_coroa', nome: 'A Joia da Coroa', descricao: 'Tenha um POKE shiny, Mythic, com habilidade oculta e os 6 atributos em 31.', categoria: 'genetica', nivel: 'impossivel', regra: ter({ shiny: true, raridade: 'mythic', oculto: true, ivs31_min: 6 }) },
   { id: 'magikarp_de_ouro', nome: 'Magikarp de Ouro', descricao: 'Tenha um Magikarp shiny, Mythic e nível 100.', categoria: 'genetica', nivel: 'impossivel', regra: ter({ especies: ['magikarp'], shiny: true, raridade: 'mythic', nivel_min: 100 }) },
   { id: 'pior_de_todos', nome: 'Pior de Todos', descricao: 'Tenha um POKE com os 6 atributos individuais em 0.', categoria: 'genetica', nivel: 'impossivel', regra: ter({ ivs_zero: true }), secreta: true },
@@ -280,6 +310,14 @@ export const CONQUISTAS: ConquistaAutoral[] = [
   // --- Combate ----------------------------------------------------------------
   { id: 'primeiro_nivel_100', nome: 'Primeiro Nível 100', descricao: 'Tenha um POKE nível 100.', categoria: 'combate', nivel: 'prata', regra: ter({ nivel_min: 100 }) },
   { id: 'time_de_elite', nome: 'Time de Elite', descricao: 'Tenha 6 POKEs nível 100 na equipe.', categoria: 'combate', nivel: 'ouro', regra: { t: 'time', f: { nivel_min: 100 }, qtd: 6 } },
+  { id: 'aula_particular', nome: 'Aula Particular', descricao: 'Ensine uma máquina a um POKE.', categoria: 'combate', nivel: 'bronze', regra: metrica('tms', 1) },
+  { id: 'primeiro_passo_do_tipo', nome: 'Primeiro Passo do Tipo', descricao: 'Suba um nível de Especialidade.', categoria: 'combate', nivel: 'bronze', regra: metrica('especialidade_niveis', 1) },
+  { id: 'super_efetivo', nome: 'Super Efetivo!', descricao: 'Acerte 1.000 golpes super-efetivos.', categoria: 'combate', nivel: 'prata', regra: somaDosTipos('supereficaz_tipo', 1000) },
+  { id: 'por_um_fio', nome: 'Por um Fio', descricao: 'Derrote 100 POKEs com o seu abaixo de 25% de HP.', categoria: 'combate', nivel: 'prata', regra: { t: 'contador', chave: 'critico_total', alvo: 100 } },
+  { id: 'davi_e_golias', nome: 'Davi e Golias', descricao: 'Derrote 500 POKEs que tinham vantagem de tipo sobre o seu.', categoria: 'combate', nivel: 'prata', regra: { t: 'contador', chave: 'vantagem_total', alvo: 500 } },
+  { id: 'fiel_ao_tipo', nome: 'Fiel ao Tipo', descricao: 'Limpe um estágio com a equipe toda de um tipo só.', categoria: 'combate', nivel: 'prata', regra: somaDosTipos('estagio_equipe', 1) },
+  { id: 'monotipo_absoluto', nome: 'Monotipo Absoluto', descricao: 'Limpe um estágio com equipe de um tipo só, em cada um dos 18 tipos.', categoria: 'combate', nivel: 'ouro', regra: cadaTipo('estagio_equipe', 1) },
+  { id: 'enfermeira_joy', nome: 'Enfermeira Joy', descricao: 'Use 200 itens de cura de status.', categoria: 'combate', nivel: 'prata', regra: { t: 'contadores', chaves: ITENS_DE_STATUS.map((i) => `item:${i}`), alvo: 200 }, ref: 'anime' },
   { id: 'mestre_do_tipo', nome: 'Mestre do Tipo', descricao: 'Leve uma Especialidade ao nível 5 de dano e defesa.', categoria: 'combate', nivel: 'prata', regra: metrica('especialidades_max', 1) },
   { id: 'cem_niveis_de_especialidade', nome: 'Especialista', descricao: 'Some 100 níveis de Especialidade.', categoria: 'combate', nivel: 'ouro', regra: metrica('especialidade_niveis', 100) },
   { id: 'mestre_de_todos_os_tipos', nome: 'Mestre de Todos os Tipos', descricao: 'Leve as 18 Especialidades ao nível 5 de dano e defesa.', categoria: 'combate', nivel: 'impossivel', regra: metrica('especialidades_max', 18) },
@@ -289,6 +327,9 @@ export const CONQUISTAS: ConquistaAutoral[] = [
   { id: 'elite_four_de_kanto', nome: 'Elite Four de Kanto', descricao: 'Derrote 1.000 POKEs de cada tipo: Gelo, Lutador, Fantasma e Dragão.', categoria: 'combate', nivel: 'ouro', regra: { t: 'abates_tipos', tipos: ['ICE', 'FIGHTING', 'GHOST', 'DRAGON'], alvo_cada: 1000 }, ref: 'Lorelei, Bruno, Agatha, Lance' },
 
   // --- Treinador --------------------------------------------------------------
+  { id: 'ele_esta_evoluindo', nome: 'Ele Está Evoluindo!', descricao: 'Evolua um POKE.', categoria: 'treinador', nivel: 'bronze', regra: { t: 'contador', chave: 'evolucao_total', alvo: 1 } },
+  { id: 'querido_diario', nome: 'Querido Diário', descricao: 'Colete o login do Diário.', categoria: 'treinador', nivel: 'bronze', regra: metrica('diario_logins', 1) },
+  { id: 'balcao_do_mercado', nome: 'Balcão do Mercado', descricao: 'Venda um POKE no Mercado.', categoria: 'treinador', nivel: 'bronze', regra: metrica('vendas_mercado', 1) },
   { id: 'treinador_10', nome: 'Treinador Nível 10', descricao: 'Chegue ao nível 10 de treinador.', categoria: 'treinador', nivel: 'bronze', regra: metrica('nivel_treinador', 10) },
   { id: 'treinador_50', nome: 'Treinador Nível 50', descricao: 'Chegue ao nível 50 de treinador.', categoria: 'treinador', nivel: 'prata', regra: metrica('nivel_treinador', 50) },
   { id: 'treinador_100', nome: 'Treinador Nível 100', descricao: 'Chegue ao nível 100 de treinador.', categoria: 'treinador', nivel: 'prata', regra: metrica('nivel_treinador', 100) },
@@ -297,6 +338,7 @@ export const CONQUISTAS: ConquistaAutoral[] = [
   { id: 'primeiro_milhao', nome: 'Primeiro Milhão', descricao: 'Ganhe 1.000.000 de ouro caçando.', categoria: 'treinador', nivel: 'prata', regra: { t: 'contador', chave: 'ouro_caca', alvo: 1_000_000 } },
   { id: 'cem_milhoes', nome: 'Cem Milhões', descricao: 'Ganhe 100.000.000 de ouro caçando.', categoria: 'treinador', nivel: 'ouro', regra: { t: 'contador', chave: 'ouro_caca', alvo: 100_000_000 } },
   { id: 'bilionario', nome: 'Bilionário', descricao: 'Ganhe 1.000.000.000 de ouro caçando.', categoria: 'treinador', nivel: 'impossivel', regra: { t: 'contador', chave: 'ouro_caca', alvo: 1_000_000_000 } },
+  { id: 'expediente_eterno', nome: 'Expediente Eterno', descricao: 'Cace por 1.000 horas.', categoria: 'treinador', nivel: 'impossivel', regra: { t: 'contador', chave: 'hunt_seg', alvo: 1000 * UMA_HORA } },
   { id: 'diario_em_dia', nome: 'Diário em Dia', descricao: 'Colete o login do Diário em 30 dias.', categoria: 'treinador', nivel: 'prata', regra: metrica('diario_logins', 30) },
   { id: 'fiel', nome: 'Fiel', descricao: 'Jogue em 365 dias diferentes.', categoria: 'treinador', nivel: 'impossivel', regra: metrica('dias_jogados', 365) },
   { id: 'leiloeiro', nome: 'Leiloeiro', descricao: 'Venda 50 POKEs no Mercado.', categoria: 'treinador', nivel: 'prata', regra: metrica('vendas_mercado', 50) },
@@ -305,9 +347,10 @@ export const CONQUISTAS: ConquistaAutoral[] = [
   { id: 'amigos_para_sempre', nome: 'Amigos para Sempre', descricao: 'Tenha 10 amigos.', categoria: 'social', nivel: 'bronze', regra: metrica('amigos', 10) },
   { id: 'troca_de_butterfree', nome: 'Troca de Butterfree', descricao: 'Faça sua primeira troca.', categoria: 'social', nivel: 'bronze', regra: metrica('trocas', 1), ref: 'EP015' },
   { id: 'primeira_vitoria_pvp', nome: 'Primeira Vitória', descricao: 'Vença um duelo PvP.', categoria: 'social', nivel: 'bronze', regra: metrica('pvp_vitorias', 1) },
+  { id: 'vinte_e_cinco_vitorias', nome: 'Vinte e Cinco Vitórias', descricao: 'Vença 25 duelos PvP.', categoria: 'social', nivel: 'prata', regra: metrica('pvp_vitorias', 25) },
   { id: 'cem_vitorias_pvp', nome: 'Cem Vitórias', descricao: 'Vença 100 duelos PvP.', categoria: 'social', nivel: 'ouro', regra: metrica('pvp_vitorias', 100) },
   { id: 'divisao_ouro', nome: 'Divisão Ouro', descricao: 'Chegue à divisão Ouro do PvP ranqueado.', categoria: 'social', nivel: 'ouro', regra: metrica('pvp_divisao', DIVISAO.ouro_1) },
-  { id: 'mestre_do_pvp', nome: 'Mestre do PvP', descricao: 'Chegue à divisão Mestre do PvP ranqueado.', categoria: 'social', nivel: 'ouro', regra: metrica('pvp_divisao', DIVISAO.mestre) },
+  { id: 'mestre_do_pvp', nome: 'Mestre do PvP', descricao: 'Chegue à divisão Mestre do PvP ranqueado.', categoria: 'social', nivel: 'impossivel', regra: metrica('pvp_divisao', DIVISAO.mestre) },
   // Ginasios (24/10/2026): contadores somados em `_aplicar_resultado_ginasio`
   // e `_rotacionar_mandatos`. As 90 e a Liga Mestra sao impossiveis de
   // proposito: 45 mi de ouro so na Mestra nao pode travar a platina.
@@ -318,7 +361,8 @@ export const CONQUISTAS: ConquistaAutoral[] = [
   { id: 'todas_as_insignias', nome: 'Estojo Completo', descricao: 'Conquiste as 90 insígnias de ginásio.', categoria: 'social', nivel: 'impossivel', regra: { t: 'contador', chave: 'insignia_total', alvo: 90 } },
   { id: 'lider_de_ginasio', nome: 'Líder de Ginásio', descricao: 'Assuma a liderança de um ginásio.', categoria: 'social', nivel: 'prata', regra: { t: 'contador', chave: 'ginasio_mandatos', alvo: 1 } },
   { id: 'muralha', nome: 'Muralha', descricao: 'Vença 10 desafios defendendo um ginásio.', categoria: 'social', nivel: 'prata', regra: { t: 'contador', chave: 'ginasio_defesas', alvo: 10 } },
-  { id: 'decolando_de_novo', nome: 'Equipe Rocket Decolando de Novo', descricao: 'Perca 100 duelos PvP.', categoria: 'social', nivel: 'prata', regra: metrica('pvp_derrotas', 100), secreta: true, ref: 'Equipe Rocket' },
+  { id: 'decolando_de_novo', nome: 'Equipe Rocket Decolando de Novo', descricao: 'Perca 10 duelos PvP.', categoria: 'social', nivel: 'prata', regra: metrica('pvp_derrotas', 10), secreta: true, ref: 'Equipe Rocket' },
+  { id: 'wobbuffet', nome: 'Wobbuffet!', descricao: 'Tenha um Wobbuffet na equipe.', categoria: 'social', nivel: 'bronze', regra: conjunto(['wobbuffet'], true), secreta: true, ref: 'Equipe Rocket' },
 
   // --- Universo Pokémon -----------------------------------------------------------
   { id: 'time_do_red', nome: 'O Time do Red', descricao: 'Tenha na equipe Pikachu, Venusaur, Charizard, Blastoise, Snorlax e Lapras.', categoria: 'universo', nivel: 'ouro', regra: conjunto(['pikachu', 'venusaur', 'charizard', 'blastoise', 'snorlax', 'lapras'], true), ref: 'Gold/Silver' },
@@ -330,12 +374,20 @@ export const CONQUISTAS: ConquistaAutoral[] = [
   { id: 'castform_do_instituto', nome: 'Castform do Instituto', descricao: 'Tenha um Castform.', categoria: 'universo', nivel: 'bronze', regra: ter({ especies: ['castform'] }), ref: 'Ruby/Sapphire' },
   { id: 'smeargle_pintor', nome: 'Smeargle Pintor', descricao: 'Tenha um Smeargle nível 50 ou mais.', categoria: 'universo', nivel: 'prata', regra: ter({ especies: ['smeargle'], nivel_min: 50 }), ref: 'Gold/Silver' },
   { id: 'concurso_de_insetos', nome: 'Concurso de Insetos', descricao: 'Tenha um Scyther ou Pinsir de raridade Raro ou acima.', categoria: 'universo', nivel: 'prata', regra: ter({ especies: ['scyther', 'pinsir'], raridade_min: 'raro' }), ref: 'Gold/Silver' },
+  { id: 'dupla_eletrica', nome: 'Dupla Elétrica', descricao: 'Tenha Plusle e Minun na equipe ao mesmo tempo.', categoria: 'universo', nivel: 'bronze', regra: conjunto(['plusle', 'minun'], true), ref: 'Ruby/Sapphire' },
+  { id: 'rivais_eternos', nome: 'Rivais Eternos', descricao: 'Tenha Zangoose e Seviper ao mesmo tempo.', categoria: 'universo', nivel: 'prata', regra: conjunto(['zangoose', 'seviper']), ref: 'Ruby/Sapphire' },
+  { id: 'sol_e_lua', nome: 'Sol e Lua', descricao: 'Tenha Lunatone e Solrock ao mesmo tempo.', categoria: 'universo', nivel: 'prata', regra: conjunto(['lunatone', 'solrock']), ref: 'Ruby/Sapphire' },
+  { id: 'gigante_dos_mares', nome: 'Gigante dos Mares', descricao: 'Tenha um Wailord nível 100.', categoria: 'universo', nivel: 'ouro', regra: ter({ especies: ['wailord'], nivel_min: 100 }), ref: 'Ruby/Sapphire' },
+  { id: 'preguica_profissional', nome: 'Preguiça Profissional', descricao: 'Cace por 24 horas com um Slakoth como POKE ativo.', categoria: 'universo', nivel: 'prata', regra: { t: 'contador', chave: 'ativo_seg:slakoth', alvo: 24 * UMA_HORA }, secreta: true, ref: 'Ruby/Sapphire' },
   { id: 'pikachu_na_cabeca', nome: 'Pikachu na Cabeça', descricao: 'Cace por 100 horas com um Pikachu como POKE ativo.', categoria: 'universo', nivel: 'ouro', regra: { t: 'contador', chave: 'ativo_seg:pikachu', alvo: 100 * UMA_HORA }, ref: 'anime' },
 
   // --- Vitrine "Lenda Viva" (impossíveis de equipe) ----------------------------
   { id: 'time_brilhante', nome: 'Time Brilhante', descricao: 'Tenha 6 shiny nível 100 na equipe.', categoria: 'genetica', nivel: 'impossivel', regra: { t: 'time', f: { shiny: true, nivel_min: 100 }, qtd: 6 } },
   { id: 'lenda_mitica', nome: 'Lenda Mítica', descricao: 'Tenha 6 POKEs Mythic na equipe.', categoria: 'genetica', nivel: 'impossivel', regra: { t: 'time', f: { raridade: 'mythic' }, qtd: 6 } },
   { id: 'pokedex_brilhante', nome: 'Pokédex Brilhante', descricao: 'Tenha um shiny de cada espécie do jogo (menos lendárias).', categoria: 'genetica', nivel: 'impossivel', regra: { t: 'colecao', de: 'possuidas', especies: '@nacional', f: { shiny: true }, alvo: 'todas' } },
+
+  // --- Meta acima da platina (dez/2026) ----------------------------------------
+  { id: 'lenda_consagrada', nome: 'Lenda Consagrada', descricao: 'Desbloqueie 5 conquistas Lenda Viva.', categoria: 'treinador', nivel: 'impossivel', regra: metrica('conquistas_do_nivel', 5, 'impossivel') },
 
   // --- Platina -------------------------------------------------------------------
   { id: 'mestre_pokemon', nome: 'Mestre Pokémon', descricao: 'Desbloqueie todas as conquistas Bronze, Prata e Ouro, inclusive as secretas.', categoria: 'treinador', nivel: 'platina', regra: { t: 'platina' } },

@@ -13,6 +13,18 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.07',
+    date: '2026-12-05',
+    title: 'Conquistas e títulos repaginados',
+    highlights: [
+      'A tela de Conquistas mudou: um placar com o anel da platina e a contagem de Bronze, Prata, Ouro e Lenda Viva, a lista "Quase lá" com o que está mais perto de fechar e uma medalha com o desenho da categoria em cada conquista.',
+      'Cada conquista mostra quantos treinadores já a têm, de Comum a Ultra rara, e a lista pode ser ordenada pelas mais perto de fechar ou pelas mais raras.',
+      '34 conquistas novas: uma escada de entrada para cada sistema, feitos de combate (golpes super-efetivos, vitórias por um fio, Guardiões), medalhas por tipo, evoluções, Hoenn e algumas secretas. Muitas já fecham com o que você jogou.',
+      'Títulos novos: fechar todas as Bronze, Prata e Ouro de uma categoria dá o selo dela, um título Rubi como Curador ou Rastreador. Acima da platina, Lenda Consagrada pede 5 conquistas Lenda Viva.',
+      'Ajustes: a platina não pede mais a divisão Mestre do PvP (virou Lenda Viva), Oculto e Brilhante virou Ouro, a secreta da Equipe Rocket pede 10 derrotas em vez de 100, e as conquistas de divisão contam o maior pico de qualquer temporada.',
+    ],
+  },
+  {
     version: '9.06',
     date: '2026-12-05',
     title: 'Perfil do Treinador repaginado',
