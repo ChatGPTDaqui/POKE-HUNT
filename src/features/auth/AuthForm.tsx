@@ -9,15 +9,17 @@ import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { CenaDeEntrada } from './CenaDeEntrada'
+import { TEXTOS, erroNoIdioma, useIdioma, type Textos } from './idioma'
 
 // Espelha o que o servidor exige (supabase/config.toml: minimum_password_length
 // = 8, password_requirements = "letters_digits"). Validar aqui e so UX — poupa
 // um round-trip e da mensagem melhor; quem de fato barra e o Supabase.
 export const MIN_SENHA = 8
 
-export function validaSenha(senha: string): string | null {
-  if (senha.length < MIN_SENHA) return `A senha precisa de pelo menos ${MIN_SENHA} caracteres.`
-  if (!/[a-zA-Z]/.test(senha) || !/[0-9]/.test(senha)) return 'A senha precisa misturar letras e números.'
+export function validaSenha(senha: string, t: Textos = TEXTOS.pt): string | null {
+  if (senha.length < MIN_SENHA) return t.erroSenhaCurta(MIN_SENHA)
+  if (!/[a-zA-Z]/.test(senha) || !/[0-9]/.test(senha)) return t.erroSenhaMista
   return null
 }
 
@@ -29,11 +31,9 @@ const MIN_NICK = 3
 const MAX_NICK = 16
 const NICK_VALIDO = /^[A-Za-z0-9_]+$/
 
-function validaNick(nick: string): string | null {
-  if (nick.length < MIN_NICK || nick.length > MAX_NICK) {
-    return `O nome do treinador precisa ter de ${MIN_NICK} a ${MAX_NICK} caracteres.`
-  }
-  if (!NICK_VALIDO.test(nick)) return 'Use apenas letras, números e _ no nome do treinador.'
+function validaNick(nick: string, t: Textos): string | null {
+  if (nick.length < MIN_NICK || nick.length > MAX_NICK) return t.erroNickTamanho(MIN_NICK, MAX_NICK)
+  if (!NICK_VALIDO.test(nick)) return t.erroNickInvalido
   return null
 }
 
@@ -63,18 +63,20 @@ export function AuthForm({
   const [nick, setNick] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
+  const idioma = useIdioma()
+  const t = TEXTOS[idioma]
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setErro(null)
 
-    const problemaSenha = validaSenha(senha)
+    const problemaSenha = validaSenha(senha, t)
     if (problemaSenha) return setErro(problemaSenha)
-    if (confirmarSenha && senha !== senha2) return setErro('As senhas não conferem.')
+    if (confirmarSenha && senha !== senha2) return setErro(t.erroSenhasDiferentes)
 
     const nickLimpo = nick.trim()
     if (pedirNomeTreinador) {
-      const problemaNick = validaNick(nickLimpo)
+      const problemaNick = validaNick(nickLimpo, t)
       if (problemaNick) return setErro(problemaNick)
 
       // Checagem de disponibilidade ANTES de criar a conta. E consulta, nao
@@ -86,22 +88,22 @@ export function AuthForm({
       // aparecendo do nada.
       const { data, error } = await supabase.rpc('nome_de_treinador_disponivel', { nome: nickLimpo })
       if (!error && data === false) {
-        return setErro(`O nome "${nickLimpo}" já está em uso. Escolha outro.`)
+        return setErro(t.erroNickEmUso(nickLimpo))
       }
     }
 
     setEnviando(true)
     const { error } = await onSubmit(email.trim(), senha, pedirNomeTreinador ? nickLimpo : undefined)
     setEnviando(false)
-    if (error) return setErro(error)
+    if (error) return setErro(erroNoIdioma(error, idioma))
     aoConcluir?.()
   }
 
   return (
-    <div data-appearance="journey" className="journey-entry flex min-h-svh items-center justify-center bg-background p-6">
+    <CenaDeEntrada>
       <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-3 rounded-lg border bg-card p-6">
         <Link to="/" className="inline-block text-sm text-muted-foreground underline-offset-4 hover:underline">
-          ← Início
+          {t.inicio}
         </Link>
         <div className="space-y-1">
           <h1 className="font-heading text-xl font-semibold">{titulo}</h1>
@@ -109,7 +111,7 @@ export function AuthForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t.email}</Label>
           <Input
             id="email" type="email" required autoComplete="email"
             value={email} onChange={(e) => setEmail(e.target.value)}
@@ -118,38 +120,38 @@ export function AuthForm({
 
         {pedirNomeTreinador && (
           <div className="space-y-2">
-            <Label htmlFor="nick">Nome do treinador</Label>
+            <Label htmlFor="nick">{t.nomeTreinador}</Label>
             <Input
               id="nick" name="nick" required autoComplete="nickname"
-              maxLength={MAX_NICK} placeholder="Como você aparece no mundo"
+              maxLength={MAX_NICK} placeholder={t.nomeTreinadorExemplo}
               value={nick} onChange={(e) => setNick(e.target.value)}
             />
             <p className="text-xs text-muted-foreground">
-              {MIN_NICK} a {MAX_NICK} caracteres, letras/números/_ . Aparece no chat, no ranking e no Mercado.
+              {t.dicaNick(MIN_NICK, MAX_NICK)}
             </p>
           </div>
         )}
 
         <div className="space-y-2">
-          <Label htmlFor="senha">Senha</Label>
+          <Label htmlFor="senha">{t.senha}</Label>
           <Input
             id="senha" type="password" required
             autoComplete={confirmarSenha ? 'new-password' : 'current-password'}
             value={senha} onChange={(e) => setSenha(e.target.value)}
           />
           {confirmarSenha && (
-            <p className="text-xs text-muted-foreground">Pelo menos {MIN_SENHA} caracteres, com letras e números.</p>
+            <p className="text-xs text-muted-foreground">{t.dicaSenha(MIN_SENHA)}</p>
           )}
           {mostrarEsqueciSenha && (
             <Link to="/esqueci-senha" className="inline-block text-xs text-muted-foreground underline underline-offset-4">
-              Esqueci minha senha
+              {t.esqueciSenha}
             </Link>
           )}
         </div>
 
         {confirmarSenha && (
           <div className="space-y-2">
-            <Label htmlFor="senha2">Confirme a senha</Label>
+            <Label htmlFor="senha2">{t.confirmeSenha}</Label>
             <Input
               id="senha2" type="password" required autoComplete="new-password"
               value={senha2} onChange={(e) => setSenha2(e.target.value)}
@@ -164,7 +166,7 @@ export function AuthForm({
         )}
 
         <Button type="submit" variant="brand" className="w-full" disabled={enviando}>
-          {enviando ? 'Aguarde...' : rotuloAcao}
+          {enviando ? t.aguarde : rotuloAcao}
         </Button>
 
         <p className="text-center text-sm text-muted-foreground">
@@ -174,6 +176,6 @@ export function AuthForm({
           </Link>
         </p>
       </form>
-    </div>
+    </CenaDeEntrada>
   )
 }

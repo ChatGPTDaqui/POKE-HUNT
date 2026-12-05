@@ -1,16 +1,18 @@
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import { AuthForm } from './AuthForm'
+import { useTextos } from './idioma'
 
 export function RegisterPage() {
   const signUp = useAuthStore((s) => s.signUp)
   const navigate = useNavigate()
+  const t = useTextos()
 
   return (
     <AuthForm
-      titulo="Criar conta"
-      descricao="Seu progresso fica salvo na nuvem e acompanha você em qualquer dispositivo."
-      rotuloAcao="Criar conta"
+      titulo={t.criarConta}
+      descricao={t.registroDescricao}
+      rotuloAcao={t.criarConta}
       confirmarSenha
       pedirNomeTreinador
       onSubmit={signUp}
@@ -20,7 +22,7 @@ export function RegisterPage() {
       // precisa virar uma tela de "confira seu email" — o usuario NAO estara
       // logado neste ponto.
       aoConcluir={() => navigate('/jogo', { replace: true })}
-      rodape={{ texto: 'Já tem conta?', linkTexto: 'Entrar', para: '/login' }}
+      rodape={{ texto: t.registroRodape, linkTexto: t.entrar, para: '/login' }}
     />
   )
 }

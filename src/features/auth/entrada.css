@@ -1,0 +1,243 @@
+/* Cenário das telas de entrada (CenaDeEntrada.tsx). */
+.journey-entry.entrada[data-appearance] {
+  position: relative; isolation: isolate;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 100svh; padding: 4.2rem 1rem 6.5rem;
+  overflow: hidden;
+  background: #8fc6e8;
+}
+/* Camadas do cenário, de trás para a frente: arte, raios, nuvens, véu, partículas. */
+.entrada > :is(.entrada-fundo, .entrada-raios, .entrada-sol, .entrada-nuvens, .entrada-veu, .entrada-particulas) {
+  position: absolute; inset: 0; z-index: -1; border-radius: 0; pointer-events: none;
+}
+.entrada { --px: 0; --py: 0; }
+.entrada-fundo { overflow: hidden; }
+/* O parallax mexe o contêiner; a respiração mexe a arte dentro dele. */
+.entrada-fundo-arte {
+  position: absolute; inset: -3%;
+  background-size: cover; background-position: 50% 70%;
+  transform-origin: 50% 80%;
+  translate: calc(var(--px) * -18px) calc(var(--py) * -10px);
+  transition: translate .6s ease-out;
+  animation: entrada-respira 40s ease-in-out infinite alternate;
+}
+@keyframes entrada-respira {
+  from { transform: scale(1.02) translateX(-1%); }
+  to { transform: scale(1.1) translateX(1%); }
+}
+
+/* Raios de sol vindos do canto de cima, balançando devagar. */
+.entrada > .entrada-raios {
+  inset: -40% -20% 20% -20%;
+  background: repeating-conic-gradient(from 200deg at 18% 0%,
+    rgb(255 246 214 / .38) 0deg 3.5deg, transparent 3.5deg 9deg);
+  mask-image: radial-gradient(70% 60% at 18% 0%, #000 10%, transparent 75%);
+  mix-blend-mode: screen;
+  transform-origin: 18% 0%;
+  animation: entrada-raios 18s ease-in-out infinite alternate;
+}
+@keyframes entrada-raios { from { rotate: -3deg; opacity: .7; } to { rotate: 4deg; opacity: 1; } }
+
+/* Brilho do sol no canto, pulsando devagar. */
+.entrada-sol {
+  background: radial-gradient(38% 34% at 14% 2%, rgb(255 250 225 / .85), rgb(255 230 160 / .35) 40%, transparent 72%);
+  mix-blend-mode: screen;
+  animation: entrada-sol 7s ease-in-out infinite alternate;
+}
+@keyframes entrada-sol { from { opacity: .75; } to { opacity: 1; } }
+
+/* Nuvens macias atravessando o céu. */
+.entrada-nuvens { overflow: hidden; translate: calc(var(--px) * -30px) 0; transition: translate .8s ease-out; }
+.entrada-nuvens i {
+  position: absolute; left: -30%;
+  width: 26rem; height: 7rem; border-radius: 50%;
+  background:
+    radial-gradient(closest-side at 30% 60%, rgb(255 255 255 / .85), transparent),
+    radial-gradient(closest-side at 60% 45%, rgb(255 255 255 / .9), transparent),
+    radial-gradient(closest-side at 80% 65%, rgb(255 255 255 / .7), transparent);
+  filter: blur(4px);
+  opacity: .85;
+  animation: entrada-nuvem 95s linear infinite;
+}
+.entrada-nuvens i:nth-child(1) { top: 6%; }
+.entrada-nuvens i:nth-child(2) { top: 17%; scale: .7; animation-duration: 130s; animation-delay: -60s; }
+.entrada-nuvens i:nth-child(3) { top: 2%; scale: 1.2; animation-duration: 160s; animation-delay: -110s; opacity: .6; }
+@keyframes entrada-nuvem { to { transform: translateX(170vw); } }
+
+/* Céu mais claro em cima (para a marca), vinheta nas bordas e chão escurecido. */
+.entrada-veu {
+  background:
+    radial-gradient(60% 45% at 50% 46%, rgb(255 255 255 / .18), transparent 70%),
+    radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(5 15 30 / .35)),
+    linear-gradient(to bottom, rgb(10 30 60 / .25), transparent 30%, transparent 62%, rgb(10 25 15 / .45));
+}
+
+/* Pólen (pontos de luz) e pétalas subindo da grama. */
+.entrada-particulas { overflow: hidden; }
+.entrada-particulas i {
+  position: absolute; left: var(--x); bottom: -2rem;
+  width: var(--tam); height: var(--tam); border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 30%, #fff1a8 50%, rgb(255 225 120 / .5) 65%, transparent 72%);
+  box-shadow: 0 0 10px 3px rgb(255 238 160 / .7);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: entrada-sobe-particula var(--dur) linear var(--atraso) infinite;
+}
+.entrada-particulas i[data-petala] {
+  width: calc(var(--tam) * 1.8); height: var(--tam);
+  border-radius: 80% 0 80% 0;
+  background: linear-gradient(135deg, #ffe0ec, #f48fb1);
+  box-shadow: none; mix-blend-mode: normal;
+}
+@keyframes entrada-sobe-particula {
+  0% { transform: translate(0, 0) rotate(0); opacity: 0; }
+  12% { opacity: .95; }
+  50% { transform: translate(var(--deriva), -50vh) rotate(180deg); }
+  85% { opacity: .8; }
+  100% { transform: translate(calc(var(--deriva) * -1), -105vh) rotate(360deg); opacity: 0; }
+}
+
+/* ---------- Barra: idioma e música ---------- */
+.entrada-barra {
+  position: absolute; top: .75rem; right: .75rem; z-index: 2;
+  display: flex; gap: .5rem; align-items: center;
+}
+.entrada-idiomas, .entrada-musica {
+  border: 1px solid rgb(255 255 255 / .45);
+  border-radius: 99em;
+  background: rgb(20 30 45 / .45);
+  backdrop-filter: blur(8px);
+  color: #fff;
+}
+.entrada-idiomas { display: flex; padding: 3px; }
+.journey-entry .entrada-idiomas button {
+  min-width: 44px; min-height: 38px; padding: 0 .6em;
+  border-radius: 99em;
+  font: inherit; font-size: .8rem; font-weight: 700; letter-spacing: .04em;
+  color: rgb(255 255 255 / .8); cursor: pointer;
+}
+.entrada-idiomas button[aria-checked='true'] { background: #fff; color: #1d2a3a; }
+.entrada-idiomas button:focus-visible, .entrada-musica:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.journey-entry .entrada-musica {
+  display: grid; place-items: center;
+  width: 44px; height: 44px; padding: 0;
+  font-size: 1.2rem; cursor: pointer;
+}
+.entrada-musica[aria-pressed='false'] { color: rgb(255 255 255 / .65); }
+
+/* ---------- Centro: marca e cartão ---------- */
+.journey-entry > .entrada-centro {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; gap: 1rem;
+  width: 100%; max-width: 24rem;
+  border-radius: 0;
+}
+.entrada-centro[data-largo] { max-width: 40rem; }
+.entrada-marca {
+  position: relative;
+  font-family: var(--font-heading); font-weight: 700;
+  font-size: clamp(2rem, 9vw, 3.6rem); line-height: 1.05; white-space: nowrap;
+  text-align: center; color: #fff;
+  -webkit-text-stroke: .08em #1d2a3a; paint-order: stroke fill;
+  text-shadow: 0 .09em 0 #1d2a3a, 0 .25em .5em rgb(0 0 0 / .35), 0 0 1.2em rgb(255 236 160 / .45);
+  animation: entrada-surge .8s cubic-bezier(.2, 1.4, .4, 1) both, entrada-flutua 5s ease-in-out .8s infinite;
+}
+/* Faixa dourada que corre por dentro das letras: a mesma palavra por cima,
+   pintada só onde a faixa passa. */
+.entrada-marca::before {
+  content: attr(data-texto); position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 0 40%, #fff3b0 46%, #ffd54a 50%, #fff3b0 54%, transparent 60% 100%) 130% 0 / 260% 100% no-repeat;
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-stroke: 0; text-shadow: none;
+  animation: entrada-brilho 5s ease-in-out 1.2s infinite;
+}
+/* Faísca de quatro pontas no canto da marca. */
+.entrada-marca::after {
+  content: ''; position: absolute; top: -.18em; right: -.34em;
+  width: .5em; height: .5em;
+  background: #fff6c4;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 .12em #fff3a0);
+  animation: entrada-faisca 3s ease-in-out infinite;
+}
+@keyframes entrada-surge { from { opacity: 0; transform: translateY(-.4em) scale(.92); } }
+@keyframes entrada-brilho { 0%, 50% { background-position: 130% 0; } 80%, 100% { background-position: -30% 0; } }
+@keyframes entrada-flutua { 50% { translate: 0 -.08em; } }
+@keyframes entrada-faisca { 0%, 100% { scale: .5; rotate: 0deg; opacity: .4; } 50% { scale: 1.1; rotate: 45deg; opacity: 1; } }
+
+.entrada-centro > .border {
+  width: 100%;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(color-mix(in srgb, var(--journey-card) 86%, transparent), color-mix(in srgb, var(--journey-card) 86%, transparent)) padding-box,
+    linear-gradient(160deg, rgb(255 255 255 / .9), rgb(255 255 255 / .15) 40%, rgb(255 214 120 / .7)) border-box;
+  backdrop-filter: blur(12px) saturate(1.2);
+  box-shadow: 0 1.2rem 3rem rgb(0 0 0 / .28), inset 0 1px 0 rgb(255 255 255 / .35);
+  animation: entrada-sobe .55s .12s cubic-bezier(.2, 1.2, .4, 1) both;
+}
+@keyframes entrada-sobe { from { opacity: 0; transform: translateY(1.2rem) scale(.98); } }
+
+/* Botão principal: leve relevo e um reflexo que passa de tempos em tempos. */
+.entrada-centro :is(a, button)[class*='bg-ember'] {
+  position: relative; overflow: hidden;
+  box-shadow: 0 .25rem 0 color-mix(in srgb, var(--journey-primary) 60%, #000), 0 .5rem 1rem rgb(0 0 0 / .2);
+  transition: transform .15s, box-shadow .15s;
+}
+.entrada-centro :is(a, button)[class*='bg-ember']:hover { transform: translateY(-2px); }
+.entrada-centro :is(a, button)[class*='bg-ember']:active { transform: translateY(2px); box-shadow: 0 .05rem 0 color-mix(in srgb, var(--journey-primary) 60%, #000); }
+.entrada-centro :is(a, button)[class*='bg-ember']::after {
+  content: ''; position: absolute; inset: 0 auto 0 -60%; width: 40%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / .45), transparent);
+  transform: skewX(-20deg);
+  animation: entrada-reflexo 4.5s ease-in-out 1.5s infinite;
+}
+@keyframes entrada-reflexo { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+
+/* Destaques do Início entram um após o outro e sobem no hover. */
+.entrada-centro li { animation: entrada-sobe .5s cubic-bezier(.2, 1.2, .4, 1) both; transition: transform .2s, box-shadow .2s; }
+.entrada-centro li:nth-child(1) { animation-delay: .3s; }
+.entrada-centro li:nth-child(2) { animation-delay: .4s; }
+.entrada-centro li:nth-child(3) { animation-delay: .5s; }
+.entrada-centro li:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1rem rgb(0 0 0 / .12); }
+
+/* ---------- Iniciais na grama ---------- */
+.entrada-iniciais {
+  position: absolute; bottom: .75rem; left: 50%; z-index: 1;
+  display: flex; align-items: flex-end; gap: .75rem;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.entrada-inicial { position: relative; display: block; }
+/* Sombra no chão que encolhe quando o POKE sobe. */
+.entrada-inicial::before {
+  content: ''; position: absolute; left: 18%; right: 18%; bottom: .2rem; height: .55rem;
+  border-radius: 50%;
+  background: rgb(0 0 0 / .35);
+  filter: blur(2px);
+  animation: entrada-sombra 2.6s ease-in-out calc(var(--i) * -.85s) infinite;
+}
+.entrada-inicial img {
+  position: relative; display: block;
+  width: 4.5rem; height: 4.5rem; object-fit: contain;
+  image-rendering: pixelated;
+  animation: entrada-pulo 2.6s ease-in-out calc(var(--i) * -.85s) infinite;
+}
+@keyframes entrada-pulo {
+  0%, 60%, 100% { transform: translateY(0) scale(1, 1); }
+  66% { transform: translateY(0) scale(1.08, .92); }
+  76% { transform: translateY(-14px) scale(.96, 1.04); }
+  88% { transform: translateY(0) scale(1.05, .95); }
+}
+@keyframes entrada-sombra { 0%, 60%, 100% { scale: 1; opacity: 1; } 76% { scale: .7; opacity: .55; } }
+
+@media (max-height: 640px) {
+  .entrada-iniciais { display: none; }
+  .journey-entry.entrada[data-appearance] { padding-bottom: 1.5rem; }
+}
+/* "Reduzir movimento" (data-calmo, lido do aparelho): cena parada, sem
+   partículas; nuvens e raios ficam, imóveis. */
+.entrada[data-calmo] *, .entrada[data-calmo] *::before, .entrada[data-calmo] *::after { animation: none !important; transition: none !important; }
+.entrada[data-calmo] .entrada-particulas { display: none; }
+.entrada[data-calmo] .entrada-nuvens i:nth-child(1) { transform: translateX(45vw); }
+.entrada[data-calmo] .entrada-nuvens i:nth-child(2) { transform: translateX(110vw); }
+.entrada[data-calmo] .entrada-nuvens i:nth-child(3) { transform: translateX(80vw); }
