@@ -13,6 +13,17 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.06',
+    date: '2026-12-05',
+    title: 'Perfil do Treinador repaginado',
+    highlights: [
+      'O perfil abre com o seu cartão de treinador: foto com o anel de XP do nível, título, posição no ranking, selo do Hall da Fama e o treinador de corpo inteiro. Tocar na foto ou no título já leva para a troca.',
+      'Os números que importam ficam à vista: batalhas vencidas, shinys derrotados, tempo de jogo e há quanto tempo você é treinador, além do ouro e dos diamantes.',
+      'A Coleção junta Pokédex, Conquistas, Insígnias e Maestria em blocos com barra de progresso; cada um leva direto para a sua tela, e as insígnias abrem o estojo ali mesmo.',
+      'As capturas recentes viraram uma grade com raridade, shiny e nível, e a foto, o título e o visual no campo ficaram juntos na aba Aparência. A aba "Especialidades" que ainda não funcionava saiu.',
+    ],
+  },
+  {
     version: '9.05',
     date: '2026-12-05',
     title: 'Nova tela de entrada',

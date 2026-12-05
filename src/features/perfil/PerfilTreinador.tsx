@@ -1,18 +1,24 @@
 // Perfil do Treinador — abre clicando na foto, no card do topo direito.
 //
 // Regra que vale a pena registrar: TUDO aqui e dado real. Rank, total de
-// jogadores, tempo de jogo e a data do Hall da Fama vem do servidor
-// (`/perfil`); o resto sai do save. Os dois blocos que o pedido descreve mas
-// que ainda nao tem sistema por tras — "Especialidades" — fica com o layout
-// pronto e um aviso honesto, e nao com numero inventado. ("Outfit" ganhou as
-// skins do treinador em campo em 08/10.)
-// Barra que nunca anda e botao que nao faz nada lem como bug, nao como
-// recurso futuro (mesma decisao ja tomada em Tasks/Social/Mercado).
-import { useState } from 'react'
+// jogadores, tempo de jogo, "joga desde" e a data do Hall da Fama vem do
+// servidor (`/perfil`); o resto sai do save. Barra que nunca anda e botao que
+// nao faz nada lem como bug, nao como recurso futuro.
+//
+// Desenho de 12/2026: um cartao do treinador no topo (retrato com o anel do XP,
+// titulo, nome, rank e o sprite de corpo inteiro), quatro numeros grandes, a
+// carteira numa linha e a colecao em blocos que levam a tela de cada coisa
+// (Pokedex, Conquistas, Maestria; Insignias abre o estojo ali mesmo). Tudo que
+// muda a aparencia (foto, titulo, visual no campo) mora numa aba so, e o
+// retrato e o titulo levam ate ela.
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Coins, Diamond, Trophy, Sword, Clock, BookOpen, Sparkle, TShirt, Star, SignOut, PencilSimple } from '@phosphor-icons/react'
+import {
+  BookOpen, CalendarBlank, CaretRight, Clock, Coins, Crown, Diamond, Medal, PencilSimple, ShieldStar,
+  SignOut, Sparkle, Sword, Trophy,
+} from '@phosphor-icons/react'
 import { useGameStateStore } from '@/stores/gameStateStore'
-import { useUiStore } from '@/stores/uiStore'
+import { useUiStore, type ScreenName } from '@/stores/uiStore'
 import { useAuthStore } from '@/stores/authStore'
 import { useConfirmDialogStore } from '@/stores/confirmDialogStore'
 import { perfil } from '@/data/remote/rankingRpc'
@@ -20,55 +26,58 @@ import { trainerExpProgress } from '@/engine/systems/progressionSystem'
 import { SPECIES } from '@/data/pokes'
 import { faceIconUrl } from '@/data/sprites'
 import { rarityOf } from '@/data/rarity'
+import { avatarCorpoUrl } from '@/data/avatares'
+import { progressoGlobal } from '@/data/especialidades'
+import { colorForType } from '@/data/typeColors'
+import { CATALOGO_DE_CONQUISTAS } from '@/data/generated/conquistas.generated'
 import { carregarCapturasRecentes } from '@/data/remote/mochilaRemota'
 import { Painel } from '@/components/game/Painel'
-import { Carregando, GameButton, GameCard, Meter, SectionLabel, SegmentedTabs } from '@/components/game/controls'
-import { cn } from '@/lib/utils'
+import { Carregando, SectionLabel, SegmentedTabs } from '@/components/game/controls'
 import { AvatarDoTreinador } from '@/components/shared/AvatarDoTreinador'
 import { useAvatarStore } from '@/stores/avatarStore'
-import { SeletorDeAvatar } from './SeletorDeAvatar'
-import { SeletorDeSkin } from './SeletorDeSkin'
 import { useConquistasStore } from '@/stores/conquistasStore'
+import { tituloPorId } from '@/data/titulos'
 import { TituloComGema } from '@/features/titulos/TituloComGema'
 import { SeletorDeTitulo } from '@/features/titulos/SeletorDeTitulo'
-import { EstojoDeInsignias } from '@/features/ginasios/EstojoDeInsignias'
+import { EstojoDeInsignias, useInsignias } from '@/features/ginasios/EstojoDeInsignias'
+import { COR_DO_NIVEL_DE_CONQUISTA } from '@/features/conquistas/nivelDeConquista'
+import { resumoDaPlatina } from '@/features/conquistas/resumoDeConquistas'
+import { useCorDaMoldura } from '@/features/conquistas/ConquistasDoTreinador'
+import { elementoPrincipal, patenteDe, totalDoElemento, NOME_DO_ELEMENTO } from '@/features/especialidades/maestria'
+import { SeloDoElemento } from '@/features/especialidades/SeloDoElemento'
+import { SeletorDeAvatar } from './SeletorDeAvatar'
+import { SeletorDeSkin } from './SeletorDeSkin'
+import { duracaoCurta, haQuanto } from './tempoDoPerfil'
+import './perfil.css'
 
 const TOTAL_ESPECIES = Object.keys(SPECIES).length
+const TOTAL_INSIGNIAS = 90
 const CAPTURAS_NO_LOG = 12
+const fmt = new Intl.NumberFormat('pt-BR')
+const fmtCompacto = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 })
 
-type Aba = 'resumo' | 'capturas' | 'especialidades'
+type Aba = 'resumo' | 'capturas' | 'aparencia'
 
 const ABAS: { value: Aba; label: string }[] = [
   { value: 'resumo', label: 'Resumo' },
   { value: 'capturas', label: 'Capturas' },
-  { value: 'especialidades', label: 'Especialidades' },
+  { value: 'aparencia', label: 'Aparência' },
 ]
-
-function formatarDuracao(segundos: number): string {
-  if (segundos < 60) return `${Math.floor(segundos)}s`
-  const minutos = Math.floor(segundos / 60)
-  if (minutos < 60) return `${minutos}min`
-  const horas = Math.floor(minutos / 60)
-  if (horas < 24) return `${horas}h ${minutos % 60}min`
-  return `${Math.floor(horas / 24)}d ${horas % 24}h`
-}
 
 export function PerfilTreinador() {
   const aberto = useUiStore((s) => s.perfilOpen)
   const setAberto = useUiStore((s) => s.setPerfilOpen)
+  const openScreen = useUiStore((s) => s.openScreen)
   const signOut = useAuthStore((s) => s.signOut)
   const askConfirm = useConfirmDialogStore((s) => s.confirm)
   const [aba, setAba] = useState<Aba>('resumo')
   // PH-548: a foto e social (vem de treinadores_publico), nao do GameState.
   const meuId = useAuthStore((s) => s.user?.id ?? null)
   const meuAvatar = useAvatarStore((s) => (meuId ? s.porUsuario[meuId] ?? null : null))
-  const [escolhendoFoto, setEscolhendoFoto] = useState(false)
-  const [escolhendoTitulo, setEscolhendoTitulo] = useState(false)
   const meuTitulo = useConquistasStore((s) => s.titulo)
+  const corDaMoldura = useCorDaMoldura(meuId)
 
   const trainer = useGameStateStore((s) => s.trainer)
-  const wallet = useGameStateStore((s) => s.wallet)
-  const pokedexKills = useGameStateStore((s) => s.pokedexKills)
   // So consulta o servidor com o modal aberto: rank e tempo de jogo nao
   // interessam a ninguem enquanto ele esta fechado.
   const { data: remoto } = useQuery({
@@ -78,144 +87,79 @@ export function PerfilTreinador() {
     staleTime: 60000,
   })
 
-  // O log de aquisicoes vem do banco, e nao de `team` + `bagPokes`: a mochila
-  // deixou de ser carregada no boot (ver mochilaStore) e puxar 5 mil POKEs pra
-  // mostrar dez linhas seria pagar a mochila inteira por uma listinha. So
-  // consulta com a ABA aberta — quem nunca abre "Capturas" nao paga nada.
-  const { data: capturas = [], isLoading: carregandoCapturas } = useQuery({
-    queryKey: ['capturas-recentes'],
-    queryFn: () => carregarCapturasRecentes(CAPTURAS_NO_LOG),
-    enabled: aberto && aba === 'capturas',
-    staleTime: 30000,
-  })
-
   if (!aberto) return null
 
   const progresso = trainerExpProgress(trainer)
   const expPct = Math.max(0, Math.min(100, (progresso.into / progresso.needed) * 100))
+  const corpo = avatarCorpoUrl(meuAvatar)
 
-  const especiesVistas = Object.keys(pokedexKills).length
-  const pokedexPct = (especiesVistas / TOTAL_ESPECIES) * 100
-
-  // "Batalhas vencidas" sai da Pokedex, e nao de `perfStats`: perfStats zera a
-  // cada entrada em hunt (e a amostra do piso do farm offline), entao ele
-  // nunca foi um total de carreira. A contagem por especie e cumulativa e
-  // persistida.
-  let batalhas = 0
-  let batalhasShiny = 0
-  for (const contagem of Object.values(pokedexKills)) {
-    batalhas += (contagem.normal ?? 0) + (contagem.shiny ?? 0)
-    batalhasShiny += contagem.shiny ?? 0
-  }
+  /** Fecha o perfil e abre a tela pedida (so uma janela grande por vez). */
+  const irPara = (tela: ScreenName) => { setAberto(false); openScreen(tela) }
 
   return (
     <Painel
       winKey="perfil"
-      widthEm={32}
+      widthEm={34}
       zIndex={46}
       backdropZIndex={45}
       onClose={() => setAberto(false)}
       title="Perfil do Treinador"
       header={
-        <div className="flex items-center gap-[.6em] border-b border-menu-line px-[.65em] pt-[.5em] pb-[.6em]">
-          {/* PH-548: o retrato abre o seletor de foto. */}
+        <div className="pf-cartao" style={{ '--pf-acento': corDaMoldura ?? 'var(--color-gold)' } as CSSProperties}>
           <button
             type="button"
+            className="pf-retrato"
             aria-label="Trocar foto de perfil"
-            aria-expanded={escolhendoFoto}
-            onClick={() => setEscolhendoFoto((v) => !v)}
-            className="flex h-[4.6em] w-[4.6em] shrink-0 items-center justify-center rounded-[.7em] border border-menu-line bg-menu-card hover:border-menu-line"
+            onClick={() => setAba('aparencia')}
+            style={{ '--pf-xp': `${expPct}%` } as CSSProperties}
           >
-            <AvatarDoTreinador userId={meuId} tamanho={4.2} />
+            <AvatarDoTreinador userId={meuId} tamanho={4.1} className="pf-rosto" />
+            <span className="pf-nivel" aria-label={`Nível ${trainer.level}`}>{trainer.level}</span>
+            <span className="pf-editar" aria-hidden><PencilSimple weight="bold" /></span>
           </button>
-          <div className="flex min-w-0 flex-1 flex-col gap-[.25em]">
-            {/* Titulo acima do nome (21/10/2026); tocar abre o seletor. */}
-            <button type="button" onClick={() => setEscolhendoTitulo((v) => !v)} aria-expanded={escolhendoTitulo}
-              className="flex min-w-0 items-center gap-[.35em] self-start text-[.8em] text-menu-muted hover:text-menu-ink">
-              {meuTitulo ? <TituloComGema id={meuTitulo} className="min-w-0" /> : <span>Escolher título</span>}
-              <PencilSimple aria-hidden className="shrink-0" />
+
+          <div className="pf-identidade">
+            <button type="button" className="pf-titulo" onClick={() => setAba('aparencia')}>
+              {tituloPorId(meuTitulo)
+                ? <TituloComGema id={meuTitulo} className="min-w-0" />
+                : <span className="pf-titulo-vazio"><PencilSimple aria-hidden /> Escolher título</span>}
             </button>
-            <div className="truncate text-[1.15em] font-semibold">{trainer.name}</div>
-            <div className="flex items-center gap-[.5em] text-[.8em] text-menu-ink">
-              <span>Nível {trainer.level}</span>
+            <div className="pf-nome">{trainer.name}</div>
+            <div className="pf-selos">
               {remoto && (
-                <span className="flex items-center gap-[.25em] text-gold">
-                  <Trophy className="text-[1em]" /> Rank #{remoto.rank}
-                  <span className="text-menu-muted">de {remoto.totalJogadores}</span>
+                <button type="button" className="pf-selo" onClick={() => irPara('ranking')}>
+                  <Trophy weight="fill" aria-hidden /> #{fmt.format(remoto.rank)}
+                  <span className="pf-selo-de">de {fmt.format(remoto.totalJogadores)}</span>
+                </button>
+              )}
+              {remoto?.noHallDaFama && (
+                <span className="pf-selo" data-ouro title={`No Hall da Fama desde ${new Date(remoto.noHallDaFama).toLocaleDateString('pt-BR')}`}>
+                  <Crown weight="fill" aria-hidden /> Hall da Fama
                 </span>
               )}
             </div>
-            <Meter pct={expPct} height=".4em" color="var(--color-gold)" />
-            <div className="text-[.7em] text-menu-muted">
-              {Math.floor(progresso.into).toLocaleString('pt-BR')} / {Math.floor(progresso.needed).toLocaleString('pt-BR')} XP
+            <div className="pf-xp">
+              <span className="pf-xp-barra"><i style={{ width: `${expPct}%` }} /></span>
+              <span className="pf-xp-texto">
+                {fmt.format(Math.max(0, Math.floor(progresso.into)))} / {fmt.format(Math.floor(progresso.needed))} XP
+                {' '}para o Nv {trainer.level + 1}
+              </span>
             </div>
           </div>
+
+          {corpo && <img src={corpo} alt="" aria-hidden className="pf-corpo" draggable={false} />}
         </div>
       }
       subheader={(
-        <div className="flex flex-col gap-[.5em] px-[.65em] py-[.5em]">
-          {escolhendoTitulo && <SeletorDeTitulo />}
-          {escolhendoFoto && meuId && (
-            <SeletorDeAvatar userId={meuId} atual={meuAvatar} aoFechar={() => setEscolhendoFoto(false)} />
-          )}
+        <div className="px-[.65em] py-[.5em]">
           <SegmentedTabs value={aba} onChange={setAba} options={ABAS} />
         </div>
       )}
-    >
-      {aba === 'resumo' && (
-        <div className="flex flex-col gap-[.5em]">
-          <EstojoDeInsignias userId={meuId} />
-          <div className="grid grid-cols-2 gap-[.45em]">
-            <Estatistica icon={<Coins />} rotulo="Ouro" valor={wallet.gold.toLocaleString('pt-BR')} cor="text-gold" />
-            <Estatistica icon={<Diamond />} rotulo="Diamantes" valor={wallet.diamonds.toLocaleString('pt-BR')} cor="text-diamond" />
-            <Estatistica icon={<Sword />} rotulo="Batalhas vencidas" valor={batalhas.toLocaleString('pt-BR')} />
-            <Estatistica icon={<Sparkle />} rotulo="Shinys derrotados" valor={batalhasShiny.toLocaleString('pt-BR')} cor="text-shiny" />
-            <Estatistica
-              icon={<Clock />}
-              rotulo="Tempo de jogo"
-              valor={remoto ? formatarDuracao(remoto.segundosJogados) : '—'}
-            />
-            <Estatistica
-              icon={<BookOpen />}
-              rotulo="Pokédex"
-              valor={`${pokedexPct.toFixed(1)}%`}
-            />
-          </div>
-
-          <div className="flex flex-col gap-[.35em]">
-            <SectionLabel>Pokédex — {especiesVistas} de {TOTAL_ESPECIES} espécies</SectionLabel>
-            <Meter pct={pokedexPct} height=".5em" color="var(--color-exp)" />
-          </div>
-
-          {remoto?.noHallDaFama && (
-            <GameCard>
-              <div className="flex items-center gap-[.5em] text-[.85em]">
-                <Trophy className="text-[1.2em] text-gold" />
-                <span>
-                  No Hall da Fama desde{' '}
-                  <b>{new Date(remoto.noHallDaFama).toLocaleDateString('pt-BR')}</b> — Campeão Lance derrotado.
-                </span>
-              </div>
-            </GameCard>
-          )}
-
-          <div className="flex flex-col gap-[.35em]">
-            <SectionLabel>Outfit</SectionLabel>
-            {/* 08/10: skin do treinador que anda atras do POKE no campo. */}
-            <GameCard>
-              <div className="flex flex-col gap-[.45em]">
-                <div className="flex items-center gap-[.45em]">
-                  <TShirt className="text-[1.3em] text-menu-muted" />
-                  <span className="text-[.75em] text-menu-muted">Visual do seu treinador no campo. Vale na hora.</span>
-                </div>
-                {meuId && <SeletorDeSkin userId={meuId} />}
-              </div>
-            </GameCard>
-          </div>
-
-          <GameButton
-            variant="danger"
-            className="self-start"
+      footer={(
+        <div className="pf-rodape">
+          <button
+            type="button"
+            className="pf-sair"
             onClick={() =>
               askConfirm({
                 title: 'Sair da conta?',
@@ -225,89 +169,224 @@ export function PerfilTreinador() {
               })
             }
           >
-            <SignOut className="text-[1.1em]" /> Sair da conta
-          </GameButton>
+            <SignOut aria-hidden /> Sair da conta
+          </button>
         </div>
       )}
-
-      {aba === 'capturas' && (
-        <div className="flex flex-col gap-[.4em]">
-          <SectionLabel>Últimas {CAPTURAS_NO_LOG} aquisições</SectionLabel>
-          {/* O carregamento vem ANTES do estado vazio de proposito. Enquanto a
-              query estava no ar esta tela dizia "Nenhuma captura registrada
-              ainda. Ligue o Auto-Catch" para quem tem mochila cheia — nao e
-              falta de indicador, e uma informacao falsa, e ainda manda ligar
-              um bot que ja pode estar ligado. */}
-          {carregandoCapturas ? (
-            <Carregando texto="Carregando suas capturas..." />
-          ) : capturas.length === 0 ? (
-            <div className="p-[1.2em] text-center text-[.85em] text-menu-muted">
-              Nenhuma captura registrada ainda. Ligue o Auto-Catch no painel do Bot.
-            </div>
-          ) : (
-            capturas.map((poke) => {
-              const species = SPECIES[poke.speciesId]
-              const url = faceIconUrl(poke.speciesId, poke.isShiny)
-              const raridade = rarityOf(poke)
-              return (
-                <div key={poke.uid} className="flex items-center gap-[.55em] rounded-[.45em] border border-menu-line px-[.55em] py-[.35em]">
-                  {url && (
-                    <img
-                      src={url}
-                      alt=""
-                      className="h-[1.9em] w-[1.9em] shrink-0 rounded-[.25em] border-2 object-cover"
-                      style={{ borderColor: raridade.color }}
-                    />
-                  )}
-                  <span className="min-w-0 flex-1 truncate text-[.88em]">
-                    {poke.isShiny && <span className="text-shiny">✨ </span>}
-                    {species?.name ?? poke.speciesId}
-                    <span className="text-menu-muted"> · {raridade.label}</span>
-                  </span>
-                  <span className="shrink-0 text-[.75em] text-menu-muted">Lv {poke.level}</span>
-                  <span className="shrink-0 text-[.7em] text-menu-muted">
-                    {poke.capturedAt ? new Date(poke.capturedAt).toLocaleDateString('pt-BR') : ''}
-                  </span>
-                </div>
-              )
-            })
-          )}
-        </div>
-      )}
-
-      {aba === 'especialidades' && (
-        <div className="flex flex-col gap-[.5em]">
-          <SectionLabel>Especialidades</SectionLabel>
-          <GameCard>
-            <div className="flex items-start gap-[.45em]">
-              <Star className="mt-[.15em] shrink-0 text-[1.4em] text-menu-muted" />
-              <div className="flex flex-col gap-[.3em] text-[.82em] text-menu-ink">
-                <span className="font-medium text-menu-ink">Ainda não implementado</span>
-                <span>
-                  Especialidades seriam bônus permanentes escolhidos pelo treinador (mais ouro, mais chance
-                  de captura, mais EXP). Nada no save guarda escolha desse tipo e nenhuma fórmula lê um
-                  bônus assim — este espaço fica reservado, com o layout pronto, em vez de mostrar
-                  bônus falsos.
-                </span>
-              </div>
-            </div>
-          </GameCard>
+    >
+      {aba === 'resumo' && <Resumo remoto={remoto} irPara={irPara} meuId={meuId} />}
+      {aba === 'capturas' && <Capturas />}
+      {aba === 'aparencia' && (
+        <div className="flex flex-col gap-[.8em]">
+          <Secao titulo="Foto">
+            {meuId && <SeletorDeAvatar userId={meuId} atual={meuAvatar} aoFechar={() => setAba('resumo')} />}
+          </Secao>
+          <Secao titulo="Título">
+            <SeletorDeTitulo />
+          </Secao>
+          <Secao titulo="Visual no campo" dica="O treinador que anda atrás do seu POKE na caçada. Vale na hora.">
+            {meuId && <SeletorDeSkin userId={meuId} />}
+          </Secao>
         </div>
       )}
     </Painel>
   )
 }
 
-function Estatistica({ icon, rotulo, valor, cor }: {
-  icon: React.ReactNode; rotulo: string; valor: string; cor?: string
+function Secao({ titulo, dica, children }: { titulo: string; dica?: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-[.35em]">
+      <SectionLabel>{titulo.toUpperCase()}</SectionLabel>
+      {dica && <p className="m-0 text-[.75em] text-menu-muted">{dica}</p>}
+      {children}
+    </section>
+  )
+}
+
+function Resumo({ remoto, irPara, meuId }: {
+  remoto: Awaited<ReturnType<typeof perfil>> | undefined
+  irPara: (tela: ScreenName) => void
+  meuId: string | null
+}) {
+  const wallet = useGameStateStore((s) => s.wallet)
+  const pokedexKills = useGameStateStore((s) => s.pokedexKills)
+  const especialidades = useGameStateStore((s) => s.especialidades)
+  const desbloqueadas = useConquistasStore((s) => s.desbloqueadas)
+  const vitrine = useConquistasStore((s) => s.vitrine)
+  const { data: insignias } = useInsignias(meuId)
+  const [estojo, setEstojo] = useState(false)
+
+  // "Batalhas vencidas" sai da Pokedex, e nao de `perfStats`: perfStats zera a
+  // cada entrada em hunt (e a amostra do piso do farm offline), entao ele
+  // nunca foi um total de carreira. A contagem por especie e cumulativa.
+  let batalhas = 0
+  let batalhasShiny = 0
+  for (const contagem of Object.values(pokedexKills)) {
+    batalhas += (contagem.normal ?? 0) + (contagem.shiny ?? 0)
+    batalhasShiny += contagem.shiny ?? 0
+  }
+  const especiesVistas = Object.keys(pokedexKills).length
+  const pokedexPct = (especiesVistas / TOTAL_ESPECIES) * 100
+
+  const platina = resumoDaPlatina(CATALOGO_DE_CONQUISTAS, desbloqueadas)
+  const destaque = vitrine.map((id) => CATALOGO_DE_CONQUISTAS.find((c) => c.id === id)).filter((c) => c != null)
+
+  const maestria = progressoGlobal(especialidades)
+  const principal = elementoPrincipal(especialidades)
+  const nivelPrincipal = principal ? totalDoElemento(especialidades, principal) : 0
+
+  return (
+    <div className="flex flex-col gap-[.8em]">
+      <div className="pf-numeros">
+        <Numero icone={<Sword weight="fill" />} cor="var(--color-ember, #e25822)" valor={fmtCompacto.format(batalhas)} rotulo="Batalhas vencidas" completo={fmt.format(batalhas)} />
+        <Numero icone={<Sparkle weight="fill" />} cor="var(--color-shiny)" valor={fmt.format(batalhasShiny)} rotulo="Shinys derrotados" />
+        <Numero icone={<Clock weight="fill" />} cor="var(--color-exp)" valor={remoto ? duracaoCurta(remoto.segundosJogados) : '—'} rotulo="Tempo de jogo" />
+        <Numero
+          icone={<CalendarBlank weight="fill" />}
+          cor="var(--color-menu-brand)"
+          valor={remoto?.contaCriadaEm ? haQuanto(remoto.contaCriadaEm) : '—'}
+          rotulo="Treinador há"
+          completo={remoto?.contaCriadaEm ? `Desde ${new Date(remoto.contaCriadaEm).toLocaleDateString('pt-BR')}` : undefined}
+        />
+      </div>
+
+      <div className="pf-carteira">
+        <span><Coins weight="fill" className="text-gold" aria-hidden /> <b className="text-gold">{fmt.format(wallet.gold)}</b> ouro</span>
+        <span><Diamond weight="fill" className="text-diamond" aria-hidden /> <b className="text-diamond">{fmt.format(wallet.diamonds)}</b> diamantes</span>
+      </div>
+
+      <Secao titulo="Coleção">
+        <div className="pf-colecao">
+          <Bloco
+            cor="var(--color-exp)"
+            icone={<BookOpen weight="fill" />}
+            titulo="Pokédex"
+            valor={`${especiesVistas} de ${TOTAL_ESPECIES}`}
+            pct={pokedexPct}
+            onClick={() => irPara('pokedex')}
+          />
+          <Bloco
+            cor="var(--color-gold)"
+            icone={<Medal weight="fill" />}
+            titulo="Conquistas"
+            valor={`${fmt.format(platina.pontos)} pts`}
+            pct={platina.total ? (platina.feitas / platina.total) * 100 : 0}
+            detalhe={destaque.length > 0
+              ? (
+                <span className="pf-vitrine">
+                  {destaque.map((c) => (
+                    <Medal key={c.id} weight="fill" aria-label={c.nome} style={{ color: COR_DO_NIVEL_DE_CONQUISTA[c.nivel] }} />
+                  ))}
+                </span>
+              )
+              : `Platina ${platina.feitas}/${platina.total}`}
+            onClick={() => irPara('conquistas')}
+          />
+          <Bloco
+            cor="#b98cf2"
+            icone={<ShieldStar weight="fill" />}
+            titulo="Insígnias"
+            valor={insignias ? `${insignias.size} de ${TOTAL_INSIGNIAS}` : '—'}
+            pct={insignias ? (insignias.size / TOTAL_INSIGNIAS) * 100 : 0}
+            detalhe={estojo ? 'Esconder estojo' : 'Ver estojo'}
+            aberto={estojo}
+            onClick={() => setEstojo((v) => !v)}
+          />
+          <Bloco
+            cor={principal ? colorForType(principal) : 'var(--color-menu-brand)'}
+            icone={principal
+              ? <SeloDoElemento tipo={principal} dano={especialidades[principal].dano} defesa={especialidades[principal].defesa} tamanho={1.6} />
+              : <Trophy weight="fill" />}
+            titulo="Maestria"
+            valor={`${maestria.atual} de ${maestria.max} níveis`}
+            pct={maestria.max ? (maestria.atual / maestria.max) * 100 : 0}
+            detalhe={principal ? `${patenteDe(nivelPrincipal).nome} em ${NOME_DO_ELEMENTO[principal]}` : 'Nenhum elemento ainda'}
+            onClick={() => irPara('especialidades')}
+          />
+        </div>
+        {estojo && <EstojoDeInsignias userId={meuId} />}
+      </Secao>
+    </div>
+  )
+}
+
+function Numero({ icone, cor, valor, rotulo, completo }: {
+  icone: ReactNode; cor: string; valor: string; rotulo: string; completo?: string
 }) {
   return (
-    <div className="flex items-center gap-[.5em] rounded-[.45em] border border-menu-line px-[.55em] py-[.45em]">
-      <span className={cn('shrink-0 text-[1.2em]', cor ?? 'text-menu-muted')}>{icon}</span>
-      <div className="flex min-w-0 flex-col">
-        <span className="truncate text-[.7em] tracking-[.04em] text-menu-muted uppercase">{rotulo}</span>
-        <span className={cn('truncate font-mono text-[.95em] font-bold', cor)}>{valor}</span>
+    <div className="pf-numero" style={{ '--pf-cor': cor } as CSSProperties} title={completo}>
+      <span className="pf-numero-icone" aria-hidden>{icone}</span>
+      <span className="pf-numero-valor">{valor}</span>
+      <span className="pf-numero-rotulo">{rotulo}</span>
+    </div>
+  )
+}
+
+function Bloco({ cor, icone, titulo, valor, pct, detalhe, aberto, onClick }: {
+  cor: string; icone: ReactNode; titulo: string; valor: string; pct: number
+  detalhe?: ReactNode; aberto?: boolean; onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      className="pf-bloco"
+      style={{ '--pf-cor': cor } as CSSProperties}
+      onClick={onClick}
+      aria-expanded={aberto}
+    >
+      <span className="pf-bloco-icone" aria-hidden>{icone}</span>
+      <span className="pf-bloco-texto">
+        <span className="pf-bloco-titulo">{titulo}</span>
+        <span className="pf-bloco-valor">{valor}</span>
+        {detalhe && <span className="pf-bloco-detalhe">{detalhe}</span>}
+      </span>
+      <CaretRight className="pf-bloco-seta" aria-hidden data-aberto={aberto || undefined} />
+      <span className="pf-bloco-barra" aria-hidden><i style={{ width: `${Math.min(100, pct)}%` }} /></span>
+    </button>
+  )
+}
+
+function Capturas() {
+  // O log vem do banco, e nao de `team` + `bagPokes`: a mochila deixou de ser
+  // carregada no boot (ver mochilaStore). So consulta com a ABA aberta.
+  const { data: capturas = [], isLoading } = useQuery({
+    queryKey: ['capturas-recentes'],
+    queryFn: () => carregarCapturasRecentes(CAPTURAS_NO_LOG),
+    staleTime: 30000,
+  })
+  // O carregamento vem ANTES do estado vazio de proposito: "nenhuma captura"
+  // durante a consulta era informacao falsa para quem tem mochila cheia.
+  if (isLoading) return <Carregando texto="Carregando suas capturas..." />
+  if (capturas.length === 0) {
+    return (
+      <div className="p-[1.2em] text-center text-[.85em] text-menu-muted">
+        Nenhuma captura registrada ainda. Ligue o Auto-Catch no painel do Bot.
       </div>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-[.45em]">
+      <SectionLabel>ÚLTIMAS {CAPTURAS_NO_LOG} CAPTURAS</SectionLabel>
+      <ul className="pf-capturas">
+        {capturas.map((poke) => {
+          const species = SPECIES[poke.speciesId]
+          const url = faceIconUrl(poke.speciesId, poke.isShiny)
+          const raridade = rarityOf(poke)
+          return (
+            <li key={poke.uid} className="pf-captura" style={{ '--pf-cor': raridade.color } as CSSProperties}>
+              <span className="pf-captura-rosto">
+                {url && <img src={url} alt="" />}
+                {poke.isShiny && <Sparkle weight="fill" className="pf-captura-shiny" aria-label="Shiny" />}
+              </span>
+              <span className="pf-captura-nome">{species?.name ?? poke.speciesId}</span>
+              <span className="pf-captura-info">
+                <span style={{ color: raridade.color }}>{raridade.label}</span> · Nv {poke.level}
+              </span>
+              {poke.capturedAt && <span className="pf-captura-quando">{haQuanto(poke.capturedAt)}</span>}
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }

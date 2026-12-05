@@ -14,13 +14,18 @@ async function insigniasDe(userId: string): Promise<Set<string>> {
   return new Set(((data ?? []) as { ginasio_id: string }[]).map((r) => r.ginasio_id))
 }
 
-export function EstojoDeInsignias({ userId }: { userId: string | null }) {
-  const { data } = useQuery({
+/** As insígnias do treinador (o mesmo cache para o estojo e o resumo do perfil). */
+export function useInsignias(userId: string | null) {
+  return useQuery({
     queryKey: ['insignias', userId],
     queryFn: () => insigniasDe(userId!),
     enabled: !!userId,
     staleTime: 60_000,
   })
+}
+
+export function EstojoDeInsignias({ userId }: { userId: string | null }) {
+  const { data } = useInsignias(userId)
   if (!userId || !data) return null
   return (
     <div className="flex flex-col gap-[.3em] rounded-[.45em] border border-menu-line px-[.55em] py-[.45em]">
