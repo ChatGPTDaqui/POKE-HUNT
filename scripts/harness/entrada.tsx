@@ -1,5 +1,6 @@
 // Bancada das telas de entrada (início, login, registro, senha) sem Supabase.
-// ?tela=login|registro|esqueci|nova abre direto numa delas; #escuro troca o tema.
+// ?tela=login|registro|esqueci|nova abre direto numa delas; #escuro troca o tema;
+// ?movimento liga as animações mesmo com "reduzir movimento" no sistema.
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import '@/index.css'
@@ -18,6 +19,11 @@ window.fetch = (input, init) => {
 }
 const erro = async () => ({ error: 'Email ou senha incorretos.' })
 useAuthStore.setState({ session: null, loading: false, signIn: erro, signUp: erro, enviarRecuperacaoDeSenha: async () => ({ error: null }), atualizarSenha: async () => ({ error: null }) })
+// ?movimento força a cena animada mesmo com "reduzir movimento" no sistema.
+if (new URLSearchParams(location.search).has('movimento')) {
+  const original = window.matchMedia.bind(window)
+  window.matchMedia = (q: string) => (q.includes('prefers-reduced-motion') ? { ...original(q), matches: false } : original(q))
+}
 if (location.hash === '#escuro') document.documentElement.dataset.uiTheme = 'dark'
 
 const ROTA: Record<string, string> = { login: '/login', registro: '/registro', esqueci: '/esqueci-senha', nova: '/nova-senha' }
