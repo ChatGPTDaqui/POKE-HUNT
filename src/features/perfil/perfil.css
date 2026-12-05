@@ -196,7 +196,7 @@ button.pf-selo:hover { border-color: var(--color-gold); }
 .pf-captura-quando { font-size: .64em; color: var(--color-menu-muted); }
 
 /* ---------- Rodapé ---------- */
-.pf-rodape { display: flex; justify-content: flex-end; padding: .2em .45em; }
+.pf-rodape { display: flex; justify-content: center; margin-top: .9em; }
 .pf-sair {
   display: inline-flex; align-items: center; gap: .35em;
   min-height: 44px; padding: 0 .8em;
@@ -211,6 +211,35 @@ button.pf-selo:hover { border-color: var(--color-gold); }
   .pf-colecao { grid-template-columns: minmax(0, 1fr); }
   /* Sem espaço pro sprite: o nome e os selos ficam com a largura toda. */
   .pf-corpo { display: none; }
+  /* Cartão mais baixo: no celular é a altura que manda, e cada linha dele é
+     uma linha a menos de conteúdo embaixo. */
+  .pf-cartao { gap: .75em; margin: .35em .55em 0; padding: .65em .75em; }
+  .pf-retrato { width: 4.2em; height: 4.2em; }
+  .pf-retrato .pf-rosto { font-size: .84em; }
+  .pf-nome { font-size: 1.25em; }
+  .pf-identidade { gap: .15em; }
+  .pf-selos { gap: .25em; }
+  .pf-selo { padding: .08em .45em; font-size: .68em; gap: .25em; }
+  /* Números em linha: ícone à esquerda, valor e rótulo à direita. */
+  .pf-numero {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .55em;
+    align-items: center; padding: .5em .55em;
+  }
+  .pf-numero-icone { grid-row: span 2; margin: 0; }
+  .pf-numero-valor { font-size: 1.05em; }
+}
+/* Celular deitado: a altura é pouca. O cartão vira uma faixa (retrato menor,
+   sem título, texto do XP e sprite); o resto continua um toque adiante. */
+@media (max-height: 520px) {
+  .pf-cartao { gap: .65em; margin: .25em .55em 0; padding: .45em .7em; }
+  .pf-retrato { width: 3.3em; height: 3.3em; }
+  .pf-retrato .pf-rosto { font-size: .66em; }
+  .pf-nivel { font-size: .66em; bottom: -.4em; }
+  .pf-titulo, .pf-xp-texto, .pf-corpo { display: none; }
+  .pf-nome { font-size: 1.15em; }
+  .pf-identidade { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .2em .5em; }
+  .pf-xp { flex-basis: 100%; margin: 0; }
+  .pf-cartao::after { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pf-corpo { animation: none; }
