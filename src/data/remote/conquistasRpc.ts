@@ -56,6 +56,26 @@ export async function conquistasPublicas(userId: string): Promise<ConquistasPubl
   }
 }
 
+/**
+ * Raridade global (05/12/2026, como a Steam/PS): % dos treinadores que tem cada
+ * conquista. `total` e a base — com pouca gente o numero nao diz nada e a tela
+ * esconde.
+ */
+export interface RaridadeDasConquistas {
+  total: number
+  pct: Record<string, number>
+}
+
+export async function lerRaridade(): Promise<RaridadeDasConquistas> {
+  const { data, error } = await db.rpc('raridade_das_conquistas')
+  if (error) throw new ErroServidor(409, error.message)
+  const r = (data ?? {}) as { total?: unknown; pct?: Record<string, unknown> }
+  return {
+    total: Number(r.total ?? 0),
+    pct: Object.fromEntries(Object.entries(r.pct ?? {}).map(([k, v]) => [k, Number(v)])),
+  }
+}
+
 export async function definirTitulo(conquistaId: string | null): Promise<void> {
   const { error } = await db.rpc('definir_titulo', { p_conquista: conquistaId })
   if (error) throw new ErroServidor(409, error.message)

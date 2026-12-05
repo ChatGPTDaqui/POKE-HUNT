@@ -1,0 +1,248 @@
+/* Perfil do Treinador (PerfilTreinador.tsx). Cores dos tokens do menu: vale
+   no tema claro e no escuro sem regra própria. */
+
+/* ---------- Cartão do treinador ---------- */
+.pf-cartao {
+  --pf-acento: var(--color-gold);
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; gap: .9em;
+  margin: .5em .65em 0;
+  padding: .85em .9em;
+  border: 1px solid var(--color-menu-line);
+  border-radius: 1em;
+  background:
+    radial-gradient(120% 140% at 100% 100%, color-mix(in srgb, var(--pf-acento) 22%, transparent), transparent 60%),
+    radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--color-menu-brand) 12%, transparent), transparent 55%),
+    var(--color-menu-card);
+}
+/* Pokébola-marca d'água atrás do sprite. */
+.pf-cartao::after {
+  content: ''; position: absolute; right: -1.6em; bottom: -2.2em; z-index: 0;
+  width: 8.5em; height: 8.5em; border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 .9em, var(--color-menu-line) .9em 1.25em, transparent 1.25em),
+    linear-gradient(transparent calc(50% - .18em), var(--color-menu-line) calc(50% - .18em) calc(50% + .18em), transparent calc(50% + .18em));
+  box-shadow: inset 0 0 0 .35em var(--color-menu-line);
+  opacity: .55;
+  pointer-events: none;
+}
+.pf-cartao > * { position: relative; z-index: 1; }
+
+/* Retrato com o anel do XP (conic-gradient) e o nível num selo embaixo. */
+.pf-retrato {
+  position: relative; flex-shrink: 0;
+  display: grid; place-items: center;
+  width: 5em; height: 5em; padding: 0;
+  border: 0; border-radius: 50%;
+  background: conic-gradient(var(--pf-acento) var(--pf-xp), var(--color-menu-line) 0);
+  cursor: pointer;
+}
+.pf-retrato::before {
+  content: ''; position: absolute; inset: .28em;
+  border-radius: 50%; background: var(--color-menu-card);
+}
+.pf-retrato .pf-rosto { position: relative; border-radius: 50%; }
+.pf-nivel {
+  position: absolute; bottom: -.35em; left: 50%; transform: translateX(-50%);
+  min-width: 2em; padding: .05em .45em;
+  border: 2px solid var(--color-menu-card); border-radius: 99em;
+  background: var(--pf-acento); color: #1d1a16;
+  font-size: .78em; font-weight: 800; line-height: 1.3; text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.pf-editar {
+  position: absolute; top: .1em; right: .1em;
+  display: grid; place-items: center;
+  width: 1.5em; height: 1.5em; border-radius: 50%;
+  background: var(--color-menu-ink); color: var(--color-menu-card);
+  font-size: .72em;
+  opacity: 0; transform: scale(.7);
+  transition: opacity .15s, transform .15s;
+}
+.pf-retrato:hover .pf-editar, .pf-retrato:focus-visible .pf-editar { opacity: 1; transform: none; }
+@media (pointer: coarse) { .pf-editar { opacity: 1; transform: none; } }
+
+.pf-identidade { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .2em; }
+.pf-titulo {
+  align-self: flex-start; max-width: 100%;
+  display: flex; padding: 0; border: 0; background: none;
+  font: inherit; font-size: .78em; color: var(--color-menu-muted); cursor: pointer;
+}
+.pf-titulo:hover { color: var(--color-menu-ink); }
+.pf-titulo-vazio { display: inline-flex; align-items: center; gap: .3em; }
+.pf-nome {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--font-heading); font-size: 1.45em; font-weight: 700; line-height: 1.1;
+  color: var(--color-menu-ink);
+}
+.pf-selos { display: flex; flex-wrap: wrap; gap: .3em; }
+.pf-selo {
+  display: inline-flex; align-items: center; gap: .3em;
+  padding: .12em .55em;
+  border: 1px solid var(--color-menu-line); border-radius: 99em;
+  background: var(--color-menu-wash);
+  font: inherit; font-size: .74em; font-weight: 700; color: var(--color-menu-ink);
+}
+button.pf-selo { cursor: pointer; }
+button.pf-selo:hover { border-color: var(--color-gold); }
+.pf-selo svg { color: var(--color-gold); }
+.pf-selo-de { font-weight: 400; color: var(--color-menu-muted); }
+.pf-selo[data-ouro] {
+  border-color: color-mix(in srgb, var(--color-gold) 60%, transparent);
+  background: color-mix(in srgb, var(--color-gold) 16%, var(--color-menu-card));
+}
+.pf-xp { display: flex; flex-direction: column; gap: .15em; margin-top: .15em; }
+.pf-xp-barra { display: block; height: .32em; border-radius: 99em; background: var(--color-menu-line); overflow: hidden; }
+.pf-xp-barra > i { display: block; height: 100%; border-radius: inherit; background: var(--pf-acento); }
+.pf-xp-texto { font-size: .68em; color: var(--color-menu-muted); font-variant-numeric: tabular-nums; }
+
+/* Sprite de corpo inteiro do treinador escolhido na foto. */
+.pf-corpo {
+  flex-shrink: 0; align-self: flex-end;
+  width: 5.6em; height: 5.6em; margin: -.6em -.3em -.85em 0;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 .25em 0 rgb(0 0 0 / .18));
+  animation: pf-respira 3.2s ease-in-out infinite;
+}
+@keyframes pf-respira { 50% { transform: translateY(-.12em); } }
+
+/* ---------- Números grandes ---------- */
+.pf-numeros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45em; }
+.pf-numero {
+  display: flex; flex-direction: column; align-items: flex-start; gap: .1em;
+  min-width: 0; padding: .6em .65em .55em;
+  border: 1px solid var(--color-menu-line); border-radius: .8em;
+  background: var(--color-menu-card);
+}
+.pf-numero-icone {
+  display: grid; place-items: center;
+  width: 1.9em; height: 1.9em; margin-bottom: .2em;
+  border-radius: .6em;
+  background: color-mix(in srgb, var(--pf-cor) 16%, transparent);
+  color: var(--pf-cor);
+}
+.pf-numero-valor {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 1.15em; font-weight: 800; color: var(--color-menu-ink);
+  font-variant-numeric: tabular-nums;
+}
+.pf-numero-rotulo { font-size: .68em; line-height: 1.25; color: var(--color-menu-muted); }
+
+/* Carteira: uma linha, sem cartão. */
+.pf-carteira {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: .3em 1.4em;
+  font-size: .82em; color: var(--color-menu-muted);
+}
+.pf-carteira span { display: inline-flex; align-items: center; gap: .3em; }
+.pf-carteira b { font-variant-numeric: tabular-nums; }
+
+/* ---------- Coleção: blocos que levam à tela de cada coisa ---------- */
+.pf-colecao { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45em; }
+.pf-bloco {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; gap: .6em;
+  min-width: 0; padding: .7em .7em 1em;
+  border: 1px solid var(--color-menu-line); border-radius: .8em;
+  background: var(--color-menu-card);
+  font: inherit; text-align: left; color: var(--color-menu-ink);
+  cursor: pointer;
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.pf-bloco:hover { border-color: var(--pf-cor); transform: translateY(-1px); box-shadow: 0 .35em .8em rgb(0 0 0 / .08); }
+.pf-bloco:focus-visible { outline: 2px solid var(--color-menu-brand); outline-offset: 2px; }
+.pf-bloco[aria-expanded='true'] { border-color: var(--pf-cor); }
+.pf-bloco-icone {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 2.3em; height: 2.3em;
+  border-radius: .7em;
+  background: color-mix(in srgb, var(--pf-cor) 16%, transparent);
+  color: var(--pf-cor); font-size: 1.05em;
+}
+.pf-bloco-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pf-bloco-titulo { font-size: .7em; letter-spacing: .06em; text-transform: uppercase; color: var(--color-menu-muted); }
+.pf-bloco-valor { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-bloco-detalhe { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72em; color: var(--color-menu-muted); }
+.pf-bloco-seta { flex-shrink: 0; color: var(--color-menu-muted); transition: transform .15s; }
+.pf-bloco-seta[data-aberto] { transform: rotate(90deg); }
+.pf-bloco-barra { position: absolute; left: .7em; right: .7em; bottom: .45em; height: .22em; border-radius: 99em; background: var(--color-menu-line); overflow: hidden; }
+.pf-bloco-barra > i { display: block; height: 100%; border-radius: inherit; background: var(--pf-cor); }
+.pf-vitrine { display: inline-flex; gap: .2em; font-size: 1.2em; }
+
+/* ---------- Capturas em grade ---------- */
+.pf-capturas {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(7em, 1fr)); gap: .45em;
+  margin: 0; padding: 0; list-style: none;
+}
+.pf-captura {
+  display: flex; flex-direction: column; align-items: center; gap: .1em;
+  min-width: 0; padding: .6em .4em .5em;
+  border: 1px solid var(--color-menu-line); border-radius: .8em;
+  background:
+    radial-gradient(70% 50% at 50% 0%, color-mix(in srgb, var(--pf-cor) 18%, transparent), transparent 70%),
+    var(--color-menu-card);
+  text-align: center;
+}
+.pf-captura-rosto {
+  position: relative;
+  display: grid; place-items: center;
+  width: 2.8em; height: 2.8em; margin-bottom: .2em;
+  border: 2px solid var(--pf-cor); border-radius: 50%;
+  background: var(--color-menu-wash);
+}
+.pf-captura-rosto img { width: 2.2em; height: 2.2em; object-fit: contain; image-rendering: pixelated; }
+.pf-captura-shiny { position: absolute; top: -.25em; right: -.3em; color: var(--color-shiny); font-size: .95em; }
+.pf-captura-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85em; font-weight: 700; }
+.pf-captura-info { font-size: .68em; color: var(--color-menu-muted); }
+.pf-captura-quando { font-size: .64em; color: var(--color-menu-muted); }
+
+/* ---------- Rodapé ---------- */
+.pf-rodape { display: flex; justify-content: center; margin-top: .9em; }
+.pf-sair {
+  display: inline-flex; align-items: center; gap: .35em;
+  min-height: 44px; padding: 0 .8em;
+  border: 0; border-radius: .6em; background: none;
+  font: inherit; font-size: .82em; color: var(--color-menu-muted); cursor: pointer;
+}
+.pf-sair:hover { color: var(--color-bad); background: color-mix(in srgb, var(--color-bad) 10%, transparent); }
+
+/* ---------- Telas estreitas ---------- */
+@media (max-width: 520px) {
+  .pf-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pf-colecao { grid-template-columns: minmax(0, 1fr); }
+  /* Sem espaço pro sprite: o nome e os selos ficam com a largura toda. */
+  .pf-corpo { display: none; }
+  /* Cartão mais baixo: no celular é a altura que manda, e cada linha dele é
+     uma linha a menos de conteúdo embaixo. */
+  .pf-cartao { gap: .75em; margin: .35em .55em 0; padding: .65em .75em; }
+  .pf-retrato { width: 4.2em; height: 4.2em; }
+  .pf-retrato .pf-rosto { font-size: .84em; }
+  .pf-nome { font-size: 1.25em; }
+  .pf-identidade { gap: .15em; }
+  .pf-selos { gap: .25em; }
+  .pf-selo { padding: .08em .45em; font-size: .68em; gap: .25em; }
+  /* Números em linha: ícone à esquerda, valor e rótulo à direita. */
+  .pf-numero {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .55em;
+    align-items: center; padding: .5em .55em;
+  }
+  .pf-numero-icone { grid-row: span 2; margin: 0; }
+  .pf-numero-valor { font-size: 1.05em; }
+}
+/* Celular deitado: a altura é pouca. O cartão vira uma faixa (retrato menor,
+   sem título, texto do XP e sprite); o resto continua um toque adiante. */
+@media (max-height: 520px) {
+  .pf-cartao { gap: .65em; margin: .25em .55em 0; padding: .45em .7em; }
+  .pf-retrato { width: 3.3em; height: 3.3em; }
+  .pf-retrato .pf-rosto { font-size: .66em; }
+  .pf-nivel { font-size: .66em; bottom: -.4em; }
+  .pf-titulo, .pf-xp-texto, .pf-corpo { display: none; }
+  .pf-nome { font-size: 1.15em; }
+  .pf-identidade { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .2em .5em; }
+  .pf-xp { flex-basis: 100%; margin: 0; }
+  .pf-cartao::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-corpo { animation: none; }
+  .pf-bloco, .pf-editar, .pf-bloco-seta { transition: none; }
+  .pf-bloco:hover { transform: none; }
+}

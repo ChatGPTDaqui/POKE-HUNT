@@ -1584,6 +1584,11 @@ export function handleEnemyDefeated(
   if (enemy.isProtetor) contarParaOsTipos(world, 'protetor_tipo', poke.speciesId)
   if (temVantagemDeTipo(enemy.poke.speciesId, poke.speciesId)) contarParaOsTipos(world, 'vantagem_tipo', poke.speciesId)
   if (poke.hp > 0 && poke.hp < poke.stats.hp * HP_CRITICO) contarParaOsTipos(world, 'critico_tipo', poke.speciesId)
+  // Totais sem tipo (conquistas, dez/2026): o `*_tipo` conta os DOIS tipos de
+  // um POKE duplo, e "derrote 100 Guardioes" nao pode andar de dois em dois.
+  if (enemy.isProtetor) contarFeito(world, 'protetor_total')
+  if (temVantagemDeTipo(enemy.poke.speciesId, poke.speciesId)) contarFeito(world, 'vantagem_total')
+  if (poke.hp > 0 && poke.hp < poke.stats.hp * HP_CRITICO) contarFeito(world, 'critico_total')
 
   if (enemy.isProtetor) {
     // PH-427: "a ultima sala" deixou de ser o indice 9. O estagio 1 tem 3

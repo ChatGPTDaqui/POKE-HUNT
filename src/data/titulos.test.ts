@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest'
 import {
   DEGRAUS_DE_ESPECIALIDADE, GEMA_DA_CONQUISTA, SUFIXO_DO_TIPO, VISUAL_DA_GEMA, GEMAS,
   idDoTituloDeEspecialidade, titulosDisponiveis, todosOsTitulos, tituloPorId,
+  TITULO_DO_SELO, conquistasDoSelo, idDoTituloDeSelo,
 } from './titulos'
+import { NOME_DA_CATEGORIA, type CategoriaDeConquista } from './conquistas'
 import { CATALOGO_DE_CONQUISTAS } from './generated/conquistas.generated'
 import { especialidadeNiveisDefault } from './especialidades'
 import { TYPE_COLORS } from './typeColors'
@@ -59,6 +61,37 @@ describe('catalogo de titulos', () => {
       for (const tipo of Object.keys(SUFIXO_DO_TIPO)) expect(sql).toContain(`'${tipo}'`)
       expect(sql).toContain("v_id like 'esp:%'")
       expect(sql).toContain("c.nivel in ('ouro', 'impossivel', 'platina')")
+    }
+  })
+})
+
+describe('selos de categoria (dez/2026)', () => {
+  const V2 = ['public', 'dev'].map((s) =>
+    readFileSync(`supabase/migrations/2026120512000${s === 'public' ? '0' : '1'}_conquistas_v2_${s}.sql`, 'utf8'))
+
+  it('um selo Rubi por categoria, e so ele', () => {
+    const selos = todosOsTitulos().filter((t) => t.origem === 'selo')
+    expect(selos.map((t) => t.id).sort()).toEqual(Object.keys(NOME_DA_CATEGORIA).map((c) => `selo:${c}`).sort())
+    expect(new Set(selos.map((t) => t.gema))).toEqual(new Set(['rubi']))
+    expect(Object.keys(TITULO_DO_SELO).sort()).toEqual(Object.keys(NOME_DA_CATEGORIA).sort())
+  })
+
+  it('o selo pede todas as Bronze/Prata/Ouro da categoria, secretas incluidas', () => {
+    const cat: CategoriaDeConquista = 'universo'
+    const pedidas = conquistasDoSelo(cat)
+    expect(pedidas.length).toBeGreaterThan(0)
+    expect(pedidas.some((c) => c.secreta)).toBe(true)
+    expect(pedidas.every((c) => ['bronze', 'prata', 'ouro'].includes(c.nivel))).toBe(true)
+    const quaseTudo = Object.fromEntries(pedidas.slice(1).map((c) => [c.id, 'x']))
+    expect(titulosDisponiveis(quaseTudo, undefined).map((t) => t.id)).not.toContain(idDoTituloDeSelo(cat))
+    const tudo = { ...quaseTudo, [pedidas[0].id]: 'x' }
+    expect(titulosDisponiveis(tudo, undefined).map((t) => t.id)).toContain(idDoTituloDeSelo(cat))
+  })
+
+  it('o SQL de definir_titulo confere o selo pelos mesmos niveis, nos dois schemas', () => {
+    for (const sql of V2) {
+      expect(sql).toMatch(/v_id like 'selo:%'/)
+      expect(sql).toMatch(/c\.categoria = v_categoria and c\.nivel in \('bronze', 'prata', 'ouro'\)/)
     }
   })
 })

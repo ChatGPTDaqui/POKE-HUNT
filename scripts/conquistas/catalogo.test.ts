@@ -15,6 +15,7 @@ import { resolverCatalogo, sqlDoCatalogo, tsDoCatalogo, catalogoDaTela } from '.
 import { SPECIES } from '../../src/data/pokes'
 import { LEGENDARY_SPECIES_IDS } from '../../src/data/legendaries'
 import fonteGerada from '../../src/data/generated/conquistas.generated.ts?raw'
+import moldeV2 from './molde-conquistas-v2.sql?raw'
 
 const MIGRATIONS = import.meta.glob('/supabase/migrations/*.sql', {
   query: '?raw', import: 'default', eager: true,
@@ -85,7 +86,8 @@ describe('catalogo de conquistas', () => {
   })
 
   it('o SQL conhece todo tipo de regra e toda metrica usada', () => {
-    const fundacao = ultima('_conquistas_fundacao_public.sql')
+    // A v2 (dez/2026) redefine `conquista_valor`: a versao valida e a dela.
+    const fundacao = ultima('_conquistas_v2_public.sql') + ultima('_conquistas_fundacao_public.sql')
     for (const c of RESOLVIDO) {
       expect(fundacao, `regra ${c.regra.t} (${c.id})`).toContain(`t = '${c.regra.t}'`)
       if (c.regra.t === 'metrica') expect(fundacao, `metrica ${c.regra.m} (${c.id})`).toContain(`m = '${c.regra.m}'`)
@@ -105,5 +107,15 @@ describe('catalogo de conquistas', () => {
   it('tem conquistas de todos os niveis', () => {
     const niveis = new Set(RESOLVIDO.map((c) => c.nivel))
     for (const n of ['bronze', 'prata', 'ouro', 'impossivel', 'platina']) expect(niveis.has(n as never), n).toBe(true)
+  })
+
+  it('a v2 gerada bate com o molde (public e dev)', () => {
+    const molde = moldeV2.replace(/\r\n/g, '\n')
+    expect(ultima('_conquistas_v2_public.sql')).toBe(molde.replaceAll('__SP__', 'public').replaceAll('__S__', 'public'))
+    expect(ultima('_conquistas_v2_dev.sql')).toBe(molde.replaceAll('__SP__', 'dev, public').replaceAll('__S__', 'dev'))
+  })
+
+  it('a divisao do PvP le o pico das temporadas (a virada rebaixa o rank atual)', () => {
+    expect(ultima('_conquistas_v2_public.sql')).toMatch(/melhor_indice\) \+ 1/)
   })
 })
