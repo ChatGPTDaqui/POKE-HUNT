@@ -440,9 +440,6 @@ export class Renderer {
       if (enemy.poke.hp > 0) {
         drawHpBar(ctx, enemy, enemy.id === idDoAlvo)
         drawNameLevelTag(ctx, enemy, tipoDeProtetorAtual)
-        // Fileira de efeitos so no ALVO (plano 2026-12-06-buffs-debuffs, 3.1),
-        // a mesma regra da porcentagem de HP.
-        if (enemy.id === idDoAlvo) desenharFileiraSobABarra(ctx, enemy)
       }
     }
 
@@ -460,7 +457,6 @@ export class Renderer {
       // seria apagar um dado que so existe aqui (PH-193).
       drawHpBar(ctx, jogadorVivo)
       drawNameLevelTag(ctx, jogadorVivo)
-      desenharFileiraSobABarra(ctx, jogadorVivo)
     }
     if (peDoTreinadorAgora && !treinadorAtras) this.treinador.desenhar(ctx)
 
@@ -484,6 +480,15 @@ export class Renderer {
       if (!enemy.nascendo) drawCorpoPorCima(ctx, enemy, 1)
     }
     if (jogadorVivo) drawCorpoPorCima(ctx, jogadorVivo, 1)
+    // A fileira de efeitos e a EXCECAO a regra acima (06/12/2026): o alvo
+    // costuma estar colado no meu POKE, e a passada do corpo apagava a fileira
+    // dele inteira — o buff do inimigo sumia exatamente quando importa. Ela e
+    // baixa (8px) e encosta na barra, entao cobre no maximo a cabeca de quem
+    // estiver atras. So o alvo e o meu POKE tem fileira (plano
+    // 2026-12-06-buffs-debuffs, 3.1, a mesma regra da porcentagem de HP).
+    const alvoComFileira = idDoAlvo ? world.enemies.find((e) => e.id === idDoAlvo && !e.nascendo && e.poke.hp > 0) : undefined
+    if (alvoComFileira) desenharFileiraSobABarra(ctx, alvoComFileira)
+    if (jogadorVivo) desenharFileiraSobABarra(ctx, jogadorVivo)
     let temGolpe = false
     for (const effect of world.effects) {
       if (effect.type !== 'abilityEffect') continue
