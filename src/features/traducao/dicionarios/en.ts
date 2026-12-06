@@ -3894,6 +3894,9 @@ const EN: Dicionario = {
   "✨ Sala especial!": "✨ Special room!",
   "✨ Salas especiais": "✨ Special rooms",
   "✨ Salas especiais (": "✨ Special rooms (",
+  "Jogo em inglês e espanhol": "Game in English and Spanish",
+  "Em Ajustes > Geral agora dá para escolher o idioma do jogo: Português, English ou Español. A escolha fica salva neste aparelho.": "You can now choose the game language in Settings > General: Português, English or Español. The choice is saved on this device.",
+  "Menus, HUD, Wiki, tutoriais, Mercado, Troca e as descrições de habilidades saem traduzidos. Nomes de POKEs, golpes e itens continuam como nos jogos originais.": "Menus, HUD, Wiki, tutorials, Market, Trade and ability descriptions are translated. POKE, move and item names stay as in the original games.",
 }
 
 export default EN
