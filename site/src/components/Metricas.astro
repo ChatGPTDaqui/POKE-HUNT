@@ -64,6 +64,11 @@ const T = {
           if (v === 'sim') carregar()
           else if (window.clarity) window.clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: 'denied' })
         })
+        // Evento "clicou_jogar": qualquer link para o cadastro do jogo (/registro).
+        document.addEventListener('click', (e) => {
+          const a = e.target.closest && e.target.closest('a[href*="/registro"]')
+          if (a && window.clarity) window.clarity('event', 'clicou_jogar')
+        })
         document.querySelectorAll('[data-reabrir-cookies]').forEach((b) =>
           b.addEventListener('click', () => { aviso.hidden = false }),
         )
