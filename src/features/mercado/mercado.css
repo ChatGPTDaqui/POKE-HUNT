@@ -39,7 +39,7 @@
   position: relative; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; gap: .15em;
   min-width: 0; padding: .7em .5em .6em;
-  border: 1px solid var(--color-menu-line); border-radius: .8em;
+  border: 1px solid var(--color-menu-line); border-radius: 0;
   background:
     radial-gradient(85% 55% at 50% 0%, color-mix(in srgb, var(--mc-cor, var(--color-menu-brand)) 22%, transparent), transparent 72%),
     var(--color-menu-card);
@@ -95,7 +95,7 @@
   position: relative; overflow: hidden;
   display: flex; flex-wrap: wrap; align-items: center; gap: .9em;
   padding: .85em .95em;
-  border: 1px solid var(--color-menu-line); border-radius: 1em;
+  border: 1px solid var(--color-menu-line); border-radius: 0;
   background:
     linear-gradient(100deg, color-mix(in srgb, var(--mc-cor, var(--color-menu-brand)) 18%, transparent), transparent 60%),
     var(--color-menu-card);
@@ -122,7 +122,7 @@
 .mc-bloco {
   display: flex; flex-direction: column; gap: .45em;
   padding: .7em .75em;
-  border: 1px solid var(--color-menu-line); border-radius: .85em;
+  border: 1px solid var(--color-menu-line); border-radius: 0;
   background: var(--color-menu-card);
 }
 .mc-bloco[data-linha] { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .6em; }
@@ -135,7 +135,7 @@
 .mc-livro-cab { display: flex; justify-content: space-between; font-size: .68em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--color-menu-muted); }
 .mc-livro-linha {
   position: relative; display: flex; justify-content: space-between; gap: .5em;
-  padding: .18em .45em; border-radius: .35em; overflow: hidden;
+  padding: .18em .45em; border-radius: 0; overflow: hidden;
   font-size: .82em; font-variant-numeric: tabular-nums;
 }
 .mc-livro-linha > i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; opacity: .18; }
@@ -150,7 +150,7 @@
 /* Ordem de compra: campos com − e +, total e botão. */
 .mc-ordem { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6em; }
 .mc-campo { display: flex; flex-direction: column; gap: .2em; font-size: .78em; color: var(--color-menu-muted); }
-.mc-passo { display: inline-flex; align-items: stretch; border: 1px solid var(--color-menu-line); border-radius: .55em; overflow: hidden; background: var(--color-menu-card); }
+.mc-passo { display: inline-flex; align-items: stretch; border: 1px solid var(--color-menu-line); border-radius: 0; overflow: hidden; background: var(--color-menu-card); }
 .mc-passo button {
   display: grid; place-items: center; width: 2.2em; min-height: 2.3em;
   border: 0; background: var(--color-menu-wash); color: var(--color-menu-ink);
@@ -175,7 +175,7 @@
 .mc-anuncio {
   display: flex; flex-wrap: wrap; align-items: center; gap: .55em .7em;
   padding: .55em .65em;
-  border: 1px solid var(--color-menu-line); border-radius: .8em;
+  border: 1px solid var(--color-menu-line); border-radius: 0;
   background: var(--color-menu-card);
 }
 .mc-anuncio[data-reservado] { border-color: color-mix(in srgb, var(--color-menu-brand) 55%, transparent); }
@@ -210,14 +210,14 @@
 .mc-lote {
   display: flex; flex-wrap: wrap; align-items: center; gap: .5em .7em;
   padding: .55em .65em;
-  border: 1px solid var(--color-menu-line); border-radius: .8em;
+  border: 1px solid var(--color-menu-line); border-radius: 0;
   background: var(--color-menu-card);
 }
 .mc-lote[data-destaque] {
   border-color: color-mix(in srgb, var(--color-menu-brand) 55%, transparent);
   background: color-mix(in srgb, var(--color-menu-brand) 7%, var(--color-menu-card));
 }
-.mc-lote-icone { display: grid; place-items: center; flex-shrink: 0; width: 2.5em; height: 2.5em; border-radius: .7em; background: var(--color-menu-wash); }
+.mc-lote-icone { display: grid; place-items: center; flex-shrink: 0; width: 2.5em; height: 2.5em; border-radius: 0; background: var(--color-menu-wash); }
 .mc-lote-icone img { width: 2.1em; height: 2.1em; object-fit: contain; image-rendering: pixelated; }
 .mc-lote-meio { flex: 1; min-width: 9em; display: flex; flex-direction: column; gap: .15em; }
 .mc-lote-sub { font-size: .76em; color: var(--color-menu-muted); }
@@ -229,7 +229,7 @@
 .mc-lado[data-lado='compra'] { background: color-mix(in srgb, var(--color-ok) 16%, transparent); color: var(--color-ok); }
 
 .mc-saldo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45em; }
-.mc-saldo-caixa { display: flex; flex-direction: column; gap: .1em; padding: .6em .7em; border: 1px solid var(--color-menu-line); border-radius: .8em; background: var(--color-menu-card); }
+.mc-saldo-caixa { display: flex; flex-direction: column; gap: .1em; padding: .6em .7em; border: 1px solid var(--color-menu-line); border-radius: 0; background: var(--color-menu-card); }
 .mc-saldo-caixa small { font-size: .68em; letter-spacing: .06em; text-transform: uppercase; color: var(--color-menu-muted); }
 .mc-saldo-caixa b { font-size: 1.15em; font-variant-numeric: tabular-nums; }
 .mc-saldo-caixa[data-sinal='+'] b { color: var(--color-ok); }
@@ -241,7 +241,7 @@
 
 /* ---------- Vender ---------- */
 .mc-passos { display: flex; flex-direction: column; gap: .55em; }
-.mc-etapa { display: flex; flex-direction: column; gap: .45em; padding: .7em .75em; border: 1px solid var(--color-menu-line); border-radius: .85em; background: var(--color-menu-card); }
+.mc-etapa { display: flex; flex-direction: column; gap: .45em; padding: .7em .75em; border: 1px solid var(--color-menu-line); border-radius: 0; background: var(--color-menu-card); }
 .mc-etapa-titulo { display: flex; align-items: center; gap: .45em; font-size: .82em; font-weight: 700; color: var(--color-menu-ink); }
 .mc-etapa-titulo > i {
   display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%;
@@ -253,7 +253,7 @@
 .mc-modos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4em; }
 .mc-modo-opcao {
   display: flex; flex-direction: column; align-items: flex-start; gap: .15em;
-  padding: .55em .6em; border: 1px solid var(--color-menu-line); border-radius: .7em;
+  padding: .55em .6em; border: 1px solid var(--color-menu-line); border-radius: 0;
   background: var(--color-menu-card); color: var(--color-menu-ink);
   font: inherit; text-align: left; cursor: pointer;
   transition: border-color .15s, background .15s;
@@ -267,15 +267,15 @@
 .mc-modo-opcao svg { font-size: 1.2em; color: var(--color-menu-brand); }
 .mc-modo-opcao b { font-size: .86em; }
 .mc-modo-opcao span { font-size: .7em; color: var(--color-menu-muted); }
-.mc-escolhas { display: inline-flex; gap: .25em; padding: .2em; border-radius: .6em; background: var(--color-menu-wash); }
+.mc-escolhas { display: inline-flex; gap: .25em; padding: .2em; border-radius: 0; background: var(--color-menu-wash); }
 .mc-escolhas button {
   display: inline-flex; align-items: center; gap: .3em;
-  min-height: 2.1em; padding: 0 .75em; border: 0; border-radius: .45em;
+  min-height: 2.1em; padding: 0 .75em; border: 0; border-radius: 0;
   background: none; color: var(--color-menu-muted); font: inherit; font-size: .85em; font-weight: 600; cursor: pointer;
 }
 .mc-escolhas button[aria-checked='true'] { background: var(--color-menu-card); color: var(--color-menu-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
 .mc-campos { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6em; }
-.mc-recibo { display: flex; flex-direction: column; gap: .2em; padding: .6em .7em; border-radius: .7em; background: var(--color-menu-wash); font-size: .82em; font-variant-numeric: tabular-nums; }
+.mc-recibo { display: flex; flex-direction: column; gap: .2em; padding: .6em .7em; border-radius: 0; background: var(--color-menu-wash); font-size: .82em; font-variant-numeric: tabular-nums; }
 .mc-recibo-linha { display: flex; justify-content: space-between; gap: .5em; color: var(--color-menu-muted); }
 .mc-recibo-linha[data-total] { margin-top: .15em; padding-top: .3em; border-top: 1px dashed var(--color-menu-line); color: var(--color-menu-ink); font-weight: 800; font-size: 1.08em; }
 .mc-nota { font-size: .76em; color: var(--color-menu-muted); }

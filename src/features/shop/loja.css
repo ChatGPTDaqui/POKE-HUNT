@@ -29,7 +29,7 @@
   min-width: 0;
   padding: .55em .4em .45em;
   border: 1px solid var(--color-menu-line);
-  border-radius: .65em;
+  border-radius: 0;
   background:
     radial-gradient(80% 60% at 50% 0%, color-mix(in srgb, var(--prateleira) 20%, transparent), transparent 70%),
     var(--color-menu-card);
@@ -95,7 +95,7 @@
 .loja-ficha-icone {
   position: relative; display: grid; place-items: center;
   padding: .3em;
-  border-radius: .8em;
+  border-radius: 0;
   background: radial-gradient(circle, color-mix(in srgb, var(--prateleira) 32%, transparent), transparent 70%);
 }
 .loja-ficha-beneficio { font-weight: 700; color: var(--loja-tinta); }
@@ -111,7 +111,7 @@
 .loja-ficha-numeros > div {
   padding: .3em .4em;
   border: 1px solid var(--color-menu-line);
-  border-radius: .5em;
+  border-radius: 0;
   min-width: 0;
 }
 .loja-ficha-numeros dt { font-size: .64em; color: var(--color-menu-muted); white-space: nowrap; }
@@ -121,7 +121,7 @@
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 /* A ficha fica presa no topo da coluna enquanto a vitrine rola por baixo. */
-.loja-ficha-fixa { position: sticky; top: 2.9em; z-index: 3; backdrop-filter: blur(10px); box-shadow: 0 .4em 1em rgb(0 0 0 / .12); }
+.loja-ficha-fixa { position: sticky; top: 2.9em; z-index: 3; background: var(--journey-paper, var(--color-menu-paper)); box-shadow: 0 3px 0 0 rgb(0 0 0 / .18); }
 
 /* ---------- Venda ---------- */
 .loja-valor { font-size: .72em; color: var(--color-menu-muted); }
