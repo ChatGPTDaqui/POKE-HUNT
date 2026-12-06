@@ -72,7 +72,8 @@
    Tailwind ficam numa camada (@layer utilities), e esta regra fora de camada
    vence qualquer um deles sem precisar de especificidade. Círculos e pílulas
    (`rounded-full`, retratos, pokébola, bolinhas de status) continuam redondos:
-   são desenho, não moldura. Raios escritos nos CSS de cada tela ficam para os
+   são desenho, não moldura. journey.css e menu-scene.css já foram zerados na
+   fonte; raios escritos nos CSS de cada tela (src/features) ficam para os
    ajustes por tela. */
 :root[data-ui-theme] :where([class*='rounded']):not(.rounded-full, [class*='rounded-[50%]'], [class*='rounded-[99em]'], [class*='rounded-[999px]']) {
   border-radius: 0;
@@ -139,15 +140,6 @@
 [data-appearance='journey'] > [data-panel-header] {
   font-weight: 600;
   letter-spacing: .01em;
-}
-
-/* ---------- pontos com raio próprio no CSS da Jornada ---------- */
-.journey-shortcut,
-.journey-destination,
-.journey-room-anchor .journey-field-chip,
-.hud-root .journey-reserves-row,
-.journey-entry > :is(form, div) {
-  border-radius: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
