@@ -22,6 +22,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       'O aviso de atributo que aparece no instante do golpe estava quase invisível e agora sai nítido. Golpes que mexem em vários atributos, como Dragon Dance, mostram todos.',
       'A faixa de efeitos acima dos golpes passou a mostrar escudos (Reflect, Light Screen...), Substituto, Semente, Preso, Provocado e outros que antes não apareciam em lugar nenhum, com uma barra do tempo que falta.',
       'Cada condição tem o próprio rótulo e cor na faixa — antes queimadura e confusão no mesmo POKE desenhavam a mesma coisa. O símbolo de confusão saiu de cima da barra de vida.',
+      'As etiquetas do alvo não somem mais atrás do seu POKE quando os dois estão colados no combate.',
     ],
   },
   {

@@ -13,6 +13,7 @@
 //   - `Renderer#renderMap` liga as duas coisas a quem de direito.
 import { describe, expect, it, vi } from 'vitest'
 import * as sprites from './sprites'
+import * as fileira from './fileiraDeEfeitos'
 
 import { drawHpBar, drawMarcaDoAlvo, drawMarcaDoJogador } from './sprites'
 import { Renderer } from './renderer'
@@ -236,6 +237,29 @@ describe('quem recebe marca e porcentagem, no quadro de verdade (PH-189)', () =>
       corpo.mockRestore()
       efeito.mockRestore()
       cura.mockRestore()
+    }
+  })
+
+  it('a fileira de efeitos fica por cima dos corpos — do alvo e do meu POKE', () => {
+    // O alvo costuma estar colado no meu POKE: se a fileira dele vier antes da
+    // passada opaca do corpo, o sprite do meu POKE apaga o buff do inimigo
+    // (visto no staging em 06/12/2026, AtkE do Drowzee escondido).
+    const ordem: string[] = []
+    const corpo = vi.spyOn(sprites, 'drawCorpoPorCima').mockImplementation((_ctx, e, alpha = sprites.ALFA_DO_CORPO_POR_CIMA) => {
+      ordem.push(`corpo:${e.id}:${alpha}`)
+    })
+    const fila = vi.spyOn(fileira, 'drawFileiraDeEfeitos').mockImplementation((_ctx, e) => {
+      ordem.push(`fileira:${e.id}`)
+      return []
+    })
+    try {
+      renderizar(mundo())
+      const ultimoCorpoOpaco = ordem.lastIndexOf('corpo:player-1:1')
+      expect(ordem.filter((o) => o.startsWith('fileira:'))).toEqual(['fileira:enemy-1', 'fileira:player-1'])
+      expect(ordem.indexOf('fileira:enemy-1')).toBeGreaterThan(ultimoCorpoOpaco)
+    } finally {
+      corpo.mockRestore()
+      fila.mockRestore()
     }
   })
 
