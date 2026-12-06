@@ -1,6 +1,6 @@
-// Idioma das telas de entrada (início, login, registro, senha). O jogo em si
-// continua em português; aqui fica o primeiro contato de quem chega pelo site
-// em inglês ou espanhol, que antes encontrava só português.
+// Idioma das telas de entrada (início, login, registro, senha) e do jogo.
+// As telas de entrada usam os textos abaixo; o resto do jogo é traduzido por
+// src/features/traducao a partir do mesmo idioma escolhido aqui.
 //
 // A escolha fica no navegador (localStorage). Sem escolha, vale o idioma do
 // navegador quando é um dos três; qualquer outro cai em português.
@@ -39,6 +39,15 @@ export function escolherIdioma(idioma: Idioma) {
   atual = idioma
   try { localStorage.setItem(CHAVE, idioma) } catch { /* modo privado: vale só nesta aba */ }
   ouvintes.forEach((f) => f())
+}
+
+export function idiomaAtual(): Idioma {
+  return atual
+}
+
+export function aoMudarIdioma(f: () => void): () => void {
+  ouvintes.add(f)
+  return () => { ouvintes.delete(f) }
 }
 
 export function useIdioma(): Idioma {
@@ -130,7 +139,7 @@ const EN: Textos = {
     ['Compete', 'Gyms, PvP, Market and rankings with other trainers.'],
   ],
   chamada: 'Idle catching game · free in your browser',
-  fatos: ['No download', 'PC and mobile', 'Free account', 'Game in Portuguese'],
+  fatos: ['No download', 'PC and mobile', 'Free account'],
   criarConta: 'Create account',
   entrar: 'Sign in',
   comoJogar: 'How to play and FAQ',
@@ -186,7 +195,7 @@ const ES: Textos = {
     ['Compite', 'Gimnasios, PvP, Mercado y ranking con otros entrenadores.'],
   ],
   chamada: 'Idle de captura · gratis en el navegador',
-  fatos: ['Sin descargas', 'PC y móvil', 'Cuenta gratis', 'Juego en portugués'],
+  fatos: ['Sin descargas', 'PC y móvil', 'Cuenta gratis'],
   criarConta: 'Crear cuenta',
   entrar: 'Entrar',
   comoJogar: 'Cómo jugar y preguntas frecuentes',

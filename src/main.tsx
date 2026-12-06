@@ -10,6 +10,7 @@ import { iniciarCapturaDeErroDeToast } from '@/lib/errorToastReporting'
 import './index.css'
 import App from './App.tsx'
 import { ThemeProvider } from '@/components/game/ThemeProvider'
+import { iniciarTraducao } from '@/features/traducao/traducaoNaTela'
 
 /**
  * DUAS condicoes, e cada uma responde por uma coisa diferente (PH-127):
@@ -33,6 +34,7 @@ function mostrarDevtools(): boolean {
 
 registrarErrosGlobais()
 iniciarCapturaDeErroDeToast()
+iniciarTraducao()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
