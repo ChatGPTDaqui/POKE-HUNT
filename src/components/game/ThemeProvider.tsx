@@ -15,7 +15,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.dataset.uiTheme = theme
     root.classList.toggle('dark', theme === 'dark')
     root.style.colorScheme = theme
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#101218' : '#faf7ef')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#15181d' : '#f5ecd5')
   }, [theme])
 
   useEffect(() => { setItem(UI_THEME_STORAGE_KEY, theme) }, [theme, setItem])

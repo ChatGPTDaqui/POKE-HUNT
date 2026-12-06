@@ -10,8 +10,10 @@ Canvas usa ctx.font e não herda CSS. Arte/VFX podem afetar o bundle de authorit
 
 ## Temas da interface
 
-ThemeProvider aplica Claro/Jornada ou Escuro/Dark Glass (padrão) na raiz, inclusive
-HUD, navegação, chat e portais. Ajuste em Mais → Ajustes → Geral, persistido só no
+ThemeProvider aplica Claro/Papel ou Escuro/Noite (padrão) na raiz, inclusive
+HUD, navegação, chat e portais. Os dois materiais são os do site de apresentação
+(site/src/styles.css): paleta papel e tinta, molduras pixeladas sem raio, Pixelify
+Sans nos títulos e Atkinson Hyperlegible no texto; ver components/game/identidade.css. Ajuste em Mais → Ajustes → Geral, persistido só no
 aparelho por useSecureStorage; falha de storage não impede a troca em memória.
 Uma preferência válida salva continua sendo respeitada; ausência/valor inválido usa Escuro.
 EquipmentArt mantém pigmentos próprios nos dois temas; controles monocromáticos
@@ -20,7 +22,8 @@ sem entrar na altura medida dos atalhos. No Canvas, corpos cobrem informações
 com opacidade 1; a passada sobre golpes usa 0,8. Clima mantém sua composição global.
 journey.css mantém composição/densidade e themes.css define os materiais. Não
 inverter a escala n900/n100 global: dados de combate e raridades conservam sua paleta.
-A preferência de reduzir transparência continua independente do tema.
+As superfícies são opacas e sem blur; a preferência de reduzir transparência continua
+independente do tema.
 
 Cabeçalho e equipe formam uma âncora permanente: gaveta de detalhes, evolução e
 placar são camadas absolutas, nunca espaçadores entre ativo e reservas. Cabeçalho
