@@ -13,6 +13,15 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.12',
+    date: '2026-12-06',
+    title: 'O jogo com a cara do site',
+    highlights: [
+      'A interface ganhou a mesma identidade do site do Poke Inspiration: títulos em fonte pixel, texto em uma fonte feita para leitura fácil e janelas com moldura pixelada de cantos retos.',
+      'O tema Escuro, que continua sendo o padrão, virou "Noite", e o Claro virou "Papel", com papel e tinta como no site. As janelas e faixas deixaram de ser translúcidas e não desfocam mais o mapa.',
+    ],
+  },
+  {
     version: '9.11',
     date: '2026-12-05',
     title: 'Primeira sessão guiada',
