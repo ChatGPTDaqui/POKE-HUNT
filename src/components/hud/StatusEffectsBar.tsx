@@ -4,27 +4,17 @@
 // selo "VEN"/"QUE"/...) ou nenhuma (estagios de atributo — Danca das Espadas,
 // Rosnado etc nunca tiveram icone algum antes desta leva, so o numero cru na
 // ficha de Status):
-//   - condicao nao-volatil/volatil (`poke.status`/`player.statusVolatil`) —
-//     mesmo dado do StatusBadge, agora com o GIF de statusVfx.ts (o mesmo
-//     usado no flash de golpe) como icone PERSISTENTE, nao so o flash de
-//     0,35-1,1s do impacto.
+//   - condicao nao-volatil/volatil (`poke.status`/`player.statusVolatil`);
 //   - estagio de atributo (`player.estagios`, +/-6 por stat) — pedido
 //     explicito do usuario ("de maneira visual seja melhor entendido").
-//
-// Reusa `statusVfxUrl(tipo, direcao)` com o TIPO PRIMARIO DO PROPRIO POKE (nao
-// o tipo do golpe que causou o efeito, que o flash de combate ja usa e nao
-// sobrevive alem do proprio hit) — mesma linguagem visual de "tint by type"
-// que aura/icone de habilidade/moldura de raridade ja usam neste jogo.
+// Desde o plano 2026-12-06-buffs-debuffs cobre tambem controle e protecao.
 import { SPECIES } from '@/data/pokes'
 import { faceIconUrl } from '@/data/sprites'
-import { nomeDoStatus, type StatusAtivo } from '@/data/statusEffects'
-import { statusVfxUrl } from '@/data/statusVfx'
-import { ROTULO_ESTAGIO, textoDoSelo } from '@/data/statLabels'
-import { formatarEstagio, formatarVariacao, formatarPrazoEmTurnos, multiplicadorDoStat } from '@/data/textoDeEstagioEPrazo'
-
 import { getAbility } from '@/data/abilities'
 import { nomeDaTrait } from '@/data/traits'
-import type { FonteDeEstagio, StatDeEstagio } from '@/data/statusEffects'
+import type { FonteDeEstagio } from '@/data/statusEffects'
+import { efeitosVisiveis, estaAcabando, type EfeitoVisivel } from '@/data/efeitosVisiveis'
+import { formatarPrazoEmSegundos } from '@/data/textoDeEstagioEPrazo'
 import type { WorldEntity } from '@/engine/types'
 import { useWorldStore } from '@/stores/worldStore'
 import { useDeviceMode } from '@/stores/uiStore'
@@ -32,34 +22,23 @@ import { Sheet } from '@/components/game/Sheet'
 import { Palavra } from '@/components/shared/Explicacao'
 import { SectionLabel } from '@/components/game/controls'
 import { Crosshair } from '@phosphor-icons/react'
-import { GLOSSARIO, verbeteDoStatus, type Verbete } from '@/data/glossario'
-import { useState, type ReactNode } from 'react'
+import type { Verbete } from '@/data/glossario'
+import { useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
-const ESTAGIOS_ORDEM: StatDeEstagio[] = ['atkFis', 'atkEsp', 'def', 'defEsp', 'speed', 'accuracy', 'evasion']
+// PLANO 2026-12-06-buffs-debuffs (P0-P2). O selo deixou de ser montado aqui: a
+// lista vem de `data/efeitosVisiveis.ts`, a mesma que a fileira sob a barra de
+// HP desenha no campo. Tres mudancas de leitura vieram junto:
+//   - condicao mostra a PROPRIA sigla e cor (`QUE`, `CNF`). Antes o fundo era a
+//     arte do TIPO DO POKE, e queimadura e confusao no mesmo Pidgey saiam
+//     identicas;
+//   - a FORMA diz bom ou ruim (capsula x canto reto), alem da cor e da seta;
+//   - o PRAZO aparece como barra que esvazia, e vira segundos piscando nos dois
+//     ultimos turnos.
+// E os estados que nunca apareciam (escudos, semente, preso, provocado...)
+// entram, com o nome por extenso.
 
-interface Badge {
-  key: string
-  url: string | null
-  /**
-   * A SIGLA do atributo, quando o selo e de estagio: `+Atk`, `−Vel`.
-   *
-   * PH-121 tinha posto um icone Phosphor aqui, porque a arte de `statusVfxUrl`
-   * variava com o tipo do POKE e com a direcao, nunca com o atributo — Ataque e
-   * Velocidade desenhavam a mesma coisa. A PH-493 troca o icone pela sigla, a
-   * pedido do dono do projeto: espada/escudo/vento ainda exigiam que o jogador
-   * aprendesse um vocabulario, e `+Atk` nao exige nada. Substitui a `url` pelo
-   * mesmo motivo que o icone substituia.
-   */
-  sigla: string | null
-  titulo: string
-  contador: string | null
-  aumenta: boolean
-  /** O que o efeito FAZ. O `titulo` diz so o nome e a contagem. */
-  verbete: Verbete
-  /** De onde o estagio veio (PH-121). Vazio para status. */
-  fontes: FonteDeEstagio[]
-}
+type Badge = EfeitoVisivel & { key: string }
 
 /** "Danca das Espadas (voce)" / "Rosnado (Rattata)" / "Intimidate (Gyarados)". */
 function descreverFonte(fonte: FonteDeEstagio): string {
@@ -72,67 +51,41 @@ function descreverFonte(fonte: FonteDeEstagio): string {
 }
 
 /**
- * Monta os selos de UMA entidade. Extraida do corpo do componente (PH-132)
- * porque agora o jogador e o ALVO passam pela mesma regra — dois caminhos
- * separados divergiriam na primeira mudanca, e a issue pedia explicitamente que
- * o inimigo nao ganhasse um segundo dialeto visual.
- *
- * `prefixo` entra na `key` do React: o mesmo atributo pode estar alterado nos
- * dois lados, e sem ele as chaves colidiriam.
+ * Os selos de UMA entidade (PH-132: jogador e alvo pela mesma regra).
+ * `prefixo` entra na `key` do React: o mesmo efeito pode estar nos dois lados.
  */
 function selosDaEntidade(entidade: WorldEntity | null, prefixo: string): Badge[] {
-  if (!entidade) return []
-  const species = SPECIES[entidade.poke.speciesId]
-  if (!species) return []
+  if (!entidade || !SPECIES[entidade.poke.speciesId]) return []
+  return efeitosVisiveis(entidade).map((e) => ({ ...e, key: `${prefixo}-${e.id}` }))
+}
 
-  const badges: Badge[] = []
+/** Texto curto do prazo: `9s`, ou `até curar` quando nao passa sozinho. */
+function textoDoPrazo(badge: Badge): string {
+  return badge.prazo == null ? 'até curar ou fim da luta' : `acaba em ${formatarPrazoEmSegundos(badge.prazo)}`
+}
 
-  for (const status of [entidade.poke.status, entidade.statusVolatil] as (StatusAtivo | null)[]) {
-    if (!status) continue
-    badges.push({
-      key: `${prefixo}-status-${status.tipo}`,
-      url: statusVfxUrl(species.type),
-      sigla: null,
-      // PH-422: prazo em SEGUNDOS. "3 turno(s)" nao diz nada a quem nunca viu
-      // quanto vale um turno; o contador continua andando em degraus de
-      // TURNO_SEGUNDOS porque `turnosRestantes` so cai quando o relogio fecha.
-      titulo: status.turnosRestantes != null
-        ? `${nomeDoStatus(status.tipo)} — ${formatarPrazoEmTurnos(status.turnosRestantes)} restantes`
-        : `${nomeDoStatus(status.tipo)} — não passa sozinho`,
-      contador: status.turnosRestantes != null
-        ? formatarPrazoEmTurnos(status.turnosRestantes)
-        : '∞',
-      aumenta: false,
-      verbete: verbeteDoStatus(status),
-      fontes: [],
-    })
+/**
+ * O maior prazo visto de cada efeito, pra barra saber o que e "cheio".
+ *
+ * O motor guarda so o que FALTA (escudo, provocacao, estagio...), e a duracao
+ * original varia por golpe. O maior valor observado desde que o efeito apareceu
+ * e o total; uma renovacao (prazo subindo) reinicia a conta.
+ */
+function useFracaoDoPrazo(): (badge: Badge) => number | null {
+  const maximos = useRef(new Map<string, number>())
+  const vistos = new Set<string>()
+  const fracao = (badge: Badge): number | null => {
+    vistos.add(badge.key)
+    if (badge.prazo == null) { maximos.current.delete(badge.key); return null }
+    const max = Math.max(maximos.current.get(badge.key) ?? 0, badge.prazo)
+    maximos.current.set(badge.key, max)
+    return max > 0 ? Math.max(0, Math.min(1, badge.prazo / max)) : 0
   }
-
-  for (const stat of ESTAGIOS_ORDEM) {
-    const valor = entidade.estagios?.[stat] ?? 0
-    if (valor === 0) continue
-    badges.push({
-      key: `${prefixo}-estagio-${stat}`,
-      // Sem `url`: a sigla do ATRIBUTO e o que este selo tem pra dizer.
-      url: null,
-      sigla: textoDoSelo(stat, valor > 0),
-      // PH-421: o selo diz o EFEITO, nao o degrau. "-1" e lido como "menos um
-      // ponto de Ataque" e na verdade e um terco do atributo embora. O degrau
-      // nao aparece mais em lugar nenhum de jogo; ele fica na wiki, junto da
-      // formula.
-      //
-      // PH-481: e o efeito e dito em PORCENTAGEM. O contador do selo tem espaco
-      // pra um numero so e ele passa a ser `−33%`; o multiplicador continua no
-      // titulo, dentro do `formatarEstagio`, pra quem abrir o detalhe.
-      titulo: `${ROTULO_ESTAGIO[stat]} ${valor > 0 ? 'aumentado' : 'diminuido'} — ${formatarEstagio(stat, valor)}`,
-      contador: formatarVariacao(multiplicadorDoStat(stat, valor)),
-      aumenta: valor > 0,
-      verbete: GLOSSARIO.estagioDeAtributo,
-      fontes: entidade.estagiosFonte?.[stat] ?? [],
-    })
-  }
-
-  return badges
+  // Esquece quem saiu, senao um efeito reaplicado mais curto herdaria o total antigo.
+  queueMicrotask(() => {
+    for (const k of maximos.current.keys()) if (!vistos.has(k)) maximos.current.delete(k)
+  })
+  return fracao
 }
 
 export function StatusEffectsBar() {
@@ -244,9 +197,7 @@ export function StatusEffectsBar() {
 }
 
 // No DEDO o toque em qualquer icone abre a LISTA inteira (sheet), que e o que
-// cabe num alvo de 1.7em; no mouse, cada icone abre a propria bolha. Antes o
-// desktop nao tinha caminho nenhum: o `title` dos icones nunca aparecia porque o
-// container e `pointer-events-none` — o cursor nao chegava neles.
+// cabe num alvo de 1.7em; no mouse, cada icone abre a propria bolha.
 /** Um grupo da lista escrita, com titulo dizendo de QUEM sao os efeitos. */
 function ListaDeEfeitos({ titulo, badges }: { titulo: string; badges: Badge[] }) {
   if (badges.length === 0) return null
@@ -260,17 +211,14 @@ function ListaDeEfeitos({ titulo, badges }: { titulo: string; badges: Badge[] })
             className="flex items-center gap-[.5em] rounded-[.5em] border border-menu-line px-[.6em] py-[.45em] text-[.85em]"
           >
             <span
-              className="mt-[.35em] h-[.6em] w-[.6em] shrink-0 rounded-full"
-              style={{ background: badge.aumenta ? 'var(--color-ok)' : 'var(--color-bad)' }}
+              className={cn('mt-[.35em] h-[.6em] w-[.6em] shrink-0', badge.polaridade === 'bom' ? 'rounded-full' : 'rounded-[.1em]')}
+              style={{ background: badge.cor }}
             />
-            {/* O nome e a contagem vinham sozinhos aqui: a lista dizia "Veneno
-                — 3 turno(s)" e nada sobre o que o veneno faz. */}
             <span className="flex min-w-0 flex-col gap-[.15em]">
-              <b className="font-medium">{badge.titulo}</b>
-              {/* DE ONDE VEIO (PH-121) — antes a lista dizia so o atributo e a
-                  contagem, e "quem fez isso" nao existia em lugar nenhum do
-                  estado. Vem primeiro que a explicacao generica: e a parte que
-                  responde a pergunta do jogador naquele instante. */}
+              <b className="font-medium">
+                {badge.verbete.titulo}{badge.detalhe && badge.categoria !== 'atributo' ? ` · ${badge.detalhe}` : ''}
+              </b>
+              <span className="leading-tight text-menu-ink">{textoDoPrazo(badge)}</span>
               {badge.fontes.length > 0 && (
                 <span className="leading-tight text-menu-ink">
                   Origem: {badge.fontes.map(descreverFonte).join(' · ')}
@@ -289,58 +237,57 @@ function ListaDeEfeitos({ titulo, badges }: { titulo: string; badges: Badge[] })
 
 /** Uma fileira de selos. Extraida pra o jogador e o alvo desenharem igual. */
 function FileiraDeSelos({ badges, coarse }: { badges: Badge[]; coarse: boolean }) {
+  const fracaoDoPrazo = useFracaoDoPrazo()
   return (
     <div className="flex flex-wrap justify-center gap-[.3em]">
-      {badges.map((badge) => (
-        <BadgeDoEfeito key={badge.key} badge={badge} coarse={coarse}>
-          <div
-            // LARGURA AUTOMATICA no selo de sigla, e nao o quadrado de 1.7em
-            // (PH-493): `−AtkE` e `+Vel` nao medem igual, e uma caixa fixa
-            // cortaria a sigla mais longa — que e justamente a que precisa das
-            // quatro letras pra nao virar o mesmo texto de `AtkF`. A ALTURA
-            // continua fixa: os selos de condicao (que sao imagem quadrada) e os
-            // de atributo dividem a mesma fileira, e altura desigual leria como
-            // duas fileiras.
-            className="relative flex h-[1.7em] min-w-[1.7em] shrink-0 items-center justify-center overflow-hidden rounded-[.4em] border px-[.15em]"
-            style={{
-              borderColor: badge.aumenta ? 'var(--color-ok)' : 'var(--color-bad)',
-              background: 'color-mix(in srgb, var(--color-n900) 80%, transparent)',
-            }}
-          >
-            {badge.sigla ? (
-              // A sigla ocupa o mesmo slot que o icone ocupava, com a mesma
-              // folga embaixo — o contador de multiplicador mora na faixa
-              // inferior e sobreporia o texto sem ela. A cor segue a direcao,
-              // igual a borda: o sinal (`+`/`−`) e a cor dizem a mesma coisa por
-              // dois canais, que e o que faz o selo funcionar pra quem nao
-              // separa verde de vermelho.
+      {badges.map((badge) => {
+        const fracao = fracaoDoPrazo(badge)
+        const acabando = estaAcabando(badge)
+        // O texto principal: condicao e atributo pela sigla que o campo tambem
+        // usa (`QUE`, `AtkF▲▲`); controle e protecao pelo nome, que no campo nao
+        // cabe e por isso so existe aqui.
+        const complemento = acabando ? formatarPrazoEmSegundos(badge.prazo!) : badge.detalhe
+        return (
+          <BadgeDoEfeito key={badge.key} badge={badge} coarse={coarse}>
+            <div
+              data-efeito={badge.id}
+              data-polaridade={badge.polaridade}
+              // FORMA = POLARIDADE (plano 3.2): capsula e bom, canto reto e
+              // ruim. A cor da borda reforca e a seta/sinal do texto tambem —
+              // tres canais, pra ler em escala de cinza.
+              className={cn(
+                'relative flex h-[1.7em] shrink-0 items-center gap-[.3em] overflow-hidden border-2 px-[.45em] leading-none whitespace-nowrap',
+                badge.polaridade === 'bom' ? 'rounded-full' : 'rounded-[.2em]',
+                acabando && 'animate-pulse',
+              )}
+              style={{
+                borderColor: badge.cor,
+                background: 'color-mix(in srgb, var(--color-n900) 82%, transparent)',
+              }}
+            >
+              {badge.categoria === 'condicao' && (
+                <span aria-hidden className="h-[.95em] w-[.2em] shrink-0 rounded-[.1em]" style={{ background: badge.cor }} />
+              )}
               <span
-                className="text-[.6em] font-bold leading-none whitespace-nowrap"
-                style={{
-                  color: badge.aumenta ? 'var(--color-ok)' : 'var(--color-bad)',
-                  marginBottom: '.4em',
-                }}
+                className="text-[.62em] font-bold"
+                style={{ color: badge.categoria === 'atributo' ? badge.cor : 'var(--color-n100)' }}
               >
                 {badge.sigla}
               </span>
-            ) : badge.url ? (
-              <img
-                src={badge.url}
-                alt=""
-                aria-hidden
-                draggable={false}
-                className="h-full w-full object-cover"
-                style={{ imageRendering: 'pixelated' }}
-              />
-            ) : (
-              <span className="text-[.55em] font-bold text-n300">?</span>
-            )}
-            <span className="absolute inset-x-0 bottom-0 bg-black/70 text-center text-[.5em] font-bold tabular-nums text-white">
-              {badge.contador}
-            </span>
-          </div>
-        </BadgeDoEfeito>
-      ))}
+              {complemento && (
+                <span className="text-[.5em] font-semibold tabular-nums text-n300">{complemento}</span>
+              )}
+              {fracao != null && (
+                <span
+                  aria-hidden
+                  className="absolute bottom-0 left-0 h-[.14em]"
+                  style={{ width: `${fracao * 100}%`, background: badge.cor }}
+                />
+              )}
+            </div>
+          </BadgeDoEfeito>
+        )
+      })}
     </div>
   )
 }
@@ -350,15 +297,14 @@ function BadgeDoEfeito(
 ) {
   if (coarse) return <>{children}</>
   // No mouse a bolha e o unico lugar que abre, entao ela carrega o MESMO
-  // conteudo da lista do celular: titulo com o atributo e a contagem, origem, e
-  // depois a explicacao generica. Antes ela mostrava so a generica, e "de onde
-  // veio" nao existia em canto nenhum (PH-121).
+  // conteudo da lista do celular: titulo, prazo, origem e a explicacao.
   const verbete: Verbete = {
     ...badge.verbete,
-    titulo: badge.titulo,
-    corpo: badge.fontes.length > 0
-      ? [`Origem: ${badge.fontes.map(descreverFonte).join(' · ')}`, ...badge.verbete.corpo]
-      : badge.verbete.corpo,
+    corpo: [
+      textoDoPrazo(badge).replace(/^./, (c) => c.toUpperCase()) + '.',
+      ...(badge.fontes.length > 0 ? [`Origem: ${badge.fontes.map(descreverFonte).join(' · ')}`] : []),
+      ...badge.verbete.corpo,
+    ],
   }
   return (
     <Palavra verbete={verbete} className="pointer-events-auto no-underline" side="top">

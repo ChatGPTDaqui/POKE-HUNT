@@ -41,6 +41,7 @@ export interface CreateWorldEffectParams {
   success?: boolean
   statusDirection?: WorldEffect['statusDirection']
   statusStat?: WorldEffect['statusStat']
+  statusMudancas?: WorldEffect['statusMudancas']
   // Dono que este efeito de texto flutuante segue (le owner.x/y todo frame
   // em vez de congelar targetX/targetY na criacao — ver Sprites.ts). Reserva
   // uma "raia" (claimEffectLane) nele pra nao sobrepor outro efeito
@@ -66,7 +67,7 @@ export function createWorldEffect(counters: WorldCounters, params: CreateWorldEf
     type, x, y, targetX, targetY, radius = 10, color = '#fff', duration = 0.25, delay = 0,
     value, effectiveness, effectivenessLabel, isCrit, text, unit, isAoe, owner = null, laneSize = 1,
     worldSize, elementType, abilityId, acertosVisuais, anguloDeAtaque, origemX, origemY, ballItemId, success, statusDirection,
-    statusStat, itemId,
+    statusStat, statusMudancas, itemId,
     seguir = null, apontarPara = null,
   } = params
 
@@ -84,7 +85,7 @@ export function createWorldEffect(counters: WorldCounters, params: CreateWorldEf
     effectivenessLabel: effectivenessLabel ?? undefined,
     isCrit,
     text, unit, isAoe, worldSize, elementType, abilityId, acertosVisuais, anguloDeAtaque, origemX, origemY, ballItemId, success, statusDirection,
-    statusStat, itemId,
+    statusStat, statusMudancas, itemId,
     laneSize,
     ownerId: owner ? owner.id : null,
     lane,

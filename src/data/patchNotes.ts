@@ -13,6 +13,18 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.13',
+    date: '2026-12-06',
+    title: 'Buffs e debuffs fáceis de ler',
+    highlights: [
+      'Seu POKE e o alvo agora mostram, logo abaixo da barra de vida, o que está valendo: a condição (PAR, QUE...) e cada atributo alterado com setas. AtkF▲▲ é Ataque Físico subindo dois degraus; Vel▼ é Velocidade caindo. O resto aparece contado como "+1".',
+      'Bom e ruim se distinguem também pela forma, não só pela cor: efeito bom tem ponta arredondada, efeito ruim tem canto reto. Quando um efeito pega, a etiqueta dá um pulso; nos dois últimos turnos ela pisca.',
+      'O aviso de atributo que aparece no instante do golpe estava quase invisível e agora sai nítido. Golpes que mexem em vários atributos, como Dragon Dance, mostram todos.',
+      'A faixa de efeitos acima dos golpes passou a mostrar escudos (Reflect, Light Screen...), Substituto, Semente, Preso, Provocado e outros que antes não apareciam em lugar nenhum, com uma barra do tempo que falta.',
+      'Cada condição tem o próprio rótulo e cor na faixa — antes queimadura e confusão no mesmo POKE desenhavam a mesma coisa. O símbolo de confusão saiu de cima da barra de vida.',
+    ],
+  },
+  {
     version: '9.12',
     date: '2026-12-06',
     title: 'O jogo com a cara do site',

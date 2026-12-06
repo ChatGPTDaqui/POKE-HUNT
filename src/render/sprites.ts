@@ -788,10 +788,14 @@ function drawVfxSobreCorpo(ctx: CanvasRenderingContext2D, entity: WorldEntity): 
     : entity.statusVolatil?.tipo === 'confusion' ? TIRA_CONFUSAO : null
   if (simbolo) {
     const fase = (Date.now() % CICLO_SIMBOLO_MS) / CICLO_SIMBOLO_MS
+    // ABAIXO do topo da cabeca, no flanco direito (plano 2026-12-06, P0). O
+    // centro ficava em `topo - 0,4 x altura`, e o simbolo de 26px cobria a
+    // barra de HP e a porcentagem de POKE pequeno (Pidgey confuso). Acima da
+    // cabeca e a placa; ao lado, o corpo — que e o lugar livre.
     drawQuadroDeTira(
       ctx, simbolo, fase,
-      entity.x + entity.radius * 0.9,
-      topo - ALTURA_SIMBOLO_DE_STATUS * 0.4,
+      entity.x + entity.radius * 0.9 + 4,
+      topo + ALTURA_SIMBOLO_DE_STATUS * 0.5 + 2,
       ALTURA_SIMBOLO_DE_STATUS, 1,
     )
   }
@@ -815,10 +819,20 @@ function drawVfxSobreCorpo(ctx: CanvasRenderingContext2D, entity: WorldEntity): 
   const arteDaCondicao = condicao ? TIRA_POR_CONDICAO_NO_CORPO[condicao] : undefined
   if (arteDaCondicao) {
     const fase = (Date.now() % CICLO_CONDICAO_MS) / CICLO_CONDICAO_MS
+    // SOMBRA DURA de 1px (plano 2026-12-06-buffs-debuffs, P3). A faisca da
+    // paralisia e amarela, e sobre Pikachu/Psyduck — corpo amarelo ja tingido
+    // de amarelo — ela sumia. O contorno escuro e o que separa a arte do corpo
+    // em qualquer cor de POKE, o mesmo papel do `strokeText` no texto.
+    ctx.save()
+    ctx.shadowColor = 'rgba(12,14,20,0.85)'
+    ctx.shadowBlur = 0
+    ctx.shadowOffsetX = 1
+    ctx.shadowOffsetY = 1
     drawQuadroDeTira(
       ctx, arteDaCondicao, fase, entity.x, meioDoCorpo,
       Math.max(24, alturaDoCorpo * 0.9), OPACIDADE_DA_CONDICAO,
     )
+    ctx.restore()
   }
 
   // Cura de status preserva sua arte. Cura de HP usa drawCuraDaEntidade após
@@ -900,6 +914,19 @@ function desenharDivisoriasDoHp(
   for (const { posicao, forte } of divisoriasDoHp(hpMaximo, width)) {
     ctx.fillStyle = forte ? 'rgba(0, 0, 0, 0.75)' : 'rgba(0, 0, 0, 0.45)'
     ctx.fillRect(Math.round(x + width * posicao), y, 1, forte ? height : Math.ceil(height / 2))
+  }
+}
+
+/**
+ * Onde a barra de HP acaba embaixo, em y de mundo — a mesma conta de
+ * `drawHpBar`. A fileira de efeitos (`render/fileiraDeEfeitos.ts`) encosta
+ * aqui, e duas contas separadas descolariam na primeira mudanca da barra.
+ */
+export function baseDaBarraDeHp(entity: WorldEntity): { y: number; largura: number } {
+  const barraGrande = ehProtetor(entity)
+  return {
+    y: entity.y - visualTopOffset(entity) - 8,
+    largura: HP_BAR_WIDTH * (barraGrande ? PROTETOR_HP_BAR_WIDTH_MULTIPLIER : 1),
   }
 }
 
@@ -1732,7 +1759,8 @@ function drawSeloDeCondicao(
   const anda = SELO_DESLOCAMENTO * progresso * (effect.statusDirection === 'aumenta' ? -1 : 1)
 
   ctx.save()
-  ctx.globalAlpha = Math.max(0, Math.min(1, fade)) * SOLID_OPACITY
+  // Opaca pelo mesmo motivo do selo de atributo (ver `drawSeloDeEstagio`).
+  ctx.globalAlpha = Math.max(0, Math.min(1, fade))
   ctx.imageSmoothingEnabled = false
   ctx.drawImage(
     canvasDeEstagio, 0, 0, SELO_LARGURA, SELO_ALTURA,
@@ -1823,21 +1851,39 @@ function drawSeloDeEstagio(
   const x = Math.round(centroX - meiaLargura - SELO_VAO_LATERAL)
   const y = Math.round(topo + SELO_DESCIDA_NO_CORPO + anda)
 
+  // OPACO, e nao `SOLID_OPACITY` (plano 2026-12-06-buffs-debuffs, P0). Aquela
+  // constante e o teto da ARTE DE ATAQUE (PH-560: "nenhuma sprite de ataque deve
+  // sobressair o corpo"), e o selo herdou ela por estar no mesmo arquivo: saia a
+  // 20%, o unico aviso de atributo no campo ficava invisivel sobre a grama.
+  // O selo nao cobre o corpo — mora no flanco —, entao a regra nao se aplica.
+  //
+  // UMA LINHA POR MUDANCA (Dragon Dance: `AtkF▲` e `Vel▲`), empilhadas pra baixo
+  // a partir da mesma borda. Sem `statusMudancas` (efeito antigo) vale o par
+  // atributo/direcao, com uma seta.
+  const linhas = effect.statusMudancas?.length
+    ? effect.statusMudancas
+    : [{ stat, estagios: direcao === 'aumenta' ? 1 : -1 }]
   ctx.save()
-  ctx.globalAlpha = Math.max(0, Math.min(1, fade)) * SOLID_OPACITY
+  ctx.globalAlpha = Math.max(0, Math.min(1, fade))
   ctx.font = SELO_FONTE
   ctx.textAlign = 'right'
   ctx.textBaseline = 'top'
   ctx.lineJoin = 'round'
   ctx.lineWidth = SELO_CONTORNO
   ctx.strokeStyle = SELO_COR_DO_CONTORNO
-  ctx.fillStyle = direcao === 'aumenta' ? SELO_COR_SOBE : SELO_COR_DESCE
-  const texto = textoDoSelo(stat, direcao === 'aumenta')
-  ctx.strokeText(texto, x, y)
-  ctx.fillText(texto, x, y)
+  linhas.forEach((linha, i) => {
+    const texto = textoDoSelo(linha.stat, linha.estagios)
+    const yi = y + i * SELO_ENTRELINHA
+    ctx.fillStyle = linha.estagios > 0 ? SELO_COR_SOBE : SELO_COR_DESCE
+    ctx.strokeText(texto, x, yi)
+    ctx.fillText(texto, x, yi)
+  })
   ctx.restore()
   return true
 }
+
+/** Distancia entre as linhas de um selo de varios atributos: o corpo da fonte e o contorno. */
+const SELO_ENTRELINHA = SELO_ALTURA_DO_TEXTO + 2
 
 function drawAbilityEffect(
   ctx: CanvasRenderingContext2D, effect: WorldEffect, world: WorldState,

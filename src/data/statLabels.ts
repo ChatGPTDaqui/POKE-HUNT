@@ -104,11 +104,29 @@ export const SIGLA_DE_ESTAGIO: Record<StatDeEstagio, string> = {
   evasion: 'Evas',
 }
 
-/** `+Atk` / `−Vel`: o texto inteiro do selo, sinal e sigla, num lugar so. */
-export function textoDoSelo(stat: StatDeEstagio, aumenta: boolean): string {
-  // MENOS TIPOGRAFICO (U+2212), e nao hifen: o mesmo sinal que o texto
-  // flutuante de dano e o de estagio ja usam. Um hifen em 11px lido ao lado de
-  // um `+` fica visivelmente mais curto e mais alto, e o par para de ler como
-  // par.
-  return `${aumenta ? '+' : '−'}${SIGLA_DE_ESTAGIO[stat]}`
+/**
+ * Setas de intensidade: uma por estagio, ate tres (`▲`, `▲▲`, `▲▲▲`; `▼` pra
+ * baixo). Plano docs/planos/2026-12-06-buffs-debuffs-visual.md, item 3.2.
+ *
+ * TRES E O TETO, e nao seis: a serie principal tambem fala em tres degraus
+ * ("subiu", "subiu muito", "subiu drasticamente"), e quatro setas numa etiqueta
+ * de 11px ja nao se contam de relance. O numero exato continua no HUD, em
+ * porcentagem.
+ */
+export function setasDeEstagio(estagios: number): string {
+  if (estagios === 0) return ''
+  const n = Math.min(3, Math.abs(Math.trunc(estagios)) || 1)
+  return (estagios > 0 ? '▲' : '▼').repeat(n)
+}
+
+/**
+ * `AtkF▲▲` / `Vel▼`: o texto inteiro do selo, sigla e setas, num lugar so.
+ *
+ * Era `+AtkF`/`−Vel` (PH-493). A seta substitui o sinal porque carrega a
+ * INTENSIDADE alem da direcao — `+1` e `+2` saiam iguais — e continua sendo
+ * forma, nao so cor: le em escala de cinza e pra quem nao separa verde de
+ * vermelho.
+ */
+export function textoDoSelo(stat: StatDeEstagio, estagios: number): string {
+  return `${SIGLA_DE_ESTAGIO[stat]}${setasDeEstagio(estagios)}`
 }
