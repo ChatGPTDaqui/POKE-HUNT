@@ -23,6 +23,7 @@ import {
 import { corDoStatus } from '@/data/statusColors'
 import { formatarVariacao, multiplicadorDoStat } from '@/data/textoDeEstagioEPrazo'
 import type { StatChange, ElementType } from '@/data/generated/types'
+import { setasDeEstagio } from '@/data/statLabels'
 import {
   tickStatus, tentarAgir, aplicarEfeitosDoGolpe, statusVaiPegar, aplicarMudancasDeStat,
   limparEstadoVolatil, aplicarStatus, aplicarEstagioUnico, curarStatus, comPrazoPadrao,
@@ -2147,6 +2148,12 @@ function removerEfeitoDoGolpe(world: WorldState, efeitoId: string | undefined): 
   if (efeitoId) world.effects = world.effects.filter((e) => e.id !== efeitoId)
 }
 
+/** As mudancas de atributo do golpe, copiadas pro efeito (o efeito sobrevive ao golpe). */
+function mudancasDoGolpe(statChanges: StatChange[] | undefined): CreateWorldEffectParams['statusMudancas'] {
+  if (!statChanges?.length) return undefined
+  return statChanges.map((m) => ({ stat: m.stat, estagios: m.estagios }))
+}
+
 // O VFX de golpe de alvo unico. Nasce no DISPARO com `delay` = apice (o golpe
 // sai junto do quadro de ataque) ou, quando o disparo nao pode saber o que vai
 // acontecer (golpe de status que so mostra arte se pegou, Sleep Talk trocando o
@@ -2183,6 +2190,7 @@ function efeitoDoGolpeUnico(
       ? (estagioDoGolpe(ability.statChanges)?.direcao ?? 'diminui')
       : undefined,
     statusStat: !isDamagingAbility(ability) ? estagioDoGolpe(ability.statChanges)?.stat : undefined,
+    statusMudancas: !isDamagingAbility(ability) ? mudancasDoGolpe(ability.statChanges) : undefined,
     // A arte pousa em cima de `local` (o alvo, ou quem de fato recebeu o
     // status) e acompanha ele enquanto dura.
     seguir: local,
@@ -2212,6 +2220,7 @@ function anelDoGolpeEmArea(attacker: WorldEntity, ability: Ability, delay: numbe
       ? (estagioDoGolpe(ability.statChanges)?.direcao ?? 'diminui')
       : undefined,
     statusStat: !isDamagingAbility(ability) ? estagioDoGolpe(ability.statChanges)?.stat : undefined,
+    statusMudancas: !isDamagingAbility(ability) ? mudancasDoGolpe(ability.statChanges) : undefined,
     seguir: attacker,
   }
 }
@@ -2289,7 +2298,11 @@ function anunciarEstagios(world: WorldState, alvo: WorldEntity, mudancas: StatCh
   const texto = mudancas
     .map((m) => {
       const total = alvo.estagios[m.stat] ?? 0
-      return `${ROTULO_DE_STAT[m.stat] ?? m.stat} ${formatarVariacao(multiplicadorDoStat(m.stat, total))}`
+      // Setas do TOTAL (plano 2026-12-06-buffs-debuffs): o mesmo vocabulario da
+      // etiqueta que fica embaixo da barra de HP, pra o flutuante e o estado se
+      // reconhecerem.
+      return [ROTULO_DE_STAT[m.stat] ?? m.stat, setasDeEstagio(total), formatarVariacao(multiplicadorDoStat(m.stat, total))]
+        .filter(Boolean).join(' ')
     })
     .join('  ')
   world.effects.push(createWorldEffect(world.counters, {

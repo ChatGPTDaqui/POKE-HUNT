@@ -91,7 +91,7 @@ const { vfxDoGolpe } = await import('@/data/moveVfx')
 // este arquivo mede continua sendo a precedencia da arte por golpe sobre a
 // generica — so que a generica agora e uma escrita, e nao um arquivo.
 const { textoDoSelo } = await import('@/data/statLabels')
-const seloEsperado = () => textoDoSelo('atkFis', false)
+const seloEsperado = () => textoDoSelo('atkFis', -1)
 
 // Os tres golpes de status que tinham arte propria engolida, com o TIPO que
 // causava o engolimento. Sao dados, nao suposicao: cada um sai do cadastro.

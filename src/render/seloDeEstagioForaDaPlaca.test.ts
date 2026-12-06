@@ -111,7 +111,8 @@ const { drawEffect, SELO_ALTURA_DO_TEXTO } = await import('./sprites')
 
 /** A caixa do selo, a partir do canto superior direito que o `fillText` recebe. */
 function retanguloDoSelo() {
-  const e = escritas.find((x) => /^[+−]/.test(x.texto))
+  // Desde o plano 2026-12-06 o selo e `AtkF▲`/`AtkF▼`: sigla e seta.
+  const e = escritas.find((x) => /[▲▼]$/.test(x.texto))
   if (!e) return null
   return {
     x: e.x - e.texto.length * LARGURA_POR_LETRA,
@@ -125,16 +126,16 @@ function retanguloDoSelo() {
 describe('a geometria do selo de estagio (PH-480/PH-485/PH-493)', () => {
   beforeEach(() => { escritas = [] })
 
-  it('escreve a SIGLA com o sinal, e nao desenha glifo nenhum', () => {
+  it('escreve a SIGLA com a seta, e nao desenha glifo nenhum', () => {
     // PH-493: o pedido foi textual — "retirar os simbolos... substituir pelas
-    // abreviacoes de letras como -Atk, +Vel". `atkFis` caindo tem que virar
-    // `−AtkF`, e o sinal e o segundo canal (o primeiro e a cor) que diz a
-    // direcao pra quem nao separa verde de vermelho.
+    // abreviacoes de letras". O plano 2026-12-06 trocou o sinal pela SETA
+    // (`AtkF▼`): ela e o segundo canal (o primeiro e a cor) que diz a direcao
+    // pra quem nao separa verde de vermelho, e a contagem diz a intensidade.
     drawEffect(ctxEspiao(), efeitoDeStatus('diminui'), mundo)
-    expect(retanguloDoSelo()?.texto).toBe('−AtkF')
+    expect(retanguloDoSelo()?.texto).toBe('AtkF▼')
     escritas = []
     drawEffect(ctxEspiao(), efeitoDeStatus('aumenta'), mundo)
-    expect(retanguloDoSelo()?.texto).toBe('+AtkF')
+    expect(retanguloDoSelo()?.texto).toBe('AtkF▲')
   })
 
   it('NAO invade a faixa da placa de nome — o defeito da PH-485', () => {
@@ -197,5 +198,16 @@ describe('a geometria do selo de estagio (PH-480/PH-485/PH-493)', () => {
     escritas = []
     drawEffect(ctxEspiao(), efeitoDeStatus('diminui'), { player: null, enemies: [] } as never)
     expect(retanguloDoSelo(), 'o selo sumiu quando o alvo saiu de campo').not.toBeNull()
+  })
+
+  it('golpe de varios atributos escreve uma linha por mudanca, com a intensidade', () => {
+    // Dragon Dance anunciava so `+AtkF` e calava a Velocidade.
+    const efeito = { ...(efeitoDeStatus('aumenta') as object), statusMudancas: [
+      { stat: 'atkFis', estagios: 1 }, { stat: 'speed', estagios: 2 },
+    ] } as never
+    drawEffect(ctxEspiao(), efeito, mundo)
+    const linhas = escritas.filter((x) => /[▲▼]$/.test(x.texto))
+    expect(linhas.map((l) => l.texto)).toEqual(['AtkF▲', 'Vel▲▲'])
+    expect(linhas[1].y).toBeGreaterThan(linhas[0].y)
   })
 })

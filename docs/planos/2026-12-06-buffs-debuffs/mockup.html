@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>Buffs e debuffs: hoje x proposta</title>
+<!--
+  Protótipo estático do plano docs/planos/2026-12-06-buffs-debuffs-visual.md.
+  O fundo é o quadro REAL da hunt (atual-campo-status.png, Route 46, zoom 2,5x
+  recortado e ampliado 1,4x). A coluna "Proposta" redesenha por cima só o que a
+  proposta muda: a fileira de efeitos sob a barra de HP e o HUD.
+  Abrir com o dev server: /docs/planos/2026-12-06-buffs-debuffs/mockup.html
+-->
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 20px; background: #14171a; color: #dfe4ea; font: 13px/1.45 system-ui, sans-serif; }
+  .linha { display: flex; gap: 28px; align-items: flex-start; }
+  h2 { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #9aa3ad; margin: 0 0 8px; }
+  canvas { display: block; image-rendering: pixelated; border: 1px solid #2a3037; }
+  .hud { margin-top: 14px; padding: 12px; background: #4a6b3a; border: 1px solid #2a3037; width: 636px; box-sizing: border-box; }
+  .fileira { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .fileira + .fileira { margin-top: 8px; }
+  .dono { display: flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; background: rgba(12,14,20,.72); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #e8ecf1; min-width: 74px; }
+  .chip { position: relative; display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 9px 0 7px; background: rgba(12,14,20,.82); color: #f1f3f6; font-weight: 700; font-size: 13px; overflow: hidden; }
+  .chip small { font-weight: 600; font-size: 11px; color: #c8ced6; }
+  /* POLARIDADE PELA FORMA, NAO SO PELA COR: bom = capsula, ruim = canto reto. */
+  .bom { border-radius: 999px; border: 2px solid var(--c); }
+  .ruim { border-radius: 3px; border: 2px solid var(--c); }
+  .marca { display: inline-block; width: 4px; align-self: stretch; margin: 5px 0; background: var(--c); }
+  /* prazo: a barra que esvazia na base do chip */
+  .prazo { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--c); opacity: .9; }
+  .acaba { animation: pisca .6s steps(2) infinite; }
+  @keyframes pisca { 50% { opacity: .35; } }
+  .legenda { margin-top: 16px; max-width: 1300px; color: #b9c1ca; }
+  .legenda b { color: #e8ecf1; }
+</style>
+</head>
+<body>
+<div class="linha">
+  <div>
+    <h2>Hoje (quadro real)</h2>
+    <canvas id="hoje"></canvas>
+    <div class="hud" id="hudHoje"></div>
+  </div>
+  <div>
+    <h2>Proposta</h2>
+    <canvas id="proposta"></canvas>
+    <div class="hud">
+      <div class="fileira">
+        <span class="dono">Seu Pikachu</span>
+        <span class="chip ruim" style="--c:#facc15"><span class="marca"></span>PAR<small>Paralisia</small></span>
+        <span class="chip bom" style="--c:#4ade80">AtkF ▲▲<small>+100%</small><span class="prazo" style="width:70%"></span></span>
+        <span class="chip ruim acaba" style="--c:#fb7185">Vel ▼<small>−33% · 4s</small><span class="prazo" style="width:18%"></span></span>
+        <span class="chip bom" style="--c:#5eead4">Reflexo<small>físico −50%</small><span class="prazo" style="width:55%"></span></span>
+      </div>
+      <div class="fileira">
+        <span class="dono">Alvo · Pidgey</span>
+        <span class="chip ruim" style="--c:#f97316"><span class="marca"></span>QUE<small>Queimadura</small></span>
+        <span class="chip ruim" style="--c:#f472b6">Confuso<small>9s</small><span class="prazo" style="width:50%"></span></span>
+        <span class="chip ruim" style="--c:#fb7185">Def ▼<small>−33%</small><span class="prazo" style="width:80%"></span></span>
+        <span class="chip ruim" style="--c:#84cc16">Semente<small>drena HP</small></span>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="legenda">
+  <b>No campo</b> (só o seu POKE e o alvo): uma fileira curta logo abaixo da barra de HP, no vão que já existe até a cabeça.
+  Ordem fixa: condição principal → atributos (sigla + setas, uma seta por estágio, até três) → contador do resto (“+2”).
+  Bom = cápsula verde-água; ruim = canto reto vermelho/cor da condição. A forma e a seta carregam a direção sem depender da cor.
+  <b>No HUD</b>: o nome por extenso, o efeito em uma linha e o prazo como barra que esvazia; pisca nos últimos dois turnos.
+</p>
+<script>
+const ESC = 2
+const img = new Image()
+img.src = 'atual-campo-status.png'
+img.onload = () => {
+  for (const id of ['hoje', 'proposta']) {
+    const c = document.getElementById(id)
+    c.width = img.width * ESC; c.height = img.height * ESC
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false
+    x.drawImage(img, 0, 0, c.width, c.height)
+  }
+  desenharProposta(document.getElementById('proposta').getContext('2d'))
+  hudDeHoje()
+}
+
+// Coordenadas medidas no PNG de 330x440 (multiplicar por ESC).
+function chip(x, cx, cy, txt, cor, bom, setas) {
+  x.save()
+  x.font = 'bold 17px system-ui, sans-serif'
+  const tw = x.measureText(txt).width + (setas ? 12 : 0)
+  const w = tw + 12, h = 22, l = cx - w / 2, t = cy
+  x.fillStyle = 'rgba(12,14,20,.85)'
+  x.strokeStyle = cor; x.lineWidth = 2
+  x.beginPath()
+  if (x.roundRect) x.roundRect(l, t, w, h, bom ? h / 2 : 2); else x.rect(l, t, w, h)
+  x.fill(); x.stroke()
+  x.fillStyle = cor === '#facc15' || cor === '#f97316' ? cor : '#f1f3f6'
+  x.textBaseline = 'middle'
+  x.fillText(txt, l + 6, t + h / 2 + 1)
+  if (setas) { x.fillStyle = cor; x.fillText(setas, l + 6 + x.measureText(txt).width + 1, t + h / 2 + 1) }
+  x.restore()
+  return w
+}
+function fileira(x, centro, y, itens) {
+  x.font = 'bold 17px system-ui, sans-serif'
+  const larg = itens.map((i) => x.measureText(i[0]).width + (i[3] ? x.measureText(i[3]).width + 1 : 0) + 12)
+  const total = larg.reduce((a, b) => a + b, 0) + (itens.length - 1) * 4
+  let l = centro - total / 2
+  itens.forEach((it, k) => { chip(x, l + larg[k] / 2, y, it[0], it[1], it[2], it[3]); l += larg[k] + 4 })
+}
+function desenharProposta(x) {
+  const E = ESC
+  // Pikachu: barra de HP em ~y108 (png). A fileira entra logo abaixo.
+  fileira(x, 164 * E, 112 * E, [
+    ['PAR', '#facc15', false],
+    ['AtkF', '#4ade80', true, '▲▲'],
+    ['Vel', '#fb7185', false, '▼'],
+    ['+1', '#5eead4', true],
+  ])
+  // Pidgey: o redemoinho de confusão (que hoje cobre a barra) continua no PNG de
+  // fundo; na proposta ele sobe pra fora da placa — ver o relatório, item P0-4.
+  fileira(x, 178 * E, 324 * E, [
+    ['QUE', '#f97316', false],
+    ['Def', '#fb7185', false, '▼'],
+    ['+2', '#fb7185', false],
+  ])
+  // anúncio no instante da aplicação: texto flutuante curto, opaco
+  x.save()
+  x.font = 'bold 19px system-ui, sans-serif'; x.textAlign = 'center'
+  x.lineWidth = 4; x.strokeStyle = 'rgba(12,14,20,.9)'; x.fillStyle = '#4ade80'
+  x.strokeText('Ataque ▲▲', 164 * E, 138 * E); x.fillText('Ataque ▲▲', 164 * E, 138 * E)
+  x.restore()
+}
+function hudDeHoje() {
+  const h = document.getElementById('hudHoje')
+  const im = new Image(); im.src = 'atual-hud-selos.png'
+  im.style.cssText = 'display:block;width:100%;image-rendering:pixelated'
+  h.style.padding = '0'; h.appendChild(im)
+}
+</script>
+</body>
+</html>
