@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<base href="/" />
+<title>Efeitos no campo</title>
+<!--
+  BANCADA DOS BUFFS E DEBUFFS NO CAMPO (plano docs/planos/2026-12-06-buffs-debuffs-visual.md)
+
+  O motor e o renderer DE VERDADE, num mapa real, com N efeitos aplicados no
+  POKE do jogador e no alvo — o quadro que um jogador logado veria, sem precisar
+  de conta. Foi assim que o diagnostico do plano tirou os prints.
+
+     npm run dev
+     abrir http://localhost:5173/scripts/harness/efeitos-no-campo.html
+       ?mapa=route_46&especie=pikachu&cinza=1
+
+  `cinza=1` desenha em escala de cinza: o teste de acessibilidade do plano
+  (bom/ruim tem que se separar sem cor — pela forma e pela seta).
+  `window.__aplicar('cheio' | 'atributos' | 'controle' | 'limpo')` troca o cenario.
+-->
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #14171a; color: #dfe4ea; font: 12px/1.5 ui-monospace, monospace; padding: 12px; }
+  canvas { background: #000; display: block; image-rendering: pixelated; }
+  .cinza canvas { filter: grayscale(1); }
+  button { margin-right: 6px; }
+</style>
+</head>
+<body>
+<p>
+  <button data-c="cheio">cheio</button><button data-c="atributos">atributos</button>
+  <button data-c="controle">controle e proteção</button><button data-c="limpo">limpo</button>
+  <label><input type="checkbox" id="cinza" /> escala de cinza</label>
+</p>
+<canvas id="tela" width="960" height="540"></canvas>
+<script type="module">
+import { createRng } from '/src/core/rng.ts'
+import { createPokeInstance } from '/src/data/pokes.ts'
+import { buildMapWorld, stepWorld } from '/src/engine/simulation.ts'
+import { aplicarEstagioUnico } from '/src/engine/systems/statusSystem.ts'
+import { useGameStateStore } from '/src/stores/gameStateStore.ts'
+import { Renderer } from '/src/render/renderer.ts'
+
+const params = new URLSearchParams(location.search)
+const MAPA = params.get('mapa') || 'route_46'
+const ESPECIE = params.get('especie') || 'pikachu'
+const renderer = new Renderer(document.getElementById('tela'))
+
+const gs = useGameStateStore.getState()
+gs.resetToDefaults()
+const poke = createPokeInstance(createRng(11), ESPECIE, 30)
+poke.stats = { ...poke.stats, hp: 99999 }
+poke.hp = 99999
+gs.addPokeToTeam(poke)
+gs.setActiveIndex(0)
+const world = buildMapWorld(MAPA, useGameStateStore.getState().team[0], {
+  seed: 0, rng: createRng(7), counters: { entity: 1, effect: 1, pendingHit: 1 },
+})
+// Anda ate o jogador escolher um alvo; depois congela a simulacao.
+for (let i = 0; i < 60 * 60 && !world.player.targetId; i++) stepWorld(world, 1 / 60, useGameStateStore.getState())
+const p = world.player
+const alvo = world.enemies.find((e) => e.id === p.targetId) ?? world.enemies[0]
+p.targetId = alvo.id
+for (const e of world.enemies) if (e !== alvo) e.x = -9999
+alvo.x = p.x; alvo.y = p.y + 70
+world.effects.length = 0
+
+function limpar(e) {
+  e.poke.status = null; e.statusVolatil = null
+  e.estagios = {}; e.estagiosFonte = {}
+  e.escudos = {}; e.seeded = undefined; e.presoAte = 0; e.silenciadoAte = 0; e.substitutoHp = 0
+}
+const estagio = (e, stat, n, proprio) => aplicarEstagioUnico(e, stat, n, { id: `bancada-${stat}`, tipo: 'golpe', proprio, deQuem: 'Bancada' })
+
+const CENARIOS = {
+  limpo() {},
+  atributos() {
+    estagio(p, 'atkFis', 2, true); estagio(p, 'speed', -1, false)
+    estagio(alvo, 'def', -1, false); estagio(alvo, 'atkEsp', 3, true)
+  },
+  controle() {
+    p.escudos = { reflect: 15, lightScreen: 15 }; p.substitutoHp = 30
+    alvo.seeded = { sourceId: p.id }; alvo.presoAte = 9; alvo.silenciadoAte = 6
+  },
+  cheio() {
+    p.poke.status = { tipo: 'paralysis', turnosRestantes: null }
+    estagio(p, 'atkFis', 2, true); estagio(p, 'speed', -1, false)
+    p.escudos = { reflect: 15 }
+    alvo.poke.status = { tipo: 'burn', turnosRestantes: null }
+    alvo.statusVolatil = { tipo: 'confusion', turnosRestantes: 3 }
+    estagio(alvo, 'def', -1, false)
+    alvo.seeded = { sourceId: p.id }
+  },
+}
+
+window.__aplicar = (nome) => { limpar(p); limpar(alvo); CENARIOS[nome](); }
+window.__aplicar('cheio')
+function quadro() { renderer.renderMap(world.mapDef, world); requestAnimationFrame(quadro) }
+requestAnimationFrame(quadro)
+
+for (const b of document.querySelectorAll('button[data-c]')) b.onclick = () => window.__aplicar(b.dataset.c)
+const cinza = document.getElementById('cinza')
+cinza.checked = params.get('cinza') === '1'
+const aplicaCinza = () => document.body.classList.toggle('cinza', cinza.checked)
+cinza.onchange = aplicaCinza; aplicaCinza()
+window.__world = world
+</script>
+</body>
+</html>

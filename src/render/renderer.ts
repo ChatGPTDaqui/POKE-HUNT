@@ -4,8 +4,9 @@
 //
 // Hospital mostra só o treinador; a entidade Pokémon permanece intacta no
 // worldStore para cura e cabeçalho. Apresentação nunca muta o estado do motor.
+import { drawFileiraDeEfeitos, VAO_ABAIXO_DA_BARRA } from './fileiraDeEfeitos'
 import {
-  drawEntity, drawCorpoPorCima, drawCuraDaEntidade, drawHpBar, drawNameLevelTag, drawEffect, drawMapBackground, readyImage,
+  baseDaBarraDeHp, drawEntity, drawCorpoPorCima, drawCuraDaEntidade, drawHpBar, drawNameLevelTag, drawEffect, drawMapBackground, readyImage,
   drawMarcaDoAlvo, drawMarcaDoJogador, planejarTextoDeCombate, definirMovimentoReduzidoNoCorpo, definirDueloNoCorpo,
 } from './sprites'
 import { desenharAmbiente } from './ambiente'
@@ -72,6 +73,12 @@ function lugaresDaBolaNoDuelo(mapDef: MapDef, sala: WorldState['sala']): { meu: 
   const meu = spawnPointParaSala(mapDef.id, sala)
   const dele = spawnInimigoParaSala(mapDef.id, sala)
   return meu && dele ? { meu, dele } : null
+}
+
+/** A fileira de efeitos encostada embaixo da barra de HP (render/fileiraDeEfeitos.ts). */
+function desenharFileiraSobABarra(ctx: CanvasRenderingContext2D, entidade: WorldEntity): void {
+  const base = baseDaBarraDeHp(entidade)
+  drawFileiraDeEfeitos(ctx, entidade, entidade.x, base.y + VAO_ABAIXO_DA_BARRA)
 }
 
 export class Renderer {
@@ -433,6 +440,9 @@ export class Renderer {
       if (enemy.poke.hp > 0) {
         drawHpBar(ctx, enemy, enemy.id === idDoAlvo)
         drawNameLevelTag(ctx, enemy, tipoDeProtetorAtual)
+        // Fileira de efeitos so no ALVO (plano 2026-12-06-buffs-debuffs, 3.1),
+        // a mesma regra da porcentagem de HP.
+        if (enemy.id === idDoAlvo) desenharFileiraSobABarra(ctx, enemy)
       }
     }
 
@@ -450,6 +460,7 @@ export class Renderer {
       // seria apagar um dado que so existe aqui (PH-193).
       drawHpBar(ctx, jogadorVivo)
       drawNameLevelTag(ctx, jogadorVivo)
+      desenharFileiraSobABarra(ctx, jogadorVivo)
     }
     if (peDoTreinadorAgora && !treinadorAtras) this.treinador.desenhar(ctx)
 

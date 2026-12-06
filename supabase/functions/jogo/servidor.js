@@ -67397,7 +67397,7 @@ function findEntityById(player, enemies, id) {
 //#endregion
 //#region src/engine/effect.ts
 function createWorldEffect(counters, params) {
-	const { type, x, y, targetX, targetY, radius = 10, color = "#fff", duration = .25, delay = 0, value, effectiveness, effectivenessLabel, isCrit, text, unit, isAoe, owner = null, laneSize = 1, worldSize, elementType, abilityId, acertosVisuais, anguloDeAtaque, origemX, origemY, ballItemId, success, statusDirection, statusStat, itemId, seguir = null, apontarPara = null } = params;
+	const { type, x, y, targetX, targetY, radius = 10, color = "#fff", duration = .25, delay = 0, value, effectiveness, effectivenessLabel, isCrit, text, unit, isAoe, owner = null, laneSize = 1, worldSize, elementType, abilityId, acertosVisuais, anguloDeAtaque, origemX, origemY, ballItemId, success, statusDirection, statusStat, statusMudancas, itemId, seguir = null, apontarPara = null } = params;
 	const id = `effect-${counters.effect++}`;
 	const lane = owner ? claimEffectLane(owner, id, laneSize) : 0;
 	return {
@@ -67430,6 +67430,7 @@ function createWorldEffect(counters, params) {
 		success,
 		statusDirection,
 		statusStat,
+		statusMudancas,
 		itemId,
 		laneSize,
 		ownerId: owner ? owner.id : null,
@@ -67804,6 +67805,50 @@ function formatarVariacao(mult) {
 	return pct >= 0 ? `+${pct}%` : `−${Math.abs(pct)}%`;
 }
 `${TURNO_SEGUNDOS}`;
+//#endregion
+//#region src/data/statLabels.ts
+var STAT_LABEL = {
+	hp: "HP",
+	atkFis: "Atk Fís",
+	atkEsp: "Atk Esp",
+	def: "Def",
+	defEsp: "Def Esp",
+	speed: "Vel"
+};
+var STAT_ORDER = [
+	"hp",
+	"atkFis",
+	"atkEsp",
+	"def",
+	"defEsp",
+	"speed"
+];
+/**
+* "+3 HP, +2 Atk Fís, +1 Vel" — so os atributos que realmente subiram.
+*
+* Devolve string vazia quando nada mudou: em nivel alto de uma curva lenta um
+* level-up pode nao mover atributo nenhum (a formula do Gen2 e inteira e
+* arredonda pra baixo), e escrever "ganhou: " sem nada depois pareceria bug.
+*/
+function formatStatGains(gains) {
+	if (!gains) return "";
+	return STAT_ORDER.filter((key) => (gains[key] ?? 0) > 0).map((key) => `+${gains[key]} ${STAT_LABEL[key]}`).join(", ");
+}
+STAT_LABEL.atkFis, STAT_LABEL.atkEsp, STAT_LABEL.def, STAT_LABEL.defEsp, STAT_LABEL.speed;
+/**
+* Setas de intensidade: uma por estagio, ate tres (`▲`, `▲▲`, `▲▲▲`; `▼` pra
+* baixo). Plano docs/planos/2026-12-06-buffs-debuffs-visual.md, item 3.2.
+*
+* TRES E O TETO, e nao seis: a serie principal tambem fala em tres degraus
+* ("subiu", "subiu muito", "subiu drasticamente"), e quatro setas numa etiqueta
+* de 11px ja nao se contam de relance. O numero exato continua no HUD, em
+* porcentagem.
+*/
+function setasDeEstagio(estagios) {
+	if (estagios === 0) return "";
+	const n = Math.min(3, Math.abs(Math.trunc(estagios)) || 1);
+	return (estagios > 0 ? "▲" : "▼").repeat(n);
+}
 //#endregion
 //#region src/data/traitEffects.ts
 /** Dobra a Velocidade no clima correspondente (Gen VII: 2x, nao 1.5x). */
@@ -151008,6 +151053,14 @@ function travarAteOGolpeAcabar(atacante, ability, tempo) {
 function removerEfeitoDoGolpe(world, efeitoId) {
 	if (efeitoId) world.effects = world.effects.filter((e) => e.id !== efeitoId);
 }
+/** As mudancas de atributo do golpe, copiadas pro efeito (o efeito sobrevive ao golpe). */
+function mudancasDoGolpe(statChanges) {
+	if (!statChanges?.length) return void 0;
+	return statChanges.map((m) => ({
+		stat: m.stat,
+		estagios: m.estagios
+	}));
+}
 function efeitoDoGolpeUnico(attacker, local, ability, extra) {
 	const mesmoLugar = local.x === attacker.x && local.y === attacker.y;
 	return {
@@ -151029,6 +151082,7 @@ function efeitoDoGolpeUnico(attacker, local, ability, extra) {
 		abilityId: ability.id,
 		statusDirection: !isDamagingAbility(ability) ? estagioDoGolpe(ability.statChanges)?.direcao ?? "diminui" : void 0,
 		statusStat: !isDamagingAbility(ability) ? estagioDoGolpe(ability.statChanges)?.stat : void 0,
+		statusMudancas: !isDamagingAbility(ability) ? mudancasDoGolpe(ability.statChanges) : void 0,
 		seguir: local,
 		apontarPara: mesmoLugar || !ehDirecional(ability.id) ? void 0 : attacker
 	};
@@ -151051,6 +151105,7 @@ function anelDoGolpeEmArea(attacker, ability, delay) {
 		abilityId: ability.id,
 		statusDirection: !isDamagingAbility(ability) ? estagioDoGolpe(ability.statChanges)?.direcao ?? "diminui" : void 0,
 		statusStat: !isDamagingAbility(ability) ? estagioDoGolpe(ability.statChanges)?.stat : void 0,
+		statusMudancas: !isDamagingAbility(ability) ? mudancasDoGolpe(ability.statChanges) : void 0,
 		seguir: attacker
 	};
 }
@@ -151120,7 +151175,11 @@ var ROTULO_DE_STAT = {
 function anunciarEstagios(world, alvo, mudancas) {
 	const texto = mudancas.map((m) => {
 		const total = alvo.estagios[m.stat] ?? 0;
-		return `${ROTULO_DE_STAT[m.stat] ?? m.stat} ${formatarVariacao(multiplicadorDoStat(m.stat, total))}`;
+		return [
+			ROTULO_DE_STAT[m.stat] ?? m.stat,
+			setasDeEstagio(total),
+			formatarVariacao(multiplicadorDoStat(m.stat, total))
+		].filter(Boolean).join(" ");
 	}).join("  ");
 	world.effects.push(createWorldEffect(world.counters, {
 		type: "abilityName",
@@ -152922,36 +152981,6 @@ function rodarArena(opcoes, passo) {
 	};
 }
 //#endregion
-//#region src/data/statLabels.ts
-var STAT_LABEL = {
-	hp: "HP",
-	atkFis: "Atk Fís",
-	atkEsp: "Atk Esp",
-	def: "Def",
-	defEsp: "Def Esp",
-	speed: "Vel"
-};
-var STAT_ORDER = [
-	"hp",
-	"atkFis",
-	"atkEsp",
-	"def",
-	"defEsp",
-	"speed"
-];
-/**
-* "+3 HP, +2 Atk Fís, +1 Vel" — so os atributos que realmente subiram.
-*
-* Devolve string vazia quando nada mudou: em nivel alto de uma curva lenta um
-* level-up pode nao mover atributo nenhum (a formula do Gen2 e inteira e
-* arredonda pra baixo), e escrever "ganhou: " sem nada depois pareceria bug.
-*/
-function formatStatGains(gains) {
-	if (!gains) return "";
-	return STAT_ORDER.filter((key) => (gains[key] ?? 0) > 0).map((key) => `+${gains[key]} ${STAT_LABEL[key]}`).join(", ");
-}
-STAT_LABEL.atkFis, STAT_LABEL.atkEsp, STAT_LABEL.def, STAT_LABEL.defEsp, STAT_LABEL.speed;
-//#endregion
 //#region src/engine/systems/economySystem.ts
 var formulaEngine$3 = createFormulaEngine(FORMULAS);
 var POKEMON_SELL_DIVISOR = formulaEngine$3.eval("POKEMON_SELL_DIVISOR");
@@ -154357,7 +154386,7 @@ function recordPokedexKill(gameState, speciesId, isShiny) {
 	gameState.setPokedexKillEntry(speciesId, next);
 }
 //#endregion
-//#region node_modules/zustand/esm/vanilla.mjs
+//#region ../NOVO POKE IDLE/node_modules/zustand/esm/vanilla.mjs
 var createStoreImpl = (createState) => {
 	let state;
 	const listeners = /* @__PURE__ */ new Set();

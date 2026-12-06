@@ -659,6 +659,11 @@ export interface WorldEffect {
   // hora do desenho leria o estado do POKE 1,1s depois — depois de outro golpe
   // ter mexido em outro atributo.
   statusStat?: StatDeEstagio
+  // TODAS as mudancas de atributo do golpe, com a intensidade (plano
+  // 2026-12-06-buffs-debuffs, P0). `statusStat` diz so a primeira, e por isso
+  // Dragon Dance anunciava `+AtkF` e calava a Velocidade, e +1 e +2 saiam
+  // iguais. O selo desenha uma linha por item.
+  statusMudancas?: { stat: StatDeEstagio; estagios: number }[]
   ballItemId?: string
   success?: boolean
   laneSize: number

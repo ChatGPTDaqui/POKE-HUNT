@@ -25,7 +25,6 @@ import { getEncounter } from './enemies'
 import { faceIconUrl, spriteUrl } from './sprites'
 import { todasAsTirasDeVfx, tirasDeVfxDosTipos } from './vfxTiras'
 import { todosOsIconesDeHabilidade } from './abilityIcons'
-import { todosOsVfxDeStatus } from './statusVfx'
 import { urlDeCondicaoAplicada } from './estagioVfx'
 import { todasAsTirasDeProps } from '@/render/ambienteProps'
 import { primeImage } from '@/render/sprites'
@@ -234,7 +233,7 @@ export async function preloadHunt(
   // parada no cenario em vez de piscar durante um golpe.
   const efeitos = [
     ...tirasDeVfxDosTipos(tiposDeGolpe([...time.especies, ...pool], time.golpes)),
-    ...todosOsIconesDeHabilidade(), ...todosOsVfxDeStatus(),
+    ...todosOsIconesDeHabilidade(),
     ...todasAsTirasDeProps(),
     // PH-416: o selo de status. Golpe de status e das primeiras coisas que
     // acontecem numa hunt (o auto-play usa o que o POKE sabe, e Growl/Tail
