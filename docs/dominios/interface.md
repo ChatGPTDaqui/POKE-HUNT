@@ -83,6 +83,20 @@ liberar altura. Auto não participa desse recolhimento: precisa acompanhar a bat
 Compactar espaçamentos e duplicações, não reduzir tipografia nem alvos de toque.
 Evidência e limites da varredura: [auditoria de densidade](../planos/2026-10-11-espaco-util-interface.md).
 
+## Idiomas (inglês e espanhol)
+
+O jogo é escrito em português e os textos continuam direto no JSX e nos dados. A tradução
+acontece na saída, em `src/features/traducao`: um `MutationObserver` troca nós de texto e os
+atributos `title`, `placeholder`, `aria-label`, `alt`, e o Canvas é coberto por
+`fillText`/`strokeText`/`measureText`. A chave do dicionário é o próprio texto em português,
+com espaços colapsados, números trocados por `#` e trechos de template como `{0}`.
+
+- Texto sem entrada aparece em português: frase nova nunca quebra a tela, só fica sem tradução.
+- Escolha em Ajustes > Geral (`IdiomaSelector`) e na tela inicial; salva em `poke.idioma`.
+- `translate="no"` ou `data-sem-traducao` protege um trecho (nomes, chat).
+- Os dicionários `dicionarios/en.ts` e `es.ts` carregam sob demanda e ficam fora dos testes de copy.
+- Texto novo de tela precisa de entrada nos dois dicionários para sair traduzido.
+
 ## Consulta detalhada
 
 - [O fundamento: escala fluida em em](../arquivo/2026-09-08/docs/09-interface.md#o-fundamento-escala-fluida-em-em)
