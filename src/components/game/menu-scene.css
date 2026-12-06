@@ -15,14 +15,14 @@
 .inventory-detail {
   display: flex; flex-wrap: wrap; align-items: center; gap: .65em;
   min-width: 0; padding: .85em;
-  border: 1px solid var(--menu-edge); border-radius: .8em;
+  border: 1px solid var(--menu-edge); border-radius: 0;
   background: linear-gradient(145deg, color-mix(in srgb, var(--menu-accent) 9%, var(--color-n900)), var(--color-n900));
 }
 .inventory-detail > .detail-identity { flex: 1 1 9em; min-width: 0; }
 .inventory-detail .detail-actions { display: flex; flex-wrap: wrap; width: 100%; gap: .4em; border-top: 1px solid var(--color-n700); padding-top: .65em; }
-.selection-hint { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5em; min-height: 10em; padding: 1em; text-align: center; color: var(--color-n400); font-size: .85em; border: 1px dashed var(--color-n700); border-radius: .8em; }
+.selection-hint { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5em; min-height: 10em; padding: 1em; text-align: center; color: var(--color-n400); font-size: .85em; border: 1px dashed var(--color-n700); border-radius: 0; }
 .trainer-menu[data-layout='compacto'] .selection-hint { min-height: 0; flex-direction: row; padding: .4em; }
-.inventory-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .4em; padding: .5em; border: 1px solid var(--color-n700); border-radius: .65em; background: var(--color-n900); }
+.inventory-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .4em; padding: .5em; border: 1px solid var(--color-n700); border-radius: 0; background: var(--color-n900); }
 .inventory-grid { scrollbar-gutter: stable; align-content: start; }
 .trainer-menu .inventory-grid { background: #080b12; border-color: var(--color-n700); padding: .45em; }
 .trainer-menu .inventory-slot { background: linear-gradient(145deg, #202633, #11151e); box-shadow: inset 0 1px 0 #ffffff0a; }
@@ -30,16 +30,16 @@
 .inventory-slot:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .trainer-menu .inventory-slot:not(:disabled):hover { border-color: var(--menu-accent); }
 .trainer-menu .inventory-slot img { image-rendering: pixelated; }
-.shop-counter { min-width: 0; padding: .55em; border: 1px solid var(--color-n700); border-radius: .8em; background: linear-gradient(180deg, #211d151f, #0e1016); }
+.shop-counter { min-width: 0; padding: .55em; border: 1px solid var(--color-n700); border-radius: 0; background: linear-gradient(180deg, #211d151f, #0e1016); }
 .shop-product { border-color: var(--color-n700); background: linear-gradient(135deg, #252218, var(--color-n900) 65%); }
 .team-roster { display: flex; flex-direction: column; gap: .6em; }
 .team-member { border-color: var(--color-n700); border-left: .25em solid var(--color-n700); background: linear-gradient(110deg, #1a2330, var(--color-n900) 65%); }
 .team-member.is-active { border-left-color: var(--color-hp); background: linear-gradient(110deg, #19352d, var(--color-n900) 65%); }
 .team-position { align-self: flex-start; font-family: var(--font-mono); font-size: .75em; color: var(--color-n400); }
-.arena-surface { padding: .8em; border: 1px solid var(--color-n700); border-radius: .8em; background: linear-gradient(125deg, #2b211c, var(--color-n900) 70%); }
+.arena-surface { padding: .8em; border: 1px solid var(--color-n700); border-radius: 0; background: linear-gradient(125deg, #2b211c, var(--color-n900) 70%); }
 .formation-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6em; }
 .trainer-menu[data-layout='compacto'] .formation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.formation-slot { min-width: 0; min-height: 9em; display: flex; flex-direction: column; gap: .45em; padding: .65em; border: 1px solid var(--color-n700); border-radius: .75em; background: radial-gradient(ellipse at top, #3c302c55, transparent), var(--color-n900); }
+.formation-slot { min-width: 0; min-height: 9em; display: flex; flex-direction: column; gap: .45em; padding: .65em; border: 1px solid var(--color-n700); border-radius: 0; background: radial-gradient(ellipse at top, #3c302c55, transparent), var(--color-n900); }
 .formation-slot.is-selected { border-color: var(--menu-accent); }
 .formation-empty { align-items: center; justify-content: center; border-style: dashed; color: var(--color-n400); cursor: pointer; }
 .formation-empty:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: 2px; }
@@ -48,9 +48,9 @@
 .trainer-menu[data-layout='compacto'] .inventory-grid { max-height: 10em !important; }
 /* Coluna VENDER da Loja: acompanha a lista de compra ao lado (pendencias da auditoria dos menus). */
 .trainer-menu[data-layout='compacto'] .inventory-grid.grade-da-venda { max-height: 24em !important; }
-.formation-picker { margin-top: .7em; padding: .65em; border: 1px solid var(--menu-edge); border-radius: .8em; background: var(--color-n900); }
+.formation-picker { margin-top: .7em; padding: .65em; border: 1px solid var(--menu-edge); border-radius: 0; background: var(--color-n900); }
 .candidate-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr)); gap: .4em; max-height: 17em; overflow-y: auto; margin-top: .6em; }
-.candidate { display: flex; align-items: center; gap: .6em; min-width: 0; min-height: 44px; padding: .5em; border: 1px solid var(--color-n700); border-radius: .6em; text-align: left; cursor: pointer; }
+.candidate { display: flex; align-items: center; gap: .6em; min-width: 0; min-height: 44px; padding: .5em; border: 1px solid var(--color-n700); border-radius: 0; text-align: left; cursor: pointer; }
 .candidate:hover, .candidate:focus-visible { border-color: var(--menu-accent); background: #ffffff08; outline: 2px solid transparent; }
 .candidate:disabled { opacity: .5; cursor: wait; }
 @media (prefers-reduced-motion: no-preference) {
