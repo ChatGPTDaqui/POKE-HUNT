@@ -142,6 +142,31 @@
   letter-spacing: .01em;
 }
 
+/* ---------- faixas e cartões soltos sobre o mapa ----------
+   Faixa do passo, diário, splash de sala, toasts e afins usavam fundo de
+   cartão com opacidade (`bg-menu-card/92`) e às vezes blur. No site nada é
+   translúcido: aqui viram superfície opaca com a mesma moldura das janelas.
+   Os tingimentos de destaque (`bg-menu-brand/15`, `bg-n800/70`) e as
+   camadas escuras de fundo (`bg-black/…`) continuam como estão. */
+:root :is([class*='bg-menu-card/'], [class*='bg-menu-paper/'], [class*='bg-background/']) {
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: var(--moldura);
+}
+/* Borda colorida é informação (prêmio pronto, lance, sala): ela fica. */
+:root :is([class*='bg-menu-card/'], [class*='bg-menu-paper/']):is([class*='border-ok'], [class*='border-amber'], [class*='border-sky'], [class*='border-gold'], [class*='border-bad']) {
+  border-color: revert-layer;
+}
+:root [class*='bg-menu-card/'] { background-color: var(--color-menu-card); }
+:root [class*='bg-menu-paper/'] { background-color: var(--color-menu-paper); }
+:root [class*='bg-background/'] { background-color: var(--background); }
+:root [class*='bg-n900/85'] { background-color: var(--color-n900); }
+
+/* Sem blur em lugar nenhum. O fundo dos diálogos, que só tinha 10% de preto
+   porque contava com o desfoque, escurece um pouco para continuar separando. */
+:root [class*='backdrop-blur'] { backdrop-filter: none; }
+:root [class*='supports-backdrop-filter:backdrop-blur'] { background-color: rgb(16 19 23 / .55); }
+
 @media (prefers-reduced-motion: reduce) {
   [data-appearance='journey'] [data-game-button]:enabled:active { transform: none; }
 }
