@@ -13,6 +13,15 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.14',
+    date: '2026-12-06',
+    title: 'Jogo em inglês e espanhol',
+    highlights: [
+      'Em Ajustes > Geral agora dá para escolher o idioma do jogo: Português, English ou Español. A escolha fica salva neste aparelho.',
+      'Menus, HUD, Wiki, tutoriais, Mercado, Troca e as descrições de habilidades saem traduzidos. Nomes de POKEs, golpes e itens continuam como nos jogos originais.',
+    ],
+  },
+  {
     version: '9.13',
     date: '2026-12-06',
     title: 'Buffs e debuffs fáceis de ler',
