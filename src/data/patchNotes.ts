@@ -13,7 +13,7 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
-    version: '9.12',
+    version: '9.13',
     date: '2026-12-06',
     title: 'Buffs e debuffs fáceis de ler',
     highlights: [
@@ -22,6 +22,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       'O aviso de atributo que aparece no instante do golpe estava quase invisível e agora sai nítido. Golpes que mexem em vários atributos, como Dragon Dance, mostram todos.',
       'A faixa de efeitos acima dos golpes passou a mostrar escudos (Reflect, Light Screen...), Substituto, Semente, Preso, Provocado e outros que antes não apareciam em lugar nenhum, com uma barra do tempo que falta.',
       'Cada condição tem o próprio rótulo e cor na faixa — antes queimadura e confusão no mesmo POKE desenhavam a mesma coisa. O símbolo de confusão saiu de cima da barra de vida.',
+    ],
+  },
+  {
+    version: '9.12',
+    date: '2026-12-06',
+    title: 'O jogo com a cara do site',
+    highlights: [
+      'A interface ganhou a mesma identidade do site do Poke Inspiration: títulos em fonte pixel, texto em uma fonte feita para leitura fácil e janelas com moldura pixelada de cantos retos.',
+      'O tema Escuro, que continua sendo o padrão, virou "Noite", e o Claro virou "Papel", com papel e tinta como no site. As janelas e faixas deixaram de ser translúcidas e não desfocam mais o mapa.',
     ],
   },
   {

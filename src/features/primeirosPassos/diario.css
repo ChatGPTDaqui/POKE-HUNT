@@ -5,7 +5,7 @@
 .diario { position: relative; display: flex; flex-direction: column; gap: .55em; }
 .diario-heroi {
   display: flex; flex-direction: column; gap: .45em; padding: .7em .8em;
-  border: 1px solid var(--journey-line, #ffffff26); border-radius: .8em;
+  border: 1px solid var(--journey-line, #ffffff26); border-radius: 0;
   background:
     radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--color-gold) 16%, transparent), transparent 60%),
     linear-gradient(160deg, color-mix(in srgb, var(--journey-primary, #ffac91) 12%, var(--journey-card, #1c222c)), var(--journey-card, #1c222c));
@@ -33,7 +33,7 @@
 .diario-dia {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1em;
   aspect-ratio: 1 / 1.12; min-width: 0; padding: .15em; cursor: pointer; font: inherit;
-  border: 1px solid var(--journey-line, #ffffff26); border-radius: .55em;
+  border: 1px solid var(--journey-line, #ffffff26); border-radius: 0;
   background: var(--journey-card, #1c222c); color: var(--journey-ink, #f2f1eb);
   transition: transform .15s ease, border-color .15s ease, background-color .15s ease;
 }
@@ -76,7 +76,7 @@
   50% { box-shadow: 0 0 0 .3em color-mix(in srgb, var(--color-ok) 0%, transparent); }
 }
 
-.diario-detalhe { display: flex; flex-direction: column; gap: .35em; padding: .55em .65em; border: 1px solid var(--journey-line, #ffffff26); border-radius: .65em; background: color-mix(in srgb, var(--journey-wash, #252e39) 60%, transparent); }
+.diario-detalhe { display: flex; flex-direction: column; gap: .35em; padding: .55em .65em; border: 1px solid var(--journey-line, #ffffff26); border-radius: 0; background: color-mix(in srgb, var(--journey-wash, #252e39) 60%, transparent); }
 .diario-detalhe-hoje { border-color: color-mix(in srgb, var(--color-ok) 55%, transparent); }
 .diario-detalhe-titulo { display: flex; align-items: baseline; gap: .5em; font-size: .85em; font-weight: 600; color: var(--journey-ink, #f2f1eb); }
 .diario-detalhe-estado { margin-left: auto; font-size: .85em; font-weight: 400; color: var(--journey-muted, #b2bdc9); }
@@ -95,7 +95,7 @@
 
 .diario-coletar {
   display: flex; align-items: center; justify-content: center; gap: .45em; width: 100%; min-height: 44px;
-  border: 0; border-radius: .65em; cursor: pointer; font: inherit; font-weight: 800; font-size: .95em;
+  border: 0; border-radius: 0; cursor: pointer; font: inherit; font-weight: 800; font-size: .95em;
   color: #06140d; background: linear-gradient(180deg, color-mix(in srgb, var(--color-ok) 75%, #fff), var(--color-ok));
   box-shadow: 0 2px 0 color-mix(in srgb, var(--color-ok) 50%, #000);
   animation: diario-pulso 1.6s ease-in-out infinite; transition: transform .12s ease;
@@ -109,7 +109,7 @@
 .diario-secao > span { margin-left: auto; font-size: .8em; font-weight: 400; color: var(--journey-muted, #b2bdc9); }
 .diario-secao svg { color: var(--journey-primary, #ffac91); }
 .diario-metas { display: flex; flex-direction: column; gap: .4em; }
-.diario-meta { padding: .5em .6em; border: 1px solid var(--journey-line, #ffffff26); border-radius: .6em; background: var(--journey-card, #1c222c); font-size: .85em; }
+.diario-meta { padding: .5em .6em; border: 1px solid var(--journey-line, #ffffff26); border-radius: 0; background: var(--journey-card, #1c222c); font-size: .85em; }
 .diario-meta-topo { display: flex; align-items: center; gap: .45em; }
 .diario-meta-medalha {
   display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 1.7em; height: 1.7em; border-radius: 50%;
@@ -121,7 +121,7 @@
 .diario-meta-pronta { border-color: color-mix(in srgb, var(--color-ok) 60%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--color-ok) 18%, transparent); }
 .diario-meta-feita { opacity: .7; }
 .diario-meta-coletar {
-  flex-shrink: 0; min-height: 36px; padding: .25em .8em; border: 0; border-radius: .5em; cursor: pointer; font: inherit; font-weight: 800;
+  flex-shrink: 0; min-height: 36px; padding: .25em .8em; border: 0; border-radius: 0; cursor: pointer; font: inherit; font-weight: 800;
   color: #06140d; background: var(--color-ok); animation: diario-pulso 1.6s ease-in-out infinite;
 }
 .diario-meta-coletar:disabled { opacity: .6; animation: none; }
@@ -132,7 +132,7 @@
 }
 .diario-revelacao {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: .7em;
-  width: min(24em, 100%); padding: 1.6em 1.2em 1.2em; border-radius: 1em; text-align: center; overflow: hidden;
+  width: min(24em, 100%); padding: 1.6em 1.2em 1.2em; border-radius: 0; text-align: center; overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--color-ok) 45%, transparent);
   background: linear-gradient(180deg, #1f2833, #141a22); color: #f2f1eb;
   box-shadow: 0 20px 60px #000a; animation: diario-salta .35s cubic-bezier(.2, .9, .3, 1.3) both;
@@ -149,7 +149,7 @@
 .diario-revelacao-especial .diario-revelacao-icone { color: var(--color-gold); }
 .diario-revelacao-titulo { position: relative; font-family: var(--font-heading, inherit); font-size: 1.3em; font-weight: 700; color: #f2f1eb; }
 .diario-revelacao .diario-fichas { position: relative; }
-.diario-revelacao-ok { position: relative; min-height: 44px; padding: .3em 1.6em; border: 0; border-radius: .6em; background: var(--color-ok); color: #06140d; font-weight: 800; cursor: pointer; font-family: inherit; }
+.diario-revelacao-ok { position: relative; min-height: 44px; padding: .3em 1.6em; border: 0; border-radius: 0; background: var(--color-ok); color: #06140d; font-weight: 800; cursor: pointer; font-family: inherit; }
 @keyframes diario-revela-entra { from { opacity: 0; } to { opacity: 1; } }
 @keyframes diario-salta { from { opacity: 0; transform: scale(.3) rotate(-30deg); } to { opacity: 1; transform: none; } }
 @keyframes diario-gira { to { transform: translate(-50%, -50%) rotate(360deg); } }

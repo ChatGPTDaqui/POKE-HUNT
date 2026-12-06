@@ -23,7 +23,7 @@
 /* ---------- Pódio ---------- */
 .rk-podio {
   display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: .45em;
-  padding: .9em .6em 0; border: 1px solid var(--color-menu-line); border-radius: .9em;
+  padding: .9em .6em 0; border: 1px solid var(--color-menu-line); border-radius: 0;
   background:
     radial-gradient(70% 70% at 50% 0%, color-mix(in srgb, #e8b730 16%, transparent), transparent 70%),
     var(--color-menu-card);
@@ -57,7 +57,7 @@
 .rk-degrau-valor small { font-size: .7em; font-weight: 600; }
 .rk-degrau-base {
   display: grid; place-items: center; width: 100%; margin-top: .2em;
-  border-radius: .55em .55em 0 0;
+  border-radius: 0;
   background: linear-gradient(to bottom, color-mix(in srgb, var(--rk-cor) 34%, var(--color-menu-card)), color-mix(in srgb, var(--rk-cor) 12%, var(--color-menu-card)));
   color: color-mix(in srgb, var(--rk-cor) 50%, var(--color-menu-ink));
   font-size: 1.3em; font-weight: 800;
@@ -71,7 +71,7 @@
 .rk-lista { display: flex; flex-direction: column; gap: .28em; }
 .rk-linha {
   display: flex; align-items: center; gap: .55em;
-  padding: .45em .55em; border: 1px solid transparent; border-radius: .75em;
+  padding: .45em .55em; border: 1px solid transparent; border-radius: 0;
   background: var(--color-menu-card); color: var(--color-menu-ink);
 }
 .rk-linha:hover { border-color: var(--color-menu-line); }
@@ -89,7 +89,7 @@
 }
 .rk-meio:hover .rk-nome { text-decoration: underline; text-underline-offset: 2px; }
 .rk-meio:disabled { cursor: default; }
-.rk-meio:focus-visible { outline: 2px solid var(--color-menu-brand); outline-offset: 2px; border-radius: .3em; }
+.rk-meio:focus-visible { outline: 2px solid var(--color-menu-brand); outline-offset: 2px; border-radius: 0; }
 .rk-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .rk-nome[data-shiny] { color: var(--color-shiny); }
 .rk-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72em; color: var(--color-menu-muted); }
