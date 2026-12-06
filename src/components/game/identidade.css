@@ -1,0 +1,172 @@
+/*
+ * Identidade do site de apresentação (site/src/styles.css) aplicada ao jogo.
+ *
+ * Os dois materiais vêm do site: Papel (tema Claro) é o papel quente com tinta
+ * escura, e Noite (tema Escuro, o padrão) é a moldura `.frame.dark`. As
+ * superfícies trocam o vidro com blur por moldura pixelada: box-shadow em
+ * degraus, sem border-radius, o que deixa os cantos recortados como na UI do
+ * site. Títulos em Pixelify Sans, texto em Atkinson Hyperlegible (tokens
+ * --font-heading e --font-sans em src/index.css).
+ *
+ * Os valores repetem os do site de propósito: site/ é um projeto Astro à parte,
+ * e a cor tem que ser a mesma nos dois. src/features/auth/entrada.css já usava
+ * esta paleta nas telas de entrada.
+ *
+ * Fica de fora: Canvas (ctx.font não herda CSS), paletas de tipo elemental e
+ * de raridade (dado do jogo) e a arte de equipamentos (.equipment-art).
+ */
+:root {
+  --id-ink: #1d1a16;
+  --id-ink-soft: #4a4237;
+  --id-paper: #f5ecd5;
+  --id-paper-2: #eadcb6;
+  --id-paper-3: #dcc996;
+  --id-paper-luz: #fff8e6;
+  --id-ember: #d4512c;
+  --id-ember-deep: #9c3316;
+  --id-gold: #f0bd45;
+  --id-night: #15181d;
+  --id-night-2: #222830;
+
+  /* Tamanho do "pixel" das molduras. O site usa 4px em página; dentro da HUD
+     as superfícies são menores e 3px mantém a proporção. Em px de propósito:
+     a moldura é um desenho, não acompanha o hudScale. */
+  --px: 3px;
+  --px-botao: 2px;
+
+  /* Moldura do material Papel (tema Claro). */
+  --moldura-tinta: var(--id-ink);
+  --moldura-luz: var(--id-paper-luz);
+  --moldura-sombra: var(--id-paper-3);
+}
+
+/* Moldura do material Noite (tema Escuro), a mesma do `.frame.dark` do site. */
+:root[data-ui-theme='dark'] {
+  --moldura-tinta: #07090b;
+  --moldura-luz: #3a4350;
+  --moldura-sombra: #10141a;
+}
+
+/* As listas de sombra moram na raiz junto das cores: custom property que usa
+   var() resolve onde é declarada, então declarar aqui faz a troca de tema
+   valer em toda a árvore. */
+:root {
+  --moldura-anel:
+    0 calc(var(--px) * -1) 0 0 var(--moldura-tinta),
+    0 var(--px) 0 0 var(--moldura-tinta),
+    calc(var(--px) * -1) 0 0 0 var(--moldura-tinta),
+    var(--px) 0 0 0 var(--moldura-tinta);
+  --moldura:
+    var(--moldura-anel),
+    inset 0 calc(var(--px) * -1) 0 0 var(--moldura-sombra),
+    inset var(--px) var(--px) 0 0 var(--moldura-luz);
+  --moldura-botao-anel:
+    0 calc(var(--px-botao) * -1) 0 0 var(--moldura-tinta),
+    0 var(--px-botao) 0 0 var(--moldura-tinta),
+    calc(var(--px-botao) * -1) 0 0 0 var(--moldura-tinta),
+    var(--px-botao) 0 0 0 var(--moldura-tinta);
+}
+
+/* ---------- cantos retos ----------
+   O site não tem nenhum canto arredondado. Os utilitários `rounded-*` do
+   Tailwind ficam numa camada (@layer utilities), e esta regra fora de camada
+   vence qualquer um deles sem precisar de especificidade. Círculos e pílulas
+   (`rounded-full`, retratos, pokébola, bolinhas de status) continuam redondos:
+   são desenho, não moldura. journey.css e menu-scene.css já foram zerados na
+   fonte; raios escritos nos CSS de cada tela (src/features) ficam para os
+   ajustes por tela. */
+:root[data-ui-theme] :where([class*='rounded']):not(.rounded-full, [class*='rounded-[50%]'], [class*='rounded-[99em]'], [class*='rounded-[999px]']) {
+  border-radius: 0;
+}
+
+/* ---------- superfícies ----------
+   `:root` na frente porque este arquivo é importado antes das regras de vidro
+   do index.css, que têm a mesma especificidade e viriam depois. */
+:root :is(:is([data-window], .journey-surface)[data-appearance='journey'], .vidro, .vidro-flutua, .vidro-alto) {
+  border-color: transparent;
+  border-radius: 0;
+  backdrop-filter: none;
+  box-shadow: var(--moldura);
+}
+
+/* Sem blur, translucidez vira ruído em cima do mapa: o site é opaco. */
+:root :is(.vidro, .vidro-flutua, .vidro-alto),
+:root .hud-root[data-blur='off'] :is(.vidro, .vidro-flutua, .vidro-alto) {
+  background: var(--vidro-tinta);
+}
+
+/* Janela aberta por cima de tudo ganha a sombra dura do site, deslocada e sem
+   blur, para se separar do mapa. */
+:root :is([data-window][data-appearance='journey'], .vidro-alto) {
+  box-shadow: var(--moldura), 6px 6px 0 0 color-mix(in srgb, var(--id-ink) 35%, transparent);
+}
+
+/* ---------- botões, como o `.btn` do site ---------- */
+[data-appearance='journey'] [data-game-button]:not([data-game-button='ghost']) {
+  border-color: transparent;
+  border-radius: 0;
+  margin: var(--px-botao);
+  box-shadow:
+    var(--moldura-botao-anel),
+    inset 0 -3px 0 0 color-mix(in srgb, var(--moldura-tinta) 22%, transparent),
+    inset 2px 2px 0 0 rgb(255 255 255 / .22);
+}
+[data-appearance='journey'] [data-game-button='primary'] {
+  font-family: var(--font-heading);
+  font-weight: 600;
+}
+[data-appearance='journey'] [data-game-button]:not([data-game-button='ghost']):enabled:hover {
+  filter: brightness(1.07);
+  box-shadow:
+    var(--moldura-botao-anel),
+    inset 0 -3px 0 0 color-mix(in srgb, var(--moldura-tinta) 22%, transparent),
+    inset 2px 2px 0 0 rgb(255 255 255 / .22);
+}
+[data-appearance='journey'] [data-game-button]:not([data-game-button='ghost']):enabled:active {
+  transform: translateY(1px);
+  box-shadow: var(--moldura-botao-anel);
+}
+
+/* Campos de texto: retos, com fio de tinta como os do site. */
+[data-appearance='journey'] :is(input:not([type='checkbox']):not([type='range']):not([type='radio']), select, textarea) {
+  border-radius: 0;
+  border-color: var(--journey-muted);
+}
+
+/* Barra de rolagem quadrada, como o resto. */
+.hud-root ::-webkit-scrollbar-thumb { border-radius: 0; }
+
+/* ---------- cabeçalhos ---------- */
+[data-appearance='journey'] > [data-panel-header] {
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+
+/* ---------- faixas e cartões soltos sobre o mapa ----------
+   Faixa do passo, diário, splash de sala, toasts e afins usavam fundo de
+   cartão com opacidade (`bg-menu-card/92`) e às vezes blur. No site nada é
+   translúcido: aqui viram superfície opaca com a mesma moldura das janelas.
+   Os tingimentos de destaque (`bg-menu-brand/15`, `bg-n800/70`) e as
+   camadas escuras de fundo (`bg-black/…`) continuam como estão. */
+:root :is([class*='bg-menu-card/'], [class*='bg-menu-paper/'], [class*='bg-background/']) {
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: var(--moldura);
+}
+/* Borda colorida é informação (prêmio pronto, lance, sala): ela fica. */
+:root :is([class*='bg-menu-card/'], [class*='bg-menu-paper/']):is([class*='border-ok'], [class*='border-amber'], [class*='border-sky'], [class*='border-gold'], [class*='border-bad']) {
+  border-color: revert-layer;
+}
+:root [class*='bg-menu-card/'] { background-color: var(--color-menu-card); }
+:root [class*='bg-menu-paper/'] { background-color: var(--color-menu-paper); }
+:root [class*='bg-background/'] { background-color: var(--background); }
+:root [class*='bg-n900/85'] { background-color: var(--color-n900); }
+
+/* Sem blur em lugar nenhum. O fundo dos diálogos, que só tinha 10% de preto
+   porque contava com o desfoque, escurece um pouco para continuar separando. */
+:root [class*='backdrop-blur'] { backdrop-filter: none; }
+:root [class*='supports-backdrop-filter:backdrop-blur'] { background-color: rgb(16 19 23 / .55); }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-appearance='journey'] [data-game-button]:enabled:active { transform: none; }
+}

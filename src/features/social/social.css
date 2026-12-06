@@ -4,7 +4,7 @@
 /* ---------- Encontrar treinador ---------- */
 .sc-busca {
   display: flex; flex-wrap: wrap; align-items: center; gap: .4em;
-  padding: .45em; border: 1px solid var(--color-menu-line); border-radius: .9em;
+  padding: .45em; border: 1px solid var(--color-menu-line); border-radius: 0;
   background: var(--color-menu-card);
 }
 .sc-busca-campo { position: relative; flex: 1; min-width: 11em; }
@@ -43,7 +43,7 @@
 /* ---------- Linha de conversa ---------- */
 .sc-conversa {
   display: flex; align-items: center; gap: .6em;
-  width: 100%; padding: .55em .6em; border: 1px solid transparent; border-radius: .8em;
+  width: 100%; padding: .55em .6em; border: 1px solid transparent; border-radius: 0;
   background: var(--color-menu-card); color: var(--color-menu-ink);
   font: inherit; text-align: left; cursor: pointer;
   transition: background .15s, border-color .15s;
@@ -76,7 +76,7 @@
 /* ---------- Avisos ---------- */
 .sc-aviso {
   display: flex; gap: .6em; padding: .6em .65em;
-  border: 1px solid var(--color-menu-line); border-radius: .8em;
+  border: 1px solid var(--color-menu-line); border-radius: 0;
   background: var(--color-menu-card); color: var(--color-menu-ink);
 }
 .sc-aviso[data-novo] { border-color: color-mix(in srgb, var(--sc-cor, var(--color-menu-brand)) 55%, transparent); background: color-mix(in srgb, var(--sc-cor, var(--color-menu-brand)) 6%, var(--color-menu-card)); }
@@ -117,7 +117,7 @@
 .sc-amigos { display: grid; grid-template-columns: repeat(auto-fill, minmax(15em, 1fr)); gap: .4em; }
 .sc-amigo {
   display: flex; flex-direction: column; gap: .5em; padding: .6em;
-  border: 1px solid var(--color-menu-line); border-radius: .85em;
+  border: 1px solid var(--color-menu-line); border-radius: 0;
   background: var(--color-menu-card); color: var(--color-menu-ink);
 }
 .sc-amigo[aria-current='true'] { border-color: var(--color-menu-brand); }
@@ -128,7 +128,7 @@
 .sc-amigo-nome small[data-online] { color: var(--color-ok); font-weight: 600; }
 .sc-amigo-poke {
   display: flex; align-items: center; gap: .4em;
-  padding: .25em .5em .25em .3em; border-radius: .6em; background: var(--color-menu-wash);
+  padding: .25em .5em .25em .3em; border-radius: 0; background: var(--color-menu-wash);
   font-size: .76em; color: var(--color-menu-muted);
 }
 .sc-amigo-poke b { color: var(--color-menu-ink); font-weight: 700; }
@@ -137,14 +137,14 @@
 
 .sc-bloqueado {
   display: flex; align-items: center; justify-content: space-between; gap: .5em;
-  padding: .35em .45em .35em .7em; border: 1px dashed var(--color-menu-line); border-radius: .7em;
+  padding: .35em .45em .35em .7em; border: 1px dashed var(--color-menu-line); border-radius: 0;
   font-size: .85em; color: var(--color-menu-muted);
 }
 
 /* ---------- Fio de conversa ---------- */
 .sc-fio {
   display: flex; flex-direction: column; min-height: 22em;
-  border: 1px solid var(--color-menu-line); border-radius: .9em;
+  border: 1px solid var(--color-menu-line); border-radius: 0;
   background: var(--color-menu-card); overflow: hidden;
 }
 .sc-fio-topo {
@@ -185,12 +185,12 @@
 .sc-linha[data-minha] { justify-content: flex-end; }
 .sc-bolha {
   position: relative; max-width: min(80%, 26em);
-  padding: .4em .65em .3em; border-radius: 1em 1em 1em .3em;
+  padding: .4em .65em .3em; border-radius: 0;
   background: var(--color-menu-card); color: var(--color-menu-ink);
   font-size: .86em; box-shadow: 0 1px 1px rgb(0 0 0 / .06);
 }
 .sc-linha[data-minha] .sc-bolha {
-  border-radius: 1em 1em .3em 1em;
+  border-radius: 0;
   background: color-mix(in srgb, var(--color-menu-brand) 26%, var(--color-menu-card));
 }
 .sc-bolha-texto { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -214,13 +214,13 @@
 /* ---------- Nova conversa ---------- */
 .sc-nova {
   display: flex; flex-direction: column; gap: .55em; padding: .7em;
-  border: 1px solid color-mix(in srgb, var(--color-menu-brand) 45%, transparent); border-radius: .9em;
+  border: 1px solid color-mix(in srgb, var(--color-menu-brand) 45%, transparent); border-radius: 0;
   background: var(--color-menu-card);
 }
 .sc-nova label { display: flex; flex-direction: column; gap: .25em; font-size: .78em; font-weight: 600; color: var(--color-menu-ink); }
 .sc-nova textarea {
   min-width: 0; resize: vertical; padding: .45em .65em;
-  border: 1px solid var(--color-menu-line); border-radius: .6em;
+  border: 1px solid var(--color-menu-line); border-radius: 0;
   background: var(--color-menu-card); color: var(--color-menu-ink);
   font: inherit; font-weight: 400;
 }

@@ -1,8 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/fredoka";
-@import "@fontsource-variable/manrope";
+/* Mesmas fontes do site de apresentação (site/src/styles.css): Pixelify Sans
+   nos títulos, Atkinson Hyperlegible no texto. A Atkinson só tem 400 e 700. */
+@import "@fontsource-variable/pixelify-sans";
+@import "@fontsource/atkinson-hyperlegible/400.css";
+@import "@fontsource/atkinson-hyperlegible/700.css";
 /* Par monospace da Geist. Existe porque `font-mono` era usado nos tres
    elementos mais chamativos do DOM (splash "LVL UP !", contagem do Campeao
    Lance, contagem do Auto-Revive) sem `--font-mono` definido em lugar nenhum —
@@ -13,6 +16,7 @@
 @import "@fontsource-variable/geist-mono";
 @import "./components/game/journey.css";
 @import "./components/game/themes.css";
+@import "./components/game/identidade.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -25,53 +29,32 @@
     --color-menu-ink: var(--journey-ink, var(--color-n200));
     --color-menu-muted: var(--journey-muted, var(--color-n400));
     --color-menu-brand: var(--journey-primary, var(--color-primary));
-    /* Heading e sans agora sao familias distintas (identidade "Vidro
-       Noturno") — Fredoka so pra titulo/logo, Manrope pro resto da UI.
-       @fontsource-variable/geist (nao-mono) foi removido do import acima:
-       nada referenciava 'Geist Variable' fora deste arquivo. */
-    --font-heading: 'Fredoka Variable', sans-serif;
-    --font-sans: 'Manrope Variable', sans-serif;
+    /* Identidade do site: fonte pixel so pra titulo/logo, fonte de alta
+       leitura pro resto da UI (ver components/game/identidade.css). */
+    --font-heading: 'Pixelify Sans Variable', 'Atkinson Hyperlegible', monospace;
+    --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
     --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 
-    /* --- escada neutra do tema "black" -------------------------------------
-       Valores literais do handoff. Existem ao lado dos tokens do shadcn porque
-       o design distingue coisas que o shadcn junta: borda de JANELA
-       (neutral-700) e borda de CARD (neutral-800) sao dois valores, e ambos
-       viram `--border` se so os tokens do shadcn forem usados. */
-    --color-n900: #0E1016;
-    --color-n800: #161A22;
-    --color-n700: #303136;
-    --color-n600: #4a4b52;
-    /* n500 SUBIU de #717580 pra #80848e (PH-382), e o motivo e contraste
-       medido, nao gosto.
+    /* --- escada neutra -----------------------------------------------------
+       Superficies (n900..n600) na noite fria do site (`--night`, `--night-2`,
+       fio `#3a4350`); texto (n500..n100) no papel quente dele. Existem ao lado
+       dos tokens do shadcn porque o design distingue borda de JANELA (n700) e
+       borda de CARD (n800).
 
-       Ele e o token do MENOR texto da interface — `SectionLabel` em `.75em`, o
-       rotulo de `Taxa` em `.8em`, aba inativa do chat — e era o de MENOR
-       contraste da escada. Medido por WCAG 2.1 contra os dois fundos em que
-       esse texto de fato pousa:
-
-                        antes   agora   AA texto normal
-         sobre n900     3,96    4,87    reprovava
-         sobre bg       4,29    5,28    reprovava
-
-       O limiar frouxo de 3:1 vale pra texto GRANDE, que nao e o caso de
-       nenhum dos dois. Sao 168 usos de `text-n500` no projeto: corrigir call
-       site por call site deixaria a escada mentindo e o proximo uso novo
-       nasceria errado de novo — token existe pra isso.
-
-       O matiz nao mudou (mesmo azul frio, h=222 s=6%), so a luminancia: 47% ->
-       53%. O degrau da escada continua de pe — n400 da 6,82 sobre n900, bem
-       acima destes 4,87.
-
-       NAO passa em `bg-n800` (4,14), e isso e deliberado: os poucos `text-n500`
-       perto de n800 sao estado INATIVO cujo fundo e a superficie do painel, ou
-       `hover:bg-n800` transitorio. Levar n500 ate passar ali exigiria #888c96,
-       que encosta em n400 e apaga o degrau. */
-    --color-n500: #80848e;
-    --color-n400: #9b9ea8;
-    --color-n300: #c9cbd1;
-    --color-n200: #e4e5e9;
-    --color-n100: #f4f4f6;
+       n500 e o token do MENOR texto da interface (`SectionLabel` em `.75em`,
+       rotulo de `Taxa`, aba inativa do chat) e precisa passar AA (4,5:1) sobre
+       os dois fundos em que esse texto pousa: 5,34 sobre n900 e 5,59 sobre
+       `background`. Sobre `bg-n800` da 4,46, de proposito: subir mais encostaria
+       em n400 e apagaria o degrau (src/contrasteDosTokens.test.ts tranca isso). */
+    --color-n900: #15181d;
+    --color-n800: #222830;
+    --color-n700: #3a4350;
+    --color-n600: #59606b;
+    --color-n500: #958c78;
+    --color-n400: #b8ae96;
+    --color-n300: #d6ccb4;
+    --color-n200: #e9dfc6;
+    --color-n100: #f5ecd5;
 
     /* --- paleta semantica de DADO (nao inventar cor nova aqui) --------------
        Sao as mesmas ja usadas pelo jogo (ouro, HP, EXP, shiny...), promovidas de
@@ -79,13 +62,13 @@
        existir UM lugar quando a cor mudar. As paletas de tipo elemental e de
        raridade continuam em src/data/typeColors.ts e src/data/rarity.ts: sao
        dado do jogo indexado por chave, nao cor de chrome. */
-    --color-gold: #F0B429;
+    --color-gold: #f0bd45;
     /* Empurrado de #4fc3f7 (azul-ceu, h~199) pro teal abaixo (h~172): nao era
        diamond x shiny que colidia (h~199 x h~259, ja bem separados) e sim
        diamond x --color-exp depois do reskin (#5EA8FF, h~212 — so 13 graus de
        diamond). Teal mantem "gema" sem se confundir com a barra de EXP. */
     --color-diamond: #2DD4BF;
-    --color-hp: #3FCB80;
+    --color-hp: #46c35a;
     --color-hp-low: #FF6650;
     --color-exp: #5EA8FF;
     --color-shiny: #B18CFF;
@@ -97,7 +80,7 @@
     /* Acento de marca "Vidro Noturno" — unico uso previsto: botao de acao
        primaria (Capturar/Batalhar) e logotipo. Nao usar em badge/estado, ja
        tem token proprio pra isso. Ver plano de identidade visual. */
-    --color-ember: #FF7A50;
+    --color-ember: #ec7a52;
 
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
@@ -163,7 +146,8 @@
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
+    /* O site nao tem canto arredondado: os raios do shadcn zeram aqui. */
+    --radius: 0;
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
@@ -174,46 +158,46 @@
     --sidebar-ring: oklch(0.708 0 0);
 }
 
-/* Tema "black" do handoff. Substituiu o preset neutro de fabrica do shadcn
-   (todos `oklch(... 0 0)`, cromaticamente vazio): a identidade agora e o par
-   preto quase-puro + pilula clara de estado ativo, e o CONTEUDO do jogo (tipo
-   elemental, raridade) continua sendo a unica fonte de cor saturada. */
+/* Material Noite (tema Escuro): a moldura `.frame.dark` do site de
+   apresentacao — superficie `--night`/`--night-2`, texto no papel `#f5ecd5`.
+   O CONTEUDO do jogo (tipo elemental, raridade) continua sendo a unica fonte
+   de cor saturada. */
 .dark {
-    --background: #0a0a0c;
-    --foreground: #f2f2f3;
-    --card: #141519;
-    --card-foreground: #f2f2f3;
-    --popover: #141519;
-    --popover-foreground: #f2f2f3;
-    /* `primary` e a pilula clara de "estado ativo" do design (botao de menu
-       selecionado, aba ativa) — conteudo escuro sobre fundo claro. */
-    --primary: #e6e7ea;
-    --primary-foreground: #0b0b0d;
-    --secondary: #232428;
-    --secondary-foreground: #f2f2f3;
-    --muted: #232428;
-    --muted-foreground: #9b9ea8;
-    --accent: #232428;
-    --accent-foreground: #f2f2f3;
-    --destructive: #ef4444;
-    /* Borda padrao = neutral-800 (a de CARD, de longe a mais comum). A borda de
-       janela (neutral-700) e aplicada explicitamente com `border-n700`. */
-    --border: #232428;
-    --input: #303136;
-    --ring: #717580;
-    --chart-1: #c9cbd1;
-    --chart-2: #9b9ea8;
-    --chart-3: #717580;
-    --chart-4: #4a4b52;
-    --chart-5: #303136;
-    --sidebar: #141519;
-    --sidebar-foreground: #f2f2f3;
-    --sidebar-primary: #e6e7ea;
-    --sidebar-primary-foreground: #0b0b0d;
-    --sidebar-accent: #232428;
-    --sidebar-accent-foreground: #f2f2f3;
-    --sidebar-border: #232428;
-    --sidebar-ring: #717580;
+    --background: #101317;
+    --foreground: #f5ecd5;
+    --card: #15181d;
+    --card-foreground: #f5ecd5;
+    --popover: #15181d;
+    --popover-foreground: #f5ecd5;
+    /* `primary` e a pilula clara de "estado ativo" (botao de menu selecionado,
+       aba ativa): tinta sobre papel, como no site. */
+    --primary: #f5ecd5;
+    --primary-foreground: #1d1a16;
+    --secondary: #222830;
+    --secondary-foreground: #f5ecd5;
+    --muted: #222830;
+    --muted-foreground: #b8ae96;
+    --accent: #222830;
+    --accent-foreground: #f5ecd5;
+    --destructive: #e0473a;
+    /* Borda padrao = n800 (a de CARD, de longe a mais comum). A borda de
+       janela (n700) e aplicada explicitamente com `border-n700`. */
+    --border: #222830;
+    --input: #3a4350;
+    --ring: #f0bd45;
+    --chart-1: #d6ccb4;
+    --chart-2: #b8ae96;
+    --chart-3: #958c78;
+    --chart-4: #59606b;
+    --chart-5: #3a4350;
+    --sidebar: #15181d;
+    --sidebar-foreground: #f5ecd5;
+    --sidebar-primary: #f5ecd5;
+    --sidebar-primary-foreground: #1d1a16;
+    --sidebar-accent: #222830;
+    --sidebar-accent-foreground: #f5ecd5;
+    --sidebar-border: #222830;
+    --sidebar-ring: #f0bd45;
 }
 
 @layer base {
@@ -341,11 +325,15 @@
      .vidro-flutua card/pilula solto sobre o jogo
      .vidro-alto   sheet/janela aberta por cima de tudo
 
-   O tom NAO e cinza puro: `--vidro-tinta` tem um leve azul (#101218). Vidro
+   Desde a identidade do site, components/game/identidade.css troca o blur, a
+   borda e a translucidez destes tres niveis por superficie opaca com moldura
+   pixelada. As regras abaixo continuam valendo para medida e posicao.
+
+   O tom NAO e cinza puro: `--vidro-tinta` tem um leve azul (#15181d, a noite do site). Vidro
    sobre um jogo colorido puxa a cor do que esta atras; sem a tinta fria as
    superficies ficavam com um bege sujo em cima do mapa de deserto. */
 .hud-root {
-  --vidro-tinta: #101218;
+  --vidro-tinta: #15181d;
   --vidro-fio: rgba(255, 255, 255, .085);
   --vidro-luz: inset 0 1px 0 rgba(255, 255, 255, .06);
   --vidro-sombra: 0 .5em 1.5em -.6em rgba(0, 0, 0, .75);

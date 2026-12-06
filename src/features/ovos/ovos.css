@@ -30,7 +30,7 @@
 
 .mural-quadro {
   position: relative;
-  border-radius: .8em;
+  border-radius: 0;
   padding: .9em .75em 1em;
   /* Cortica: pontilhado quente sobre marrom, com moldura de madeira. */
   background:
@@ -74,7 +74,7 @@
   /* Pergaminho: papel envelhecido com bordas escurecidas. */
   background:
     radial-gradient(ellipse at 50% 40%, #fbf3dc 55%, #efdfb6 80%, #dcc48f 100%);
-  border-radius: .2em;
+  border-radius: 0;
   box-shadow: 0 .35em .7em rgba(0, 0, 0, .4), inset 0 0 1.6em rgba(120, 80, 30, .25);
   transform: rotate(var(--giro, 0deg));
   transition: transform .2s ease;
@@ -150,7 +150,7 @@
   align-items: center;
   gap: .5em;
   padding: .35em .45em;
-  border-radius: .4em;
+  border-radius: 0;
   background: rgba(122, 74, 30, .1);
   font-size: .8em;
 }
@@ -184,7 +184,7 @@
   left: 50%;
   padding: .15em .55em;
   border: .18em solid currentColor;
-  border-radius: .3em;
+  border-radius: 0;
   font-family: Georgia, serif;
   font-weight: 900;
   letter-spacing: .12em;

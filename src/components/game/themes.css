@@ -1,51 +1,52 @@
 /* Uma composição, dois materiais. Neutros de combate/tipos/raridades intactos. */
 :root {
-  --field-surface: #122e32e6;
+  --field-surface: #15181de6;
   --field-ink: #fffefa;
   --field-muted: #d0ddd5;
   --field-line: #ffffff30;
 }
 :root[data-ui-theme='dark'] {
-  --journey-paper: #12161df5;
-  --journey-card: #1c222cf5;
-  --journey-wash: #252e39;
-  --journey-ink: #f2f1eb;
-  --journey-muted: #b2bdc9;
-  --journey-line: #ffffff26;
-  --journey-leaf: #8dd5ac;
-  --journey-primary: #ffac91;
-  --journey-on-primary: #2c1813;
-  --journey-focus: #9ed4ee;
-  --journey-warning: #f5ca76;
-  --journey-success: #8dd5ac;
-  --journey-danger: #ff9b91;
-  --journey-exp: #9ec8ff;
-  --journey-backdrop: blur(20px) saturate(1.2);
+  /* Material Noite: a moldura `.frame.dark` do site, opaca. */
+  --journey-paper: #15181d;
+  --journey-card: #222830;
+  --journey-wash: #2c333d;
+  --journey-ink: #f5ecd5;
+  --journey-muted: #b9ad92;
+  --journey-line: #3a4350;
+  --journey-leaf: #8fcf7f;
+  --journey-primary: #ec7a52;
+  --journey-on-primary: #1d1a16;
+  --journey-focus: #f0bd45;
+  --journey-warning: #f0bd45;
+  --journey-success: #8fcf7f;
+  --journey-danger: #ff9580;
+  --journey-exp: #8ab8f0;
+  --journey-backdrop: none;
 }
 
 :root[data-ui-theme='light'] {
-  --background: #faf7ef;
-  --foreground: #203c42;
-  --card: #fffefa;
-  --card-foreground: #203c42;
-  --popover: #fffefa;
-  --popover-foreground: #203c42;
-  --primary: #ad3d2c;
-  --primary-foreground: #fffefa;
-  --secondary: #e6eddf;
-  --secondary-foreground: #203c42;
-  --muted: #e6eddf;
-  --muted-foreground: #576b6c;
-  --accent: #e6eddf;
-  --accent-foreground: #203c42;
-  --border: #d6dcd1;
-  --input: #576b6c;
-  --ring: #476f83;
+  --background: #f5ecd5;
+  --foreground: #1d1a16;
+  --card: #fff8e6;
+  --card-foreground: #1d1a16;
+  --popover: #fff8e6;
+  --popover-foreground: #1d1a16;
+  --primary: #b8401f;
+  --primary-foreground: #fff8ec;
+  --secondary: #eadcb6;
+  --secondary-foreground: #1d1a16;
+  --muted: #eadcb6;
+  --muted-foreground: #4a4237;
+  --accent: #eadcb6;
+  --accent-foreground: #1d1a16;
+  --border: #dcc996;
+  --input: #4a4237;
+  --ring: #245d93;
 }
 
 :root[data-ui-theme='light'] .hud-root {
-  --vidro-tinta: #faf7ef;
-  --vidro-fio: #203c4233;
+  --vidro-tinta: #f5ecd5;
+  --vidro-fio: #1d1a1633;
   --vidro-luz: inset 0 1px 0 #ffffffb3;
   --vidro-sombra: 0 .5em 1.5em -.6em #162c2e55;
 }
