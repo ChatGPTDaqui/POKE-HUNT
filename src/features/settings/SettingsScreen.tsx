@@ -6,6 +6,7 @@ import { useConfirmDialogStore } from '@/stores/confirmDialogStore'
 import { useUiStore, HUD_SCALE_MIN, HUD_SCALE_MAX } from '@/stores/uiStore'
 import { GameButton, GameCard, GameCheck, SegmentedTabs } from '@/components/game/controls'
 import { ThemeSelector } from './ThemeSelector'
+import { IdiomaSelector } from './IdiomaSelector'
 
 function GeralTab() {
   const askConfirm = useConfirmDialogStore((s) => s.confirm)
@@ -18,6 +19,7 @@ function GeralTab() {
 
   return (
     <div className="flex flex-col gap-[.5em]">
+      <IdiomaSelector />
       <ThemeSelector />
       <GameCard className="flex flex-col gap-[.4em] p-[.6em]">
         <div className="font-medium">Tamanho da interface</div>
