@@ -401,18 +401,26 @@ function AbaDeAutomacoes() {
       <BlocoAuto
         titulo="Auto-revive"
         alerta={opcoesRevive.some(o => o.alerta)}
-        resumo={opcoesRevive.map(o => `${o.nome} ×${o.quantidade}`).join(' · ')}
-        dica="Se o POKE em campo desmaiar, usa um Revive da mochila automaticamente."
+        resumo={opcoesRevive.filter(o => autoStatusConfig[o.id] !== false).map(o => `${o.nome} ×${o.quantidade}`).join(' · ') || 'Nenhum revive marcado'}
+        dica="Se o POKE em campo desmaiar, usa um revive marcado da mochila. Com os dois marcados, gasta primeiro o Revive comum."
         ligado={autoToggles.autoRevive}
         aoLigar={(v) => setAutoToggle('autoRevive', v)}
       >
-        {/* O Revive nao tem escolha de item (o bot usa o que houver), entao a
-            lista aqui e so leitura de estoque — mas ela precisa existir: era o
-            unico consumivel do bot sem contagem visivel nenhuma. */}
+        {/* 06/12/2026 (pedido do dono): cada revive tem a propria caixa, igual
+            ao Auto-status. Desmarcar o Max Revive guarda ele pra quando o
+            jogador quiser; desmarcar o comum faz o bot so levantar com HP
+            cheio. A escolha mora em `autoStatusConfig` (ver
+            autoSystem#melhorRevive). */}
         <div className="flex flex-col gap-[.25em]">
           {opcoesRevive.map((o) => (
             <div key={o.id} className="flex items-center justify-between gap-[.5em] text-menu-muted">
-              <span className="min-w-0 truncate" title={o.nome}>{o.nome}</span>
+              <GameCheck
+                className="min-w-0"
+                checked={autoStatusConfig[o.id] !== false}
+                onChange={(v) => setAutoStatusItem(o.id, v)}
+              >
+                <span className="truncate" title={o.nome}>{o.nome}</span>
+              </GameCheck>
               {/* `shrink-0` (PH-260): a contagem e o dado que decide se a
                   automacao vai parar, e sem ele ela cedia largura pro nome do
                   item — numa janela de 19em, com nome longo, o numero era o que

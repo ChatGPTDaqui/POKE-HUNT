@@ -15,7 +15,8 @@ import { TopDaLigaPvp } from './TopDaLigaPvp'
 import { usePvpRanked } from './usePvpRanked'
 import './pvp.css'
 
-const LIMITE_DIARIO = 5
+export const LIMITE_DIARIO_DE_ATAQUES = 5
+const LIMITE_DIARIO = LIMITE_DIARIO_DE_ATAQUES
 
 function formatarDelta(n: number | null): string {
   if (n == null || n === 0) return '±0'
