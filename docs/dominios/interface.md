@@ -92,10 +92,23 @@ atributos `title`, `placeholder`, `aria-label`, `alt`, e o Canvas é coberto por
 com espaços colapsados, números trocados por `#` e trechos de template como `{0}`.
 
 - Texto sem entrada aparece em português: frase nova nunca quebra a tela, só fica sem tradução.
-- Escolha em Ajustes > Geral (`IdiomaSelector`) e na tela inicial; salva em `poke.idioma`.
+- Padrão: inglês (`IDIOMA_PADRAO`). A escolha em Ajustes > Geral (`IdiomaSelector`) ou na tela
+  inicial fica salva em `poke.idioma` e vale dali em diante.
+- O site (`site/`) também abre em inglês: página em português com par em inglês redireciona quem
+  nunca escolheu (buscadores não). O seletor do site salva a escolha e o link Jogar a leva ao jogo
+  por `?lang=`, que o jogo salva como escolha.
 - `translate="no"` ou `data-sem-traducao` protege um trecho (nomes, chat).
 - Os dicionários `dicionarios/en.ts` e `es.ts` carregam sob demanda e ficam fora dos testes de copy.
 - Texto novo de tela precisa de entrada nos dois dicionários para sair traduzido.
+
+## Banner de avisos
+
+`features/avisos/BannerDeAvisos` abre uma vez por carregamento ao entrar no jogo: o aviso de
+`data/avisos.ts` e o resumo das últimas notas de `data/patchNotes.ts`, com botão para a aba
+Patch-notes das Configurações (`abrirPatchNotes`). Espera o relatório do farm offline, tutorial e
+tela de carregamento da hunt fecharem, e não aparece na sessão em que o jogador escolheu o
+inicial. Aviso novo precisa de entrada nos dicionários de tradução. Bancada:
+`scripts/harness/avisos.html?lang=en`.
 
 ## Consulta detalhada
 

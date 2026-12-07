@@ -58,7 +58,7 @@ export type { ChatTab } from '@/stores/toastStore'
 
 // Cada janela flutuante que pode ser arrastada tem uma chave propria: a posicao
 // e por JANELA, nao por tela, senao arrastar a Loja moveria tambem o perfil.
-export type WindowKey = 'panel' | 'profile' | 'offline' | 'auto' | 'chat' | 'perfil' | 'tutorial' | 'analyzer'
+export type WindowKey = 'panel' | 'profile' | 'offline' | 'auto' | 'chat' | 'perfil' | 'tutorial' | 'analyzer' | 'avisos'
 
 export type WindowPositions = Partial<Record<WindowKey, { x: number; y: number }>>
 
@@ -190,6 +190,10 @@ interface UiState {
   abaDeMissoes: AbaDeMissoes
   abrirMissoes: (aba?: AbaDeMissoes) => void
   setAbaDeMissoes: (aba: AbaDeMissoes) => void
+  /** Aba da janela Configurações. O banner de avisos abre direto em Patch-notes. */
+  abaDeAjustes: 'geral' | 'patch'
+  setAbaDeAjustes: (aba: 'geral' | 'patch') => void
+  abrirPatchNotes: () => void
 
   moreOpen: boolean
   setMoreOpen: (open: boolean) => void
@@ -382,6 +386,8 @@ export const useUiStore = create<UiState>((set, get) => ({
     set((s) => ({
       currentScreen, moreOpen: false, analyzerOpen: false, winPos: { ...s.winPos, panel: undefined },
       ...(aba ? { abaDeMissoes: aba } : {}),
+      // Configurações abre sempre em Geral; só o banner de avisos pede Patch-notes.
+      ...(pedida === 'config' ? { abaDeAjustes: 'geral' as const } : {}),
     }))
   },
   toggleScreen: (screen) => {
@@ -396,6 +402,12 @@ export const useUiStore = create<UiState>((set, get) => ({
     if (aba) set({ abaDeMissoes: aba })
   },
   setAbaDeMissoes: (abaDeMissoes) => set({ abaDeMissoes }),
+  abaDeAjustes: 'geral',
+  setAbaDeAjustes: (abaDeAjustes) => set({ abaDeAjustes }),
+  abrirPatchNotes: () => {
+    get().openScreen('config')
+    set({ abaDeAjustes: 'patch' })
+  },
   closeScreen: () => set({ currentScreen: null }),
 
   moreOpen: false,
