@@ -18,6 +18,7 @@ import { chaveDeItem } from '../faixaDeIv'
 import { AvisoDaReferencia } from './ReferenciaDePreco'
 import { CampoComPasso } from './shared'
 import { useReferenciaNaVenda } from '../precoDeReferencia'
+import { ComBolhaDeItem } from './BolhasDoMercado'
 
 export function VenderItens() {
   const items = useGameStateStore((s) => s.items)
@@ -76,7 +77,7 @@ export function VenderItens() {
             id,
             rotulo: `${ITEMS[id].name} (x${items[id]})`,
             contador: items[id],
-            conteudo: <IconeDeItemNaGrade itemId={id} nome={ITEMS[id].name} />,
+            conteudo: <ComBolhaDeItem itemId={id}><IconeDeItemNaGrade itemId={id} nome={ITEMS[id].name} /></ComBolhaDeItem>,
           }))}
         />
         )}

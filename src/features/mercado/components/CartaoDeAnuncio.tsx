@@ -19,6 +19,7 @@ import { anuncioParaConversa, fmt } from '../utils'
 import { Moeda } from './shared'
 import { TempoRestante } from './TempoRestante'
 import { useSegundosRestantes, proximoLanceMinimo } from '../tempoDeLeilao'
+import { ComBolhaDePoke } from './BolhasDoMercado'
 
 /**
  * O cartao de perfil espera um POKE completo, e o anuncio so guarda o resumo
@@ -124,14 +125,18 @@ export function CartaoDeAnuncio({ anuncio: a }: { anuncio: AnuncioMercado }) {
   const reservadoPraMim = !!a.reservado_para && a.reservado_para === meuId
   return (
     <article className="mc-anuncio" data-reservado={reservadoPraMim || undefined} style={{ '--mc-cor': cor } as CSSProperties}>
-      <span className="mc-anuncio-rosto">
-        <img src={faceIconUrl(a.species_id, a.is_shiny) ?? undefined} alt="" />
-      </span>
+      <ComBolhaDePoke speciesId={a.species_id} isShiny={a.is_shiny} level={a.level} rarity={a.rarity} ivPercent={a.iv_percent}>
+        <span className="mc-anuncio-rosto">
+          <img src={faceIconUrl(a.species_id, a.is_shiny) ?? undefined} alt="" />
+        </span>
+      </ComBolhaDePoke>
       <div className="mc-anuncio-meio">
         <div className="mc-anuncio-linha">
-          <b className={cn('font-semibold', a.is_shiny && 'text-shiny')}>
-            {a.is_shiny ? '✨ ' : ''}{species?.name ?? a.species_id}
-          </b>
+          <ComBolhaDePoke speciesId={a.species_id} isShiny={a.is_shiny} level={a.level} rarity={a.rarity} ivPercent={a.iv_percent}>
+            <b className={cn('font-semibold', a.is_shiny && 'text-shiny')}>
+              {a.is_shiny ? '✨ ' : ''}{species?.name ?? a.species_id}
+            </b>
+          </ComBolhaDePoke>
           <span className="text-[.85em] text-menu-muted">Lv{a.level}</span>
           <span className="mc-selo text-[.7em]" style={cor ? { color: cor } : undefined}>
             {RARITIES[a.rarity as RarityKey]?.label ?? a.rarity}

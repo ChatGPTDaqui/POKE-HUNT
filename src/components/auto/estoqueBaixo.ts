@@ -71,12 +71,21 @@ function curasHabilitadasPara(
     .map((item) => item.id)
 }
 
+/**
+ * Revives que o bot PODE usar: o jogador desmarca Revive ou Max Revive no
+ * Auto-revive (06/12/2026), no mesmo mapa por item do Auto-status. Mesmo
+ * `!== false` de `autoSystem#melhorRevive`.
+ */
+function revivesHabilitados(autoStatusConfig: Record<string, boolean>): string[] {
+  return REVIVE_IDS.filter((id) => autoStatusConfig[id] !== false)
+}
+
 /** Os itens que este id representa. Id de item comum representa a si mesmo. */
 export function idsDaFamilia(
   id: string, autoStatusConfig: Record<string, boolean> = {},
 ): string[] {
   if (id === BEST_POTION_OPTION) return POTION_IDS
-  if (id === FAMILIA_REVIVE) return REVIVE_IDS
+  if (id === FAMILIA_REVIVE) return revivesHabilitados(autoStatusConfig)
   const status = statusDaFamilia(id)
   if (status) return curasHabilitadasPara(status, autoStatusConfig)
   return [id]
@@ -145,7 +154,9 @@ export function itensEmUso(estado: {
   }
   // A FAMILIA, e nao `'revive'`: o bot usa o revive mais barato que tiver (ver
   // autoSystem#melhorRevive), entao Max Revive na mochila conta.
-  if (estado.autoToggles.autoRevive) ids.push(FAMILIA_REVIVE)
+  if (estado.autoToggles.autoRevive && revivesHabilitados(estado.autoStatusConfig).length > 0) {
+    ids.push(FAMILIA_REVIVE)
+  }
   if (estado.autoToggles.autoStatus) {
     // Uma familia por STATUS. Status cuja lista habilitada ficou vazia sai de
     // uso: o jogador desmarcou tudo que curava aquilo, e o bot nao vai tentar.

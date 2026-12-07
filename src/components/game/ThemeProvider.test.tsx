@@ -28,11 +28,16 @@ function AppDeTeste() {
 }
 
 describe('tema da interface', () => {
-  it('começa no escuro e anuncia o estado das duas opções', () => {
+  it('começa no claro (tema oficial) e anuncia o estado das duas opções', () => {
     render(<AppDeTeste />)
-    expect(document.documentElement.dataset.uiTheme).toBe('dark')
-    expect(screen.getByRole('button', { name: 'Claro · Jornada' }).getAttribute('aria-pressed')).toBe('false')
-    expect(screen.getByRole('button', { name: 'Escuro · Dark Glass' }).getAttribute('aria-pressed')).toBe('true')
+    expect(document.documentElement.dataset.uiTheme).toBe('light')
+    expect(screen.getByRole('button', { name: 'Claro · Jornada' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Escuro · Dark Glass' }).getAttribute('aria-pressed')).toBe('false')
+  })
+  it('ignora o escuro gravado pela chave antiga: todo mundo começa no claro', () => {
+    saved.set('poke-hunt:ui-theme:v1', 'dark')
+    render(<AppDeTeste />)
+    expect(document.documentElement.dataset.uiTheme).toBe('light')
   })
   it('troca em tempo real, sem recriar filhos, e restaura após remontar', () => {
     const view = render(<AppDeTeste />)
@@ -43,22 +48,22 @@ describe('tema da interface', () => {
     expect(document.documentElement.style.colorScheme).toBe('light')
     expect(screen.getByText('Turno 1')).toBeTruthy()
     expect(saved.has(UI_THEME_STORAGE_KEY)).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Escuro · Dark Glass' }))
     view.unmount()
     render(<AppDeTeste />)
-    expect(document.documentElement.dataset.uiTheme).toBe('light')
-    fireEvent.click(screen.getByRole('button', { name: 'Escuro · Dark Glass' }))
+    expect(document.documentElement.dataset.uiTheme).toBe('dark')
     expect(document.documentElement.classList.contains('dark')).toBe(true)
   })
   it.each(['corrompido', '"system"', '{}', 'enc:invalido'])('ignora preferência inválida: %s', raw => {
     saved.set(UI_THEME_STORAGE_KEY, raw)
     render(<AppDeTeste />)
-    expect(document.documentElement.dataset.uiTheme).toBe('dark')
+    expect(document.documentElement.dataset.uiTheme).toBe('light')
   })
   it('permite alternar mesmo quando o aparelho bloqueia a persistência', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('bloqueado') })
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('cheio') })
     render(<AppDeTeste />)
-    fireEvent.click(screen.getByRole('button', { name: 'Claro · Jornada' }))
-    expect(document.documentElement.dataset.uiTheme).toBe('light')
+    fireEvent.click(screen.getByRole('button', { name: 'Escuro · Dark Glass' }))
+    expect(document.documentElement.dataset.uiTheme).toBe('dark')
   })
 })

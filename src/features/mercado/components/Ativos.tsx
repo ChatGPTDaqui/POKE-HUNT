@@ -13,6 +13,7 @@ import { useTaxaDoMercado, taxaDeVenda } from '../useTaxaDoMercado'
 import { anuncioParaConversa, fmt, STALE_MS } from '../utils'
 import { Carregando, Moeda } from './shared'
 import { TempoRestante } from './TempoRestante'
+import { ComBolhaDeItem, ComBolhaDePoke } from './BolhasDoMercado'
 
 export function Ativos() {
   const abrirSocialCom = useUiStore((s) => s.abrirSocialCom)
@@ -48,9 +49,11 @@ export function Ativos() {
           {recebidas.map((o) => (
             <article key={o.id} className="mc-lote" data-destaque>
               {o.anuncio && (
-                <span className="mc-lote-icone">
-                  <img src={faceIconUrl(o.anuncio.species_id, o.anuncio.is_shiny) ?? undefined} alt="" />
-                </span>
+                <ComBolhaDePoke speciesId={o.anuncio.species_id} isShiny={o.anuncio.is_shiny} level={o.anuncio.level} rarity={o.anuncio.rarity} ivPercent={o.anuncio.iv_percent}>
+                  <span className="mc-lote-icone">
+                    <img src={faceIconUrl(o.anuncio.species_id, o.anuncio.is_shiny) ?? undefined} alt="" />
+                  </span>
+                </ComBolhaDePoke>
               )}
               <div className="mc-lote-meio">
                 <b className="font-semibold">
@@ -147,7 +150,9 @@ export function Ativos() {
           const feito = o.quantity - o.remaining
           return (
             <article key={o.id} className="mc-lote" style={{ '--mc-cor': o.side === 'venda' ? 'var(--color-gold)' : 'var(--color-ok)' } as CSSProperties}>
-              <span className="mc-lote-icone"><img src={itemIconUrl(o.item_id) ?? undefined} alt="" /></span>
+              <ComBolhaDeItem itemId={o.item_id}>
+                <span className="mc-lote-icone"><img src={itemIconUrl(o.item_id) ?? undefined} alt="" /></span>
+              </ComBolhaDeItem>
               <div className="mc-lote-meio">
                 <span className="flex flex-wrap items-center gap-[.35em]">
                   <b className="font-semibold">{ITEMS[o.item_id]?.name ?? o.item_id}</b>
@@ -178,7 +183,9 @@ export function Ativos() {
         {anuncios.length === 0 && <EstadoVazio icone={<BookmarkSimple weight="duotone" />} titulo="Nenhum POKE anunciado">Anuncie pela aba Vender.</EstadoVazio>}
         {anuncios.map((a) => (
           <article key={a.id} className="mc-lote">
-            <span className="mc-lote-icone"><img src={faceIconUrl(a.species_id, a.is_shiny) ?? undefined} alt="" /></span>
+            <ComBolhaDePoke speciesId={a.species_id} isShiny={a.is_shiny} level={a.level} rarity={a.rarity} ivPercent={a.iv_percent}>
+              <span className="mc-lote-icone"><img src={faceIconUrl(a.species_id, a.is_shiny) ?? undefined} alt="" /></span>
+            </ComBolhaDePoke>
             <div className="mc-lote-meio">
               <b className={a.is_shiny ? 'font-semibold text-shiny' : 'font-semibold'}>{SPECIES[a.species_id]?.name ?? a.species_id} Lv{a.level}</b>
               <span className="mc-lote-sub">

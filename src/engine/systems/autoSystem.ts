@@ -86,6 +86,11 @@ function melhorCuraDeStatus(gameState: GameStateStore, status: StatusCondition):
  * Ordena por preco de compra e pega o primeiro, mesma economia de
  * `melhorCuraDeStatus`: gastar o Max Revive (que revive com HP cheio) quando um
  * Revive comum resolveria e desperdicio.
+ *
+ * 06/12/2026 (pedido do dono): o jogador escolhe QUAIS revives o bot pode usar,
+ * Revive comum e/ou Max Revive. A escolha mora no mesmo mapa por item do
+ * Auto-status (`autoStatusConfig`, ausente = habilitado): ele ja e persistido,
+ * sincronizado e lido pelo servidor, entao nao precisa de coluna nova.
  */
 export function melhorRevive(gameState: GameStateStore): GeneratedItem | null {
   const candidatos = Object.values(ITEMS)
@@ -93,6 +98,7 @@ export function melhorRevive(gameState: GameStateStore): GeneratedItem | null {
       'kind' in item && item.kind === 'revive'
       && (item as GeneratedItem).reviveHpPercent != null
       && gameState.hasItem(item.id, 1)
+      && gameState.autoStatusConfig[item.id] !== false
     ))
     .sort((a, b) => a.buyPrice - b.buyPrice)
   return candidatos[0] ?? null

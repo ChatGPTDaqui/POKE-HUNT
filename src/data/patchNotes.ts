@@ -13,6 +13,18 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.16',
+    date: '2026-12-06',
+    title: 'Escolha de revive, tema claro e bolhas no Mercado',
+    highlights: [
+      'Auto-revive: agora dá para marcar quais revives o bot usa, Revive comum e/ou Max Revive. Com os dois marcados, ele gasta primeiro o comum.',
+      'Janela que você redimensiona guarda o tamanho até você fechar o jogo, inclusive ao fechar e abrir de novo.',
+      'O tema claro virou o tema oficial. Quem preferir o escuro troca em Configurações, e a escolha fica salva.',
+      'O menu PvP ganhou um botão "?" ao lado das abas: passe a seta por cima para ver como funcionam a Arena, os PDL, a defesa, a temporada e o Amistoso.',
+      'No Mercado, passar a seta por cima de um item ou POKE abre uma janela flutuante com as informações dele: o que o item faz, ou tipos, nível, raridade, IV e atributos base do POKE.',
+    ],
+  },
+  {
     version: '9.15',
     date: '2026-12-06',
     title: 'Inglês como padrão e banner de avisos',

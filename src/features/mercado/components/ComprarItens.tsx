@@ -16,6 +16,7 @@ import { corDoItem } from '../corNaVitrine'
 import { chaveDeItem } from '../faixaDeIv'
 import { usePrecoDeReferencia, precoNaMoeda } from '../precoDeReferencia'
 import { HistoricoDePreco } from './HistoricoDePreco'
+import { ComBolhaDeItem } from './BolhasDoMercado'
 
 /** Um lado do livro: cada preço com uma barra do tamanho da quantidade. */
 function LadoDoLivro({ titulo, lado, niveis, vazio }: {
@@ -248,6 +249,7 @@ function CartaoDoItem({ itemId, nome, resumo, onAbrir }: {
   const { data } = usePrecoDeReferencia(chaveDeItem(itemId))
   const media = precoNaMoeda(data, 'gold')?.medianaDe7Dias
   return (
+    <ComBolhaDeItem itemId={itemId}>
     <button type="button" className="mc-cartao" style={{ '--mc-cor': corDoItem(itemId) } as CSSProperties} onClick={onAbrir}>
       <span className="mc-cartao-arte" data-item><img src={itemIconUrl(itemId) ?? undefined} alt="" /></span>
       <span className="mc-cartao-nome">{nome}</span>
@@ -272,5 +274,6 @@ function CartaoDoItem({ itemId, nome, resumo, onAbrir }: {
       )}
       {media != null && <span className="mc-cartao-info" data-media>preço médio {fmt.format(media)}</span>}
     </button>
+    </ComBolhaDeItem>
   )
 }

@@ -19,6 +19,7 @@ import { useMercadoStore } from '../mercadoStore'
 import { AvisoDaReferencia } from './ReferenciaDePreco'
 import { CampoComPasso } from './shared'
 import { useReferenciaNaVenda } from '../precoDeReferencia'
+import { ComBolhaDePoke } from './BolhasDoMercado'
 
 /** Os tres jeitos de anunciar um POKE. Excludentes por construcao — ver a nota
  *  no `GameSelect` de "Como vender". */
@@ -118,7 +119,9 @@ export function VenderPokes() {
             id: p.uid,
             rotulo: `${p.isShiny ? '✨ ' : ''}${SPECIES[p.speciesId].name} Lv${p.level} · ${rarityOf(p).label} · IV ${averageIvPercent(p.ivs).toFixed(0)}%`,
             conteudo: (
-              <PokeSwatch species={SPECIES[p.speciesId]} isShiny={p.isShiny} poke={p} size={2.5} />
+              <ComBolhaDePoke speciesId={p.speciesId} isShiny={p.isShiny} level={p.level} rarity={p.rarity ?? undefined} ivPercent={ivPercentDoPoke(p.ivs)}>
+                <PokeSwatch species={SPECIES[p.speciesId]} isShiny={p.isShiny} poke={p} size={2.5} />
+              </ComBolhaDePoke>
             ),
           }))}
         />
