@@ -13,6 +13,7 @@ import { hashTexto, rngSemeado } from './aleatorio'
 import { orcamentoDoQuadro, type Orcamento } from './orcamento'
 import { PELES, paletaDaPele } from './paletas'
 import { desenharPixelizado, type Retangulo } from './pixelizador'
+import { desenharLuz } from './luz'
 import { resolverVfx, type VfxResolvido } from './resolverVfx'
 import type { EntradaDeCoreografia, Ponto } from './tipos'
 
@@ -113,25 +114,34 @@ export function desenharVfxDeGolpe(
   // de agora (o pixelizador repinta se o TAMANHO dele mudar).
   const versao = `${ms}|${raio}|${r.tier}`
 
-  pixelizar(ctx, retanguloDoEfeito(origem, alvo, r.entrada.alcance, raio, r.entrada.margem), paletaDaPele(pele), c => {
+  const ret = retanguloDoEfeito(origem, alvo, r.entrada.alcance, raio, r.entrada.margem)
+  const contexto = (c: CanvasRenderingContext2D) => ({
+    ctx: c, ms, duracao, origem, alvo, angulo,
+    acertos: effect.acertosVisuais,
+    raio, tier: r.tier, pele,
+    // Semente nova a cada quadro, mesma sequencia: e isso que torna a
+    // coreografia funcao pura de `ms` (ver aleatorio.ts).
+    rng: rngSemeado(hashTexto(effect.id)),
+    pedir: orcamento.pedir,
+  })
+  pixelizar(ctx, ret, paletaDaPele(pele), c => {
     // Uma coreografia que lanca (raio negativo num `ellipse`, achado no Aqua
     // Tail em 23/11/2026) nao pode derrubar o QUADRO inteiro: sem isto o resto
     // da cena — corpos, numeros, barras — deixava de ser desenhado. O golpe
     // perde aquele passo; o jogo segue.
     try {
-      r.entrada.desenhar({
-        ctx: c, ms, duracao, origem, alvo, angulo,
-        acertos: effect.acertosVisuais,
-        raio, tier: r.tier, pele,
-        // Semente nova a cada quadro, mesma sequencia: e isso que torna a
-        // coreografia funcao pura de `ms` (ver aleatorio.ts).
-        rng: rngSemeado(hashTexto(effect.id)),
-        pedir: orcamento.pedir,
-      })
+      r.entrada.desenhar(contexto(c))
     } catch (erro) {
       avisarCoreografiaQuebrada(effect.abilityId ?? r.tipo, erro)
     }
   }, { id: effect.id, versao })
+  // Luz aditiva (Effekseer) por cima do corpo pixelizado — ver luz.ts.
+  const luz = r.entrada.luz
+  if (luz) {
+    desenharLuz(ctx, ret, c => {
+      try { luz(contexto(c)) } catch (erro) { avisarCoreografiaQuebrada(effect.abilityId ?? r.tipo, erro) }
+    }, { id: `${effect.id}:luz`, versao })
+  }
   return true
 }
 

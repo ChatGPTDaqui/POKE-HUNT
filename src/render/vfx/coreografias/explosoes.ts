@@ -20,7 +20,6 @@ export const PERFIS_DE_EXPLOSAO: Record<string, Perfil> = {
 }
 export const PERFIS_DE_EXPLOSAO_EM_AREA: Record<string, Perfil> = {
   self_destruct: { contato: 260, fim: 440 },
-  lava_plume: { contato: 220, fim: 420 },
   aoe50_fire: { contato: 200, fim: 380 },
   aoe50_water: { contato: 200, fim: 380 },
   aoe50_electric: { contato: 200, fim: 360 },
@@ -143,23 +142,6 @@ const GOLPES_EM_AREA: Record<string, (p: Perfil, c: ContextoVfx, semente: number
     estilhacos(ctx, { x: origem.x, y: origem.y + 4 }, c.pedir(8 + tier), raio * .9, t, PELES.ROCK, rngSemeado(semente + 1))
     nuvem(ctx, { x: origem.x, y: origem.y + 10 }, limitar((t - .3) / .7), c.pedir(8), raio * .5, c.pele, rngSemeado(semente + 2), .45, 10, CINZA[1], CINZA[2])
     if (t > .6) crescente(ctx, { x: origem.x, y: origem.y - 14 }, 5, t * 14, t * 14 + 5, 1.6, .5, 0, c.pele, .6)
-  },
-
-  /** "Torches everything around it in an inferno of scarlet flames. May burn." */
-  lava_plume(p, c) {
-    const { ctx, ms, origem, raio, tier } = c
-    // Jatos de lava escarlate brotam do chão por toda a área, cuspindo gotas
-    // incandescentes que caem de volta.
-    interior(origem, raio, Math.min(9 + tier * 2, 14), .4).forEach(({ p: q, d }, i) => {
-      const t = janela(ms, p.contato - 140 + (d / raio) * 150, 300)
-      if (t === null) return
-      const h = 26 * Math.sin(Math.min(1, t * 1.3) * Math.PI)
-      labareda(ctx, q, h, 5, { ...c.pele, base: '#c81e10' }, Math.sin(ms / 40 + i) * 1.5)
-      for (let k = 0; k < 2; k++) {
-        const u = limitar(t * 1.4 - k * .2), x = q.x + (k ? 6 : -6) * u, y = q.y - h * .8 - 10 * Math.sin(u * Math.PI) + 8 * u
-        if (u > 0 && u < 1) bola(ctx, { x, y }, 1.8, c.pele, '#c81e10', c.pele.nucleo)
-      }
-    })
   },
 
   aoe50_fire(p, c) { novaElemental(p, c, 'fogo') },
