@@ -3897,6 +3897,15 @@ const EN: Dicionario = {
   "Jogo em inglês e espanhol": "Game in English and Spanish",
   "Em Ajustes > Geral agora dá para escolher o idioma do jogo: Português, English ou Español. A escolha fica salva neste aparelho.": "You can now choose the game language in Settings > General: Português, English or Español. The choice is saved on this device.",
   "Menus, HUD, Wiki, tutoriais, Mercado, Troca e as descrições de habilidades saem traduzidos. Nomes de POKEs, golpes e itens continuam como nos jogos originais.": "Menus, HUD, Wiki, tutorials, Market, Trade and ability descriptions are translated. POKE, move and item names stay as in the original games.",
+  "Últimas atualizações": "Latest updates",
+  "Ver patch notes": "See patch notes",
+  "O jogo está em beta": "The game is in beta",
+  "Poke Inspiration está em beta e em constante atualização: novas áreas, ajustes e correções chegam o tempo todo. Curta, aproveite a jornada e fique de olho nas novidades!": "Poke Inspiration is in beta and constantly being updated: new areas, tweaks and fixes arrive all the time. Have fun, enjoy the journey and keep an eye out for what's new!",
+  "Inglês como padrão e banner de avisos": "English by default and a notice banner",
+  "O jogo e o site agora abrem em inglês. Quem escolher outro idioma em Ajustes > Geral fica nele, inclusive vindo do site.": "The game and the site now open in English. Whoever picks another language in Settings > General stays on it, including when coming from the site.",
+  "Ao entrar no jogo, um banner mostra os avisos do momento e um resumo das últimas atualizações, com atalho para as patch notes.": "When you enter the game, a banner shows the current notices and a summary of the latest updates, with a shortcut to the patch notes.",
+  "Buffs e debuffs fáceis de ler": "Easy-to-read buffs and debuffs",
+  "Seu POKE e o alvo agora mostram, logo abaixo da barra de vida, o que está valendo: a condição (PAR, QUE...) e cada atributo alterado com setas. AtkF▲▲ é Ataque Físico subindo dois degraus; Vel▼ é Velocidade caindo. O resto aparece contado como \"+#\".": "Your POKE and the target now show, right below the health bar, what's in effect: the condition (PAR, BRN...) and each changed stat with arrows. AtkF▲▲ is Physical Attack up two stages; Vel▼ is Speed going down. The rest is counted as \"+#\".",
 }
 
 export default EN

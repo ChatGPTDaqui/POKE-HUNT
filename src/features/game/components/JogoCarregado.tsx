@@ -22,6 +22,7 @@ import { StartScreen } from '@/features/start/StartScreen'
 import { PerfilTreinador } from '@/features/perfil/PerfilTreinador'
 import { PerfilPublico } from '@/features/perfil/PerfilPublico'
 import { TutorialModal } from '@/features/tutorial/TutorialModal'
+import { BannerDeAvisos } from '@/features/avisos/BannerDeAvisos'
 import { useUiStore } from '@/stores/uiStore'
 import { useHasStarter } from '@/stores/gameStateStore'
 import { useOfflineFarmOnBoot } from '../hooks/useOfflineFarmOnBoot'
@@ -147,6 +148,9 @@ export function JogoCarregado() {
       <SplashDeSala />
       <AnuncioDoChefe />
       {summary && <OfflineFarmModal summary={summary} onClose={dismiss} />}
+      {/* Avisos e últimas atualizações, uma vez por entrada no jogo. Espera o
+          relatório do farm offline fechar (`bloqueado`). */}
+      <BannerDeAvisos hasStarter={hasStarter} bloqueado={summary != null} />
     </div>
   )
 }

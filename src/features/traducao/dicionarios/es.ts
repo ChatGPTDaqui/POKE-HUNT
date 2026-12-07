@@ -3897,6 +3897,15 @@ const ES: Dicionario = {
   "Jogo em inglês e espanhol": "Juego en inglés y español",
   "Em Ajustes > Geral agora dá para escolher o idioma do jogo: Português, English ou Español. A escolha fica salva neste aparelho.": "Ahora en Ajustes > General puedes elegir el idioma del juego: Português, English o Español. La elección queda guardada en este dispositivo.",
   "Menus, HUD, Wiki, tutoriais, Mercado, Troca e as descrições de habilidades saem traduzidos. Nomes de POKEs, golpes e itens continuam como nos jogos originais.": "Menús, HUD, Wiki, tutoriales, Mercado, Intercambio y las descripciones de habilidades salen traducidos. Los nombres de POKEs, movimientos y objetos siguen como en los juegos originales.",
+  "Últimas atualizações": "Últimas actualizaciones",
+  "Ver patch notes": "Ver notas del parche",
+  "O jogo está em beta": "El juego está en beta",
+  "Poke Inspiration está em beta e em constante atualização: novas áreas, ajustes e correções chegam o tempo todo. Curta, aproveite a jornada e fique de olho nas novidades!": "Poke Inspiration está en beta y en constante actualización: nuevas áreas, ajustes y correcciones llegan todo el tiempo. ¡Diviértete, disfruta del viaje y atento a las novedades!",
+  "Inglês como padrão e banner de avisos": "Inglés por defecto y banner de avisos",
+  "O jogo e o site agora abrem em inglês. Quem escolher outro idioma em Ajustes > Geral fica nele, inclusive vindo do site.": "El juego y el sitio ahora abren en inglés. Quien elija otro idioma en Ajustes > General se queda en él, incluso viniendo del sitio.",
+  "Ao entrar no jogo, um banner mostra os avisos do momento e um resumo das últimas atualizações, com atalho para as patch notes.": "Al entrar al juego, un banner muestra los avisos del momento y un resumen de las últimas actualizaciones, con atajo a las notas del parche.",
+  "Buffs e debuffs fáceis de ler": "Mejoras y debilitaciones fáciles de leer",
+  "Seu POKE e o alvo agora mostram, logo abaixo da barra de vida, o que está valendo: a condição (PAR, QUE...) e cada atributo alterado com setas. AtkF▲▲ é Ataque Físico subindo dois degraus; Vel▼ é Velocidade caindo. O resto aparece contado como \"+#\".": "Tu POKE y el objetivo ahora muestran, justo debajo de la barra de vida, lo que está activo: el estado (PAR, QUE...) y cada atributo alterado con flechas. AtkF▲▲ es Ataque Físico subiendo dos niveles; Vel▼ es Velocidad bajando. El resto aparece contado como \"+#\".",
 }
 
 export default ES

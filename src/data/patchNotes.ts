@@ -13,6 +13,15 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.15',
+    date: '2026-12-06',
+    title: 'Inglês como padrão e banner de avisos',
+    highlights: [
+      'O jogo e o site agora abrem em inglês. Quem escolher outro idioma em Ajustes > Geral fica nele, inclusive vindo do site.',
+      'Ao entrar no jogo, um banner mostra os avisos do momento e um resumo das últimas atualizações, com atalho para as patch notes.',
+    ],
+  },
+  {
     version: '9.14',
     date: '2026-12-06',
     title: 'Jogo em inglês e espanhol',

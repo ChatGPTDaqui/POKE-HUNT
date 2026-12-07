@@ -2,8 +2,9 @@
 // As telas de entrada usam os textos abaixo; o resto do jogo é traduzido por
 // src/features/traducao a partir do mesmo idioma escolhido aqui.
 //
-// A escolha fica no navegador (localStorage). Sem escolha, vale o idioma do
-// navegador quando é um dos três; qualquer outro cai em português.
+// Padrão: inglês. A escolha do jogador fica no navegador (localStorage) e
+// vale dali em diante. O site de apresentação passa a escolha dele por
+// `?lang=xx` no link "Jogar", e ela é salva como se fosse feita aqui.
 import { useSyncExternalStore } from 'react'
 
 export type Idioma = 'pt' | 'en' | 'es'
@@ -15,29 +16,48 @@ export const IDIOMAS: readonly { id: Idioma; sigla: string; nome: string; lang: 
 
 const CHAVE = 'poke.idioma'
 
-export function idiomaDoNavegador(linguas: readonly string[]): Idioma {
-  for (const l of linguas) {
-    const base = l.toLowerCase().slice(0, 2)
-    if (base === 'pt' || base === 'en' || base === 'es') return base
-  }
-  return 'pt'
+export const IDIOMA_PADRAO: Idioma = 'en'
+
+function valido(v: string | null | undefined): v is Idioma {
+  return v === 'pt' || v === 'en' || v === 'es'
 }
 
 function lerSalvo(): Idioma | null {
   try {
     const v = localStorage.getItem(CHAVE)
-    return v === 'pt' || v === 'en' || v === 'es' ? v : null
+    return valido(v) ? v : null
   } catch {
     return null
   }
 }
 
-let atual: Idioma = lerSalvo() ?? idiomaDoNavegador(typeof navigator === 'undefined' ? [] : navigator.languages ?? [navigator.language])
+function salvar(idioma: Idioma) {
+  try { localStorage.setItem(CHAVE, idioma) } catch { /* modo privado: vale só nesta aba */ }
+}
+
+// `?lang=xx` vindo do site: é uma escolha explícita, então é salva.
+function lerDaUrl(): Idioma | null {
+  try {
+    const v = new URLSearchParams(window.location.search).get('lang')
+    return valido(v) ? v : null
+  } catch {
+    return null
+  }
+}
+
+/** Idioma ao abrir: o que veio do site, senão o salvo, senão inglês. */
+export function idiomaInicial(): Idioma {
+  const daUrl = typeof window === 'undefined' ? null : lerDaUrl()
+  if (daUrl) salvar(daUrl)
+  return daUrl ?? lerSalvo() ?? IDIOMA_PADRAO
+}
+
+let atual: Idioma = idiomaInicial()
 const ouvintes = new Set<() => void>()
 
 export function escolherIdioma(idioma: Idioma) {
   atual = idioma
-  try { localStorage.setItem(CHAVE, idioma) } catch { /* modo privado: vale só nesta aba */ }
+  salvar(idioma)
   ouvintes.forEach((f) => f())
 }
 
@@ -72,6 +92,7 @@ const PT = {
   musicaLigada: 'Música ligada',
   musicaDesligada: 'Música desligada',
   idioma: 'Idioma',
+  tituloDaPagina: 'Poke Inspiration — idle de captura e batalha no navegador',
 
   slogan: 'Um idle de captura e batalha automática. Escolha seu inicial, explore as hunts e evolua sua equipe — a caçada roda sozinha enquanto o jogo está aberto.',
   destaques: [
@@ -131,6 +152,7 @@ const EN: Textos = {
   musicaLigada: 'Music on',
   musicaDesligada: 'Music off',
   idioma: 'Language',
+  tituloDaPagina: 'Poke Inspiration — idle catching and battle game in your browser',
 
   slogan: 'An idle game of catching and auto-battles. Pick your starter, explore the hunts and grow your team — the hunt runs on its own while the game is open.',
   destaques: [
@@ -187,6 +209,7 @@ const ES: Textos = {
   musicaLigada: 'Música activada',
   musicaDesligada: 'Música desactivada',
   idioma: 'Idioma',
+  tituloDaPagina: 'Poke Inspiration — idle de captura y batalla en el navegador',
 
   slogan: 'Un idle de captura y combate automático. Elige tu inicial, explora las hunts y haz crecer tu equipo — la caza sigue sola mientras el juego está abierto.',
   destaques: [

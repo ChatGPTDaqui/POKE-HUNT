@@ -1,5 +1,4 @@
 // Configuracoes: abas Geral e Patch-notes.
-import { useState } from 'react'
 import { sortedPatchNotes } from '@/data/patchNotes'
 import { controller } from '@/engine/controller'
 import { useConfirmDialogStore } from '@/stores/confirmDialogStore'
@@ -109,7 +108,8 @@ function PatchNotesTab() {
 }
 
 export function SettingsScreen() {
-  const [tab, setTab] = useState<'geral' | 'patch'>('geral')
+  const tab = useUiStore((s) => s.abaDeAjustes)
+  const setTab = useUiStore((s) => s.setAbaDeAjustes)
   return (
     <div className="flex flex-col gap-[.55em]">
       <SegmentedTabs

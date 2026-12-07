@@ -45,7 +45,19 @@ const year = new Date().getFullYear()
     {pair.pt && <link rel="alternate" hreflang="pt-BR" href={new URL(pair.pt, SITE_URL).href} />}
     {pair.en && <link rel="alternate" hreflang="en" href={new URL(pair.en, SITE_URL).href} />}
     {pair.es && <link rel="alternate" hreflang="es" href={new URL(pair.es, SITE_URL).href} />}
-    <link rel="alternate" hreflang="x-default" href={new URL(pair.pt, SITE_URL).href} />
+    <link rel="alternate" hreflang="x-default" href={new URL(pair.en ?? pair.pt, SITE_URL).href} />
+    {/* Idioma padrão do site: inglês. Quem nunca escolheu e cai numa página em
+        português que tem versão em inglês vai para ela; quem escolheu um idioma
+        no seletor do topo (salvo em `poke.idioma`) fica sempre nele. Buscadores
+        não são redirecionados: cada versão continua indexada pelo hreflang. */}
+    <script is:inline define:vars={{ langDaPagina: lang, pares: pair }}>
+      try {
+        var salvo = localStorage.getItem('poke.idioma')
+        var robo = /bot|crawl|spider|slurp|lighthouse|preview|headless/i.test(navigator.userAgent)
+        var alvo = salvo || (langDaPagina === 'pt' ? 'en' : null)
+        if (!robo && alvo && alvo !== langDaPagina && pares[alvo]) location.replace(pares[alvo] + location.search + location.hash)
+      } catch (e) {}
+    </script>
     {/* Icones gerados por scripts/gerar-favicon.mjs (raiz do repo). O .ico vem
         primeiro para o Google e navegadores antigos; quem le SVG fica com ele. */}
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
@@ -90,7 +102,7 @@ const year = new Date().getFullYear()
               )
             })
           }
-          {outros.map((o) => <a class="lang" href={o.href} hreflang={o.hreflang} lang={o.hreflang}>{o.nome}</a>)}
+          {outros.map((o) => <a class="lang" href={o.href} hreflang={o.hreflang} lang={o.hreflang} data-idioma={o.l}>{o.nome}</a>)}
         </nav>
         <a class="btn small" href={`${GAME_URL}/registro`}>{t.play}</a>
       </div>
@@ -116,6 +128,23 @@ const year = new Date().getFullYear()
     </footer>
     <Metricas lang={lang} />
     <script>
+      // Escolha de idioma: salva ao trocar no seletor e segue para o jogo no
+      // link "Jogar" (`?lang=`), que salva a mesma escolha lá.
+      for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-idioma]')) {
+        a.addEventListener('click', () => {
+          try { localStorage.setItem('poke.idioma', a.dataset.idioma ?? '') } catch { /* modo privado */ }
+        })
+      }
+      let escolhido: string | null = null
+      try { escolhido = localStorage.getItem('poke.idioma') } catch { /* modo privado */ }
+      if (escolhido === 'pt' || escolhido === 'en' || escolhido === 'es') {
+        for (const a of document.querySelectorAll<HTMLAnchorElement>('a[href^="https://jogar-pokeinspiration.pages.dev"]')) {
+          const url = new URL(a.href)
+          url.searchParams.set('lang', escolhido)
+          a.href = url.href
+        }
+      }
+
       // Efeitos leves: sombra no topo ao rolar e entrada dos cartões ao aparecer.
       // Nada roda para quem pede menos movimento no sistema.
       const topo = document.querySelector('.top')
