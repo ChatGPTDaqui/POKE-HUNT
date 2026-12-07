@@ -11,7 +11,7 @@
 // Canvas: fillText/strokeText/measureText passam pelo tradutor, para que a
 // medida de um balão bata com o texto desenhado. Só fica instalado fora do
 // português.
-import { aoMudarIdioma, idiomaAtual, IDIOMAS, type Idioma } from '@/features/auth/idioma'
+import { aoMudarIdioma, idiomaAtual, IDIOMAS, TEXTOS, type Idioma } from '@/features/auth/idioma'
 import { criarTradutor, type Dicionario, type Tradutor } from './tradutor'
 
 const ATRIBUTOS = ['title', 'placeholder', 'aria-label', 'alt', 'aria-description'] as const
@@ -146,7 +146,8 @@ let pedido = 0
 
 async function aplicar(idioma: Idioma) {
   const meu = ++pedido
-  document.documentElement.lang = IDIOMAS.find((i) => i.id === idioma)?.lang ?? 'pt-BR'
+  document.documentElement.lang = IDIOMAS.find((i) => i.id === idioma)?.lang ?? 'en'
+  document.title = TEXTOS[idioma].tituloDaPagina
   if (idioma === 'pt') {
     observador?.disconnect()
     observador = null

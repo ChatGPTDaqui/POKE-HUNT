@@ -42,7 +42,7 @@ export const UI = {
     hreflang: 'en',
     locale: 'en_US',
     footerLabel: 'Footer',
-    footerNote: 'Free browser game, on PC and mobile. The game itself is in Portuguese.',
+    footerNote: 'Free browser game, on PC and mobile. Play in English, Spanish or Portuguese.',
     disclaimer:
       'Poke Inspiration is a free fan game with no affiliation with Nintendo, Game Freak, Creatures or The Pokémon Company. Pokémon and related names are trademarks of their respective owners.',
   },
@@ -55,7 +55,7 @@ export const UI = {
     hreflang: 'es',
     locale: 'es_ES',
     footerLabel: 'Pie de página',
-    footerNote: 'Juego gratis en el navegador, en PC y móvil. Por ahora el juego está en portugués.',
+    footerNote: 'Juego gratis en el navegador, en PC y móvil. Juega en español, inglés o portugués.',
     disclaimer:
       'Poke Inspiration es un juego de fans, gratuito y sin vínculo con Nintendo, Game Freak, Creatures ni The Pokémon Company. Pokémon y los nombres relacionados son marcas de sus respectivos dueños.',
   },

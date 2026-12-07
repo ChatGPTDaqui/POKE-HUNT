@@ -2,15 +2,27 @@
 import { describe, expect, it } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { TEXTOS, erroNoIdioma, escolherIdioma, idiomaDoNavegador } from './idioma'
+import { TEXTOS, erroNoIdioma, escolherIdioma, idiomaInicial } from './idioma'
 import { LoginPage } from './LoginPage'
 
 describe('idioma das telas de entrada', () => {
-  it('usa o idioma do navegador quando é um dos três, senão português', () => {
-    expect(idiomaDoNavegador(['en-US', 'pt-BR'])).toBe('en')
-    expect(idiomaDoNavegador(['es-AR'])).toBe('es')
-    expect(idiomaDoNavegador(['fr-FR', 'pt-PT'])).toBe('pt')
-    expect(idiomaDoNavegador(['de-DE'])).toBe('pt')
+  it('sem escolha salva o jogo abre em inglês; a escolha salva permanece', () => {
+    localStorage.removeItem('poke.idioma')
+    expect(idiomaInicial()).toBe('en')
+    escolherIdioma('es')
+    expect(idiomaInicial()).toBe('es')
+    localStorage.removeItem('poke.idioma')
+  })
+
+  it('o idioma passado pelo site em ?lang= é salvo como escolha', () => {
+    window.history.replaceState(null, '', '/?lang=pt')
+    expect(idiomaInicial()).toBe('pt')
+    window.history.replaceState(null, '', '/')
+    expect(idiomaInicial()).toBe('pt')
+    window.history.replaceState(null, '', '/?lang=xx')
+    expect(idiomaInicial()).toBe('pt')
+    window.history.replaceState(null, '', '/')
+    localStorage.removeItem('poke.idioma')
   })
 
   it('os três idiomas têm os mesmos textos', () => {
