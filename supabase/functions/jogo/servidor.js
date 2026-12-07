@@ -153225,9 +153225,14 @@ function melhorCuraDeStatus(gameState, status) {
 * Ordena por preco de compra e pega o primeiro, mesma economia de
 * `melhorCuraDeStatus`: gastar o Max Revive (que revive com HP cheio) quando um
 * Revive comum resolveria e desperdicio.
+*
+* 06/12/2026 (pedido do dono): o jogador escolhe QUAIS revives o bot pode usar,
+* Revive comum e/ou Max Revive. A escolha mora no mesmo mapa por item do
+* Auto-status (`autoStatusConfig`, ausente = habilitado): ele ja e persistido,
+* sincronizado e lido pelo servidor, entao nao precisa de coluna nova.
 */
 function melhorRevive(gameState) {
-	return Object.values(ITEMS).filter((item) => "kind" in item && item.kind === "revive" && item.reviveHpPercent != null && gameState.hasItem(item.id, 1)).sort((a, b) => a.buyPrice - b.buyPrice)[0] ?? null;
+	return Object.values(ITEMS).filter((item) => "kind" in item && item.kind === "revive" && item.reviveHpPercent != null && gameState.hasItem(item.id, 1) && gameState.autoStatusConfig[item.id] !== false).sort((a, b) => a.buyPrice - b.buyPrice)[0] ?? null;
 }
 /**
 * O POKE desmaiado tem como voltar sozinho? UMA fonte pra essa pergunta.

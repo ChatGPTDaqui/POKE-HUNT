@@ -21,6 +21,7 @@ import { Carregando, IconeMoeda } from './shared'
 import { corDaEspecie } from '../corNaVitrine'
 import { FiltroToggle } from './FiltroToggle'
 import { PaginaDoGrupo, SelosDoGrupo } from './PaginaDoGrupo'
+import { ComBolhaDePoke } from './BolhasDoMercado'
 
 /** Grupos por pagina: divide por 2, 3 e 4 colunas. */
 const POR_PAGINA = 24
@@ -29,6 +30,12 @@ function CardDoGrupo({ grupo: g, onAbrir }: { grupo: mercadoRpc.GrupoDaVitrine; 
   const { data } = usePrecoDeReferencia(`poke:${g.speciesId}:${g.isShiny ? 1 : 0}:${g.ivFaixa}`)
   const preco = precoNaMoeda(data, g.currency)
   return (
+    <ComBolhaDePoke
+      speciesId={g.speciesId}
+      isShiny={g.isShiny}
+      ivFaixa={g.ivFaixa}
+      extras={<span className="text-[.9em] opacity-80">{fmt.format(g.anuncios)} à venda · clique para ver os anúncios</span>}
+    >
     <button type="button" onClick={onAbrir} className="mc-cartao" style={{ '--mc-cor': corDaEspecie(g.speciesId) } as CSSProperties}>
       <span className="mc-cartao-canto">{fmt.format(g.anuncios)} à venda</span>
       <span className="mc-cartao-arte"><img src={faceIconUrl(g.speciesId, g.isShiny) ?? undefined} alt="" /></span>
@@ -48,6 +55,7 @@ function CardDoGrupo({ grupo: g, onAbrir }: { grupo: mercadoRpc.GrupoDaVitrine; 
           : 'sem vendas recentes'}
       </span>
     </button>
+    </ComBolhaDePoke>
   )
 }
 

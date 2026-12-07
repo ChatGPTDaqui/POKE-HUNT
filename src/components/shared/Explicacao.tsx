@@ -30,7 +30,7 @@ type Lado = 'top' | 'bottom' | 'left' | 'right'
  */
 export function Explicacao({
   conteudo, children, className, classeDoConteudo, estilo, rotulo,
-  side = 'top', envolve = 'inline', tabIndex,
+  side = 'top', envolve = 'inline', tabIndex, atraso, apenasHover = false,
 }: {
   conteudo: ReactNode
   children: ReactNode
@@ -53,6 +53,18 @@ export function Explicacao({
    */
   envolve?: 'inline' | 'bloco'
   tabIndex?: number
+  /**
+   * Espera do hover antes de abrir, em ms. Padrao: o do provider (0). Listas
+   * que o jogador percorre com a seta (vitrine do Mercado) usam ~350: sem isso
+   * cada linha que o cursor cruza pisca uma bolha.
+   */
+  atraso?: number
+  /**
+   * So abre no hover do mouse (e no foco do teclado). O toque passa direto pro
+   * que esta embaixo: nos cartoes do Mercado o toque ABRE o anuncio, que ja
+   * mostra tudo, e roubar esse toque pra uma bolha deixaria o card sem acao.
+   */
+  apenasHover?: boolean
 }) {
   const [aberto, setAberto] = useState(false)
   // O `pointerType` do ultimo ponteiro que desceu neste gatilho. Lido no click,
@@ -80,6 +92,7 @@ export function Explicacao({
   return (
     <Tooltip open={aberto} onOpenChange={setAberto}>
       <TooltipTrigger
+        delay={atraso}
         render={(
           <span
             ref={gatilhoRef}
@@ -101,6 +114,7 @@ export function Explicacao({
             setAberto(true)
             return
           }
+          if (apenasHover) return
           // No dedo o toque na palavra e SO pra bolha: sem isto, tocar a
           // Natureza dentro de um card abriria a bolha e o card junto.
           e.stopPropagation()

@@ -15,7 +15,14 @@ import { infoDoItem } from '@/data/itemInfo'
 import type { AnyItem } from '@/data/items'
 import { Explicacao } from './Explicacao'
 
-export function ItemTooltip({ item, children }: { item: AnyItem; children: ReactNode }) {
+export function ItemTooltip({ item, children, atraso, apenasHover }: {
+  item: AnyItem
+  children: ReactNode
+  /** Ver `Explicacao#atraso`: listas percorridas com a seta usam ~350 ms. */
+  atraso?: number
+  /** Ver `Explicacao#apenasHover`. */
+  apenasHover?: boolean
+}) {
   const info = infoDoItem(item)
 
   return (
@@ -23,6 +30,8 @@ export function ItemTooltip({ item, children }: { item: AnyItem; children: React
       // `bloco` porque o gatilho embrulha conteudo arbitrario (icone, nome, bloco
       // inteiro do card) e nao pode mudar o layout dele.
       envolve="bloco"
+      atraso={atraso}
+      apenasHover={apenasHover}
       classeDoConteudo="max-w-[20em]"
       conteudo={
         <div className="flex flex-col gap-[.3em] text-left">

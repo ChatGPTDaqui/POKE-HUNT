@@ -17,6 +17,18 @@ import { useUiStore, useDeviceMode, type WindowKey } from '@/stores/uiStore'
 import { GameIconButton } from './controls'
 import { cn } from '@/lib/utils'
 
+// Tamanho que o JOGADOR deu a cada janela (06/12/2026, pedido do dono): vale
+// ate fechar o jogo. Fica num Map do modulo, e nao no localStorage nem no
+// uiStore persistido, porque o pedido e exatamente esse prazo — recarregar a
+// pagina volta ao padrao. A chave da janela de menu inclui a TELA, porque a
+// moldura 'panel' e reaproveitada entre Equipe, Hunt, Mercado...
+const tamanhosDoJogador = new Map<string, { width: string; height: string }>()
+
+/** So para testes. */
+export function esquecerTamanhosDeJanela() {
+  tamanhosDoJogador.clear()
+}
+
 export interface GameWindowProps {
   winKey: WindowKey
   /** Largura padrao em `em` (36 = painel comum, 52 = Loja...). */
@@ -63,6 +75,8 @@ export function GameWindow({
   const protegeEquipe = appearance === 'journey' && reservasHeight > 0
   const navHeight = useUiStore((s) => s.navHeight)
   const painelJornada = appearance === 'journey' && winKey === 'panel'
+  const currentScreen = useUiStore((s) => s.currentScreen)
+  const chaveDeTamanho = winKey === 'panel' ? `panel:${currentScreen ?? ''}` : winKey
 
   // A largura padrao e escrita UMA vez, por ref, e nunca entra no `style`
   // reativo. Se entrasse, todo re-render que mudasse a posicao (ou seja, cada
@@ -77,14 +91,30 @@ export function GameWindow({
   // Hunt com 50em centralizada como se tivesse 36em, saindo pela direita e
   // escondendo o X em 1100 px. Agora a largura acompanha a tela quando ela
   // muda; o redimensionamento manual continua valendo dentro da mesma tela.
-  const larguraAplicada = useRef<number | null>(null)
+  const larguraAplicada = useRef<string | null>(null)
+  const observador = useRef<ResizeObserver | null>(null)
   const aplicarLarguraInicial = useCallback((el: HTMLDivElement | null) => {
+    observador.current?.disconnect()
+    observador.current = null
     if (!el) return
-    if (!el.style.width || larguraAplicada.current !== widthEm) {
-      el.style.width = `${widthEm}em`
-      larguraAplicada.current = widthEm
+    const marca = `${chaveDeTamanho}|${widthEm}`
+    if (!el.style.width || larguraAplicada.current !== marca) {
+      const salvo = tamanhosDoJogador.get(chaveDeTamanho)
+      el.style.width = salvo?.width || `${widthEm}em`
+      el.style.height = salvo?.height ?? ''
+      larguraAplicada.current = marca
     }
-  }, [widthEm])
+    // O tamanho so e LEMBRADO quando foi o jogador quem mexeu: o canto nativo
+    // (`resize: both`) e as bordas (useWindowResize) escrevem px inline. A
+    // largura padrao em `em` escrita acima nao conta como escolha dele.
+    if (typeof ResizeObserver === 'undefined') return
+    observador.current = new ResizeObserver(() => {
+      const { width, height } = el.style
+      if (width === `${widthEm}em` && !height) return
+      tamanhosDoJogador.set(chaveDeTamanho, { width, height })
+    })
+    observador.current.observe(el)
+  }, [widthEm, chaveDeTamanho])
 
   // `pointerdown` e nao `mousedown`: no toque o navegador so emite o evento de
   // mouse de compatibilidade DEPOIS do `touchend`, e nao emite nenhum quando o

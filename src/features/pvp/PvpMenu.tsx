@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { usePvp } from './usePvp'
 import { PvpBuildTab } from './PvpBuildTab'
 import { PvpRankedTab } from './PvpRankedTab'
+import { AjudaDoPvp } from './AjudaDoPvp'
 
 type AbaPvp = 'arena' | 'build' | 'amistoso'
 
@@ -46,17 +47,22 @@ function PvpConteudo() {
   const meuId = useAuthStore((s) => s.user?.id ?? null)
   const nickDoOutro = useNick(pvp.outroId)
 
+  // O "?" fica na mesma fileira das abas: aparece igual em Arena, Equipe PvP
+  // e Amistoso, sem ocupar linha propria.
   const abas = (
-    <SegmentedTabs
-      value={aba}
-      onChange={setAba}
-      options={[
-        { value: 'arena', label: 'Arena' },
-        { value: 'build', label: 'Equipe PvP' },
-        { value: 'amistoso', label: 'Amistoso' },
-      ]}
-      className="mb-[.65em]"
-    />
+    <div className="mb-[.65em] flex items-center gap-[.45em]">
+      <SegmentedTabs
+        value={aba}
+        onChange={setAba}
+        options={[
+          { value: 'arena', label: 'Arena' },
+          { value: 'build', label: 'Equipe PvP' },
+          { value: 'amistoso', label: 'Amistoso' },
+        ]}
+        className="min-w-0 flex-1"
+      />
+      <AjudaDoPvp />
+    </div>
   )
 
   if (aba === 'build') return <div className="flex flex-col gap-[.75em]">{abas}<PvpBuildTab /></div>

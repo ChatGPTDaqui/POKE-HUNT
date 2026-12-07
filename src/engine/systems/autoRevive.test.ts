@@ -132,3 +132,33 @@ describe('auto-revive (PH-144)', () => {
     expect(player.poke.hp).toBeGreaterThan(0)
   })
 })
+
+// 06/12/2026 — o jogador escolhe quais revives o bot pode usar.
+describe('auto-revive com escolha de item', () => {
+  beforeEach(() => {
+    useGameStateStore.getState().resetToDefaults()
+  })
+
+  it('pula o revive desmarcado e usa o outro', () => {
+    const barato = REVIVES[0]
+    const caro = REVIVES[REVIVES.length - 1]
+    const { world, player } = cenario({ [barato.id]: 5, [caro.id]: 5 })
+    useGameStateStore.setState({ autoStatusConfig: { [barato.id]: false } })
+
+    updateAutoHeal(world, useGameStateStore.getState(), 0.1)
+
+    expect(player.fainted).toBe(false)
+    expect(useGameStateStore.getState().items[barato.id]).toBe(5)
+    expect(useGameStateStore.getState().items[caro.id]).toBe(4)
+  })
+
+  it('com todos desmarcados, não levanta nem gasta nada', () => {
+    const { world, player } = cenario(Object.fromEntries(REVIVES.map((r) => [r.id, 5])))
+    useGameStateStore.setState({ autoStatusConfig: Object.fromEntries(REVIVES.map((r) => [r.id, false])) })
+
+    updateAutoHeal(world, useGameStateStore.getState(), 0.1)
+
+    expect(player.fainted).toBe(true)
+    for (const r of REVIVES) expect(useGameStateStore.getState().items[r.id]).toBe(5)
+  })
+})
