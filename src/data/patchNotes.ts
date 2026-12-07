@@ -13,6 +13,16 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.17',
+    date: '2026-12-07',
+    title: 'Golpes de fogo em área refeitos',
+    highlights: [
+      'Incinerate, Heat Wave, Eruption e Lava Plume foram refeitos do zero. As chamas continuam em pixel art e agora vêm com luz por cima: onda de choque no chão, clarão, rastro nos cometas do Eruption e fagulhas.',
+      'Heat Wave virou uma faixa de calor que varre a área, com o chão em brasa esfriando depois. Lava Plume ganhou efeito próprio: respiros de lava abrem pelo chão e cospem gotas que sobem e caem.',
+      'Os golpes de fogo em área ficaram mais leves de desenhar. O Eruption pesa cerca de um terço do que pesava.',
+    ],
+  },
+  {
     version: '9.16',
     date: '2026-12-06',
     title: 'Escolha de revive, tema claro e bolhas no Mercado',

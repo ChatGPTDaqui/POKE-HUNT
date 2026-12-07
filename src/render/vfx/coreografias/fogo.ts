@@ -18,10 +18,8 @@
 //   T2 Flame Burst    bola que estoura num anel de linguas pra fora + incendio.
 //   T3 Flamethrower   jato que chega no impacto, espirra em raios no alvo.
 //   T4 Fire Blast     carga que suga linguas, bola pesada e o 大 de 5 bracos.
-//   A1 Incinerate     linguas rasteiras disparando do centro pra fora.
-//   A2 Heat Wave      o chao pega fogo de dentro pra fora, foco por foco.
-//   A3 Eruption       coluna vulcanica + bolas-cometa que caem pela area inteira,
-//                     do centro pra borda, e acendem onde pousam.
+//   Area (Incinerate, Heat Wave, Eruption, Lava Plume) mora em fogoEmArea.ts
+//   desde 07/12/2026 — refeita no modelo de camadas do Effekseer.
 //
 // Nenhuma coreografia desenha anel no chao em volta do alvo de single (vetado
 // pelo dono). Em AREA e o contrario: a borda pega fogo pra mostrar o alcance
@@ -31,15 +29,15 @@ import { afinado, fagulhasEmTraco, POR_FAGULHA, POR_RAIO, raiosDeImpacto } from 
 import { estrelaDeImpacto, entrada, limitar, riscos, saida } from '../primitivas'
 import type { ContextoVfx, EntradaDeCoreografia, Pele, Ponto } from '../tipos'
 
-const TAU = Math.PI * 2
-const CIMA = -Math.PI / 2
+export const TAU = Math.PI * 2
+export const CIMA = -Math.PI / 2
 
 // ---------------------------------------------------------------------------
 // Particula sem estado
 // ---------------------------------------------------------------------------
 
 /** Uma particula no instante do desenho, ja com posicao calculada. */
-interface Viva { x: number; y: number; r: number; f: number; ang: number; semente: number }
+export interface Viva { x: number; y: number; r: number; f: number; ang: number; semente: number }
 
 /** Como uma particula nasce: posicao, velocidade (unid/ms), vida, raio, arrasto por 16 ms. */
 interface Nascimento { x: number; y: number; vx: number; vy: number; vida: number; r: number; arrasto?: number }
@@ -58,7 +56,7 @@ function andou(v: number, idade: number, d: number): number {
  * Os sorteios sao feitos todos de uma vez, na mesma ordem, a cada quadro —
  * por isso `sem` vem pre-sorteado de fora (`quantos` x `porParticula`).
  */
-function emitir(
+export function emitir(
   ms: number, t0: number, t1: number, passo: number, porVez: number,
   sem: readonly number[], porParticula: number,
   nascer: (s: readonly number[], quando: number) => Nascimento,
@@ -88,9 +86,9 @@ function emitir(
   return vivas
 }
 
-const sortear = (rng: () => number, n: number) => Array.from({ length: n }, rng)
+export const sortear = (rng: () => number, n: number) => Array.from({ length: n }, rng)
 /** Mapeia 0..1 pra a..b. */
-const em = (u: number, a: number, b: number) => a + u * (b - a)
+export const em = (u: number, a: number, b: number) => a + u * (b - a)
 
 // ---------------------------------------------------------------------------
 // Desenho
@@ -101,7 +99,7 @@ const em = (u: number, a: number, b: number) => a + u * (b - a)
  * campo de calor com ruido (campoDeFogo.ts). A construcao do golpe nao muda —
  * so a pele do fogo (decisao do dono, 28/09).
  */
-function pintarChamas(ctx: CanvasRenderingContext2D, chamas: readonly Viva[], pele: Pele, ms: number, limiarBranco?: number): void {
+export function pintarChamas(ctx: CanvasRenderingContext2D, chamas: readonly Viva[], pele: Pele, ms: number, limiarBranco?: number): void {
   pintarFogo(ctx, chamas, pele, ms, { quente: true, limiarBranco })
 }
 
@@ -121,7 +119,7 @@ function pintarFumaca(ctx: CanvasRenderingContext2D, bolotas: readonly Viva[], p
 }
 
 /** Brasas do v2: quadradinhos que esfriam de amarelo pra laranja. */
-function pintarBrasas(ctx: CanvasRenderingContext2D, brasas: readonly Viva[], pele: Pele): void {
+export function pintarBrasas(ctx: CanvasRenderingContext2D, brasas: readonly Viva[], pele: Pele): void {
   for (const p of brasas) {
     const r = Math.max(0.6, p.r * (1 - p.f))
     ctx.fillStyle = pele.contorno; ctx.fillRect(p.x - r - 0.6, p.y - r - 0.6, 2 * r + 1.2, 2 * r + 1.2)
@@ -134,13 +132,13 @@ function pintarBrasas(ctx: CanvasRenderingContext2D, brasas: readonly Viva[], pe
 // ---------------------------------------------------------------------------
 
 /** Quantos numeros cada peca sorteia por particula. */
-const POR_CHAMA = 5
+export const POR_CHAMA = 5
 
 /**
  * O alvo PEGANDO FOGO — as linguas do v2 subindo do corpo, 3 a cada 55 ms,
  * mais uma brasa por leva. `k` escala tudo (AoE usa k > 1).
  */
-function incendio(ms: number, alvo: Ponto, t0: number, t1: number, sem: readonly number[], k = 1): { chamas: Viva[]; brasas: Viva[] } {
+export function incendio(ms: number, alvo: Ponto, t0: number, t1: number, sem: readonly number[], k = 1): { chamas: Viva[]; brasas: Viva[] } {
   const chamas = emitir(ms, t0, t1, 55, 3, sem, POR_CHAMA, s => {
     const a = CIMA + em(s[0], -0.8, 0.8), v = em(s[1], 0.04, 0.08) * k
     return { x: alvo.x + em(s[2], -7, 7) * k, y: alvo.y + em(s[3], -2, 8) * k, vx: Math.cos(a) * v, vy: Math.sin(a) * v, arrasto: 0.985, vida: em(s[4], 260, 400), r: em(s[1], 3.4, 5) * k }
@@ -153,7 +151,7 @@ function incendio(ms: number, alvo: Ponto, t0: number, t1: number, sem: readonly
 }
 
 /** Fumaca do v2 no fim: uma bolota a cada 60 ms. */
-function fumacaDoFim(ms: number, alvo: Ponto, t0: number, t1: number, sem: readonly number[], k = 1): Viva[] {
+export function fumacaDoFim(ms: number, alvo: Ponto, t0: number, t1: number, sem: readonly number[], k = 1): Viva[] {
   return emitir(ms, t0, t1, 60, 1, sem, POR_CHAMA, s => ({
     x: alvo.x + em(s[0], -8, 8) * k, y: alvo.y + em(s[1], -2, 6) * k, vx: em(s[2], -0.01, 0.01), vy: em(s[3], -0.035, -0.02) * k,
     arrasto: 0.995, vida: em(s[4], 450, 650), r: em(s[1], 2, 3.2) * k,
@@ -165,7 +163,7 @@ function fumacaDoFim(ms: number, alvo: Ponto, t0: number, t1: number, sem: reado
  * rastro de linguas pequenas soltas a cada 16 ms por onde ela passou. O rastro
  * e o que da peso — a bola "queima o ar" atras dela.
  */
-function bolaDeFogo(
+export function bolaDeFogo(
   ms: number, t0: number, t1: number, trajeto: (t: number) => Ponto, r: number, sem: readonly number[],
 ): Viva[] {
   const out: Viva[] = []
@@ -185,7 +183,7 @@ function bolaDeFogo(
 }
 
 const boca = (c: ContextoVfx): Ponto => ({ x: c.origem.x + Math.cos(c.angulo) * 9, y: c.origem.y + Math.sin(c.angulo) * 9 - 2 })
-const linha = (a: Ponto, b: Ponto, alturaDoArco = 0) => (u: number): Ponto => ({
+export const linha = (a: Ponto, b: Ponto, alturaDoArco = 0) => (u: number): Ponto => ({
   x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u - Math.sin(Math.PI * u) * alturaDoArco,
 })
 /** Carga na boca do v2: bolota em 3 tons que incha. */
@@ -341,147 +339,9 @@ function fireBlast(c: ContextoVfx): void {
 }
 
 /** Fila propria de uma peca que aparece so em parte do golpe (ver aleatorio.ts). */
-function fila(nums: readonly number[]): () => number {
+export function fila(nums: readonly number[]): () => number {
   let i = 0
   return () => nums[i++ % nums.length]
-}
-
-// ---------------------------------------------------------------------------
-// AREA — escala k: o raio real e 175, fogo do tamanho do single some nele
-// ---------------------------------------------------------------------------
-
-const escalaDaArea = (raio: number) => Math.max(1, raio / 70)
-/** Ponto no chao da area: elipse achatada da camera 3/4. */
-const noChao = (centro: Ponto, a: number, d: number): Ponto => ({ x: centro.x + Math.cos(a) * d, y: centro.y + 12 + Math.sin(a) * d * 0.45 })
-
-/**
- * CERCA DE FOGO: a borda real da area (elipse do chao, raio R) pegando fogo
- * em `n` focos igualmente espacados. A frente acende pelo lado de baixo
- * (o mais perto da camera) e corre pelos dois lados ate fechar em cima — e o
- * que mostra o ALCANCE do golpe de area (pedido do dono, 29/09). Cada foco e o
- * incendio do v2, mais baixo e curto pra borda ler como linha, nao como mancha.
- */
-function cercaDeFogo(
-  ms: number, centro: Ponto, R: number, t0: number, fecha: number, dura: number,
-  n: number, sem: readonly number[], k: number, chamas: Viva[], brasas: Viva[],
-): void {
-  for (let i = 0; i < n; i++) {
-    const u = i / n
-    const a = Math.PI / 2 + u * TAU
-    // Distancia da frente ao foco pela borda (0 embaixo, 1 em cima).
-    const lado = Math.min(u, 1 - u) * 2
-    const acende = t0 + lado * fecha
-    const f = incendio(ms, noChao(centro, a, R * 0.97), acende, acende + dura, sem.slice(i * POR_FOCO_DA_CERCA, (i + 1) * POR_FOCO_DA_CERCA), k)
-    chamas.push(...f.chamas); brasas.push(...f.brasas)
-  }
-}
-/** 12 chamas por foco = 4 levas do incendio (3 linguas a cada 55 ms). */
-const POR_FOCO_DA_CERCA = 12 * POR_CHAMA
-
-// A1 — INCINERATE: linguas rasteiras disparando do centro pra fora
-function incinerate(c: ContextoVfx): void {
-  const { ctx, ms, alvo: centro, raio, pele, rng } = c
-  const k = escalaDaArea(raio)
-  const sem = sortear(rng, 40 * POR_CHAMA)
-  const chao = { x: centro.x, y: centro.y + 12 }
-  const semCerca = sortear(rng, 16 * POR_FOCO_DA_CERCA)
-  const semRaios = sortear(rng, 12 * POR_RAIO)
-  const semFagulhas = sortear(rng, 16 * POR_FAGULHA)
-  const chamas = emitir(ms, 0, 300, 30, 4, sem, POR_CHAMA, s => {
-    const a = TAU * s[0], v = em(s[1], 0.3, 0.45) * k
-    return { x: chao.x, y: chao.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.45, arrasto: 0.955, vida: em(s[2], 380, 480), r: em(s[3], 3.2, 4.4) * k * 0.8 }
-  })
-  // As linguas rasteiras batem na borda e ela pega fogo.
-  const brasas: Viva[] = []
-  cercaDeFogo(ms, centro, raio, 180, 160, 260, 16, semCerca, k * 0.55, chamas, brasas)
-  chamas.sort((p, q) => p.y - q.y)
-  pintarChamas(ctx, chamas, pele, ms, LIMIAR_BRANCO_DA_AREA)
-  // A ignicao: raios e fagulhas do centro pra fora, no instante do disparo.
-  raiosDeImpacto(ctx, chao, 0, Math.PI, ms / 200, semRaios, pele, k * 0.9)
-  fagulhasEmTraco(ctx, chao, 0, Math.PI, ms / 420, semFagulhas, pele, k * 0.8)
-  pintarBrasas(ctx, brasas, pele)
-}
-
-// A2 — HEAT WAVE: o chao pega fogo de dentro pra fora, foco por foco
-const HEAT_FOCOS = 22
-const HEAT_ESPALHA = 520
-
-function heatWave(c: ContextoVfx): void {
-  const { ctx, ms, alvo: centro, raio, pele, rng } = c
-  const k = escalaDaArea(raio)
-  const semFocos = sortear(rng, HEAT_FOCOS * 2)
-  const semFogo = Array.from({ length: HEAT_FOCOS }, () => sortear(rng, 10 * POR_CHAMA))
-  const semFumaca = sortear(rng, 8 * POR_CHAMA)
-  const semCerca = sortear(rng, 20 * POR_FOCO_DA_CERCA)
-  // Cada foco pega fogo quando a frente invisivel chega nele: a area se
-  // revela pelo fogo pegando, sem anel nenhum. O foco e o incendio do v2.
-  const chamas: Viva[] = [], brasas: Viva[] = []
-  for (let i = 0; i < HEAT_FOCOS; i++) {
-    const a = semFocos[i * 2] * TAU, d = raio * Math.sqrt(semFocos[i * 2 + 1]) * 0.92
-    const acende = (d / raio) * HEAT_ESPALHA
-    const f = incendio(ms, noChao(centro, a, d), acende, acende + 330, semFogo[i], k * 0.85)
-    chamas.push(...f.chamas); brasas.push(...f.brasas)
-  }
-  // A frente chega na borda e a borda inteira pega fogo: o alcance.
-  cercaDeFogo(ms, centro, raio, HEAT_ESPALHA * 0.8, 200, 520, 20, semCerca, k * 0.6, chamas, brasas)
-  chamas.sort((p, q) => p.y - q.y)
-  const fumaca = fumacaDoFim(ms, centro, 600, 1000, semFumaca, k)
-  pintarFumacaComBrasa(ctx, fumaca, pele)
-  pintarChamas(ctx, chamas, pele, ms, LIMIAR_BRANCO_DA_AREA)
-  pintarBrasas(ctx, brasas, pele)
-}
-
-// A3 — ERUPTION: coluna vulcanica + bolas-cometa que caem e acendem a area
-const ERUPCAO_BOLAS = 10
-/** Angulo entre pontos consecutivos da espiral de Vogel (~137,5°). */
-const ANGULO_DOURADO = Math.PI * (3 - Math.sqrt(5))
-const ERUPCAO_SUBIDA = 260
-/** Quando cada bola cai — usado como `impactos` do tier. */
-export const ERUPCAO_POUSOS = Array.from({ length: ERUPCAO_BOLAS }, (_, i) => 500 + i * 60)
-
-function eruption(c: ContextoVfx): void {
-  const { ctx, ms, alvo: centro, raio, pele, rng } = c
-  const k = escalaDaArea(raio)
-  const semColuna = sortear(rng, 40 * POR_CHAMA)
-  const semAlvos = sortear(rng, ERUPCAO_BOLAS * 2)
-  const semBolas = Array.from({ length: ERUPCAO_BOLAS }, () => sortear(rng, 16 * POR_CHAMA))
-  const semFogo = Array.from({ length: ERUPCAO_BOLAS }, () => sortear(rng, 9 * POR_CHAMA))
-  const semFumaca = sortear(rng, 12 * POR_CHAMA)
-  const semCerca = sortear(rng, 20 * POR_FOCO_DA_CERCA)
-  const semFagulhas = Array.from({ length: ERUPCAO_BOLAS }, () => sortear(rng, 6 * POR_FAGULHA))
-  const chao = { x: centro.x, y: centro.y + 12 }
-  const topo = { x: centro.x, y: centro.y - 44 * k }
-
-  // Coluna: linguas disparadas pra cima do chao, rapidas e com arrasto — a
-  // lava subindo. Formam uma coluna que se desfaz no alto.
-  const chamas = emitir(ms, 0, 560, 16, 2, semColuna, POR_CHAMA, s => {
-    const a = CIMA + em(s[0], -0.12, 0.12), v = em(s[1], 0.22, 0.32) * k
-    return { x: chao.x + em(s[2], -3, 3) * k, y: chao.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, arrasto: 0.975, vida: em(s[3], 420, 560), r: em(s[4], 3.4, 4.6) * k }
-  })
-  const brasas: Viva[] = []
-  const pousos: Ponto[] = []
-  for (let i = 0; i < ERUPCAO_BOLAS; i++) {
-    // Espiral de Vogel: as bolas cobrem a area INTEIRA por igual e, na ordem em
-    // que caem, andam do centro pra borda — quem esta dentro tambem toma (dono,
-    // 30/09: antes caiam so perto da borda e o centro ficava vazio).
-    const a = i * ANGULO_DOURADO + (semAlvos[i * 2] - 0.5) * 0.5
-    const d = raio * 0.9 * Math.sqrt((i + 0.5 + (semAlvos[i * 2 + 1] - 0.5) * 0.6) / ERUPCAO_BOLAS)
-    const pouso = noChao(centro, a, d)
-    pousos.push(pouso)
-    const sai = ERUPCAO_SUBIDA + i * 60, cai = ERUPCAO_POUSOS[i]
-    const trajeto = linha(topo, pouso, 24 * k)
-    chamas.push(...bolaDeFogo(ms, sai, cai, t => trajeto((t - sai) / (cai - sai)), 3.2 * k, semBolas[i]))
-    const f = incendio(ms, { x: pouso.x, y: pouso.y - 6 }, cai, cai + 280, semFogo[i], k * 0.8)
-    chamas.push(...f.chamas); brasas.push(...f.brasas)
-  }
-  cercaDeFogo(ms, centro, raio, ERUPCAO_POUSOS[0], 300, 600, 20, semCerca, k * 0.6, chamas, brasas)
-  chamas.sort((p, q) => p.y - q.y)
-  const fumaca = fumacaDoFim(ms, topo, 420, 1000, semFumaca, k * 1.3)
-  pintarFumacaComBrasa(ctx, fumaca, pele)
-  pintarChamas(ctx, chamas, pele, ms, LIMIAR_BRANCO_DA_AREA)
-  // Cada bola que pousa espirra fagulhas pra cima.
-  pousos.forEach((p, i) => fagulhasEmTraco(ctx, p, CIMA, 1.3, (ms - ERUPCAO_POUSOS[i]) / 360, semFagulhas[i], pele, k * 0.45))
-  pintarBrasas(ctx, brasas, pele)
 }
 
 // ---------------------------------------------------------------------------
@@ -507,7 +367,7 @@ function eruption(c: ContextoVfx): void {
 // voa, rescaldo que esfria.
 
 /** Area empilha calor de muitos focos: branco so no miolo do miolo. */
-const LIMIAR_BRANCO_DA_AREA = 2
+export const LIMIAR_BRANCO_DA_AREA = 2
 
 /**
  * Riscos de velocidade ao lado de uma trajetoria de `de` na direcao `dir`: um
@@ -534,7 +394,7 @@ function riscosDeVelocidade(
 }
 
 /** Fumaca com brasa acesa dentro: carvao quente que esfria com a idade da bolota. */
-function pintarFumacaComBrasa(ctx: CanvasRenderingContext2D, fumaca: readonly Viva[], pele: Pele): void {
+export function pintarFumacaComBrasa(ctx: CanvasRenderingContext2D, fumaca: readonly Viva[], pele: Pele): void {
   pintarFumaca(ctx, fumaca, pele)
   for (const p of fumaca) {
     if (p.f > 0.75) continue
@@ -609,10 +469,3 @@ export const FOGO_SINGLE: Record<1 | 2 | 3 | 4, EntradaDeCoreografia> = {
   3: { desenhar: flamethrower, duracao: { 3: 1450 }, alcance: 40, impactos: { 3: [JATO_CHEGA] } },
   4: { desenhar: fireBlast, duracao: { 4: 1500 }, alcance: 50, margem: { cima: 59, baixo: 64, lados: 63 }, impactos: { 4: [BLAST_CHEGA] } },
 }
-
-export const FOGO_AREA: Record<1 | 2 | 3, EntradaDeCoreografia> = {
-  1: { desenhar: incinerate, duracao: { 1: 800 }, alcance: 60, margem: { cima: 40, baixo: 45, lados: 87 }, impactos: { 1: [200] } },
-  2: { desenhar: heatWave, duracao: { 2: 1500 }, alcance: 132, margem: { cima: 62, baixo: 20, lados: 20 }, impactos: { 2: [350] } },
-  3: { desenhar: eruption, duracao: { 3: 1800 }, alcance: 264, margem: { cima: 84, baixo: 20, lados: 20 }, impactos: { 3: ERUPCAO_POUSOS } },
-}
-

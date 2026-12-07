@@ -21,7 +21,8 @@
 import type { ElementType } from '@/data/generated/types'
 import { AGUA_AREA, AGUA_SINGLE } from './coreografias/agua'
 import { ELETRICO_AREA, ELETRICO_SINGLE } from './coreografias/eletrico'
-import { FOGO_AREA, FOGO_SINGLE } from './coreografias/fogo'
+import { FOGO_SINGLE } from './coreografias/fogo'
+import { FOGO_AREA, FOGO_EM_AREA_POR_GOLPE } from './coreografias/fogoEmArea'
 import { GRAMA_AREA, GRAMA_SINGLE } from './coreografias/grama'
 import { LUTADOR_AREA, LUTADOR_SINGLE } from './coreografias/lutador'
 import { NORMAL_AREA, NORMAL_SINGLE } from './coreografias/normal'
@@ -159,6 +160,8 @@ export const REGISTRO_POR_GOLPE: Record<string, EntradaDeCoreografia> = {
 }
 export const REGISTRO_POR_GOLPE_DE_AREA: Record<string, EntradaDeCoreografia> = {
   ...LUTA_EM_AREA_POR_GOLPE,  ...PEDRAS_EM_AREA_POR_GOLPE,  ...NEVOAS_EM_AREA_POR_GOLPE,  ...SONS_EM_AREA_POR_GOLPE,  ...LUZES_EM_AREA_POR_GOLPE,  ...EXPLOSOES_EM_AREA_POR_GOLPE,  ...ONDAS_EM_AREA_POR_GOLPE,  ...VENTOS_EM_AREA_POR_GOLPE,
+  // Fogo em area no modelo do Effekseer (07/12/2026): Lava Plume saiu da familia Explosao.
+  ...FOGO_EM_AREA_POR_GOLPE,
 }
 // Golpes de STATUS com efeito proprio (12/11). Registro separado de proposito:
 // status so resolve quando esta AQUI — golpe de status fora desta lista segue

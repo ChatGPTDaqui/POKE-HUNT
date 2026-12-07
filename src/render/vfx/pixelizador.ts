@@ -18,6 +18,8 @@
 // So o retangulo do efeito passa por aqui, nunca a camera inteira — o custo do
 // `getImageData` e proporcional a area, e o efeito ocupa uma fracao da tela.
 
+import { novoQuadroDaLuz } from './luz'
+
 const BAYER_4X4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => ((v + 0.5) / 16) * 255)
 
 type Rgb = readonly [number, number, number]
@@ -124,6 +126,7 @@ let quadroAtual = 0
 
 /** Chamado uma vez por quadro (renderer): solta o que nao foi desenhado ha alguns quadros. */
 export function novoQuadroDoPixelizador(): void {
+  novoQuadroDaLuz()
   quadroAtual++
   for (const [id, g] of guardados) {
     if (quadroAtual - g.visto > ESQUECER_APOS) { sobra.push(g.canvas); guardados.delete(id) }
