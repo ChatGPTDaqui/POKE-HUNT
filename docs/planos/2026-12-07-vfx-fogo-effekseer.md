@@ -71,10 +71,20 @@ Depois (protótipo funcionando no lab do worktree):
 
 ## Custo
 
-Medido no lab, em ms por quadro da coreografia. O Eruption cai de cerca de 6 ms
-para cerca de 1,8 ms, e os outros golpes ficam entre 1,2 e 1,8 ms. A camada de luz
-não usa `getImageData`, que é o custo caro do pixelizador, e o quadro fica guardado
-por efeito, como no pixelizador.
+Medido no lab, em ms por quadro da coreografia: média animada, zoom do jogo,
+versão antiga no checkout local e versão nova no staging.
+
+| Golpe | Antes | Depois |
+|---|---|---|
+| Incinerate | ~3,5 | ~1,4 |
+| Heat Wave | ~1,4 | ~1,7 |
+| Eruption | ~2,0 | ~1,8 |
+| Lava Plume | (família Explosão) | ~1,3 |
+
+O custo ficou na mesma ordem de antes, não foi um ganho grande. Uma versão anterior
+deste plano dizia "6 para 1,8 ms" no Eruption, mas comparava um quadro congelado
+com a média animada. A camada de luz não usa `getImageData` e guarda o quadro por
+efeito, como faz o pixelizador.
 
 ## Arquivos
 
