@@ -34,7 +34,7 @@ function CardDoGrupo({ grupo: g, onAbrir }: { grupo: mercadoRpc.GrupoDaVitrine; 
       speciesId={g.speciesId}
       isShiny={g.isShiny}
       ivFaixa={g.ivFaixa}
-      extras={<span className="text-[.9em] opacity-80">{fmt.format(g.anuncios)} à venda · clique para ver os anúncios</span>}
+      extras={<span className="text-[.9em] opacity-80">{`${fmt.format(g.anuncios)} à venda · clique para ver os anúncios`}</span>}
     >
     <button type="button" onClick={onAbrir} className="mc-cartao" style={{ '--mc-cor': corDaEspecie(g.speciesId) } as CSSProperties}>
       <span className="mc-cartao-canto">{fmt.format(g.anuncios)} à venda</span>
