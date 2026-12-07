@@ -25,6 +25,8 @@ export function reiniciarBannerDeAvisos() {
   jaMostrado = false
 }
 
+// Endereço absoluto: `url()` dentro de variável CSS resolve relativo à folha
+// de estilo onde é usada (/build/...), e não à página.
 const ARTE = 'assets/biome-selector/mini/campo_aberto.webp'
 const INICIAIS = ['bulbasaur', 'charmander', 'squirtle'] as const
 
@@ -64,7 +66,7 @@ export function BannerDeAvisos({ hasStarter, bloqueado }: { hasStarter: boolean;
         <div
           className="banner-avisos-arte"
           aria-hidden="true"
-          style={{ '--banner-arte': `url(${ARTE})` } as React.CSSProperties}
+          style={{ '--banner-arte': `url(${new URL(ARTE, document.baseURI).href})` } as React.CSSProperties}
         >
           <span className="banner-avisos-selo">{AVISO_ATUAL.selo}</span>
           <div className="banner-avisos-time">
