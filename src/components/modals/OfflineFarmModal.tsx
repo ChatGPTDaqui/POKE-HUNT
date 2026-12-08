@@ -156,6 +156,11 @@ export function OfflineFarmModal({ summary, onClose }: { summary: OfflineSimSumm
             Farm offline: metade do ritmo que você teve jogando nesta fase, por até 12h.
           </div>
         )}
+        {bau?.faseDominada && (
+          <div className="text-menu-muted">
+            Sem amostra recente sustentada, o farm usou a sua fase dominada.
+          </div>
+        )}
         {bau?.limitadoPor === 'autonomia' && (
           <div className="text-warn">
             {`Seus consumíveis sustentariam ${formatDuration(summary.simulatedSeconds)} nesta fase, então o farm parou aí.`}

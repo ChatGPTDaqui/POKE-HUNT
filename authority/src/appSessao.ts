@@ -7,7 +7,7 @@ import { autenticar } from './auth.js'
 import { ErroHttp, selecionar, inserir, atualizar, chamarRpc, type Config } from './db.js'
 import { resolverPvp } from './appPvp.js'
 import { resolverGinasio } from './appGinasio.js'
-import { coletarBau, type ResultadoBau } from './bauOffline.js'
+import { coletarBau, prepararBau } from './bauOffline.js'
 import { criarEstadoDoJogador } from './estadoDoJogador.js'
 import { devolverEntregas } from './entregas.js'
 import {
@@ -109,6 +109,9 @@ async function rotear(cfg: OpcoesApp, req: Request, url: URL): Promise<Response>
   }
   if (url.pathname === '/sessao/fechar' && req.method === 'POST') {
     return fechar(cfg, jogador.id, await aceitaEstadoParcial(req))
+  }
+  if (url.pathname === '/farm-offline/coletar' && req.method === 'POST') {
+    return coletarFarmOffline(cfg, jogador.id)
   }
   if (url.pathname === '/sessao/avancar-sala' && req.method === 'POST') {
     return avancarSala(cfg, jogador.id, await aceitaEstadoParcial(req))
@@ -508,6 +511,8 @@ async function abrirSessao(cfg: Config, userId: string, req: Request): Promise<R
     perf_stats: {
       gold: 0, xp: 0, mobs: 0, shinys: 0, since: Date.now(),
       sessaoId: criada.id, semDesmaioDesde: Date.now(), consumidos: {},
+      // Sobrevivem a sessao nova: a reserva do bau e o bau ainda nao coletado.
+      faseDominada: estado.perfStats?.faseDominada, bauPendente: estado.perfStats?.bauPendente,
     },
   })
   // PH-140: o clima da sala inicial vai junto. O cliente NAO consegue derivar
@@ -624,9 +629,9 @@ async function fechar(cfg: Config, userId: string, parcial: boolean): Promise<Re
   // que o bau do farm offline paga, logo abaixo.
   const sessao = await sessaoAberta(cfg, userId)
   if (!sessao) {
-    const bau = await coletarBauDoJogador(cfg, userId)
+    const bau = await prepararBauDoJogador(cfg, userId)
     if (!bau) return json({ fechada: false })
-    return json({ fechada: false, farmOffline: bau.bau, estado: bau.estado, estadoParcial: true })
+    return json({ fechada: false, estado: bau.estado, estadoParcial: true })
   }
   // `ignorarPiso` (PH-278): o jogador esta saindo da hunt — represar tempo aqui
   // seria descarta-lo, porque a sessao fecha na linha seguinte.
@@ -645,18 +650,14 @@ async function fechar(cfg: Config, userId: string, parcial: boolean): Promise<Re
 }
 
 /**
- * Coleta o bau do farm offline (bauOffline.ts) e grava. `null` quando nao ha
- * o que pagar. O claim da sessao e desfeito se a gravacao falhar, pra o bau
- * nao sumir num 409 de colisao.
+ * Converte a ausencia em BAU PENDENTE (bauOffline.ts) e grava. `null` quando
+ * nao ha o que guardar. O claim da sessao e desfeito se a gravacao falhar.
  */
-async function coletarBauDoJogador(
-  cfg: Config, userId: string,
-): Promise<{ bau: ResultadoBau; estado: unknown } | null> {
+async function prepararBauDoJogador(cfg: Config, userId: string): Promise<{ estado: unknown } | null> {
   return comEstadoParaEscrita(cfg, userId, async (ctx) => {
-    const { store, dados } = criarEstadoDoJogador(ctx.estado)
-    const sessaoId = dados.perfStats.sessaoId
-    const bau = await coletarBau(cfg, userId, store, dados)
-    if (!bau) {
+    const { dados } = criarEstadoDoJogador(ctx.estado)
+    const sessaoId = await prepararBau(cfg, userId, dados)
+    if (!sessaoId) {
       if (ctx.entregas.length) await devolverEntregas(cfg, ctx.entregas)
       return null
     }
@@ -666,7 +667,24 @@ async function coletarBauDoJogador(
       await atualizar(cfg, `game_sessions?id=eq.${sessaoId}`, { farm_offline_em: null })
       throw erro
     }
-    return { bau, estado: dados }
+    return { estado: dados }
+  }, { comBag: false, comDex: false })
+}
+
+/**
+ * Botao Coletar: paga o bau pendente (simulacao de referencia + taxa). Fora de
+ * hunt de proposito — a simulacao de referencia usa o POKE da amostra.
+ */
+async function coletarFarmOffline(cfg: Config, userId: string): Promise<Response> {
+  return comEstadoParaEscrita(cfg, userId, async (ctx) => {
+    const { store, dados } = criarEstadoDoJogador(ctx.estado)
+    const activeIndex = dados.activeIndex
+    const resumo = coletarBau(store, dados)
+    // O `catch` de comEstadoParaEscrita devolve as entregas reivindicadas.
+    if (!resumo) throw new ErroHttp(409, 'nenhum bau pendente')
+    store.setActiveIndex(activeIndex)
+    await gravarEstado(cfg, userId, dados, ctx.pokeIdsNoLoad, ctx.playerUpdatedAt, ctx.linhasNoLoad, ctx.dexCarregada)
+    return json({ resumo, estado: dados, estadoParcial: true })
   }, { comBag: false, comDex: false })
 }
 
