@@ -3,6 +3,9 @@
 import type { Dicionario } from '../tradutor'
 
 const EN: Dicionario = {
+  "Farm offline de volta, com baú de até #h": "Offline farm is back, with a chest of up to #h",
+  "Ficar fora do jogo voltou a render. A hunt em que você estava vira um baú que enche por até #h, e ao voltar o botão \"Coletar farm offline\" aparece no topo da tela.": "Being away from the game pays again. The hunt you were in turns into a chest that fills for up to #h, and when you return the \"Collect offline farm\" button shows up at the top of the screen.",
+  "O baú paga metade do ritmo que você teve jogando naquela fase, com capturas de verdade. Ele só enche se você jogou pelo menos # minutos sem desmaiar, e para quando as suas poções e revives não aguentariam mais. Sem isso, vale a melhor fase que você já dominou.": "The chest pays half the pace you had playing that stage, with real captures. It only fills if you played at least # minutes without fainting, and it stops when your potions and revives would no longer hold out. Without that, your best mastered stage counts instead.",
   "Farm offline: metade do ritmo que você teve jogando nesta fase, por até #h.": "Offline farm: half the pace you had playing this stage, for up to #h.",
   "Limitado a #h (o resto do tempo fora não gerou progresso).": "Limited to #h (the rest of the time away produced no progress).",
   "Seus consumíveis sustentariam {0} nesta fase, então o farm parou aí.": "Your consumables would last {0} on this stage, so the farm stopped there.",
