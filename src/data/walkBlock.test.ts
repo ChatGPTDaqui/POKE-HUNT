@@ -26,6 +26,7 @@ import { COLLISION_GRID_CELL_SIZE } from './collisionConstants'
 import { COLISAO_DE_DUELO_POR_ARTE, COLISAO_POR_ARTE } from './generated/subBiomaCollision.generated'
 import { MAPS, getMap, colisaoDaCena, mapDefParaSala, spawnPointParaSala, spawnInimigoParaSala, isCellBlocked, type MapDef } from './maps'
 import { LANCE_MAP_ID } from './nightmareMaps'
+import { arenaDoTipo, colisaoDaArenaDeDuelo } from './arenasDeDuelo'
 
 // A MESMA constante do gerador e de `isCellBlocked` — IMPORTADA, nunca
 // repetida. Este numero estava hardcodado como 40 aqui e em
@@ -254,7 +255,7 @@ describe('walk-block segue a arte, nao a chave da sala', () => {
     // o mapa inteiro aberto.
     const arena = mapDefParaSala(LANCE_MAP_ID, null)
     expect(arena, 'a arena do Lance sumiu de MAPS').not.toBeNull()
-    expect(arena!.collisionGrid).toEqual(COLISAO_POR_ARTE['assets/hunt-backgrounds/dragon.jpg'].grid)
+    expect(arena!.collisionGrid).toEqual(colisaoDaArenaDeDuelo(arenaDoTipo('DRAGON'))!.grid)
     expect(arena!.colisaoDefineLimite).toBe(true)
   })
 
@@ -312,7 +313,7 @@ describe('walk-block segue a arte, nao a chave da sala', () => {
 
     it('a arena do Lance resolve a bola verde pela arte que ela mostra', () => {
       expect(spawnInimigoParaSala(LANCE_MAP_ID, null))
-        .toEqual(COLISAO_POR_ARTE['assets/hunt-backgrounds/dragon.jpg'].spawnInimigo)
+        .toEqual(colisaoDaArenaDeDuelo(arenaDoTipo('DRAGON'))!.spawnInimigo)
     })
 
     it('hunt sem bola verde devolve null em vez de inventar um ponto', () => {

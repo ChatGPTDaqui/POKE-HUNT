@@ -2,7 +2,7 @@
 // o resultado. Mesmo padrao do PvP (appPvp.ts): a luta e deterministica pela
 // semente do desafio, o cliente assiste a MESMA luta ao vivo, e quem decide e
 // esta rota. As equipes vem congeladas no desafio (`desafiar_ginasio`).
-import { LIVE_SIM_STEP_SECONDS, equipeDoGinasio, rodarArena, sementeDaSessao, type PokeDeGinasio } from '#engine'
+import { LIVE_SIM_STEP_SECONDS, equipeDoGinasio, partesDoGinasio, rodarArena, sementeDaSessao, type PokeDeGinasio } from '#engine'
 import { ErroHttp, chamarRpc, selecionar, type Config } from './db.js'
 
 interface LinhaDesafio {
@@ -34,6 +34,8 @@ export function lutaDoDesafio(d: Pick<LinhaDesafio, 'id' | 'ginasio_id' | 'equip
   if (meuTime.length === 0 || rivalTime.length === 0) throw new ErroHttp(409, 'Uma das equipes deste desafio esta vazia.')
   const { resultado, ticks } = rodarArena({
     semente: sementeDaSessao(d.id), meuTime, rivalTime, nomeDoRival: '', casaEhOJogador: false,
+    // 08/12/2026: a arena do tipo do ginasio — o cliente passa o mesmo.
+    cenario: partesDoGinasio(d.ginasio_id)?.tipo ?? null,
   }, LIVE_SIM_STEP_SECONDS)
   return { resultado: resultado === 'lutando' ? 'empate' : resultado, ticks }
 }

@@ -17,7 +17,7 @@ import { describe, expect, it, beforeEach } from 'vitest'
 
 import { createRng } from '@/core/rng'
 import type { PokeInstance } from '@/data/pokes'
-import { COLISAO_POR_ARTE } from '@/data/generated/subBiomaCollision.generated'
+import { arenaDoTipo, colisaoDaArenaDeDuelo } from '@/data/arenasDeDuelo'
 import { ESPERA_DE_TROCA_SEGUNDOS } from '@/data/huntTypes'
 import { getMap, MAPS } from '@/data/maps'
 import { LANCE_MAP_ID } from '@/data/nightmareMaps'
@@ -25,7 +25,8 @@ import { useGameStateStore } from '@/stores/gameStateStore'
 import { buildMapWorld, stepWorld, type ProgressoDaSessao } from './simulation'
 import { pularAbertura } from './testes/aberturaDeTeste'
 
-const ARENA_DO_LANCE = COLISAO_POR_ARTE['assets/hunt-backgrounds/dragon.jpg']
+// 08/12/2026: o Lance luta na arena Dragao nova (data/arenasDeDuelo.ts).
+const ARENA_DO_LANCE = colisaoDaArenaDeDuelo(arenaDoTipo('DRAGON'))!
 
 function poke(uid: string, hp: number): PokeInstance {
   return {

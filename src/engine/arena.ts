@@ -14,7 +14,9 @@
 // ids; ver movementSystem/encaradaSystem), e `silent` so cala toast/VFX —
 // `arena.test.ts` prova que silencioso e ao vivo terminam identicos.
 import { ESPERA_DE_TROCA_SEGUNDOS } from '@/data/huntTypes'
-import { mapDefParaSala, spawnInimigoParaSala, spawnPointParaSala } from '@/data/maps'
+import { mapDefParaSala } from '@/data/maps'
+import { colisaoDaArenaDeDuelo, escolherArenaDeDuelo } from '@/data/arenasDeDuelo'
+import type { ElementType } from '@/data/generated/types'
 import { LANCE_MAP_ID } from '@/data/nightmareMaps'
 import type { PokeInstance } from '@/data/pokes'
 import type { MapDef } from '@/data/maps'
@@ -71,7 +73,7 @@ export function cloneParaArena(poke: PokeInstance): PokeInstance {
   return { ...poke, hp: Math.max(1, poke.stats.hp), status: null }
 }
 
-export function mapaDaArena(nomeDoRival: string): MapDef {
+export function mapaDaArena(nomeDoRival: string, arquivoDaArena: string): MapDef {
   // PH-541: `mapDefParaSala`, e nao `getMap` cru — a hunt do Lance passa por
   // ela (simulation.ts#buildMapWorld) e ganha `bounds` e `collisionGrid` da
   // ARTE pintada (dragon.jpg, 2100x2020). Com o catalogo cru (1400x900, sem
@@ -80,8 +82,19 @@ export function mapaDaArena(nomeDoRival: string): MapDef {
   // grade eles atravessavam parede.
   const base = mapDefParaSala(LANCE_MAP_ID, null)
   if (!base) throw new Error('Arena indisponivel: mapa base ausente.')
+  // 08/12/2026: o palco e a arena sorteada (PvP) ou do tipo (ginasio) — ver
+  // data/arenasDeDuelo.ts. Bounds, grade, arte e bolas vem dela.
+  const palco = colisaoDaArenaDeDuelo(arquivoDaArena)
+  if (!palco) throw new Error(`Arena desconhecida: ${arquivoDaArena}`)
   return {
     ...base,
+    bg: { ...base.bg, image: arquivoDaArena },
+    bounds: palco.bounds,
+    collisionGrid: palco.grid,
+    colisaoDefineLimite: true,
+    arte: palco.arte,
+    playerSpawn: palco.spawnPoint,
+    spawnPoints: [palco.spawnInimigo ?? palco.spawnPoint],
     id: ARENA_MAP_ID,
     name: `Arena: ${nomeDoRival}`,
     noRespawn: true,
@@ -110,16 +123,21 @@ export interface OpcoesDaArena {
    * servidor e os dois clientes passam o mesmo valor. Padrao `false`.
    */
   casaEhOJogador?: boolean
+  /**
+   * Tipo da arena (ginasio: o tipo dele; Lance: DRAGON). Ausente = sorteada
+   * pela semente (PvP). Servidor e cliente passam o mesmo valor.
+   */
+  cenario?: ElementType | null
 }
 
-export function criarMundoArena({ semente, meuTime, rivalTime, nomeDoRival, casaEhOJogador = false }: OpcoesDaArena): WorldState {
+export function criarMundoArena({ semente, meuTime, rivalTime, nomeDoRival, casaEhOJogador = false, cenario = null }: OpcoesDaArena): WorldState {
   if (meuTime.length === 0 || rivalTime.length === 0) throw new Error('Arena precisa de POKE dos dois lados.')
-  const mapDef = mapaDaArena(nomeDoRival)
+  const mapDef = mapaDaArena(nomeDoRival, escolherArenaDeDuelo(semente, cenario))
   const world = emptyWorldState(semente)
   // Mesmo palco e mesmas bolas da luta do Lance: eu na amarela, o rival na
   // verde (pontos pintados na arte, ver data/maps.ts). A arena nao tem sala.
-  const meuSpawn = spawnPointParaSala(LANCE_MAP_ID, null) ?? mapDef.playerSpawn
-  const rivalSpawn = spawnInimigoParaSala(LANCE_MAP_ID, null) ?? mapDef.spawnPoints[0] ?? mapDef.playerSpawn
+  const meuSpawn = mapDef.playerSpawn
+  const rivalSpawn = mapDef.spawnPoints[0] ?? mapDef.playerSpawn
   const arena: EstadoDaArena = {
     meuTime: meuTime.map(cloneParaArena),
     rivalTime: rivalTime.map(cloneParaArena),
@@ -135,7 +153,7 @@ export function criarMundoArena({ semente, meuTime, rivalTime, nomeDoRival, casa
     rivalSpawn,
   }
   const player = createPlayerEntity(world.counters, { poke: arena.meuTime[0], x: meuSpawn.x, y: meuSpawn.y })
-  player.facing = { x: 1, y: 0 }
+  player.facing = { x: 0, y: -1 }
   const enemy = entidadeDoRival(world, arena, arena.rivalTime[0])
   const mundo: WorldState = {
     ...world,
@@ -157,7 +175,7 @@ function entidadeDoRival(world: Pick<WorldState, 'counters'>, arena: EstadoDaAre
   enemy.aggroRadius = 999
   enemy.leashRadius = 999
   enemy.spawnPoint = { ...arena.rivalSpawn }
-  enemy.facing = { x: -1, y: 0 }
+  enemy.facing = { x: 0, y: 1 }
   enemy.golpesProprios = true
   return enemy
 }
