@@ -1,0 +1,59 @@
+/* Banner do reset na identidade do jogo (components/game/identidade.css):
+   papel creme, moldura de pixel em tinta, selo em brasa, números em Pixelify. */
+.reset-banner {
+  margin-top: .45em;
+  width: min(15.5em, 100%);
+  padding: .5em .65em .6em;
+  color: var(--id-ink);
+  background:
+    repeating-linear-gradient(0deg, rgb(0 0 0 / .025) 0 2px, transparent 2px 4px),
+    linear-gradient(180deg, var(--id-paper-luz), var(--id-paper-2));
+  box-shadow: var(--moldura);
+  margin-left: var(--px);
+  font-size: .82em;
+}
+.reset-banner-topo { display: flex; align-items: center; justify-content: space-between; gap: .5em; }
+.reset-banner-selo {
+  padding: .1em .5em .14em;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: .82em;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--id-paper-luz);
+  background: var(--id-ember);
+  box-shadow: var(--moldura-botao-anel), inset 0 -2px 0 0 var(--id-ember-deep), inset 2px 2px 0 0 rgb(255 255 255 / .25);
+  animation: reset-banner-pulso 2.4s steps(2, jump-none) infinite;
+}
+.reset-banner-quando { font-size: .8em; color: var(--id-ink-soft); text-transform: capitalize; }
+.reset-banner-relogio {
+  display: flex; align-items: baseline; gap: .08em; margin-top: .3em;
+  font-family: var(--font-heading); font-variant-numeric: tabular-nums; line-height: 1;
+}
+.reset-banner-relogio b { font-size: 1.75em; font-weight: 700; color: var(--id-ember-deep); text-shadow: 2px 2px 0 var(--id-gold); }
+.reset-banner-relogio small { font-size: .85em; margin-right: .25em; color: var(--id-ink-soft); }
+.reset-banner-texto { margin-top: .3em; font-size: .82em; line-height: 1.35; color: var(--id-ink-soft); }
+.reset-banner-cta {
+  display: inline-flex; align-items: center; gap: .35em; margin-top: .45em;
+  padding: .3em .6em; font-weight: 700; font-size: .85em;
+  color: var(--id-ink); background: var(--id-gold);
+  box-shadow: var(--moldura-botao-anel), inset 0 -2px 0 0 rgb(0 0 0 / .2), inset 2px 2px 0 0 rgb(255 255 255 / .35);
+}
+.reset-banner-cta:disabled { opacity: .55; }
+.reset-sugestao-fundo { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgb(7 9 11 / .6); }
+.reset-sugestao {
+  width: min(28em, 92vw); padding: .9em 1em; color: var(--id-ink);
+  background: linear-gradient(180deg, var(--id-paper-luz), var(--id-paper-2)); box-shadow: var(--moldura);
+}
+.reset-sugestao-cabeca { display: flex; align-items: center; justify-content: space-between; }
+.reset-sugestao-cabeca h2 { font-family: var(--font-heading); font-size: 1.15em; font-weight: 700; }
+.reset-sugestao-x { padding: .2em; color: var(--id-ink-soft); }
+.reset-sugestao-dica { margin: .3em 0 .5em; font-size: .85em; color: var(--id-ink-soft); }
+.reset-sugestao-campo {
+  width: 100%; resize: vertical; padding: .5em; font: inherit; color: var(--id-ink);
+  background: #fffdf5; box-shadow: inset 0 0 0 2px var(--id-ink);
+}
+.reset-sugestao-rodape { display: flex; align-items: center; gap: .6em; justify-content: space-between; margin-top: .3em; font-size: .8em; color: var(--id-ink-soft); }
+.reset-sugestao-erro { flex: 1; color: var(--id-ember-deep); }
+@keyframes reset-banner-pulso { 50% { filter: brightness(1.15); } }
+@media (prefers-reduced-motion: reduce) { .reset-banner-selo { animation: none; } }

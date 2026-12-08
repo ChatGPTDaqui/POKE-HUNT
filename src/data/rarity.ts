@@ -21,7 +21,7 @@ export interface RarityDef {
 
 export const RARITIES: Record<RarityKey, RarityDef> = {
   comum: {
-    key: 'comum', label: 'COMUM', weight: 69,
+    key: 'comum', label: 'COMUM', weight: 69.04,
     statMultiplier: 1, sellMultiplier: 1, color: '#9aa0a6',
   },
   incomum: {
@@ -41,7 +41,7 @@ export const RARITIES: Record<RarityKey, RarityDef> = {
     statMultiplier: 2.2, sellMultiplier: 150, color: '#d4a017',
   },
   mythic: {
-    key: 'mythic', label: 'MYTHIC', weight: 0.05,
+    key: 'mythic', label: 'MYTHIC', weight: 0.01,
     statMultiplier: 3, sellMultiplier: 600, color: '#e0348c',
   },
 }

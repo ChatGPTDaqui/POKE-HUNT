@@ -50,9 +50,12 @@ export async function coletar(item: ItemDoDiario, recompensa: RecompensaDoPasso,
   // Metas leem os abates GRAVADOS: liquidar a caçada antes põe no banco os da tela.
   if (item !== 'login') await liquidar().catch(() => {})
   const ok = await pedirAcao({ tipo: 'coletarDiario', item }, () => {})
-  // Recarrega sempre: em sucesso para marcar, em recusa ("já coletado" de outra
-  // aba, virada do dia) para a tela parar de oferecer o que não vale mais.
-  await useDiarioStore.getState().abrir()
+  // 08/12/2026: marca na hora e recarrega em segundo plano — esperar a releitura
+  // do Diário deixava a coleta lenta. A releitura continua (em sucesso confirma,
+  // em recusa — "já coletado" de outra aba, virada do dia — tira a oferta).
+  if (ok) useDiarioStore.setState((s) => ({ coletados: new Set([...s.coletados, item]),
+    loginsNoMes: item === 'login' ? s.loginsNoMes + 1 : s.loginsNoMes }))
+  void useDiarioStore.getState().abrir().catch(() => {})
   if (ok && avisar) useToastStore.getState().pushToast(`Diário: ${textoDaRecompensa(recompensa)}`, 'success', 'world')
   if (ok && item === 'login') avisarAmanha()
   return ok
@@ -257,7 +260,7 @@ function CorpoDoDiario() {
 
   useEffect(() => {
     if (!revelacao) return
-    const id = setTimeout(() => setRevelacao(null), 4000)
+    const id = setTimeout(() => setRevelacao(null), 2200)
     return () => clearTimeout(id)
   }, [revelacao])
 
@@ -276,7 +279,7 @@ function CorpoDoDiario() {
       {/* Em portal e fixa na tela: dentro da lista, com o painel rolado até as
           metas, a revelação ficava fora de vista. */}
       {revelacao && createPortal(
-        <div className="diario-revelacao-fundo" onClick={() => setRevelacao(null)}>
+        <div className="diario-revelacao-fundo" data-keep-open onClick={() => setRevelacao(null)}>
         <div className={cn('diario-revelacao', revelacao.especial && 'diario-revelacao-especial')} role="status" aria-live="polite" onClick={(e) => e.stopPropagation()}>
           <div className="diario-revelacao-brilho" aria-hidden />
           <Sparkle weight="fill" className="diario-revelacao-icone" aria-hidden />
