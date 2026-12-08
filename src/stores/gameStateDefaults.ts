@@ -91,6 +91,29 @@ export interface PerfStats {
   semDesmaioDesde?: number
   /** Itens gastos ao vivo nesta amostra (pocao, revive...). */
   consumidos?: Record<string, number>
+  /** Melhor hunt que o jogador ja sustentou — reserva do bau. Sobrevive a sessao nova. */
+  faseDominada?: TaxaDoFarm
+  /** Ausencia ja convertida em bau, esperando o botao Coletar. Sobrevive a sessao nova. */
+  bauPendente?: BauPendente
+}
+
+/** Taxa por segundo que uma amostra ao vivo provou (authority/src/bauOffline.ts). */
+export interface TaxaDoFarm {
+  mapId: string
+  pokeUid: string
+  ouroPorSeg: number
+  xpPorSeg: number
+  consumoPorSeg: Record<string, number>
+}
+
+export interface BauPendente {
+  ausenciaSegundos: number
+  creditadoSegundos: number
+  autonomiaSegundos: number | null
+  limitadoPor: 'teto' | 'autonomia' | 'ausencia'
+  /** A taxa veio da fase dominada, e nao da amostra da ultima hunt. */
+  faseDominada?: boolean
+  partes: { segundos: number; taxa: TaxaDoFarm }[]
 }
 
 export interface TrainerInfo {

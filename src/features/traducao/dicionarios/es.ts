@@ -3,6 +3,9 @@
 import type { Dicionario } from '../tradutor'
 
 const ES: Dicionario = {
+  "Coletar farm offline": "Recoger farm offline",
+  "{0} de #h": "{0} de #h",
+  "Sem amostra recente sustentada, o farm usou a sua fase dominada.": "Sin una muestra reciente sostenida, el farm usó tu fase dominada.",
   "Farm offline: metade do ritmo que você teve jogando nesta fase, por até #h.": "Farm offline: la mitad del ritmo que tuviste jugando en esta fase, por hasta #h.",
   "Limitado a #h (o resto do tempo fora não gerou progresso).": "Limitado a #h (el resto del tiempo fuera no generó progreso).",
   "Seus consumíveis sustentariam {0} nesta fase, então o farm parou aí.": "Tus consumibles durarían {0} en esta fase, así que el farm se detuvo ahí.",

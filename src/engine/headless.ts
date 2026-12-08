@@ -111,7 +111,7 @@ export { recordBatch } from './systems/farmRates'
 // nao esqueca um metodo — se esquecer, o type-check quebra em vez de o jogo
 // falhar em runtime no meio de uma simulacao de 6 horas.
 export type { GameStateStore } from '@/stores/gameStateStore'
-export type { GameStateData, PerfStats } from '@/stores/gameStateDefaults'
+export type { GameStateData, PerfStats, TaxaDoFarm, BauPendente } from '@/stores/gameStateDefaults'
 export { defaultGameStateData, MAX_TEAM_SIZE } from '@/stores/gameStateDefaults'
 
 // Traducao linha-do-Postgres <-> estado de jogo. Reexportada, e nao
