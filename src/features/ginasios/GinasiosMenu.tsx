@@ -173,6 +173,7 @@ function DetalheDoGinasio({ g, meuId, desafiosHoje, temInsignia, aoMudar }: {
         meuTime: equipeDoGinasio(d.equipeDesafiante, d.teto, `d-${d.desafioId}`),
         rivalTime: equipeDoGinasio(d.equipeLider, d.teto, `l-${d.desafioId}`),
         nomeDoRival: d.liderNome,
+        cenario: tipo,
         rivalId: d.liderId,
         veredito: r.resultado,
         aoSair: () => {

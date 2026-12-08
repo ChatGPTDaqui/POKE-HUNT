@@ -4,8 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { createRng } from '@/core/rng'
 import { createPokeInstance, type PokeInstance } from '@/data/pokes'
 import { criarMundoArena, rodarArena, stepArena, ARENA_MAP_ID } from './arena'
-import { mapDefParaSala, spawnInimigoParaSala, spawnPointParaSala } from '@/data/maps'
-import { LANCE_MAP_ID } from '@/data/nightmareMaps'
+import { colisaoDaArenaDeDuelo, escolherArenaDeDuelo } from '@/data/arenasDeDuelo'
 import { isDead } from './entity'
 import { velocidadeEfetiva } from './systems/combatSystem'
 import { LIVE_SIM_STEP_SECONDS, stepWorld } from './simulation'
@@ -88,13 +87,14 @@ describe('arena (PH-540)', () => {
 describe('arena: palco pintado do Lance (PH-541)', () => {
   it('herda bounds e grade da arte, e cada lado nasce na sua bola', () => {
     const world = criarMundoArena({ semente: 3, meuTime: time(1, TIME_A), rivalTime: time(2, TIME_B), nomeDoRival: 'Rival' })
-    const lance = mapDefParaSala(LANCE_MAP_ID, null)!
-    expect(world.mapDef!.bounds).toEqual(lance.bounds)
-    expect(world.mapDef!.collisionGrid).toBe(lance.collisionGrid)
+    // 08/12/2026: o palco e a arena sorteada pela semente (data/arenasDeDuelo.ts).
+    const palco = colisaoDaArenaDeDuelo(escolherArenaDeDuelo(3))!
+    expect(world.mapDef!.bounds).toEqual(palco.bounds)
+    expect(world.mapDef!.collisionGrid).toBe(palco.grid)
     expect(world.mapDef!.colisaoDefineLimite).toBe(true)
 
-    const amarela = spawnPointParaSala(LANCE_MAP_ID, null)!
-    const verde = spawnInimigoParaSala(LANCE_MAP_ID, null)!
+    const amarela = palco.spawnPoint
+    const verde = palco.spawnInimigo!
     expect({ x: world.player!.x, y: world.player!.y }).toEqual(amarela)
     expect({ x: world.enemies[0].x, y: world.enemies[0].y }).toEqual(verde)
     expect(amarela.y).toBeGreaterThan(900) // a bola so existe no mundo da arte
@@ -172,7 +172,7 @@ describe('arena: rounds por Velocidade (PH-544)', () => {
   // PH-545: meu substituto entra pela bola amarela, nao onde o anterior caiu.
   it('substituto do jogador nasce na bola amarela', () => {
     const world = criarMundoArena({ semente: 5, meuTime: time(1, ['eevee', 'dragonite']), rivalTime: time(2, ['metagross']), nomeDoRival: 'Rival' })
-    const amarela = spawnPointParaSala(LANCE_MAP_ID, null)!
+    const amarela = colisaoDaArenaDeDuelo(escolherArenaDeDuelo(5))!.spawnPoint
     const primeiro = world.arena!.meuTime[0]
     while (world.arena!.resultado === 'lutando' && world.player!.poke === primeiro) stepArena(world, LIVE_SIM_STEP_SECONDS, { silent: true })
     expect(world.player!.poke).not.toBe(primeiro)

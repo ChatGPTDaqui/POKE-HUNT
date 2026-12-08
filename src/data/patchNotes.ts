@@ -13,6 +13,16 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.20',
+    date: '2026-12-08',
+    title: 'Arenas de duelo por tipo',
+    highlights: [
+      'Duelos agora acontecem em estádios desenhados, um para cada tipo. No PvP a arena é sorteada a cada luta.',
+      'Cada ginásio luta na arena do próprio tipo, e o Campeão Lance recebe você na arena Dragão.',
+      'Os POKEs só se movem dentro do campo de batalha. Seu lado fica embaixo e o rival em cima.',
+    ],
+  },
+  {
     version: '9.19',
     date: '2026-12-08',
     title: 'Contagem para o reset, shiny clássico e aba de capturas',
