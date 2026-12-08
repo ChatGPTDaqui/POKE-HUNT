@@ -257,7 +257,17 @@ function desenharAnelDePouso(ctx: CanvasRenderingContext2D, item: ItemCaido, x: 
 
 // --- estado vivo --------------------------------------------------------------
 const itens: ItemCaido[] = []
-const pulsos: { itemId: string; cor: string; lendario: boolean; idade: number }[] = []
+// `linha`: a posicao na coluna de nomes (08/12/2026). Varios itens do mesmo
+// abate chegam juntos; cada um ocupa a menor linha livre, entao os nomes ficam
+// empilhados em vez de desenhados um em cima do outro.
+const pulsos: { itemId: string; cor: string; lendario: boolean; comum: boolean; idade: number; linha: number }[] = []
+const ALTURA_DA_LINHA = 14
+function linhaLivre(): number {
+  const ocupadas = new Set(pulsos.map((p) => p.linha))
+  let l = 0
+  while (ocupadas.has(l)) l++
+  return l
+}
 let paraTelaAtual: ((p: Ponto) => Ponto | null) | null = null
 
 /**
@@ -330,8 +340,9 @@ export function pintorDeItemNoChao(ctx: CanvasRenderingContext2D, info: PintorIn
     const item = itens[i]
     if (faseDoItem(item, item.idade - item.atraso) !== 'fim') continue
     itens.splice(i, 1)
-    if (destino && item.raridade !== 'comum') {
-      pulsos.push({ itemId: item.itemId, cor: item.cor, lendario: item.raridade === 'lendario', idade: 0 })
+    if (destino) {
+      pulsos.push({ itemId: item.itemId, cor: item.cor, lendario: item.raridade === 'lendario',
+        comum: item.raridade === 'comum', idade: 0, linha: linhaLivre() })
     }
   }
   for (let i = pulsos.length - 1; i >= 0; i--) if (pulsos[i].idade >= DURACAO_PULSO) pulsos.splice(i, 1)
@@ -373,7 +384,7 @@ export function pintorDeItemNoChao(ctx: CanvasRenderingContext2D, info: PintorIn
   const caixa = caixaDaAncora(ANCORA.mochila)
   for (const p of pulsos) {
     const k = Math.min(1, p.idade / DURACAO_PULSO)
-    if (k < 0.5) {
+    if (k < 0.5 && !p.comum) {
       const ka = k / 0.5
       ctx.globalAlpha = 1 - ka
       ctx.strokeStyle = p.cor
@@ -386,9 +397,9 @@ export function pintorDeItemNoChao(ctx: CanvasRenderingContext2D, info: PintorIn
     const nome = getItem(p.itemId)?.name ?? p.itemId
     ctx.textAlign = 'center'
     ctx.lineJoin = 'round'
-    ctx.font = `bold ${p.lendario ? 13 : 11}px monospace`
+    ctx.font = `bold ${p.lendario ? 12 : 11}px monospace`
     ctx.lineWidth = 3
-    const y = (caixa ? caixa.y : destino.y) - 8 - 12 * k
+    const y = (caixa ? caixa.y : destino.y) - 8 - 12 * k - p.linha * ALTURA_DA_LINHA
     ctx.strokeStyle = '#000000'
     ctx.strokeText(`+ ${nome}`, destino.x, y)
     ctx.fillStyle = p.cor
