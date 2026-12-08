@@ -164,3 +164,14 @@ Fora do MVP, como próximos passos:
 - **Ausências entre 2 e 30 min** continuam no regime antigo: 120 s simulados, sem bau.
 
 **Atualização 08/12/2026:** o dono trocou o teto para **12 horas** (substitui as 8 h acima).
+
+## 7. Extras implementados (08/12/2026)
+
+- **Baú pendente + botão Coletar.** No boot, a ausência vira `perf_stats.bauPendente` e o HUD mostra o chip "Coletar farm offline", com uma barra até 12h. A coleta é feita em `/farm-offline/coletar`.
+- **Teto do mapa e capturas.** Na coleta, o servidor roda uma simulação de referência na mesma hunt e com o mesmo POKE:
+  - Dura no máximo metade do tempo creditado, com teto de 1h no total.
+  - As capturas, os drops e os itens que ela gera são reais.
+  - A taxa paga é a menor entre 50% da taxa ao vivo e a taxa dessa simulação.
+  - Se o POKE cai na simulação, o baú para ali.
+- **Fase dominada.** É a melhor hunt sustentada (amostra limpa), guardada em `perf_stats.faseDominada`. Ela paga quando a última hunt não tem amostra válida.
+- **Ausências entre 2 e 30 min.** O que passa do limiar de 120 s simulados entra no baú pendente, pelas mesmas regras.
