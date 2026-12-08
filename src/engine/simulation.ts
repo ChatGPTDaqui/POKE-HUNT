@@ -1518,6 +1518,13 @@ export function handleEnemyDefeated(
     }
 
     if (captureResult) {
+      // O toast sai num `setTimeout` (PH-174), DEPOIS que o producer do immer
+      // terminou: `enemy` e um draft ja revogado nessa hora, e ler
+      // `enemy.poke.*` dentro do callback lancava "Cannot perform 'get' on a
+      // proxy that has been revoked" — o toast de captura e o cartao de shiny
+      // nunca apareciam. Tudo que o callback usa do inimigo e lido AQUI.
+      const inimigoEraShiny = Boolean(enemy.poke.isShiny)
+      const especieDoInimigo = enemy.poke.speciesId
       const dispararToastDeCaptura = () => {
         if (captureResult.success && captureResult.location === 'vendido') {
           // Toast proprio: dizer "capturado! Foi para a mochila" e depois nao ter
@@ -1536,7 +1543,7 @@ export function handleEnemyDefeated(
           // aquela captura importou — e o chat era o unico lugar que nao dizia.
           const raridade = rarityOf(captureResult.poke).label
           toastStore.getState().pushToast(
-            `${shinyPrefix(enemy.poke.isShiny)}${enemySpecies.name} [${raridade}] capturado! Foi para a ${location}.`,
+            `${shinyPrefix(inimigoEraShiny)}${enemySpecies.name} [${raridade}] capturado! Foi para a ${location}.`,
             'capture-success', 'world',
             // A raridade que vale e a da INSTANCIA capturada, nao a do inimigo em
             // campo: `attemptCapture` sorteia o POKE que entra na mochila.
@@ -1553,10 +1560,10 @@ export function handleEnemyDefeated(
         // `dispararToastDeCaptura` de proposito — ele ja espera a animacao da
         // bola terminar (PH-174), e comemorar antes de a bola fechar seria a
         // mesma incoerencia que aquela issue consertou.
-        if (captureResult.success && enemy.poke.isShiny) {
+        if (captureResult.success && inimigoEraShiny) {
           celebracaoStore.getState().celebrar({
             tipo: 'shiny',
-            especieId: enemy.poke.speciesId,
+            especieId: especieDoInimigo,
             nome: enemySpecies.name,
           })
         }

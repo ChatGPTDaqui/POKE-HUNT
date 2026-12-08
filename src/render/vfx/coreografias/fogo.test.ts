@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { ABILITIES, isDamagingAbility } from '@/data/abilities'
 import { atrasoDoNumeroDeDano } from '../desenharVfx'
 import { resolverVfx } from '../resolverVfx'
-import { FOGO_AREA, FOGO_SINGLE } from './fogo'
+import { FOGO_SINGLE } from './fogo'
+import { FOGO_AREA } from './fogoEmArea'
 
 const golpesDeFogo = Object.values(ABILITIES).filter(g => g.type === 'FIRE' && isDamagingAbility(g))
 

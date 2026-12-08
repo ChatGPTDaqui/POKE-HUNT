@@ -15,7 +15,8 @@ import { orientacaoDaTira, tiraDeAreaDoElemento, tiraDoElemento, type TiraDeVfx 
 import { hashTexto, rngSemeado } from '@/render/vfx/aleatorio'
 import { AGUA_AREA, AGUA_SINGLE, VITRINE_DA_AGUA } from '@/render/vfx/coreografias/agua'
 import { ELETRICO_AREA, ELETRICO_SINGLE, VITRINE_DO_ELETRICO } from '@/render/vfx/coreografias/eletrico'
-import { FOGO_AREA, FOGO_SINGLE, VITRINE_DO_FOGO } from '@/render/vfx/coreografias/fogo'
+import { FOGO_SINGLE, VITRINE_DO_FOGO } from '@/render/vfx/coreografias/fogo'
+import { FOGO_AREA, FOGO_EM_AREA_POR_GOLPE } from '@/render/vfx/coreografias/fogoEmArea'
 import { GRAMA_AREA, GRAMA_SINGLE, VITRINE_DA_GRAMA } from '@/render/vfx/coreografias/grama'
 import { LUTADOR_AREA, LUTADOR_SINGLE, VITRINE_DO_LUTADOR } from '@/render/vfx/coreografias/lutador'
 import { NORMAL_AREA, NORMAL_SINGLE, VITRINE_DO_NORMAL } from '@/render/vfx/coreografias/normal'
@@ -82,6 +83,7 @@ import { REGISTRO_DE_AREA, REGISTRO_SINGLE } from '@/render/vfx/registro'
 import { retanguloDoEfeito } from '@/render/vfx/desenharVfx'
 import { PELES, paletaDaPele } from '@/render/vfx/paletas'
 import { desenharPixelizado } from '@/render/vfx/pixelizador'
+import { desenharLuz } from '@/render/vfx/luz'
 import type { EntradaDeCoreografia, Tier } from '@/render/vfx/tipos'
 
 // ---------------------------------------------------------------------------
@@ -103,6 +105,7 @@ const TIPOS_DO_LAB: Partial<Record<string, GolpeDoLab[]>> = {
   FIRE: [
     ...([1, 2, 3, 4] as const).map(t => ({ id: VITRINE_DO_FOGO.single[t], tipo: 'FIRE' as const, area: false, tier: t, entrada: FOGO_SINGLE[t], atacante: 'charmander' })),
     ...([1, 2, 3] as const).map(t => ({ id: VITRINE_DO_FOGO.area[t], tipo: 'FIRE' as const, area: true, tier: t, entrada: FOGO_AREA[t], atacante: 'charmander' })),
+    { id: 'lava_plume', tipo: 'FIRE' as const, area: true, tier: 2 as const, entrada: FOGO_EM_AREA_POR_GOLPE.lava_plume, atacante: 'charmander' },
   ],
   ELECTRIC: [
     ...([1, 2, 3, 4] as const).map(t => ({ id: VITRINE_DO_ELETRICO.single[t], tipo: 'ELECTRIC' as const, area: false, tier: t, entrada: ELETRICO_SINGLE[t], atacante: 'pikachu' })),
@@ -247,7 +250,7 @@ familiaNoLab('Luz', LUZES_EM_AREA_POR_GOLPE, { dazzling_gleam: 'clefairy' }, tru
 familiaNoLab('Explosão', EXPLOSOES_POR_GOLPE, { 'overheat': 'charmander', 'burn_up': 'charmander', 'inferno': 'charmander' })
 familiaNoLab('Onda', ONDAS_POR_GOLPE, { 'grass_knot': 'bulbasaur', 'waterfall': 'squirtle', 'freeze_dry': 'jynx', 'mirror_shot': 'magnemite', 'aeroblast': 'pidgey', 'zap_cannon': 'magnemite' })
 familiaNoLab('Vento', VENTOS_POR_GOLPE, { 'sonic_boom': 'magnemite', 'hurricane': 'pidgey', 'leaf_tornado': 'bulbasaur', 'fire_spin': 'charmander', 'whirlpool': 'squirtle', 'sand_tomb': 'sandshrew', 'infestation': 'scyther', 'absorb': 'bulbasaur', 'mega_drain': 'bulbasaur', 'giga_drain': 'bulbasaur', 'dream_eater': 'espeon' })
-familiaNoLab('Explosão', EXPLOSOES_EM_AREA_POR_GOLPE, { self_destruct: 'geodude', lava_plume: 'charmander', aoe50_fire: 'charmander',
+familiaNoLab('Explosão', EXPLOSOES_EM_AREA_POR_GOLPE, { self_destruct: 'geodude', aoe50_fire: 'charmander',
   aoe50_water: 'squirtle', aoe50_electric: 'pikachu', aoe50_grass: 'bulbasaur', aoe50_normal: 'eevee' }, true)
 familiaNoLab('Onda', ONDAS_EM_AREA_POR_GOLPE, { magnitude: 'sandshrew', muddy_water: 'squirtle', origin_pulse: 'squirtle' }, true)
 familiaNoLab('Vento', VENTOS_EM_AREA_POR_GOLPE, { razor_wind: 'pidgey' }, true)
@@ -509,15 +512,20 @@ class Cena {
     const { origem, alvo } = this.pontos()
     const raio = g.area ? AOE_RADIUS : 0
     const pele = entrada.pele ?? PELES[g.tipo]
-    const pintar = (ctx: CanvasRenderingContext2D) => entrada.desenhar({
+    const contexto = (ctx: CanvasRenderingContext2D) => ({
       ctx, ms, duracao, origem, alvo, raio, tier: g.tier, pele,
       acertos: Number($<HTMLSelectElement>('acertos').value),
       angulo: g.area ? 0 : Math.atan2(alvo.y - origem.y, alvo.x - origem.x),
       rng: rngSemeado(hashTexto(`lab-${this.turnoId}`)),
-      pedir: n => n,
+      pedir: (n: number) => n,
     })
-    if (opt.pixel) desenharPixelizado(c, retanguloDoEfeito(origem, alvo, entrada.alcance, raio, entrada.margem), paletaDaPele(pele), pintar)
+    const pintar = (ctx: CanvasRenderingContext2D) => entrada.desenhar(contexto(ctx))
+    const ret = retanguloDoEfeito(origem, alvo, entrada.alcance, raio, entrada.margem)
+    if (opt.pixel) desenharPixelizado(c, ret, paletaDaPele(pele), pintar)
     else pintar(c)
+    // Camada de luz aditiva (fogo em area no modelo do Effekseer, ver luz.ts).
+    const luz = entrada.luz
+    if (luz) desenharLuz(c, ret, ctx => luz(contexto(ctx)), { id: `lab-luz-${this.turnoId}`, versao: `${ms}` })
   }
 
   /** Aproximacao do `drawQuadroDeTira` atual: a tira do golpe, ou a do tipo, a 10 fps. */

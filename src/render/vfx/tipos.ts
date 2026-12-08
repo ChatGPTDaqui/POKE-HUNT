@@ -85,6 +85,12 @@ export type Coreografia = (c: ContextoVfx) => void
 
 export interface EntradaDeCoreografia {
   desenhar: Coreografia
+  /**
+   * Camada de LUZ (opcional): pintada sem pixelizar e SOMADA na cena por cima
+   * do `desenhar` — o blend aditivo do Effekseer (ver luz.ts). Recebe o mesmo
+   * contexto, com `rng` semeado de novo.
+   */
+  luz?: Coreografia
   /** Paleta própria da assinatura do golpe; não altera seu tipo no combate. */
   pele?: Pele
   /** Duracao por tier em ms. */

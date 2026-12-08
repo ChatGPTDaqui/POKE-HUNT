@@ -155325,16 +155325,18 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 			atrasoDoToastMs = (2 + duracao) * 1e3;
 		}
 		if (captureResult) {
+			const inimigoEraShiny = Boolean(enemy.poke.isShiny);
+			const especieDoInimigo = enemy.poke.speciesId;
 			const dispararToastDeCaptura = () => {
 				if (captureResult.success && captureResult.location === "vendido") toastStore.getState().pushToast(`${enemySpecies.name} [${rarityOf(captureResult.poke).label}] capturado e vendido pelo bot: +${captureResult.vendidoPor} ouro.`, "capture-success", "world", realceDaRaridade(captureResult.poke));
 				else if (captureResult.success) {
 					const location = "mochila";
 					const raridade = rarityOf(captureResult.poke).label;
-					toastStore.getState().pushToast(`${shinyPrefix(enemy.poke.isShiny)}${enemySpecies.name} [${raridade}] capturado! Foi para a ${location}.`, "capture-success", "world", realceDaRaridade(captureResult.poke));
+					toastStore.getState().pushToast(`${shinyPrefix(inimigoEraShiny)}${enemySpecies.name} [${raridade}] capturado! Foi para a ${location}.`, "capture-success", "world", realceDaRaridade(captureResult.poke));
 				} else if (captureResult.reason === "roll_failed") toastStore.getState().pushToast("A captura falhou!", "capture-fail", "combat");
-				if (captureResult.success && enemy.poke.isShiny) celebracaoStore.getState().celebrar({
+				if (captureResult.success && inimigoEraShiny) celebracaoStore.getState().celebrar({
 					tipo: "shiny",
-					especieId: enemy.poke.speciesId,
+					especieId: especieDoInimigo,
 					nome: enemySpecies.name
 				});
 			};
