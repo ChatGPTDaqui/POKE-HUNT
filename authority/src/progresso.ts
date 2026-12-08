@@ -3,7 +3,7 @@ import {
   buildMapWorld, stepWorld, simulateWorldSeconds, restoreRng,
   snapshotToGameState, gameStateToPlayerRow, gameStateToPokemonRows,
   gameStateToItemRows, gameStateToPokedexRows, gameStateToAutoCatchRuleRows,
-  defaultGameStateData, MAPS, GRUPOS_DO_LANCE,
+  defaultGameStateData, MAPS, GRUPOS_DO_LANCE, ITEMS,
   OFFLINE_SIM_STEP_SECONDS, LIVE_SIM_STEP_SECONDS, recordBatch, LIMIAR_OFFLINE_SEGUNDOS,
   solicitarAvancoDeSala, SALA_TRANSITION_COUNTDOWN, protetorDaSala,
   quotaDeAbatesDaSala, SPECIES, COLUNAS_DE_OVO, descontarAbatesDosOvos,
@@ -1205,6 +1205,26 @@ export async function comRetryDeColisao<T>(fn: () => Promise<T>): Promise<T> {
  * (sai de `now()` menos `last_flush_at`), nem quantos kills houve, nem quanto
  * ouro. O cliente so declarou, na abertura da sessao, em qual hunt esta.
  */
+/**
+ * O CUSTO da amostra ao vivo, que o farm offline (bauOffline.ts) usa pra
+ * calcular a autonomia e exigir 15 min sem desmaio. Exportada pra teste.
+ */
+export function registrarCustoDaAmostra(
+  perf: GameStateData['perfStats'],
+  resumo: Pick<OfflineSimSummary, 'itemsConsumed' | 'mortesDoJogador'>,
+  agora: number,
+): void {
+  const consumidos = perf.consumidos ?? {}
+  for (const [id, n] of Object.entries(resumo.itemsConsumed)) {
+    // Bola vai na CAPTURA, e o bau nao captura: nem limita a autonomia nem e
+    // debitada. Pocao, revive, cura de status e lure (que entra na taxa) sim.
+    if (ITEMS[id]?.kind === 'ball') continue
+    if (n > 0) consumidos[id] = (consumidos[id] ?? 0) + n
+  }
+  perf.consumidos = consumidos
+  if (resumo.mortesDoJogador > 0) perf.semDesmaioDesde = agora
+}
+
 export async function aplicarFlush(
   cfg: Config,
   userId: string,
@@ -1554,6 +1574,7 @@ async function simularSessao(
   // auto-referente: a taxa passaria a incluir os proprios periodos ausentes.
   if (!offline) {
     recordBatch(store, { gold: resumo.gold, xp: resumo.xp, mobs: resumo.kills, shinys: resumo.shinySeen })
+    registrarCustoDaAmostra(estado.perfStats, resumo, agora)
   }
 
   // A cacada acabou com o POKE no chao: o jogador NAO esta mais numa hunt.

@@ -112,6 +112,14 @@ export interface OfflineSimSummary {
   pokeLevelAfter: number
   trainerLevelBefore: number
   trainerLevelAfter: number
+  /**
+   * Presente so quando o resumo veio do BAU do farm offline (o servidor pagou a
+   * ausencia por taxa — authority/src/bauOffline.ts), e nao de simulacao.
+   */
+  bau?: {
+    limitadoPor: 'teto' | 'autonomia' | 'ausencia'
+    autonomiaSegundos: number | null
+  }
   stoppedEarly: boolean // desmaiou sem jeito de levantar (sem auto-revive nem substituto do time — ver autoSystem#podeLevantarDoDesmaio)
   truncated: boolean // acabou o orcamento de tempo real antes de cobrir o gap inteiro
   stepSeconds: number // o passo realmente usado (pode ser mais grosso que o pedido — ver DEFAULT_MAX_STEPS)

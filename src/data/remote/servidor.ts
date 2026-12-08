@@ -649,7 +649,8 @@ export const servidor = {
   }),
 
   fecharSessao: () => pedir<
-    { fechada: boolean; resumo?: RespostaFlush['resumo']; piso?: RespostaFlush['piso']; estadoParcial?: boolean }
+    { fechada: boolean; resumo?: RespostaFlush['resumo']; piso?: RespostaFlush['piso']; estadoParcial?: boolean
+      farmOffline?: BauDoFarmOffline }
     & Partial<RespostaComEstado>
   >('/sessao/fechar', {
     method: 'POST', retentavel: true, timeoutMs: TIMEOUT_FLUSH_MS, body: CORPO_PARCIAL,
@@ -678,6 +679,17 @@ export const servidor = {
     method: 'POST', body: JSON.stringify({ desafioId }),
   }),
 
+}
+
+/** O bau do farm offline, como `/sessao/fechar` devolve (authority/src/bauOffline.ts). */
+export interface BauDoFarmOffline {
+  ausenciaSegundos: number
+  creditadoSegundos: number
+  autonomiaSegundos: number | null
+  limitadoPor: 'teto' | 'autonomia' | 'ausencia'
+  gold: number
+  xp: number
+  itensConsumidos: Record<string, number>
 }
 
 /**

@@ -3,6 +3,9 @@
 import type { Dicionario } from '../tradutor'
 
 const EN: Dicionario = {
+  "Farm offline: metade do ritmo que você teve jogando nesta fase, por até #h.": "Offline farm: half the pace you had playing this stage, for up to #h.",
+  "Limitado a #h (o resto do tempo fora não gerou progresso).": "Limited to #h (the rest of the time away produced no progress).",
+  "Seus consumíveis sustentariam {0} nesta fase, então o farm parou aí.": "Your consumables would last {0} on this stage, so the farm stopped there.",
   "\"avançar de estágio\"": "\"advance stage\"",
   "# POKEs comuns e o chefe como #º": "# common POKEs and the boss as the #th",
   "# a cada {0} abates": "# every {0} defeats",

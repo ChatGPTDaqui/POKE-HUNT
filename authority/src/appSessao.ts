@@ -7,6 +7,9 @@ import { autenticar } from './auth.js'
 import { ErroHttp, selecionar, inserir, atualizar, chamarRpc, type Config } from './db.js'
 import { resolverPvp } from './appPvp.js'
 import { resolverGinasio } from './appGinasio.js'
+import { coletarBau, type ResultadoBau } from './bauOffline.js'
+import { criarEstadoDoJogador } from './estadoDoJogador.js'
+import { devolverEntregas } from './entregas.js'
 import {
   aplicarFlush, carregarEstado, comEstadoParaEscrita, gravarEstado,
   FLUSH_OCUPADO, type LinhaSessao, type LinhaSalaProtetor,
@@ -500,7 +503,12 @@ async function abrirSessao(cfg: Config, userId: string, req: Request): Promise<R
 
   await atualizar(cfg, `players?user_id=eq.${userId}`, {
     current_map_id: mapId,
-    perf_stats: { gold: 0, xp: 0, mobs: 0, shinys: 0, since: Date.now() },
+    // `sessaoId`/`semDesmaioDesde`/`consumidos`: a amostra do farm offline
+    // (bauOffline.ts) pertence a ESTA sessao e comeca limpa.
+    perf_stats: {
+      gold: 0, xp: 0, mobs: 0, shinys: 0, since: Date.now(),
+      sessaoId: criada.id, semDesmaioDesde: Date.now(), consumidos: {},
+    },
   })
   // PH-140: o clima da sala inicial vai junto. O cliente NAO consegue derivar
   // o dele — a semente da sessao nunca sai do servidor (e ela que decide shiny,
@@ -611,8 +619,15 @@ async function avancarSala(cfg: Config, userId: string, parcial: boolean): Promi
 }
 
 async function fechar(cfg: Config, userId: string, parcial: boolean): Promise<Response> {
+  // `sessaoAberta` fecha a sessao ABANDONADA (30 min sem flush) sem creditar;
+  // o cron faz o mesmo com quem nao voltou. E essa sessao fechada por abandono
+  // que o bau do farm offline paga, logo abaixo.
   const sessao = await sessaoAberta(cfg, userId)
-  if (!sessao) return json({ fechada: false })
+  if (!sessao) {
+    const bau = await coletarBauDoJogador(cfg, userId)
+    if (!bau) return json({ fechada: false })
+    return json({ fechada: false, farmOffline: bau.bau, estado: bau.estado, estadoParcial: true })
+  }
   // `ignorarPiso` (PH-278): o jogador esta saindo da hunt — represar tempo aqui
   // seria descarta-lo, porque a sessao fecha na linha seguinte.
   const resultado = await aplicarFlush(cfg, userId, sessao, { comBag: !parcial, ignorarPiso: true })
@@ -627,6 +642,32 @@ async function fechar(cfg: Config, userId: string, parcial: boolean): Promise<Re
     // Conquistas que fecharam nesta janela — o cliente mostra a celebracao.
     conquistasNovas: resultado.conquistasNovas,
   })
+}
+
+/**
+ * Coleta o bau do farm offline (bauOffline.ts) e grava. `null` quando nao ha
+ * o que pagar. O claim da sessao e desfeito se a gravacao falhar, pra o bau
+ * nao sumir num 409 de colisao.
+ */
+async function coletarBauDoJogador(
+  cfg: Config, userId: string,
+): Promise<{ bau: ResultadoBau; estado: unknown } | null> {
+  return comEstadoParaEscrita(cfg, userId, async (ctx) => {
+    const { store, dados } = criarEstadoDoJogador(ctx.estado)
+    const sessaoId = dados.perfStats.sessaoId
+    const bau = await coletarBau(cfg, userId, store, dados)
+    if (!bau) {
+      if (ctx.entregas.length) await devolverEntregas(cfg, ctx.entregas)
+      return null
+    }
+    try {
+      await gravarEstado(cfg, userId, dados, ctx.pokeIdsNoLoad, ctx.playerUpdatedAt, ctx.linhasNoLoad, ctx.dexCarregada)
+    } catch (erro) {
+      await atualizar(cfg, `game_sessions?id=eq.${sessaoId}`, { farm_offline_em: null })
+      throw erro
+    }
+    return { bau, estado: dados }
+  }, { comBag: false, comDex: false })
 }
 
 /**

@@ -48,7 +48,7 @@ export function useOfflineFarmOnBoot(): { summary: OfflineSimSummary | null; dis
         // Recarregar a aba depois de 1 minuto abria "Bem-vindo de volta" com
         // +10 de ouro e saldo vermelho — o jogador novo lia aquilo como prejuízo
         // e fechava sem entender (diagnóstico das primeiras horas, 10/10).
-        if (resumo && (resumo.stoppedEarly || (resumo.kills > 0 && resumo.requestedSeconds >= MIN_SEGUNDOS_PARA_O_RESUMO))) setSummary(resumo)
+        if (resumo && (resumo.bau || resumo.stoppedEarly || (resumo.kills > 0 && resumo.requestedSeconds >= MIN_SEGUNDOS_PARA_O_RESUMO))) setSummary(resumo)
       })
       return
     }

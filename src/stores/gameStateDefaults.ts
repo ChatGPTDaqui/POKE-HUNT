@@ -83,6 +83,14 @@ export interface PerfStats {
   mobs: number
   shinys: number
   since: number
+  // Campos do farm offline (bau), escritos SO pelo servidor no jogo ao vivo —
+  // ver authority/src/bauOffline.ts. Opcionais: save antigo nao os tem.
+  /** Sessao de hunt a que esta amostra pertence. */
+  sessaoId?: string
+  /** Ultimo desmaio ao vivo (ou o inicio da amostra). */
+  semDesmaioDesde?: number
+  /** Itens gastos ao vivo nesta amostra (pocao, revive...). */
+  consumidos?: Record<string, number>
 }
 
 export interface TrainerInfo {
