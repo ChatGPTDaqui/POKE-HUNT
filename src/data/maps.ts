@@ -7,6 +7,7 @@ import { FORMULAS } from './generated/formulas.generated'
 import { COLLISION_GRID_CELL_SIZE } from './collisionConstants'
 import { COLISAO_DE_DUELO_POR_ARTE, COLISAO_POR_ARTE, type ColisaoPintada } from './generated/subBiomaCollision.generated'
 import { SUB_BIOMA_POR_CHAVE } from './biomas'
+import { colisaoDaArenaDeDuelo } from './arenasDeDuelo'
 import type { HuntMapDef } from './huntTypes'
 
 // Modo Pesadelo hunts (see nightmareMaps.js) and the hand-picked spawn-pool
@@ -30,6 +31,11 @@ export interface MapDef extends HuntMapDef {
    * cortar area que ela marca como andavel.
    */
   colisaoDefineLimite?: boolean
+  /**
+   * Onde desenhar o fundo, quando o mapa nao esta no catalogo (a arena do
+   * PvP/ginasio monta o proprio). Mapa de catalogo resolve por `arteParaSala`.
+   */
+  arte?: { escala: number; x: number; y: number }
 }
 
 const formulaEngine = createFormulaEngine(FORMULAS)
@@ -136,6 +142,8 @@ export function usaArenaDeDuelo(map: Pick<HuntMapDef, 'encarada' | 'arenaDeDuelo
 /** A colisao pintada que esta cena usa — a de duelo quando a arte tem e o mapa e duelo. */
 export function colisaoDaCena(map: Pick<HuntMapDef, 'encarada' | 'arenaDeDuelo'>, arte: string | null | undefined): ColisaoPintada | undefined {
   if (!arte) return undefined
+  const arena = colisaoDaArenaDeDuelo(arte)
+  if (arena) return arena
   return (usaArenaDeDuelo(map) ? COLISAO_DE_DUELO_POR_ARTE[arte] : undefined) ?? COLISAO_POR_ARTE[arte]
 }
 

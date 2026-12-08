@@ -55,7 +55,7 @@ function mundoDoLance(): WorldState {
   gs.setActiveIndex(0)
   const world = buildMapWorld(LANCE_MAP_ID, useGameStateStore.getState().team[0], {
     seed: 0,
-    rng: createRng(7),
+    rng: createRng(11),
     counters: { entity: 1, effect: 1, pendingHit: 1 },
   })
   // PH-552: a encarada so comeca depois da apresentacao dos dois.
@@ -340,7 +340,7 @@ describe('encarada: o que ela NAO faz', () => {
     gs.addPokeToTeam(poke('normal'))
     gs.setActiveIndex(0)
     const world = buildMapWorld('route_46', useGameStateStore.getState().team[0], {
-      seed: 0, rng: createRng(3), counters: { entity: 1, effect: 1, pendingHit: 1 },
+      seed: 0, rng: createRng(11), counters: { entity: 1, effect: 1, pendingHit: 1 },
     })
     duelarAte(world, 1200)
     expect(world.encarada).toBeNull()

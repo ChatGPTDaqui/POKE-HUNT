@@ -5,6 +5,7 @@
 import { createRng } from '@/core/rng'
 import { createPokeInstance, type PokeInstance } from '@/data/pokes'
 import { criarMundoArena, stepArena } from '@/engine/arena'
+import type { ElementType } from '@/data/generated/types'
 import { LIVE_SIM_STEP_SECONDS } from '@/engine/simulation'
 import type { WorldState } from '@/engine/types'
 import { Renderer } from '@/render/renderer'
@@ -39,7 +40,9 @@ renderer.treinador.nome = 'Você'
 let world: WorldState
 function reiniciar(): void {
   const d = DUELOS[selDuelo.value]
-  world = criarMundoArena({ semente: 7, meuTime: time(1, d.meu, 80), rivalTime: time(2, d.dele, d.nivelDele), nomeDoRival: 'Bot' })
+  // `?arena=FIRE` mostra a arena de um tipo; sem, a sorteada pela semente.
+  const arena = new URLSearchParams(location.search).get('arena')?.toUpperCase() as ElementType | undefined
+  world = criarMundoArena({ semente: 7, meuTime: time(1, d.meu, 80), rivalTime: time(2, d.dele, d.nivelDele), nomeDoRival: 'Bot', cenario: arena ?? null })
   renderer.treinadorRival.nome = 'Bot'
 }
 reiniciar()

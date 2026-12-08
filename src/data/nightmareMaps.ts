@@ -11,6 +11,7 @@
 // next `npm run planilha:aplicar` clobbering it. Confirmed with the user:
 // totally free, no unlockCost anywhere in here.
 import { SPECIES } from './pokes'
+import { arenaDoTipo } from './arenasDeDuelo'
 import { GEOMETRIA, GRUPOS_DO_LANCE, GRUPOS_INICIAIS } from './biomas'
 import { LEGENDARY_SPECIES_IDS } from './legendaries'
 import type { ElementType, SpeciesDataEntry } from './generated/types'
@@ -271,7 +272,7 @@ function buildLanceHunt(): { map: HuntMapDef; encounters: Record<string, HuntEnc
     continent: GRUPOS_INICIAIS[0],
     bounds: { width: 1400, height: 900 },
     playerSpawn: { x: 700, y: 450 },
-    bg: { primary: '#3e2f23', secondary: '#4a3829', image: TYPE_BACKGROUND_IMAGE.DRAGON ?? null },
+    bg: { primary: '#3e2f23', secondary: '#4a3829', image: arenaDoTipo('DRAGON') },
     maxEnemies: 1,
     noRespawn: true,
     noCatch: true, // explicit user request — no capturing Lance's team

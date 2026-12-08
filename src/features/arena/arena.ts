@@ -6,6 +6,7 @@ import { create } from 'zustand'
 import { criarMundoArena, type ResultadoDaArena } from '@/engine/arena'
 import { controller } from '@/engine/controller'
 import type { PokeInstance } from '@/data/pokes'
+import type { ElementType } from '@/data/generated/types'
 import { useUiStore } from '@/stores/uiStore'
 import { useWorldStore } from '@/stores/worldStore'
 
@@ -32,10 +33,12 @@ export interface EntradaNaArena {
   aoSair?: () => void
   /** PH-552: eu apresento primeiro? Padrao `false` (a casa e o rival). */
   casaEhOJogador?: boolean
+  /** Tipo da arena (ginasio). Ausente = sorteada pela semente. */
+  cenario?: ElementType | null
 }
 
-export function entrarNaArena({ semente, meuTime, rivalTime, nomeDoRival, rivalId, veredito, aoSair, casaEhOJogador }: EntradaNaArena): void {
-  const world = criarMundoArena({ semente, meuTime, rivalTime, nomeDoRival, casaEhOJogador })
+export function entrarNaArena({ semente, meuTime, rivalTime, nomeDoRival, rivalId, veredito, aoSair, casaEhOJogador, cenario }: EntradaNaArena): void {
+  const world = criarMundoArena({ semente, meuTime, rivalTime, nomeDoRival, casaEhOJogador, cenario })
   useArenaStore.setState({ veredito, nomeDoRival, rivalId: rivalId ?? null, aoSair: aoSair ?? null })
   useWorldStore.getState().setWorld(world)
   useUiStore.getState().closeScreen()

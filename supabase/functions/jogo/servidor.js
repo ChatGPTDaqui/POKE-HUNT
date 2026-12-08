@@ -40006,13 +40006,13 @@ var STAB_MULTIPLIER$1 = createFormulaEngine(FORMULAS).eval("STAB_MULTIPLIER");
 * golpe por especie; esta funcao fica so como porta unica, sem ambiguidade pra
 * resolver.
 */
-var cache = /* @__PURE__ */ new Map();
+var cache$1 = /* @__PURE__ */ new Map();
 function nivelExigido(species) {
-	const pronto = cache.get(species.id);
+	const pronto = cache$1.get(species.id);
 	if (pronto) return pronto;
 	const saida = /* @__PURE__ */ new Map();
 	for (const entry of species.abilities) saida.set(entry.key, entry.levelReq);
-	cache.set(species.id, saida);
+	cache$1.set(species.id, saida);
 	return saida;
 }
 /**
@@ -46479,6 +46479,219 @@ var SUB_BIOMA_POR_CHAVE = Object.fromEntries(BIOMAS.flatMap((bioma) => [...bioma
 }])));
 /** A sala especial desta chave, ou undefined se a chave e de sub-bioma comum. */
 var SALA_ESPECIAL_POR_CHAVE = Object.fromEntries(BIOMAS.flatMap((bioma) => (bioma.especiais ?? []).map((e) => [e.chave, e])));
+//#endregion
+//#region src/data/arenasDeDuelo.ts
+var D = (id, tipo, campo, largura = 864, altura = 1152) => ({
+	id,
+	tipo,
+	arquivo: `assets/hunt-backgrounds/arenas/${id}.jpg`,
+	largura,
+	altura,
+	campo
+});
+var ARENAS_DE_DUELO = [
+	D("normal", "NORMAL", [
+		.25,
+		.24,
+		.77,
+		.75
+	]),
+	D("fire", "FIRE", [
+		.33,
+		.31,
+		.66,
+		.76
+	]),
+	D("water", "WATER", [
+		.32,
+		.33,
+		.67,
+		.69
+	]),
+	D("grass", "GRASS", [
+		.31,
+		.3,
+		.72,
+		.72
+	]),
+	D("electric", "ELECTRIC", [
+		.31,
+		.33,
+		.71,
+		.7
+	]),
+	D("ice", "ICE", [
+		.31,
+		.32,
+		.69,
+		.7
+	]),
+	D("fighting", "FIGHTING", [
+		.31,
+		.32,
+		.69,
+		.68
+	]),
+	D("poison", "POISON", [
+		.28,
+		.34,
+		.71,
+		.78
+	]),
+	D("ground", "GROUND", [
+		.29,
+		.29,
+		.69,
+		.74
+	]),
+	D("flying", "FLYING", [
+		.29,
+		.31,
+		.71,
+		.78
+	]),
+	D("psychic", "PSYCHIC", [
+		.29,
+		.31,
+		.71,
+		.77
+	]),
+	D("bug", "BUG", [
+		.31,
+		.36,
+		.69,
+		.71
+	]),
+	D("rock", "ROCK", [
+		.32,
+		.3,
+		.68,
+		.73
+	]),
+	D("ghost", "GHOST", [
+		.28,
+		.31,
+		.72,
+		.71
+	]),
+	D("dragon", "DRAGON", [
+		.35,
+		.32,
+		.64,
+		.68
+	]),
+	D("dark", "DARK", [
+		.31,
+		.31,
+		.69,
+		.73
+	]),
+	D("steel", "STEEL", [
+		.31,
+		.34,
+		.7,
+		.71
+	]),
+	D("fairy", "FAIRY", [
+		.32,
+		.34,
+		.69,
+		.7
+	]),
+	D("normal-2", "NORMAL", [
+		.31,
+		.31,
+		.69,
+		.73
+	], 896, 1200)
+];
+/**
+* Largura do mundo de toda arena. Proporcao (08/12/2026): o campo fica com
+* ~450 de largura, perto da sala de duelo antiga do Lance, e as bolas ficam
+* ~320 uma da outra (eram 260) — o duelo nao vira corrida nem empurra-empurra.
+*/
+var LARGURA_DO_MUNDO = 1210;
+/** Folga entre a linha do campo e o limite andavel, em unidades de mundo. */
+var FOLGA = 10;
+/** Bolas a 25% e 75% da altura do campo. */
+var BOLA_DO_RIVAL = .25;
+var BOLA_MINHA = .75;
+var POR_ARQUIVO = new Map(ARENAS_DE_DUELO.map((a) => [a.arquivo, a]));
+var POR_TIPO = /* @__PURE__ */ new Map();
+for (const a of ARENAS_DE_DUELO) if (!POR_TIPO.has(a.tipo)) POR_TIPO.set(a.tipo, a);
+var cache = /* @__PURE__ */ new Map();
+function montar(a) {
+	const escala = LARGURA_DO_MUNDO / a.largura;
+	const cel = 20;
+	const cols = Math.floor(a.largura * escala / cel);
+	const rows = Math.floor(a.altura * escala / cel);
+	const [fx0, fy0, fx1, fy1] = a.campo;
+	const x0 = fx0 * a.largura * escala + FOLGA;
+	const x1 = fx1 * a.largura * escala - FOLGA;
+	const y0 = fy0 * a.altura * escala + FOLGA;
+	const y1 = fy1 * a.altura * escala - FOLGA;
+	const grid = [];
+	for (let r = 0; r < rows; r++) {
+		let linha = "";
+		const cy = (r + .5) * cel;
+		for (let c = 0; c < cols; c++) {
+			const cx = (c + .5) * cel;
+			linha += cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1 ? "0" : "1";
+		}
+		grid.push(linha);
+	}
+	const meioX = Math.round((x0 + x1) / 2);
+	const altura = y1 - y0;
+	return {
+		grid,
+		bounds: {
+			width: cols * cel,
+			height: rows * cel
+		},
+		arte: {
+			escala,
+			x: 0,
+			y: 0
+		},
+		spawnPoint: {
+			x: meioX,
+			y: Math.round(y0 + altura * BOLA_MINHA)
+		},
+		spawnOrigem: "amarelo",
+		spawnInimigo: {
+			x: meioX,
+			y: Math.round(y0 + altura * BOLA_DO_RIVAL)
+		}
+	};
+}
+/** Colisao/arte/bolas da arena desenhada por este arquivo de fundo, ou `undefined`. */
+function colisaoDaArenaDeDuelo(arquivo) {
+	if (!arquivo) return void 0;
+	const a = POR_ARQUIVO.get(arquivo);
+	if (!a) return void 0;
+	let c = cache.get(a.id);
+	if (!c) {
+		c = montar(a);
+		cache.set(a.id, c);
+	}
+	return c;
+}
+/** Arquivo da arena do tipo (ginasio, Lance). */
+function arenaDoTipo(tipo) {
+	return (POR_TIPO.get(tipo) ?? ARENAS_DE_DUELO[0]).arquivo;
+}
+/**
+* Arena do duelo. Com `tipo`, a do tipo; sem, sorteada pela semente — sem
+* tocar em `world.rng`, pra o sorteio nao mexer no resto da luta.
+*/
+function escolherArenaDeDuelo(semente, tipo) {
+	if (tipo) return arenaDoTipo(tipo);
+	let h = Math.imul(semente ^ 2654435769 | 0, 2246822507);
+	h ^= h >>> 13;
+	h = Math.imul(h, 3266489909);
+	h ^= h >>> 16;
+	return ARENAS_DE_DUELO[(h >>> 0) % ARENAS_DE_DUELO.length].arquivo;
+}
 //#endregion
 //#region src/data/generated/elencoPorEstagio.generated.ts
 /**
@@ -64407,7 +64620,7 @@ function buildLanceHunt() {
 			bg: {
 				primary: "#3e2f23",
 				secondary: "#4a3829",
-				image: TYPE_BACKGROUND_IMAGE.DRAGON ?? null
+				image: arenaDoTipo("DRAGON")
 			},
 			maxEnemies: 1,
 			noRespawn: true,
@@ -65466,6 +65679,8 @@ function usaArenaDeDuelo(map) {
 /** A colisao pintada que esta cena usa — a de duelo quando a arte tem e o mapa e duelo. */
 function colisaoDaCena(map, arte) {
 	if (!arte) return void 0;
+	const arena = colisaoDaArenaDeDuelo(arte);
+	if (arena) return arena;
 	return (usaArenaDeDuelo(map) ? COLISAO_DE_DUELO_POR_ARTE[arte] : void 0) ?? COLISAO_POR_ARTE[arte];
 }
 function mapDefParaSala(mapId, sala) {
@@ -152788,11 +153003,23 @@ function cloneParaArena(poke) {
 		status: null
 	};
 }
-function mapaDaArena(nomeDoRival) {
+function mapaDaArena(nomeDoRival, arquivoDaArena) {
 	const base = mapDefParaSala(LANCE_MAP_ID, null);
 	if (!base) throw new Error("Arena indisponivel: mapa base ausente.");
+	const palco = colisaoDaArenaDeDuelo(arquivoDaArena);
+	if (!palco) throw new Error(`Arena desconhecida: ${arquivoDaArena}`);
 	return {
 		...base,
+		bg: {
+			...base.bg,
+			image: arquivoDaArena
+		},
+		bounds: palco.bounds,
+		collisionGrid: palco.grid,
+		colisaoDefineLimite: true,
+		arte: palco.arte,
+		playerSpawn: palco.spawnPoint,
+		spawnPoints: [palco.spawnInimigo ?? palco.spawnPoint],
 		id: ARENA_MAP_ID,
 		name: `Arena: ${nomeDoRival}`,
 		noRespawn: true,
@@ -152807,12 +153034,12 @@ function mapaDaArena(nomeDoRival) {
 		enemyPool: [base.enemyPool[0]]
 	};
 }
-function criarMundoArena({ semente, meuTime, rivalTime, nomeDoRival, casaEhOJogador = false }) {
+function criarMundoArena({ semente, meuTime, rivalTime, nomeDoRival, casaEhOJogador = false, cenario = null }) {
 	if (meuTime.length === 0 || rivalTime.length === 0) throw new Error("Arena precisa de POKE dos dois lados.");
-	const mapDef = mapaDaArena(nomeDoRival);
+	const mapDef = mapaDaArena(nomeDoRival, escolherArenaDeDuelo(semente, cenario));
 	const world = emptyWorldState(semente);
-	const meuSpawn = spawnPointParaSala("boss_lance", null) ?? mapDef.playerSpawn;
-	const rivalSpawn = spawnInimigoParaSala("boss_lance", null) ?? mapDef.spawnPoints[0] ?? mapDef.playerSpawn;
+	const meuSpawn = mapDef.playerSpawn;
+	const rivalSpawn = mapDef.spawnPoints[0] ?? mapDef.playerSpawn;
 	const arena = {
 		meuTime: meuTime.map(cloneParaArena),
 		rivalTime: rivalTime.map(cloneParaArena),
@@ -152833,8 +153060,8 @@ function criarMundoArena({ semente, meuTime, rivalTime, nomeDoRival, casaEhOJoga
 		y: meuSpawn.y
 	});
 	player.facing = {
-		x: 1,
-		y: 0
+		x: 0,
+		y: -1
 	};
 	const enemy = entidadeDoRival(world, arena, arena.rivalTime[0]);
 	const mundo = {
@@ -152861,8 +153088,8 @@ function entidadeDoRival(world, arena, poke) {
 	enemy.leashRadius = 999;
 	enemy.spawnPoint = { ...arena.rivalSpawn };
 	enemy.facing = {
-		x: -1,
-		y: 0
+		x: 0,
+		y: 1
 	};
 	enemy.golpesProprios = true;
 	return enemy;
@@ -155611,7 +155838,49 @@ function pvpRowToPoke(row) {
 		capturedAt: (/* @__PURE__ */ new Date(0)).toISOString()
 	};
 }
-Object.keys(TYPE_COLORS);
+//#endregion
+//#region src/data/ginasios.ts
+var FAIXAS_DE_GINASIO = [
+	{
+		nivel: 100,
+		liga: "Liga Regional",
+		taxa: 5e4,
+		raridadeNpc: "incomum"
+	},
+	{
+		nivel: 200,
+		liga: "Liga Elite",
+		taxa: 15e4,
+		raridadeNpc: "raro"
+	},
+	{
+		nivel: 300,
+		liga: "Liga Campeã",
+		taxa: 4e5,
+		raridadeNpc: "raro"
+	},
+	{
+		nivel: 400,
+		liga: "Liga Lendária",
+		taxa: 1e6,
+		raridadeNpc: "ultra"
+	},
+	{
+		nivel: 500,
+		liga: "Liga Mestra",
+		taxa: 25e5,
+		raridadeNpc: "ultra"
+	}
+];
+var TIPOS_DE_GINASIO = Object.keys(TYPE_COLORS);
+function partesDoGinasio(id) {
+	const [tipo, n] = id.split("_");
+	const faixa = FAIXAS_DE_GINASIO.find((f) => f.nivel === Number(n));
+	return faixa && TIPOS_DE_GINASIO.includes(tipo) ? {
+		tipo,
+		faixa
+	} : null;
+}
 var ivs = (iv) => ({
 	hp: iv[0],
 	atkFis: iv[1],
@@ -156244,7 +156513,8 @@ function lutaDoDesafio(d) {
 		meuTime,
 		rivalTime,
 		nomeDoRival: "",
-		casaEhOJogador: false
+		casaEhOJogador: false,
+		cenario: partesDoGinasio(d.ginasio_id)?.tipo ?? null
 	}, LIVE_SIM_STEP_SECONDS);
 	return {
 		resultado: resultado === "lutando" ? "empate" : resultado,
