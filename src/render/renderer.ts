@@ -25,6 +25,7 @@ import { desenharMoedasNoChao } from './vooDeRecompensa'
 import { desenharItensNoChao } from './itemNoChao'
 import { DURACAO_DO_ARREMESSO, TreinadorEmCampo, lugarNoDuelo } from './treinadorEmCampo'
 import { itemIconUrl } from '@/data/sprites'
+import { LuzDeSurgimento } from './luzDeSurgimento'
 import { desenharCura, desenharCuraNoCentro, DURACAO_CURA_CENTRO_MS } from './cura'
 import { VFX_CURA_DURACAO } from '@/engine/entity'
 
@@ -93,6 +94,7 @@ export class Renderer {
   private ultimoQuadro = 0
   /** Efeitos de captura cujo arremesso ja foi feito pelo treinador (29/10/2026). */
   private arremessosFeitos = new Set<string>()
+  private readonly luzDeSurgimento = new LuzDeSurgimento()
   /** O boneco do treinador que anda atras do POKE (08/10). Um por cena. */
   readonly treinador = new TreinadorEmCampo()
   /** Treinador do RIVAL no duelo de PvP (09/10); fora da arena nao aparece. */
@@ -434,8 +436,11 @@ export class Renderer {
     const peDoTreinadorAgora = lugaresDoDuelo ? null : this.treinador.pe
     const treinadorAtras = !!peDoTreinadorAgora && (!jogadorVivo || peDoTreinadorAgora.y <= jogadorVivo.y + 8)
 
+    const agoraDaLuz = performance.now()
+    this.luzDeSurgimento.atualizar(world.enemies, agoraDaLuz)
     for (const enemy of world.enemies) {
       if (enemy.nascendo) continue
+      this.luzDeSurgimento.desenhar(ctx, enemy, agoraDaLuz, this.movimentoReduzido)
       drawEntity(ctx, enemy)
       if (enemy.poke.hp > 0) {
         drawHpBar(ctx, enemy, enemy.id === idDoAlvo)

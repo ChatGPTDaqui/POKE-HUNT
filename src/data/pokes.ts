@@ -130,28 +130,14 @@ export interface PokeInstance {
   originalTrainer?: string
 }
 
-const MAX_CATCH_RATE = 255
 
 const formulaEngine = createFormulaEngine(FORMULAS)
 
-// A chance de shiny escala com a facilidade de captura da especie: uma
-// especie comum (catchRate 255) sai na taxa real do Gen2 (1/8192) vezes o
-// multiplicador abaixo; especies mais raras saem proporcionalmente mais
-// raras. Esta E a formula original do projeto, inalterada.
-//
-// O multiplicador virou knob editavel (mesmo mecanismo do "Balanceamento de
-// economia": basta colar a linha `SHINY_RATE_MULTIPLIER` na aba "Formulas" e
-// rodar o sync) porque ele e o unico numero aqui que e decisao de
-// balanceamento, nao formula.
-//
-// Era 200 (o valor historico do projeto) e caiu pra 100: pedido explicito de
-// cortar a chance de shiny pela metade. A FORMULA nao mudou — so o
-// multiplicador —, entao a proporcionalidade por `catchRate` continua igual:
-// especie facil de capturar segue tendo mais chance de shiny que especie rara,
-// a taxa toda so ficou 2x mais dura.
-const REAL_GEN2_SHINY_RATE = 1 / 8192
-const SHINY_RATE_MULTIPLIER = formulaEngine.evalOrDefault('SHINY_RATE_MULTIPLIER', 100)
-const SHINY_CHANCE_AT_MAX_CATCH_RATE = REAL_GEN2_SHINY_RATE * SHINY_RATE_MULTIPLIER
+// 08/12/2026: shiny volta a taxa da franquia original moderna (6a geracao em
+// diante): 1/4096, igual para todas as especies. Sairam o multiplicador de 100x
+// e o fator de catchRate. Multiplicadores de bioma continuam somando por cima.
+// O sorteio continua sendo UM so, entao a sequencia do RNG nao muda.
+const SHINY_CHANCE_BASE = 1 / 4096
 const SHAPES = ['triangle', 'circle', 'square', 'diamond']
 
 // Os 6 grupos de experiencia reais dos jogos. ERRATIC e FLUCTUATING sao
@@ -469,7 +455,7 @@ export function createPokeInstance(rng: Rng, speciesId: string, level = 1, { ivs
   if (!species) throw new Error(`Espécie desconhecida: ${speciesId}`)
   const ivs = fixedIvs || rollIvs(rng, speciesId)
   const rarity = fixedRarity || rollRarity(rng)
-  const shinyChance = Math.min(1, (species.catchRate / MAX_CATCH_RATE) * SHINY_CHANCE_AT_MAX_CATCH_RATE * multiplicadorDeShiny)
+  const shinyChance = Math.min(1, SHINY_CHANCE_BASE * multiplicadorDeShiny)
   const isShiny = fixedIsShiny ?? rollChance(rng, shinyChance)
   // Os TRES tracos individuais dos jogos, sorteados aqui e so aqui:
   // NATUREZA (uniforme entre as 25, como nos jogos), HABILIDADE (entre os slots

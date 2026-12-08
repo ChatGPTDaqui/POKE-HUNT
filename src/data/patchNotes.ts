@@ -13,6 +13,19 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.19',
+    date: '2026-12-08',
+    title: 'Contagem para o reset, shiny clássico e aba de capturas',
+    highlights: [
+      'O servidor reinicia na quinta, 10/12, às 20h (Brasília). A contagem fica abaixo das suas reservas, com um botão para enviar sugestões e melhorias.',
+      'Shiny volta à chance da franquia original: 1 em 4.096. Mythic ficou 5 vezes mais raro.',
+      'Todo POKE que surge no mapa acende uma luz na cor da raridade dele.',
+      'Quando caem vários itens, os nomes sobem em coluna até a Mochila, na cor da raridade.',
+      'O chat ganhou a aba Capturas: passe o mouse num POKE para ver os status dele.',
+      'Contratos e Especialidades têm atalho logo abaixo do PvP, e coletar o Diário ficou mais rápido, sem fechar a janela.',
+    ],
+  },
+  {
     version: '9.18',
     date: '2026-12-08',
     title: 'Farm offline de volta, com baú de até 12h',

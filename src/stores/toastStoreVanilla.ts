@@ -36,7 +36,7 @@ export type ToastChannel = 'combat' | 'world' | 'trade'
  * mensagem ao vivo de outro jogador.
  */
 export type LogTab = 'sistema' | 'trade' | 'log'
-export type ChatTab = LogTab | 'mundo'
+export type ChatTab = LogTab | 'mundo' | 'capturas'
 
 /**
  * Um trecho da mensagem que sai numa cor propria.

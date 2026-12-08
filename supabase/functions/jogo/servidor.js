@@ -31007,7 +31007,7 @@ var RARITIES = {
 	comum: {
 		key: "comum",
 		label: "COMUM",
-		weight: 69,
+		weight: 69.04,
 		statMultiplier: 1,
 		sellMultiplier: 1,
 		color: "#9aa0a6"
@@ -31047,7 +31047,7 @@ var RARITIES = {
 	mythic: {
 		key: "mythic",
 		label: "MYTHIC",
-		weight: .05,
+		weight: .01,
 		statMultiplier: 3,
 		sellMultiplier: 600,
 		color: "#e0348c"
@@ -40126,9 +40126,8 @@ function semGolpeDeDano$1(poke, species, selvagem) {
 }
 //#endregion
 //#region src/data/pokes.ts
-var MAX_CATCH_RATE = 255;
 var formulaEngine$6 = createFormulaEngine(FORMULAS);
-var SHINY_CHANCE_AT_MAX_CATCH_RATE = 1 / 8192 * formulaEngine$6.evalOrDefault("SHINY_RATE_MULTIPLIER", 100);
+var SHINY_CHANCE_BASE = 1 / 4096;
 var SHAPES = [
 	"triangle",
 	"circle",
@@ -40276,7 +40275,7 @@ function createPokeInstance(rng, speciesId, level = 1, { ivs: fixedIvs, rarity: 
 	if (!species) throw new Error(`Espécie desconhecida: ${speciesId}`);
 	const ivs = fixedIvs || rollIvs(rng, speciesId);
 	const rarity = fixedRarity || rollRarity(rng);
-	const shinyChance = Math.min(1, species.catchRate / MAX_CATCH_RATE * SHINY_CHANCE_AT_MAX_CATCH_RATE * multiplicadorDeShiny);
+	const shinyChance = Math.min(1, SHINY_CHANCE_BASE * multiplicadorDeShiny);
 	const isShiny = fixedIsShiny ?? rollChance(rng, shinyChance);
 	const nature = fixedNature ?? NATURE_LIST[randInt(rng, 0, NATURE_LIST.length - 1)].key;
 	const trait = fixedTrait ?? sortearTrait(rng, speciesId) ?? void 0;

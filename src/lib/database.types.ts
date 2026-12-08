@@ -2811,6 +2811,28 @@ export type Database = {
           },
         ]
       }
+      sugestoes: {
+        Row: {
+          criada_em: string
+          id: number
+          texto: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          criada_em?: string
+          id?: never
+          texto: string
+          user_id: string
+        }
+        Update: {
+          criada_em?: string
+          id?: never
+          texto?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       tempo_jogado_arquivado: {
         Row: {
           atualizado_em: string
@@ -3953,6 +3975,7 @@ export type Database = {
         }
         Returns: Json
       }
+      enviar_sugestao: { Args: { p_texto: string }; Returns: undefined }
       equipar_moldura_pvp: { Args: { p_moldura: string }; Returns: string }
       escolher_starter: { Args: { p_species_id: string }; Returns: Json }
       esta_online: { Args: { p_user_id: string }; Returns: boolean }
@@ -7295,6 +7318,28 @@ export type Database = {
           },
         ]
       }
+      sugestoes: {
+        Row: {
+          criada_em: string
+          id: number
+          texto: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          criada_em?: string
+          id?: never
+          texto: string
+          user_id: string
+        }
+        Update: {
+          criada_em?: string
+          id?: never
+          texto?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       tempo_jogado_arquivado: {
         Row: {
           atualizado_em: string
@@ -8437,6 +8482,7 @@ export type Database = {
         }
         Returns: Json
       }
+      enviar_sugestao: { Args: { p_texto: string }; Returns: undefined }
       equipar_moldura_pvp: { Args: { p_moldura: string }; Returns: string }
       escolher_starter: { Args: { p_species_id: string }; Returns: Json }
       esta_online: { Args: { p_user_id: string }; Returns: boolean }

@@ -13,6 +13,7 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import { useUiStore } from '@/stores/uiStore'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { ColunaDeAtalhos, TELAS_NA_COLUNA } from './ColunaDeAtalhos'
+import { TELA_VIROU_ABA } from '@/data/abasDeMissoes'
 import { StatusRail } from './StatusRail'
 
 describe('coluna de atalhos do canto superior direito (PH-257)', () => {
@@ -32,7 +33,10 @@ describe('coluna de atalhos do canto superior direito (PH-257)', () => {
     render(<ColunaDeAtalhos />)
     for (const { screen: tela, label } of TELAS_NA_COLUNA) {
       fireEvent.click(screen.getByLabelText(label))
-      expect(useUiStore.getState().currentScreen, label).toBe(tela)
+      // Contratos e Especialidades abrem a janela Missoes na aba deles.
+      const aba = TELA_VIROU_ABA[tela]
+      expect(useUiStore.getState().currentScreen, label).toBe(aba ? 'missoes' : tela)
+      if (aba) expect(useUiStore.getState().abaDeMissoes, label).toBe(aba)
       // Segundo toque fecha, que e o `toggleScreen` de sempre — sem isto o
       // jogador precisaria do botao de fechar do painel pra voltar ao jogo.
       fireEvent.click(screen.getByLabelText(label))

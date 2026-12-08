@@ -13,8 +13,9 @@ beforeEach(() => {
   useGameStateStore.setState({ trainer: { name: 'T', level: 10, exp: 0 }, pokedexKills: {} })
   useDiarioStore.setState({
     carregado: true, dia: '2026-12-01', abatesBase: 0, coletados: new Set(), loginsNoMes: 6, sequencia: 6,
-    // Sem servidor na bancada de teste: a "recarga" marca o login como o servidor faria.
-    abrir: async () => useDiarioStore.setState((s) => ({ coletados: new Set([...s.coletados, 'login']), loginsNoMes: s.loginsNoMes + 1, sequencia: s.sequencia + 1 })),
+    // Sem servidor na bancada de teste: a "recarga" devolve o estado absoluto,
+    // como o servidor faria (o cliente ja marcou o login de forma otimista).
+    abrir: async () => useDiarioStore.setState({ coletados: new Set(['login']), loginsNoMes: 7, sequencia: 7 }),
   })
 })
 

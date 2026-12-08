@@ -34,6 +34,14 @@ function migration(sufixo: string): string {
 
 const SORTEIO_PUBLICO = migration('20260831100000_eevee_sorteado_public.sql')
 const SORTEIO_DEV = migration('20260831100001_eevee_sorteado_dev.sql')
+// 08/12/2026: os pesos de raridade do sorteio foram redefinidos (Mythic mais raro).
+const PESOS = {
+  public: semComentarioCedo(migration('20261208130000_raridade_mythic_mais_rara_public.sql')),
+  dev: semComentarioCedo(migration('20261208130001_raridade_mythic_mais_rara_dev.sql')),
+}
+function semComentarioCedo(sql: string): string {
+  return sql.replace(/--[^\n]*/g, '').replace(/\s+/g, ' ').trim()
+}
 const RETRO_PUBLICO = migration('20260831110000_eevee_sorteado_retroativo_public.sql')
 const RETRO_DEV = migration('20260831110001_eevee_sorteado_retroativo_dev.sql')
 
@@ -80,7 +88,8 @@ describe.each(['public', 'dev'] as const)('as probabilidades do sorteio em %s', 
     // Le a tabela de VALUES do SQL e compara par a par com `RARITIES`. Nao e
     // "contem o numero 69": a ORDEM importa (o acumulado e calculado por `ord`)
     // e um peso a mais ou a menos tem que reprovar.
-    const bloco = /\(1, 'comum',\s*69\.0::numeric\),(.*?)\) as p\(ord, chave, peso\)/.exec(sql)
+    const sql = PESOS[schema]
+    const bloco = /\(1, 'comum',\s*69\.04::numeric\),(.*?)\) as p\(ord, chave, peso\)/.exec(sql)
     expect(bloco, 'nao achei a tabela de pesos no SQL').toBeTruthy()
 
     const doSql = [...sql.matchAll(/\(\d+, '([a-z]+)',\s*([\d.]+)(?:::numeric)?\)/g)]

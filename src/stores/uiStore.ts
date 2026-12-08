@@ -154,7 +154,7 @@ function lerVidaNoCenario(): boolean {
 // `resize` do Tailwind mexendo no elemento direto, e nada em `src/` le a altura
 // resultante. Persistir exigiria passar a MEDIR o elemento (ResizeObserver) e
 // criar estado que hoje nao existe — mudanca de desenho, nao de persistencia.
-const ABAS_DE_CHAT: readonly ChatTab[] = ['mundo', 'sistema', 'trade', 'log']
+const ABAS_DE_CHAT: readonly ChatTab[] = ['mundo', 'sistema', 'trade', 'log', 'capturas']
 
 function lerChatAba(): ChatTab {
   try {

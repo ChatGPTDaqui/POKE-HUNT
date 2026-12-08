@@ -81,7 +81,7 @@ export async function carregarMochilaRemota(): Promise<PokeInstance[]> {
  * inteira por uma listinha. O conjunto e o mesmo que a tela usava antes
  * (`team` + `bag`) — POKE anunciado no Mercado continua fora.
  */
-export async function carregarCapturasRecentes(limite: number): Promise<PokeInstance[]> {
+export async function carregarCapturasRecentes(limite: number, inicio = 0): Promise<PokeInstance[]> {
   const { data: sessao } = await supabase.auth.getSession()
   const userId = sessao.session?.user.id
   if (!userId) throw new Error('sem sessão — faca login de novo')
@@ -92,7 +92,8 @@ export async function carregarCapturasRecentes(limite: number): Promise<PokeInst
     .eq('user_id', userId)
     .in('location', ['team', 'bag'])
     .order('created_at', { ascending: false })
-    .limit(limite)
+    // `range` e nao `limit`: a aba Capturas do chat pagina de 200 em 200.
+    .range(inicio, inicio + limite - 1)
 
   if (error) throw new Error(`Falha ao carregar as capturas: ${error.message}`)
   return (data ?? []).map(rowToPoke)
