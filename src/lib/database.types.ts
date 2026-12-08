@@ -376,6 +376,7 @@ export type Database = {
         Row: {
           ciclos: number
           closed_at: string | null
+          farm_offline_em: string | null
           flushing_since: string | null
           id: string
           last_flush_at: string
@@ -398,6 +399,7 @@ export type Database = {
         Insert: {
           ciclos?: number
           closed_at?: string | null
+          farm_offline_em?: string | null
           flushing_since?: string | null
           id?: string
           last_flush_at?: string
@@ -419,6 +421,7 @@ export type Database = {
         Update: {
           ciclos?: number
           closed_at?: string | null
+          farm_offline_em?: string | null
           flushing_since?: string | null
           id?: string
           last_flush_at?: string
@@ -4857,6 +4860,7 @@ export type Database = {
         Row: {
           ciclos: number
           closed_at: string | null
+          farm_offline_em: string | null
           flushing_since: string | null
           id: string
           last_flush_at: string
@@ -4879,6 +4883,7 @@ export type Database = {
         Insert: {
           ciclos?: number
           closed_at?: string | null
+          farm_offline_em?: string | null
           flushing_since?: string | null
           id?: string
           last_flush_at?: string
@@ -4900,6 +4905,7 @@ export type Database = {
         Update: {
           ciclos?: number
           closed_at?: string | null
+          farm_offline_em?: string | null
           flushing_since?: string | null
           id?: string
           last_flush_at?: string

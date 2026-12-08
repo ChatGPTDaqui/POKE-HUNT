@@ -10,7 +10,8 @@ import { useGameStateStore, type GameStateData } from '@/stores/gameStateStore'
 import { sanearAutoToggles } from '@/stores/gameStateDefaults'
 import { useToastStore } from '@/stores/toastStore'
 import { useWorldStore } from '@/stores/worldStore'
-import { servidor, servidorAtivo, ErroServidor, detalheDeErro, type RespostaFlush } from './servidor'
+import { servidor, servidorAtivo, ErroServidor, detalheDeErro, type RespostaFlush, type BauDoFarmOffline } from './servidor'
+import { createEmptySummary } from '@/engine/systems/offlineSimSystem'
 import { executarAcaoRpc } from './acoesRpc'
 import { flushAgora } from './gameStatePersistence'
 import {
@@ -1162,11 +1163,30 @@ function postConfigurarAuto(token: string, patch: Record<string, unknown>): void
  * Fecha a sessao (em vez de so dar flush) porque o jogador esta no Hospital
  * agora, nao cacando.
  */
+/** O bau no formato do relatorio de volta (OfflineFarmModal). */
+export function resumoDoBau(bau: BauDoFarmOffline): RespostaFlush['resumo'] {
+  return {
+    ...createEmptySummary(),
+    requestedSeconds: bau.ausenciaSegundos,
+    simulatedSeconds: bau.creditadoSegundos,
+    gold: bau.gold,
+    xp: bau.xp,
+    itemsConsumed: bau.itensConsumidos,
+    bau: { limitadoPor: bau.limitadoPor, autonomiaSegundos: bau.autonomiaSegundos },
+  }
+}
+
 export async function assentarSessaoPendente(): Promise<RespostaFlush['resumo'] | null> {
   if (!servidorAtivo()) return null
   try {
     const r = await servidor.fecharSessao()
-    if (!r.fechada) return null
+    // Sessao fechada por abandono (cron ou varredura): nao ha janela pra
+    // simular, mas pode haver o BAU do farm offline pra mostrar.
+    if (!r.fechada) {
+      if (!r.farmOffline) return null
+      if (r.estado) aplicarEstadoDoServidor(r.estado, true)
+      return resumoDoBau(r.farmOffline)
+    }
     if (r.estado) aplicarEstadoDoServidor(r.estado, r.estadoParcial === true, r.resumo)
     useConquistasStore.getState().receberNovas(r.conquistasNovas)
     return r.resumo ?? null
