@@ -7,7 +7,10 @@ import { ChatCircleText, X } from '@phosphor-icons/react'
 import { RESET_DO_SERVIDOR_EM, tempoAteOReset } from '@/data/resetDoServidor'
 import { enviarSugestao, TAMANHO_MAXIMO_DA_SUGESTAO } from '@/data/remote/sugestoesRpc'
 import { useToastStore } from '@/stores/toastStore'
+import { idiomaAtual } from '@/features/auth/idioma'
 import './contagem-do-reset.css'
+
+const LOCALE: Record<string, string> = { pt: 'pt-BR', en: 'en-US', es: 'es-419' }
 
 const dois = (n: number) => String(n).padStart(2, '0')
 
@@ -22,7 +25,7 @@ export function ContagemDoReset({ agoraInicial }: { agoraInicial?: number } = {}
 
   const r = tempoAteOReset(agora)
   if (!r) return null
-  const quando = new Date(RESET_DO_SERVIDOR_EM).toLocaleString('pt-BR', {
+  const quando = new Date(RESET_DO_SERVIDOR_EM).toLocaleString(LOCALE[idiomaAtual()] ?? 'pt-BR', {
     weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo',
   })
 
