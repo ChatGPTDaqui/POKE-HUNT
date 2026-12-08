@@ -1,74 +1,107 @@
 // Farm offline por taxa (bau) — as travas anti-exploit da regra aprovada em
 // 08/12/2026 (docs/planos/2026-12-08-farm-offline-brainstorm.md, secao 4b).
 import { describe, expect, it } from 'vitest'
-import type { PerfStats } from '#engine'
+import type { PerfStats, TaxaDoFarm } from '#engine'
 import {
-  calcularBau, sessaoFoiAusencia, BAU_TETO_SEGUNDOS, BAU_AMOSTRA_MINIMA_SEGUNDOS,
+  taxaDaAmostra, taxaDoFarm, tempoDoBau, somarAoBau, atualizarFaseDominada, sessaoFoiAusencia,
+  BAU_TETO_SEGUNDOS, BAU_AMOSTRA_MINIMA_SEGUNDOS,
 } from './bauOffline.js'
 import { registrarCustoDaAmostra } from './progresso.js'
 
 const H = 3600 * 1000
 const FIM = 10 * H
+const MAPA = 'mata_e1'
 
 /** Amostra de 1h ao vivo, 100 abates, 3600 de ouro e 7200 de XP (1/s e 2/s). */
 function perf(extra: Partial<PerfStats> = {}): PerfStats {
   return { gold: 3600, xp: 7200, mobs: 100, shinys: 0, since: FIM - H, ...extra }
 }
+function taxa(extra: Partial<TaxaDoFarm> = {}): TaxaDoFarm {
+  return { mapId: MAPA, pokeUid: 'p1', ouroPorSeg: 1, xpPorSeg: 2, consumoPorSeg: {}, ...extra }
+}
 
-describe('calcularBau', () => {
-  it('fase confortavel (sem gasto): metade da taxa, ate o teto de 12h', () => {
-    const r = calcularBau({ perf: perf(), itens: {}, fimDaAmostraMs: FIM, agoraMs: FIM + 14 * H })
-    if (typeof r === 'string') throw new Error(r)
-    expect(r.creditadoSegundos).toBe(BAU_TETO_SEGUNDOS)
-    expect(r.limitadoPor).toBe('teto')
-    expect(r.gold).toBe(Math.floor(12 * 3600 * 0.5))
-    expect(r.xp).toBe(12 * 3600)
+describe('taxaDaAmostra', () => {
+  it('amostra limpa vira taxa por segundo', () => {
+    const t = taxaDaAmostra(perf({ consumidos: { potion: 36 } }), FIM, MAPA, 'p1')
+    if (typeof t === 'string') throw new Error(t)
+    expect(t.ouroPorSeg).toBe(1)
+    expect(t.consumoPorSeg.potion).toBeCloseTo(0.01)
   })
+  it('amostra curta (jogar 5 min e fechar) nao prova nada', () => {
+    expect(taxaDaAmostra(perf({ since: FIM - 5 * 60 * 1000 }), FIM, MAPA, 'p1')).toBe('amostra')
+  })
+  it('poucos abates nao prova nada', () => {
+    expect(taxaDaAmostra(perf({ mobs: 3 }), FIM, MAPA, 'p1')).toBe('amostra')
+  })
+  it('desmaio nos ultimos 15 min nao prova nada', () => {
+    const p = perf({ semDesmaioDesde: FIM - (BAU_AMOSTRA_MINIMA_SEGUNDOS - 60) * 1000 })
+    expect(taxaDaAmostra(p, FIM, MAPA, 'p1')).toBe('desmaio')
+  })
+})
 
+describe('tempoDoBau', () => {
+  it('fase confortavel: ate o teto de 12h', () => {
+    const r = tempoDoBau({ taxa: taxa(), itens: {}, ausenciaSegundos: 14 * 3600 })
+    expect(r.creditado).toBe(BAU_TETO_SEGUNDOS)
+    expect(r.limitadoPor).toBe('teto')
+  })
   it('ausencia menor que o teto paga so a ausencia', () => {
-    const r = calcularBau({ perf: perf(), itens: {}, fimDaAmostraMs: FIM, agoraMs: FIM + 2 * H })
-    if (typeof r === 'string') throw new Error(r)
-    expect(r.creditadoSegundos).toBe(2 * 3600)
+    const r = tempoDoBau({ taxa: taxa(), itens: {}, ausenciaSegundos: 2 * 3600 })
+    expect(r.creditado).toBe(2 * 3600)
     expect(r.limitadoPor).toBe('ausencia')
   })
-
-  it('EXPLOIT da fase dificil: queimar pocao limita o tempo pago a autonomia', () => {
-    // 60 pocoes/h ao vivo, 30 no estoque: aguenta 30 min, nao 8h.
-    const r = calcularBau({
-      perf: perf({ consumidos: { potion: 60 } }), itens: { potion: 30 }, fimDaAmostraMs: FIM, agoraMs: FIM + 8 * H,
+  it('EXPLOIT da fase dificil: queimar pocao limita o tempo a autonomia', () => {
+    // 60 pocoes/h, 30 no estoque: aguenta 30 min, nao 12h.
+    const r = tempoDoBau({
+      taxa: taxa({ consumoPorSeg: { potion: 60 / 3600 } }), itens: { potion: 30 }, ausenciaSegundos: 12 * 3600,
     })
-    if (typeof r === 'string') throw new Error(r)
     expect(r.limitadoPor).toBe('autonomia')
-    expect(r.creditadoSegundos).toBe(30 * 60)
-    expect(r.itensConsumidos).toEqual({ potion: 30 })
-    expect(r.gold).toBe(Math.floor(30 * 60 * 0.5))
+    expect(r.creditado).toBe(30 * 60)
   })
-
-  it('item que acabou zera a autonomia', () => {
-    const r = calcularBau({
-      perf: perf({ consumidos: { potion: 10 } }), itens: {}, fimDaAmostraMs: FIM, agoraMs: FIM + 8 * H,
-    })
-    if (typeof r === 'string') throw new Error(r)
-    expect(r.creditadoSegundos).toBe(0)
+  it('item que acabou zera o tempo', () => {
+    const r = tempoDoBau({ taxa: taxa({ consumoPorSeg: { potion: 0.01 } }), itens: {}, ausenciaSegundos: 3600 })
+    expect(r.creditado).toBe(0)
   })
+})
 
-  it('amostra curta (jogar 5 min e fechar) nao paga', () => {
-    const r = calcularBau({
-      perf: perf({ since: FIM - 5 * 60 * 1000 }), itens: {}, fimDaAmostraMs: FIM, agoraMs: FIM + 8 * H,
-    })
-    expect(r).toBe('amostra')
+describe('somarAoBau', () => {
+  it('ausencias somam ate o teto de 12h no total, e o consumo reservado conta', () => {
+    const p = perf({ consumidos: { potion: 36 } }) // 0,01/s
+    const itens = { potion: 300 } // aguenta 30000 s
+    expect(somarAoBau({ perf: p, itens, mapId: MAPA, pokeUid: 'p1', fimDaAmostraMs: FIM, ausenciaSegundos: 20000 })).toBe(20000)
+    // Restam 100 pocoes (10000 s), e nao 300.
+    expect(somarAoBau({ perf: p, itens, mapId: MAPA, pokeUid: 'p1', fimDaAmostraMs: FIM, ausenciaSegundos: 20000 })).toBe(10000)
+    expect(p.bauPendente?.creditadoSegundos).toBe(30000)
+    expect(p.bauPendente?.partes).toHaveLength(2)
   })
-
-  it('desmaio nos ultimos 15 min ao vivo nao paga', () => {
-    const r = calcularBau({
-      perf: perf({ semDesmaioDesde: FIM - (BAU_AMOSTRA_MINIMA_SEGUNDOS - 60) * 1000 }),
-      itens: {}, fimDaAmostraMs: FIM, agoraMs: FIM + 8 * H,
-    })
-    expect(r).toBe('desmaio')
+  it('sem amostra e sem fase dominada, nada entra', () => {
+    const p = perf({ mobs: 0 })
+    expect(somarAoBau({ perf: p, itens: {}, mapId: MAPA, pokeUid: 'p1', fimDaAmostraMs: FIM, ausenciaSegundos: 3600 })).toBe(0)
+    expect(p.bauPendente).toBeUndefined()
   })
+  it('sem amostra, a fase dominada paga no lugar', () => {
+    const p = perf({ mobs: 0, faseDominada: taxa({ ouroPorSeg: 3 }) })
+    const escolha = taxaDoFarm(p, FIM, 'outra_hunt', 'p1')
+    if (typeof escolha === 'string') throw new Error(escolha)
+    expect(escolha.dominada).toBe(true)
+    expect(somarAoBau({ perf: p, itens: {}, mapId: 'outra_hunt', pokeUid: 'p1', fimDaAmostraMs: FIM, ausenciaSegundos: 3600 })).toBe(3600)
+    expect(p.bauPendente?.faseDominada).toBe(true)
+  })
+})
 
-  it('poucos abates nao paga', () => {
-    expect(calcularBau({ perf: perf({ mobs: 3 }), itens: {}, fimDaAmostraMs: FIM, agoraMs: FIM + H })).toBe('amostra')
+describe('atualizarFaseDominada', () => {
+  it('guarda a hunt sustentada e nao troca por uma que rende menos', () => {
+    const p = perf()
+    atualizarFaseDominada(p, FIM, MAPA, 'p1')
+    expect(p.faseDominada?.mapId).toBe(MAPA)
+    const pior = perf({ gold: 360, faseDominada: p.faseDominada })
+    atualizarFaseDominada(pior, FIM, 'outra_hunt', 'p1')
+    expect(pior.faseDominada?.mapId).toBe(MAPA)
+  })
+  it('amostra que nao se sustenta nao vira fase dominada', () => {
+    const p = perf({ semDesmaioDesde: FIM - 60_000 })
+    atualizarFaseDominada(p, FIM, MAPA, 'p1')
+    expect(p.faseDominada).toBeUndefined()
   })
 })
 
@@ -86,10 +119,50 @@ describe('sessaoFoiAusencia', () => {
 })
 
 describe('registrarCustoDaAmostra', () => {
-  it('soma consumo e reinicia a contagem limpa no desmaio', () => {
+  it('soma consumo (sem bola) e reinicia a contagem limpa no desmaio', () => {
     const p = perf({ consumidos: { potion: 2 }, semDesmaioDesde: 0 })
     registrarCustoDaAmostra(p, { itemsConsumed: { potion: 3, revive: 1, poke_ball: 9 }, mortesDoJogador: 1 }, 1234)
     expect(p.consumidos).toEqual({ potion: 5, revive: 1 })
     expect(p.semDesmaioDesde).toBe(1234)
+  })
+})
+
+describe('coletarBau (motor de verdade)', async () => {
+  const { createPokeInstance, createRng, defaultGameStateData, MAPS } = await import('#engine')
+  const { criarEstadoDoJogador } = await import('./estadoDoJogador.js')
+  const { coletarBau, BAU_REFERENCIA_MAX_SEGUNDOS } = await import('./bauOffline.js')
+  const mapa = MAPS.route_46 ? 'route_46' : Object.keys(MAPS).find((id) => !MAPS[id].sequence && !MAPS[id].noRewards)!
+
+  function montar(ouroPorSeg: number) {
+    const dados = defaultGameStateData()
+    const poke = createPokeInstance(createRng(7), 'charmander', 40, {})
+    dados.team = [poke]
+    dados.activeIndex = 0
+    dados.perfStats.bauPendente = {
+      ausenciaSegundos: 4 * 3600, creditadoSegundos: 4 * 3600, autonomiaSegundos: null, limitadoPor: 'ausencia',
+      partes: [{ segundos: 4 * 3600, taxa: { mapId: mapa, pokeUid: poke.uid, ouroPorSeg, xpPorSeg: ouroPorSeg, consumoPorSeg: {} } }],
+    }
+    return criarEstadoDoJogador(dados)
+  }
+
+  it('paga, limpa o bau e respeita o teto do mapa (amostra inflada nao passa da simulacao)', () => {
+    const { store, dados } = montar(1e6)
+    const ouroAntes = dados.wallet.gold
+    const r = coletarBau(store, dados)
+    expect(r).not.toBeNull()
+    expect(dados.perfStats.bauPendente).toBeUndefined()
+    // A taxa declarada (1e6/s) e absurda: o teto e a taxa da simulacao de
+    // referencia, entao o ouro pago fica MUITO abaixo de 4h x 1e6 x 50%.
+    expect(dados.wallet.gold - ouroAntes).toBeLessThan(4 * 3600 * 1e6 * 0.5 / 100)
+    expect(r!.simulatedSeconds).toBeGreaterThan(0)
+    expect(r!.kills).toBeGreaterThan(0)
+    expect(dados.wallet.gold).toBeGreaterThan(ouroAntes)
+    expect(BAU_REFERENCIA_MAX_SEGUNDOS).toBe(3600)
+  })
+
+  it('sem bau pendente nao paga nada', () => {
+    const { store, dados } = montar(1)
+    dados.perfStats.bauPendente = undefined
+    expect(coletarBau(store, dados)).toBeNull()
   })
 })

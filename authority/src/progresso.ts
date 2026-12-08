@@ -15,6 +15,7 @@ import {
 } from './db.js'
 import { criarEstadoDoJogador } from './estadoDoJogador.js'
 import { aplicarPiso, NENHUM_PISO, type ResultadoPiso } from './farmOffline.js'
+import { atualizarFaseDominada, somarAoBau } from './bauOffline.js'
 import {
   reivindicarEntregas, aplicarEntregasNoEstado, devolverEntregas, type LinhaEntrega,
 } from './entregas.js'
@@ -1575,6 +1576,14 @@ async function simularSessao(
   if (!offline) {
     recordBatch(store, { gold: resumo.gold, xp: resumo.xp, mobs: resumo.kills, shinys: resumo.shinySeen })
     registrarCustoDaAmostra(estado.perfStats, resumo, agora)
+    atualizarFaseDominada(estado.perfStats, agora, sessao.map_id, sessao.poke_uid)
+  } else if (estado.perfStats) {
+    // Ausencia curta (aba fechada ou oculta, menos de 30 min): so o limiar e
+    // simulado acima; o resto vira BAU pelas mesmas regras da ausencia longa.
+    somarAoBau({
+      perf: estado.perfStats, itens: estado.items, mapId: sessao.map_id, pokeUid: sessao.poke_uid,
+      fimDaAmostraMs: agora - segundos * 1000, ausenciaSegundos: segundos - segundosCreditados,
+    })
   }
 
   // A cacada acabou com o POKE no chao: o jogador NAO esta mais numa hunt.
