@@ -112,7 +112,8 @@ function Captures({ captures }: { captures: OfflineSimSummary['captures'] }) {
 }
 
 export function OfflineFarmModal({ summary, onClose }: { summary: OfflineSimSummary; onClose: () => void }) {
-  const capNote =
+  const bau = summary.bau
+  const capNote = bau ? null :
     !summary.stoppedEarly && !summary.truncated && summary.requestedSeconds > summary.simulatedSeconds + 1
       ? `Limitado a ${formatDuration(summary.simulatedSeconds)} de simulação (o resto do tempo fora não gerou progresso).`
       : null
@@ -148,6 +149,28 @@ export function OfflineFarmModal({ summary, onClose }: { summary: OfflineSimSumm
     >
       <div className="flex flex-col gap-[.5em]">
         {capNote && <div className="text-menu-muted">{capNote}</div>}
+        {/* Farm offline por taxa (bau): diz de onde o numero vem e por que
+            parou, pra a regra anti-exploit nao parecer roubo. */}
+        {bau && (
+          <div className="text-menu-muted">
+            Farm offline: metade do ritmo que você teve jogando nesta fase, por até 12h.
+          </div>
+        )}
+        {bau?.faseDominada && (
+          <div className="text-menu-muted">
+            Sem amostra recente sustentada, o farm usou a sua fase dominada.
+          </div>
+        )}
+        {bau?.limitadoPor === 'autonomia' && (
+          <div className="text-warn">
+            {`Seus consumíveis sustentariam ${formatDuration(summary.simulatedSeconds)} nesta fase, então o farm parou aí.`}
+          </div>
+        )}
+        {bau?.limitadoPor === 'teto' && (
+          <div className="text-menu-muted">
+            Limitado a 12h (o resto do tempo fora não gerou progresso).
+          </div>
+        )}
         {summary.stoppedEarly && (
           <div className="text-warn">
             Seu POKE desmaiou e ficou sem Revive para reanimar automaticamente — a farm parou antes do tempo acabar.
@@ -163,7 +186,7 @@ export function OfflineFarmModal({ summary, onClose }: { summary: OfflineSimSumm
           </div>
         )}
 
-        {summary.kills === 0 ? (
+        {summary.kills === 0 && !bau ? (
           <div className="text-menu-muted">Nada aconteceu enquanto você esteve fora.</div>
         ) : (
           <>

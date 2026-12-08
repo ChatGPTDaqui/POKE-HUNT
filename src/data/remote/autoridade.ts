@@ -1162,11 +1162,33 @@ function postConfigurarAuto(token: string, patch: Record<string, unknown>): void
  * Fecha a sessao (em vez de so dar flush) porque o jogador esta no Hospital
  * agora, nao cacando.
  */
+/**
+ * Botao Coletar do farm offline: o servidor paga o bau pendente e devolve o
+ * resumo pro relatorio de volta. `null` quando nao havia bau ou falhou.
+ */
+export async function coletarFarmOffline(): Promise<RespostaFlush['resumo'] | null> {
+  if (!servidorAtivo()) return null
+  try {
+    const r = await servidor.coletarFarmOffline()
+    if (r.estado) aplicarEstadoDoServidor(r.estado, true)
+    return r.resumo ?? null
+  } catch (erro) {
+    reportarErro(erro)
+    return null
+  }
+}
+
 export async function assentarSessaoPendente(): Promise<RespostaFlush['resumo'] | null> {
   if (!servidorAtivo()) return null
   try {
     const r = await servidor.fecharSessao()
-    if (!r.fechada) return null
+    // Sessao fechada por abandono (cron ou varredura): nao ha janela pra
+    // simular, mas a ausencia pode ter virado BAU pendente — o estado traz
+    // `perfStats.bauPendente`, e o HUD mostra o botao Coletar.
+    if (!r.fechada) {
+      if (r.estado) aplicarEstadoDoServidor(r.estado, true)
+      return null
+    }
     if (r.estado) aplicarEstadoDoServidor(r.estado, r.estadoParcial === true, r.resumo)
     useConquistasStore.getState().receberNovas(r.conquistasNovas)
     return r.resumo ?? null

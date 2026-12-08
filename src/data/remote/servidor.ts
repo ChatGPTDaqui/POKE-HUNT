@@ -655,6 +655,13 @@ export const servidor = {
     method: 'POST', retentavel: true, timeoutMs: TIMEOUT_FLUSH_MS, body: CORPO_PARCIAL,
   }),
 
+  // Farm offline: paga o bau pendente (authority/src/bauOffline.ts). Sem
+  // `retentavel`: o servidor ja e idempotente (sem bau, 409), mas um retry
+  // depois de um sucesso perdido so mostraria erro a toa.
+  coletarFarmOffline: () => pedir<{ resumo: RespostaFlush['resumo']; estadoParcial?: boolean } & Partial<RespostaComEstado>>(
+    '/farm-offline/coletar', { method: 'POST', timeoutMs: TIMEOUT_FLUSH_MS },
+  ),
+
   // PH-178. Sem `retentavel`: um retry automatico depois de a primeira
   // chamada ja ter avancado a sala pediria um SEGUNDO avanco — a sala
   // seguinte nao estaria mais travada, e `avancoAplicado: false` voltaria

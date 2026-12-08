@@ -13,6 +13,15 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.18',
+    date: '2026-12-08',
+    title: 'Farm offline de volta, com baú de até 12h',
+    highlights: [
+      "Ficar fora do jogo voltou a render. A hunt em que você estava vira um baú que enche por até 12h, e ao voltar o botão \"Coletar farm offline\" aparece no topo da tela.",
+      "O baú paga metade do ritmo que você teve jogando naquela fase, com capturas de verdade. Ele só enche se você jogou pelo menos 15 minutos sem desmaiar, e para quando as suas poções e revives não aguentariam mais. Sem isso, vale a melhor fase que você já dominou.",
+    ],
+  },
+  {
     version: '9.17',
     date: '2026-12-07',
     title: 'Golpes de fogo em área refeitos',
