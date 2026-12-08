@@ -2,7 +2,7 @@
 //
 // Substitui a simulacao de ausencia (pausada desde `FARM_OFFLINE_PAUSADO`).
 // Em vez de rodar horas de combate, o servidor credita a TAXA que o jogador
-// PROVOU sustentar ao vivo na hunt, por no maximo 8 horas.
+// PROVOU sustentar ao vivo na hunt, por no maximo 12 horas.
 //
 // As travas contra "fechar o jogo numa fase dificil demais":
 //  1. AUTONOMIA — o tempo pago nunca passa do que o estoque de itens
@@ -17,7 +17,7 @@ import { grantExp, type GameStateData, type GameStateStore, type PerfStats } fro
 import { atualizarRetornando, selecionar, type Config } from './db.js'
 import type { LinhaSessao } from './progresso.js'
 
-export const BAU_TETO_SEGUNDOS = 8 * 3600
+export const BAU_TETO_SEGUNDOS = 12 * 3600
 export const BAU_FRACAO_DA_TAXA = 0.5
 export const BAU_AMOSTRA_MINIMA_SEGUNDOS = 15 * 60
 export const BAU_MINIMO_DE_ABATES = 10
@@ -25,7 +25,7 @@ export const BAU_MINIMO_DE_ABATES = 10
  * Fechamento explicito (sair da hunt) flusha e fecha no mesmo request, entao
  * `closed_at - last_flush_at` fica perto de zero. So sessao fechada por
  * ABANDONO (30 min sem flush: varredura ou cron) tem esse vao grande — e so
- * ela e ausencia de verdade. Sair da hunt e ficar 8 h no Hospital nao paga.
+ * ela e ausencia de verdade. Sair da hunt e ficar 12 h no Hospital nao paga.
  */
 export const BAU_VAO_MINIMO_DE_ABANDONO_SEGUNDOS = 25 * 60
 

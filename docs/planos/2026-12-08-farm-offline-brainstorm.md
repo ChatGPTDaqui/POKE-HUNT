@@ -63,7 +63,7 @@ Trocar `FARM_OFFLINE_PAUSADO` para `false`, levar `OFFLINE_FARM_MAX_HOURS` e `MA
 - **Contras:** traz de volta os motivos da pausa (custo na Edge, relatórios vazios, acoplamento com o combate). Não é "do zero".
 
 ### B — Baú por taxa (estilo AFK Arena)
-Ao fechar a sessão, o servidor grava a **taxa de referência** da hunt (ouro/h, XP/h e chance de captura por espécie, derivadas da `perfStats` validada ou de uma tabela por mapa/nível). O baú enche linearmente até 8 h. Na volta, o jogador **abre o baú**; o servidor calcula `min(ausência, 8 h) × taxa × fator offline`, sorteia capturas e drops com RNG do servidor e credita.
+Ao fechar a sessão, o servidor grava a **taxa de referência** da hunt (ouro/h, XP/h e chance de captura por espécie, derivadas da `perfStats` validada ou de uma tabela por mapa/nível). O baú enche linearmente até 12 h. Na volta, o jogador **abre o baú**; o servidor calcula `min(ausência, 8 h) × taxa × fator offline`, sorteia capturas e drops com RNG do servidor e credita.
 - **Prós:** O(1) no servidor, previsível, fácil de auditar e de balancear. Dá um momento de coleta. Não depende de o POKE sobreviver.
 - **Contras:** perde a "história" do combate. Precisa de uma tabela de taxa por mapa para quem não tem amostra. Capturas por sorteio têm de respeitar o dex e a auto-venda.
 
@@ -83,7 +83,7 @@ Ao fechar a sessão, o servidor grava a **taxa de referência** da hunt (ouro/h,
   - Na volta com o baú relevante, um painel com a duração, a barra e o botão "Coletar".
   - Depois da coleta, o resumo enxuto: ouro, XP, capturas com sprite e shiny destacado.
   - Visual nos componentes existentes (`Painel`, `GameButton`), sem emoji, sem grade de cartões iguais e sem degradê.
-  - O baú não precisa ser coletado na hora: continua enchendo até 8 h enquanto o jogador está fora. Jogar não esvazia o baú, só para de enchê-lo.
+  - O baú não precisa ser coletado na hora: continua enchendo até 12 h enquanto o jogador está fora. Jogar não esvazia o baú, só para de enchê-lo.
 - **Servidor/anti-trapaça:**
   - Nova ação `coletar_farm_offline` na Edge `jogo`, idempotente via CAS em `farm_offline_coletado_ate`.
   - O RNG é do servidor, com seed por usuário e janela.
@@ -162,3 +162,5 @@ Fora do MVP, como próximos passos:
 - **"Fase dominada".**
 - **Botão "Coletar" com barra no HUD.**
 - **Ausências entre 2 e 30 min** continuam no regime antigo: 120 s simulados, sem bau.
+
+**Atualização 08/12/2026:** o dono trocou o teto para **12 horas** (substitui as 8 h acima).

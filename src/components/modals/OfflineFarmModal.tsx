@@ -153,7 +153,7 @@ export function OfflineFarmModal({ summary, onClose }: { summary: OfflineSimSumm
             parou, pra a regra anti-exploit nao parecer roubo. */}
         {bau && (
           <div className="text-menu-muted">
-            Farm offline: metade do ritmo que você teve jogando nesta fase, por até 8h.
+            Farm offline: metade do ritmo que você teve jogando nesta fase, por até 12h.
           </div>
         )}
         {bau?.limitadoPor === 'autonomia' && (
@@ -163,7 +163,7 @@ export function OfflineFarmModal({ summary, onClose }: { summary: OfflineSimSumm
         )}
         {bau?.limitadoPor === 'teto' && (
           <div className="text-menu-muted">
-            Limitado a 8h (o resto do tempo fora não gerou progresso).
+            Limitado a 12h (o resto do tempo fora não gerou progresso).
           </div>
         )}
         {summary.stoppedEarly && (

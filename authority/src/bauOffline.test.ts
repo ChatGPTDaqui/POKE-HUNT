@@ -16,13 +16,13 @@ function perf(extra: Partial<PerfStats> = {}): PerfStats {
 }
 
 describe('calcularBau', () => {
-  it('fase confortavel (sem gasto): metade da taxa, ate o teto de 8h', () => {
-    const r = calcularBau({ perf: perf(), itens: {}, fimDaAmostraMs: FIM, agoraMs: FIM + 12 * H })
+  it('fase confortavel (sem gasto): metade da taxa, ate o teto de 12h', () => {
+    const r = calcularBau({ perf: perf(), itens: {}, fimDaAmostraMs: FIM, agoraMs: FIM + 14 * H })
     if (typeof r === 'string') throw new Error(r)
     expect(r.creditadoSegundos).toBe(BAU_TETO_SEGUNDOS)
     expect(r.limitadoPor).toBe('teto')
-    expect(r.gold).toBe(Math.floor(8 * 3600 * 0.5))
-    expect(r.xp).toBe(8 * 3600)
+    expect(r.gold).toBe(Math.floor(12 * 3600 * 0.5))
+    expect(r.xp).toBe(12 * 3600)
   })
 
   it('ausencia menor que o teto paga so a ausencia', () => {

@@ -156277,7 +156277,7 @@ async function resolverGinasio(cfg, jogadorId, req) {
 }
 //#endregion
 //#region authority/src/bauOffline.ts
-var BAU_TETO_SEGUNDOS = 28800;
+var BAU_TETO_SEGUNDOS = 43200;
 var BAU_FRACAO_DA_TAXA = .5;
 /**
 * A regra, pura. `fimDaAmostraMs` = ultimo flush ao vivo (o ultimo instante em
@@ -156297,7 +156297,7 @@ function calcularBau(params) {
 		autonomia = autonomia == null ? aguenta : Math.min(autonomia, aguenta);
 	}
 	let creditado = Math.min(ausencia, BAU_TETO_SEGUNDOS);
-	let limitadoPor = ausencia > 28800 ? "teto" : "ausencia";
+	let limitadoPor = ausencia > 43200 ? "teto" : "ausencia";
 	if (autonomia != null && autonomia < creditado) {
 		creditado = autonomia;
 		limitadoPor = "autonomia";
