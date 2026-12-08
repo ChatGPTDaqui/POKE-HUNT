@@ -3,6 +3,9 @@
 import type { Dicionario } from '../tradutor'
 
 const ES: Dicionario = {
+  "Farm offline de volta, com baú de até #h": "Farm offline de vuelta, con cofre de hasta #h",
+  "Ficar fora do jogo voltou a render. A hunt em que você estava vira um baú que enche por até #h, e ao voltar o botão \"Coletar farm offline\" aparece no topo da tela.": "Estar fuera del juego vuelve a rendir. La hunt en la que estabas se convierte en un cofre que se llena por hasta #h, y al volver aparece el botón \"Recoger farm offline\" en la parte superior de la pantalla.",
+  "O baú paga metade do ritmo que você teve jogando naquela fase, com capturas de verdade. Ele só enche se você jogou pelo menos # minutos sem desmaiar, e para quando as suas poções e revives não aguentariam mais. Sem isso, vale a melhor fase que você já dominou.": "El cofre paga la mitad del ritmo que tuviste jugando en esa fase, con capturas reales. Solo se llena si jugaste al menos # minutos sin desmayarte, y se detiene cuando tus pociones y revives ya no aguantarían. Sin eso, cuenta la mejor fase que ya dominaste.",
   "Coletar farm offline": "Recoger farm offline",
   "{0} de #h": "{0} de #h",
   "Sem amostra recente sustentada, o farm usou a sua fase dominada.": "Sin una muestra reciente sostenida, el farm usó tu fase dominada.",
