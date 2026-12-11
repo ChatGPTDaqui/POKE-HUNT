@@ -5,6 +5,7 @@
 // filtra antes de agrupar — vitrine_de_pokes), e o total de grupos vem do
 // banco, nunca de `.length`. O cartao de anuncio individual mora em
 // CartaoDeAnuncio.tsx e aparece na pagina do grupo.
+import { CampoNumerico } from '@/components/game/CampoNumerico'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Coin, Diamond, Gavel, MagnifyingGlass, Sliders } from '@phosphor-icons/react'
@@ -178,16 +179,16 @@ export function ComprarPokes() {
       <div className="flex flex-wrap items-center gap-[.5em] text-[.8em] text-menu-muted">
         <label className="flex items-center gap-[.3em]">
           Nível min
-          <GameInput
-            type="number" min={0} className="w-[4em] text-center" value={nivelMin}
-            onChange={(e) => setNivelMin(Math.max(0, Number(e.target.value) || 0))}
+          <CampoNumerico
+            className="w-[4em] text-center" valor={nivelMin}
+            aoMudar={setNivelMin} aoEsvaziar={() => setNivelMin(0)}
           />
         </label>
         <label className="flex items-center gap-[.3em]">
           IV min %
-          <GameInput
-            type="number" min={0} max={100} className="w-[4em] text-center" value={ivMin}
-            onChange={(e) => setIvMin(Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
+          <CampoNumerico
+            max={100} className="w-[4em] text-center" valor={ivMin}
+            aoMudar={setIvMin} aoEsvaziar={() => setIvMin(0)}
           />
         </label>
         <GameCheck checked={shinyOnly} onChange={setShinyOnly}>Shiny</GameCheck>

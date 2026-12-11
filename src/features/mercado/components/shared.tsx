@@ -1,3 +1,4 @@
+import { useCampoNumerico } from '@/hooks/useCampoNumerico'
 import type { ReactNode } from 'react'
 import { Coin, Diamond, Minus, Plus } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
@@ -41,6 +42,7 @@ export function CampoComPasso({
   const atual = valor ?? 0
   const passo = Math.max(1, 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, atual))) - 1))
   const limitar = (v: number) => Math.max(min, max != null ? Math.min(max, v) : v)
+  const campo = useCampoNumerico({ valor, aoMudar: onValor, min, max, aoEsvaziar: () => onValor(0) })
   return (
     <label className="mc-campo">
       {rotulo}
@@ -56,9 +58,7 @@ export function CampoComPasso({
           style={largura ? { width: largura } : undefined}
           disabled={disabled}
           placeholder={placeholder}
-          value={valor ?? ''}
-          onChange={(e) => onValor(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
-          onBlur={() => { if (valor != null && valor < min) onValor(min) }}
+          {...campo}
         />
         <button
           type="button" aria-label="Aumentar" disabled={disabled || (max != null && atual >= max)}
