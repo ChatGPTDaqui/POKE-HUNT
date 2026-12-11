@@ -10,6 +10,7 @@
 // (RARITIES[].statMultiplier), o shiny (SHINY_STAT_MULTIPLIER) e os IVs. Sao
 // esses os controles aqui: os nomes do prototipo aplicados a campos que nao
 // existem dariam numeros inventados.
+import { CampoNumerico } from '@/components/game/CampoNumerico'
 import { useMemo, useState } from 'react'
 import { SPECIES, computeStatsAtLevel, type Species, type StatBlock } from '@/data/pokes'
 import { gen5SpriteUrl } from '@/data/gen5Sprites'
@@ -18,7 +19,7 @@ import { useDeviceMode } from '@/stores/uiStore'
 import { cn } from '@/lib/utils'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { TypeChip } from '@/components/shared/TypeChip'
-import { GameButton, GameCheck, GameInput, GameSelect } from '@/components/game/controls'
+import { GameButton, GameCheck, GameSelect } from '@/components/game/controls'
 
 const IV_MAX = 31
 const fmt = new Intl.NumberFormat('pt-BR')
@@ -170,9 +171,9 @@ function PainelLado({
           <div className="grid grid-cols-2 gap-[.5em] text-[.8em]">
             <label className="flex flex-col gap-[.2em] text-menu-muted">
               Nível
-              <GameInput
-                type="number" min={1} max={999} value={lado.level}
-                onChange={(e) => onChange({ ...lado, level: Math.max(1, Math.min(999, Number(e.target.value) || 1)) })}
+              <CampoNumerico
+                min={1} max={999} valor={lado.level}
+                aoMudar={(level) => onChange({ ...lado, level })}
               />
             </label>
             <label className="flex flex-col gap-[.2em] text-menu-muted">
@@ -188,9 +189,9 @@ function PainelLado({
             </label>
             <label className="flex flex-col gap-[.2em] text-menu-muted">
               IV (0–{IV_MAX}, aplicado em todos)
-              <GameInput
-                type="number" min={0} max={IV_MAX} value={lado.iv}
-                onChange={(e) => onChange({ ...lado, iv: Math.max(0, Math.min(IV_MAX, Number(e.target.value) || 0)) })}
+              <CampoNumerico
+                min={0} max={IV_MAX} valor={lado.iv}
+                aoMudar={(iv) => onChange({ ...lado, iv })}
               />
             </label>
             <div className="flex items-end">
@@ -225,16 +226,14 @@ function PainelLado({
                       apagar o campo devolve o controle ao calculo (por isso a
                       chave e REMOVIDA em vez de virar 0 — 0 e um valor manual
                       legitimo). */}
-                  <GameInput
-                    type="number"
-                    min={0}
+                  <CampoNumerico
                     aria-label={label}
-                    value={valor}
-                    onChange={(e) => {
-                      const bruto = e.target.value
+                    valor={valor}
+                    aoMudar={(n) => onChange({ ...lado, manual: { ...lado.manual, [key]: n } })}
+                    // Apagar o campo devolve o atributo ao calculo.
+                    aoEsvaziar={() => {
                       const manual = { ...lado.manual }
-                      if (bruto === '') delete manual[key]
-                      else manual[key] = Math.max(0, Math.floor(Number(bruto) || 0))
+                      delete manual[key]
                       onChange({ ...lado, manual })
                     }}
                     className={cn(

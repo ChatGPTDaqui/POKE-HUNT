@@ -5,6 +5,7 @@
 // outra mensagem dentro do fio, em Conversa.tsx). Sobrou o unico caso que ainda
 // precisa de formulario proprio: abrir conversa com quem ainda nao tem fio,
 // apontando o destinatario pelo nick — e ja mandando anexo junto, se quiser.
+import { CampoNumerico } from '@/components/game/CampoNumerico'
 import { useMemo, useState } from 'react'
 import { Gift, PaperPlaneRight, PencilSimple, Plus, X } from '@phosphor-icons/react'
 import { GameButton, GameInput, GameSelect } from '@/components/game/controls'
@@ -127,15 +128,14 @@ export function ComporMensagem({ nickInicial, enviando, onCancelar, onEnviar }: 
                 <option key={i.id} value={i.id}>{i.nome} ({i.qty})</option>
               ))}
             </GameSelect>
-            <GameInput
-              type="number"
+            <CampoNumerico
               aria-label="Quantidade"
               className="w-[5em]"
               min={1}
               max={maxQtd || 1}
-              value={qtd}
+              valor={qtd}
               disabled={!itemEscolhido}
-              onChange={(e) => setQtd(Math.max(1, Math.min(maxQtd, Number(e.target.value) || 1)))}
+              aoMudar={setQtd}
             />
             <GameButton variant="secondary" disabled={!itemEscolhido} onClick={adicionarAnexo}>
               <Plus /> Anexar

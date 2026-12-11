@@ -1,3 +1,4 @@
+import { CampoNumerico } from '@/components/game/CampoNumerico'
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, LockSimple } from '@phosphor-icons/react'
 import { pedirAcaoComLocal } from '@/data/remote/autoridade'
@@ -189,16 +190,16 @@ export function PokemonsTab() {
         />
         <label className="flex items-center gap-[.3em] text-[.8em] text-menu-muted">
           IV min
-          <GameInput
-            type="number" min={0} max={100} value={ivMin} className="w-[3.4em] text-center"
-            onChange={(e) => setIvMin(Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
+          <CampoNumerico
+            max={100} valor={ivMin} className="w-[3.4em] text-center"
+            aoMudar={setIvMin} aoEsvaziar={() => setIvMin(0)}
           />
         </label>
         <label className="flex items-center gap-[.3em] text-[.8em] text-menu-muted">
           IV max
-          <GameInput
-            type="number" min={0} max={100} value={ivMax} className="w-[3.4em] text-center"
-            onChange={(e) => setIvMax(Math.max(0, Math.min(100, Number(e.target.value) || 100)))}
+          <CampoNumerico
+            max={100} valor={ivMax} className="w-[3.4em] text-center"
+            aoMudar={setIvMax} aoEsvaziar={() => setIvMax(100)}
           />
         </label>
         <GameButton onClick={() => setSortDesc((d) => !d)} title={sortDesc ? 'Maior IV primeiro' : 'Menor IV primeiro'}>

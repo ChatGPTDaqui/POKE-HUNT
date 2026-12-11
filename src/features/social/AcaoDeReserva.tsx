@@ -14,10 +14,11 @@
 //
 // Liberar a reserva fica em "Anúncios Ativos", e não aqui: lá é a lista de tudo
 // que está prometido, e é de lá que o vendedor enxerga o que precisa soltar.
+import { CampoNumerico } from '@/components/game/CampoNumerico'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { BookmarkSimple } from '@phosphor-icons/react'
-import { GameButton, GameInput } from '@/components/game/controls'
+import { GameButton } from '@/components/game/controls'
 import * as mercadoRpc from '@/data/remote/mercadoRpc'
 import { ErroServidor, detalheDeErro, type ContextoAnuncioSocial } from '@/data/remote/servidor'
 import { useToastStore, type ToastErroDetalhe } from '@/stores/toastStore'
@@ -71,14 +72,14 @@ export function AcaoDeReserva({ ctx, paraId, nick }: Props) {
       <div className="flex flex-wrap items-end gap-[.35em]">
         <label className="flex flex-col gap-[.15em] text-[.72em] text-menu-muted">
           Reservar por
-          <GameInput
-            type="number"
+          <CampoNumerico
             className="w-[7.5em]"
             min={1}
             max={100_000_000}
             aria-label={`Preço da reserva para ${nick}`}
-            value={preco || ''}
-            onChange={(e) => setPreco(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
+            valor={preco || undefined}
+            aoMudar={setPreco}
+            aoEsvaziar={() => setPreco(0)}
           />
         </label>
         <GameButton
