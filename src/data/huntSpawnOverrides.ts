@@ -550,7 +550,7 @@ function montarHunt(bioma: BiomaDef, estagio: number): void {
   const hi = STARTER_LEVEL_WEIGHTS[STARTER_LEVEL_WEIGHTS.length - 1].level
   maps[STARTER_HUNT_ID] = {
     id: STARTER_HUNT_ID,
-    name: 'Route 46 (Inicial)',
+    name: 'Rota 46 (INICIAL)',
     description: 'A primeira caçada. Só POKEs de tipo Normal, nível 1 a 2.',
     levelRange: [lo, hi],
     unlockCost: null,

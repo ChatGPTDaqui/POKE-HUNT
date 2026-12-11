@@ -64428,6 +64428,16 @@ var TYPE_BACKGROUND_IMAGE = {
 function bossBackgroundImage(species) {
 	return TYPE_BACKGROUND_IMAGE[species.type] || (species.type2 ? TYPE_BACKGROUND_IMAGE[species.type2] : void 0) || null;
 }
+/** Lendario de covil: raridade Mythic e IV cheio (31 em tudo), nao capturavel. */
+var BOSS_RARITY = "mythic";
+var BOSS_IVS = {
+	hp: 31,
+	atkFis: 31,
+	atkEsp: 31,
+	def: 31,
+	defEsp: 31,
+	speed: 31
+};
 var shiftLevel = (level) => level + 149;
 /**
 * `sourcePorSala` e o cadastro de salas das hunts espelhadas
@@ -64505,17 +64515,19 @@ function buildBossHunts() {
 		encounters[encId] = {
 			id: encId,
 			speciesId,
-			minLevel: 300,
-			maxLevel: 300,
+			minLevel: 400,
+			maxLevel: 400,
 			aggroRadius: 175,
 			wanderRadius: 60,
-			weight: 1
+			weight: 1,
+			rarity: BOSS_RARITY,
+			ivs: BOSS_IVS
 		};
 		maps[mapId] = {
 			id: mapId,
 			name: `BOSS ${species.name}`,
-			description: `Covil do lendário ${species.name} (nível 300) — aparece uma única vez, sem respawn.`,
-			levelRange: [300, 300],
+			description: `Covil do lendário ${species.name} (nível 400) — aparece uma única vez, sem respawn e sem captura.`,
+			levelRange: [400, 400],
 			unlockCost: null,
 			continent: "nightmare",
 			bounds: {
@@ -64533,6 +64545,7 @@ function buildBossHunts() {
 			},
 			maxEnemies: 1,
 			noRespawn: true,
+			noCatch: true,
 			encarada: true,
 			respawnDelay: 6,
 			spawnPoints: [{
@@ -65522,7 +65535,7 @@ function montarHunt(bioma, estagio) {
 	const hi = STARTER_LEVEL_WEIGHTS[STARTER_LEVEL_WEIGHTS.length - 1].level;
 	maps[STARTER_HUNT_ID] = {
 		id: STARTER_HUNT_ID,
-		name: "Route 46 (Inicial)",
+		name: "Rota 46 (INICIAL)",
 		description: "A primeira caçada. Só POKEs de tipo Normal, nível 1 a 2.",
 		levelRange: [lo, hi],
 		unlockCost: null,

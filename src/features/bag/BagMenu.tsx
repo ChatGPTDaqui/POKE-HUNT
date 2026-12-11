@@ -184,7 +184,7 @@ export function PokemonsTab() {
           aria-label="Buscar POKE na mochila"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="min-w-0 flex-[1_1_100%] sm:flex-[1_1_8em]"
+          className="min-w-[5em] flex-[1_1_6em]"
         />
         <GameSelect aria-label="Ordenar por" className="shrink-0" value={sortKey} onChange={(e) => setSortKey(e.target.value as SortKey)}>
           {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
@@ -413,10 +413,11 @@ export function ItensTab() {
 
   return (
     <div className="flex flex-col gap-[.3em]">
-      <GameInput aria-label="Buscar item" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar item…" />
-      {/* Gavetas em chips, e não num <select>: o jogador vê de cara o que tem
-          (e quanto) sem abrir nada. Mesmas cores das prateleiras da Loja. */}
+      {/* Busca na MESMA linha dos filtros (10/12/2026): em linha propria ela e o
+          cabecalho comiam quase um terco da tela do celular. Gavetas em chips, e
+          nao num <select>: o jogador ve de cara o que tem (e quanto). */}
       <div className="moc-gavetas" role="radiogroup" aria-label="Categoria dos itens">
+        <GameInput aria-label="Buscar item" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar…" className="min-w-[5em] flex-[1_1_6em]" />
         <button type="button" role="radio" aria-checked={categoria === 'todos'} className="moc-gaveta"
           onClick={() => setCategoria('todos')}>
           Todos <span className="moc-gaveta-n">{ids.length}</span>

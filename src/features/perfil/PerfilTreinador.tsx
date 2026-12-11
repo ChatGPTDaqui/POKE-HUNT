@@ -14,7 +14,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
-  BookOpen, CalendarBlank, CaretRight, Clock, Coins, Crown, Diamond, Medal, PencilSimple, ShieldStar,
+  BookOpen, CalendarBlank, CaretDown, CaretRight, Clock, Coins, Crown, Diamond, Medal, PencilSimple, ShieldStar,
   SignOut, Sparkle, Sword, Trophy,
 } from '@phosphor-icons/react'
 import { useGameStateStore } from '@/stores/gameStateStore'
@@ -163,7 +163,7 @@ export function PerfilTreinador() {
           <Secao titulo="Foto">
             {meuId && <SeletorDeAvatar userId={meuId} atual={meuAvatar} aoFechar={() => setAba('resumo')} />}
           </Secao>
-          <Secao titulo="Título">
+          <Secao titulo="Título" recolhivel>
             <SeletorDeTitulo />
           </Secao>
           <Secao titulo="Visual no campo" dica="O treinador que anda atrás do seu POKE na caçada. Vale na hora.">
@@ -193,12 +193,25 @@ export function PerfilTreinador() {
   )
 }
 
-function Secao({ titulo, dica, children }: { titulo: string; dica?: string; children: ReactNode }) {
+function Secao({ titulo, dica, recolhivel, children }: { titulo: string; dica?: string; recolhivel?: boolean; children: ReactNode }) {
+  // Recolhivel: a lista de titulos e longa e empurrava o "Visual no campo"
+  // para o fim da rolagem. Comeca fechada; a seta abre e fecha.
+  const [aberta, setAberta] = useState(!recolhivel)
   return (
     <section className="flex flex-col gap-[.35em]">
-      <SectionLabel>{titulo.toUpperCase()}</SectionLabel>
+      {recolhivel ? (
+        <button
+          type="button"
+          aria-expanded={aberta}
+          onClick={() => setAberta((v) => !v)}
+          className="flex cursor-pointer items-center justify-between gap-[.5em] border-0 bg-transparent p-0 text-left text-inherit"
+        >
+          <SectionLabel>{titulo.toUpperCase()}</SectionLabel>
+          <CaretDown aria-hidden className="shrink-0 transition-transform" style={{ transform: aberta ? 'rotate(180deg)' : undefined }} />
+        </button>
+      ) : <SectionLabel>{titulo.toUpperCase()}</SectionLabel>}
       {dica && <p className="m-0 text-[.75em] text-menu-muted">{dica}</p>}
-      {children}
+      {aberta && children}
     </section>
   )
 }

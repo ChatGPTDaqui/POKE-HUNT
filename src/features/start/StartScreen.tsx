@@ -12,6 +12,7 @@ import { SPECIES } from '@/data/pokes'
 import { gen5SpriteUrl } from '@/data/gen5Sprites'
 import { controller } from '@/engine/controller'
 import { useGameStateStore } from '@/stores/gameStateStore'
+import { useAuthStore } from '@/stores/authStore'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { nomeDoTipo } from '@/data/nomesDosTipos'
@@ -43,6 +44,7 @@ const NICK_VALIDO = /^[A-Za-z0-9_]+$/
 // Nome que o banco da a quem ainda nao escolheu (default da coluna e do wipe).
 // Pre-preencher o campo com ele so faria o jogador apagar antes de digitar.
 const NOME_PADRAO = 'Treinador'
+const CONTA_RECENTE_MS = 6 * 3600 * 1000
 
 function validaNick(nick: string): string | null {
   if (nick.length < MIN_NICK || nick.length > MAX_NICK) {
@@ -57,8 +59,13 @@ export function StartScreen() {
   // FTUE (05/12/2026): o formulario de cadastro ja pede o nome. Quando ele chegou
   // valido, pedir de novo aqui era repetir a pergunta; so sobra para quem caiu
   // no nome padrao ('Treinador') ou no sufixo de colisao ('Nome#ab12').
+  // Reset do servidor (10/12/2026): conta antiga recomecando do zero escolhe o
+  // nome de novo, como quem chega agora. So a conta criada ha pouco (o nome
+  // acabou de ser digitado no cadastro) pula a pergunta.
+  const criadaEm = useAuthStore((s) => s.user?.created_at)
+  const contaRecente = criadaEm != null && Date.now() - Date.parse(criadaEm) < CONTA_RECENTE_MS
   const [passo, setPasso] = useState<'nome' | 'inicial'>(
-    nomeAtual !== NOME_PADRAO && validaNick(nomeAtual) == null ? 'inicial' : 'nome',
+    contaRecente && nomeAtual !== NOME_PADRAO && validaNick(nomeAtual) == null ? 'inicial' : 'nome',
   )
   const [nomeEscolhido, setNomeEscolhido] = useState(nomeAtual)
 
