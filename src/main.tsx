@@ -11,6 +11,7 @@ import './index.css'
 import App from './App.tsx'
 import { ThemeProvider } from '@/components/game/ThemeProvider'
 import { iniciarTraducao } from '@/features/traducao/traducaoNaTela'
+import { verificarResetGlobal } from '@/lib/resetGlobal'
 
 /**
  * DUAS condicoes, e cada uma responde por uma coisa diferente (PH-127):
@@ -35,6 +36,7 @@ function mostrarDevtools(): boolean {
 registrarErrosGlobais()
 iniciarCapturaDeErroDeToast()
 iniciarTraducao()
+void verificarResetGlobal()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

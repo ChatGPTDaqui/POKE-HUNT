@@ -2,6 +2,7 @@
 // Tudo o mais continua lendo/escrevendo via `gameStateStore` — essa costura e
 // o que permite a Fase D trocar "cliente escreve no banco" por "cliente manda
 // intent pro servidor" sem espalhar mudanca pelo codigo inteiro.
+import { seSessaoAnteriorAoReset } from '@/lib/resetGlobal'
 import { supabase } from '@/lib/supabase'
 import type { GameStateData } from '@/stores/gameStateStore'
 import {
@@ -311,6 +312,7 @@ export async function savePlayerState(userId: string, state: GameStateData): Pro
   let query = supabase.from('players').update(gameStateToPlayerRow(userId, state)).eq('user_id', userId)
   if (updatedAtEsperado != null) query = query.eq('updated_at', updatedAtEsperado)
   const { data: linhasPlayer, error: erroPlayer } = await query.select('updated_at')
+  if (erroPlayer) seSessaoAnteriorAoReset(erroPlayer.message)
   if (erroPlayer) throw new Error(`Falha ao salvar jogador: ${erroPlayer.message}`)
   if (!linhasPlayer?.length) {
     // PH-17: 0 linhas SEM `error` e sucesso silencioso disfarcado — sessao
