@@ -10,6 +10,7 @@
 //   nao ha motivo pra virar URL: nenhuma delas e compartilhavel ou faz sentido
 //   como deep-link, e transformar em rota so somaria remount de tela cheia num
 //   app com canvas rodando por baixo.
+import { AvisoDeAtualizacao } from '@/features/atualizacao/AvisoDeAtualizacao'
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { HomePage } from '@/features/auth/HomePage'
@@ -54,6 +55,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <AvisoDeAtualizacao />
       {emRecuperacaoDeSenha ? (
         <ResetPasswordPage />
       ) : precisaConfirmarDispositivo ? (
