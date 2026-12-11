@@ -2558,6 +2558,22 @@ export type Database = {
           },
         ]
       }
+      reset_global: {
+        Row: {
+          id: boolean
+          reset_em: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          reset_em: string
+        }
+        Update: {
+          id?: boolean
+          reset_em?: string
+        }
+        Relationships: []
+      }
       sala_protetor: {
         Row: {
           encounter_id: string
@@ -7064,6 +7080,22 @@ export type Database = {
             referencedColumns: ["user_id"]
           },
         ]
+      }
+      reset_global: {
+        Row: {
+          id: boolean
+          reset_em: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          reset_em: string
+        }
+        Update: {
+          id?: boolean
+          reset_em?: string
+        }
+        Relationships: []
       }
       sala_protetor: {
         Row: {
