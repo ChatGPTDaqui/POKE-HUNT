@@ -4933,6 +4933,8 @@ const EN: Dicionario = {
   "Covil do lendário {0} (nível #) — aparece uma única vez, sem respawn e sem captura.": "Lair of the legendary {0} (level #) — appears only once, no respawn and no capture.",
   "Campos de número mais fáceis de editar": "Number fields are easier to edit",
   "Agora dá para apagar tudo e digitar um número novo nos campos de porcentagem de poção, quantidade, preço, nível e IV.": "You can now clear the field and type a new number in the potion percentage, quantity, price, level and IV fields.",
+  "Há uma atualização nova do jogo. Recarregue para aplicar as mudanças.": "A new game update is available. Reload to apply the changes.",
+  "Recarregando...": "Reloading...",
 }
 
 export default EN
