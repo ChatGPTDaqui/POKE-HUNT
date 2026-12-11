@@ -308,3 +308,10 @@
    fica da altura do campo com − e + ao lado. */
 .mc-campo > .mc-escolhas { font-size: 1.15em; }
 .mc-campo > .mc-escolhas button { min-height: 2.05em; }
+
+/* Raridade do POKE à venda: faixa lateral e moldura na cor da raridade. */
+.mc-anuncio { border-left: .3em solid var(--mc-cor, var(--color-menu-line)); background:
+  linear-gradient(90deg, color-mix(in srgb, var(--mc-cor, transparent) 12%, transparent), transparent 45%), var(--color-menu-card); }
+.mc-raridade { display: inline-grid; place-items: center; border-radius: .45em; padding: .1em;
+  border: 2px solid var(--mc-cor); background: color-mix(in srgb, var(--mc-cor) 18%, transparent);
+  box-shadow: 0 0 .45em color-mix(in srgb, var(--mc-cor) 45%, transparent); }
