@@ -1,4 +1,4 @@
-import { colorForType } from './typeColors'
+import { colorForType, TYPE_COLORS } from './typeColors'
 import { TM_ITEMS } from './maquinas'
 import { getAbility } from './abilities'
 import type { ElementType } from './generated/types'
@@ -85,8 +85,15 @@ const ITEM_ICON_IDS: Set<string> = new Set([
 // (see itemIconBorderColor below), same "tint by colorForType" language the
 // rest of the UI already uses for ability slots/type chips/aura outlines.
 export function itemIconUrl(itemId: string): string | null {
-  if (/^tm_\d{2,3}$/.test(itemId)) return 'assets/item-icons/tm.svg';
-  if (itemId.startsWith('stone_')) return 'assets/item-icons/type_stone.png';
+  // Icone na cor do tipo (scripts/arte/gerar-icones-por-tipo.py).
+  if (/^tm_\d{2,3}$/.test(itemId)) {
+    const tipo = TM_ITEMS[itemId] ? getAbility(TM_ITEMS[itemId].golpe)?.type : null;
+    return tipo ? `assets/item-icons/tipo/tm_${tipo.toLowerCase()}.svg` : 'assets/item-icons/tm.svg';
+  }
+  if (itemId.startsWith('stone_')) {
+    const tipo = itemId.slice('stone_'.length).toUpperCase();
+    return tipo in TYPE_COLORS ? `assets/item-icons/tipo/stone_${tipo.toLowerCase()}.png` : 'assets/item-icons/type_stone.png';
+  }
   if (!ITEM_ICON_IDS.has(itemId)) return null;
   return `assets/item-icons/${itemId}.png`;
 }
