@@ -8,6 +8,7 @@
 // o usuario pra nao pagar o preco de reconsultar equipe+mochila+pokedex
 // inteiros numa acao tao pequena quanto travar um item.
 import { supabase } from '@/lib/supabase'
+import { seSessaoAnteriorAoReset } from '@/lib/resetGlobal'
 import { chaveDaMissao } from '@/data/missoes'
 import { stoneItemId } from '@/data/stones'
 import type { ElementType } from '@/data/generated/types'
@@ -393,7 +394,10 @@ export async function executarAcaoRpc(acao: Acao): Promise<{ mensagem?: string }
   const despacho = DESPACHO[acao.tipo]
   if (!despacho) throw new ErroServidor(400, `ação desconhecida: ${acao.tipo}`)
   const { data, error } = await despacho.chamar(acao)
-  if (error) throw new ErroServidor(statusPorErrcode(error.code), error.message)
+  if (error) {
+    seSessaoAnteriorAoReset(error.message)
+    throw new ErroServidor(statusPorErrcode(error.code), error.message)
+  }
   await despacho.aoSucesso(acao)
   const resultado = data as { mensagem?: string } | null
   return { mensagem: resultado?.mensagem ?? undefined }
