@@ -24,7 +24,15 @@ export function ContagemDoReset({ agoraInicial }: { agoraInicial?: number } = {}
   }, [agoraInicial])
 
   const r = tempoAteOReset(agora)
-  if (!r) return null
+  // Depois do reset (11/12/2026): so a caixa de sugestoes, discreta.
+  if (!r) return (
+    <div className="sugestao-discreta pointer-events-auto" data-keep-open>
+      <button type="button" className="sugestao-discreta-botao" onClick={() => setSugerindo(true)}>
+        <ChatCircleText weight="fill" aria-hidden /> Sugestões e melhorias
+      </button>
+      {sugerindo && <JanelaDeSugestao onFechar={() => setSugerindo(false)} />}
+    </div>
+  )
   const quando = new Date(RESET_DO_SERVIDOR_EM).toLocaleString(LOCALE[idiomaAtual()] ?? 'pt-BR', {
     weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo',
   })
@@ -76,7 +84,7 @@ function JanelaDeSugestao({ onFechar }: { onFechar: () => void }) {
           <h2 id="reset-sugestao-titulo">Sugestões e melhorias</h2>
           <button type="button" aria-label="Fechar" onClick={onFechar} className="reset-sugestao-x"><X weight="bold" /></button>
         </div>
-        <p className="reset-sugestao-dica">O que deixaria o jogo melhor depois do reset? Toda mensagem é lida.</p>
+        <p className="reset-sugestao-dica">O que deixaria o jogo melhor? Toda mensagem é lida.</p>
         <textarea autoFocus value={texto} maxLength={TAMANHO_MAXIMO_DA_SUGESTAO} rows={5}
           aria-label="Sua sugestão" placeholder="Escreva aqui…"
           onChange={(e) => setTexto(e.target.value)} className="reset-sugestao-campo" />
