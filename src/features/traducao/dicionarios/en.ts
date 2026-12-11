@@ -3941,6 +3941,7 @@ const EN: Dicionario = {
   "Obrigado por jogar o teste! O progresso será zerado.": "Thanks for playing the test! Progress will be wiped.",
   "Sugestões e melhorias": "Suggestions and improvements",
   "Contagem para o reset do servidor": "Countdown to the server reset",
+  "O que deixaria o jogo melhor? Toda mensagem é lida.": "What would make the game better? Every message is read.",
   "O que deixaria o jogo melhor depois do reset? Toda mensagem é lida.": "What would make the game better after the reset? Every message is read.",
   "Sua sugestão": "Your suggestion",
   "Escreva aqui…": "Write here…",
