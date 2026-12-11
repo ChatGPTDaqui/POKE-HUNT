@@ -1,5 +1,5 @@
 -- Continuação de 20261211200000: parte das funções SECURITY DEFINER tinha EXECUTE herdado de PUBLIC,
--- que o revoke de anon não alcança. Revoga de PUBLIC e garante authenticated explícito. public e dev.
+-- que o revoke de anon não alcança. Revoga de PUBLIC e garante authenticated explícito. Cobre public. e dev.
 do $$
 declare r record;
 begin
