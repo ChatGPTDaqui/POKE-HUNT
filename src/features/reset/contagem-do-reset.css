@@ -57,3 +57,14 @@
 .reset-sugestao-erro { flex: 1; color: var(--id-ember-deep); }
 @keyframes reset-banner-pulso { 50% { filter: brightness(1.15); } }
 @media (prefers-reduced-motion: reduce) { .reset-banner-selo { animation: none; } }
+
+/* Depois do reset: so um botao pequeno, sem moldura, pra sugestoes. */
+.sugestao-discreta { margin-top: .35em; margin-left: var(--px); }
+.sugestao-discreta-botao {
+  display: inline-flex; align-items: center; gap: .3em;
+  padding: .15em .45em; font-size: .72em; font-weight: 600;
+  color: var(--id-ink-soft); background: rgb(255 253 245 / .72);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .18);
+  opacity: .8; transition: opacity .15s;
+}
+.sugestao-discreta-botao:hover, .sugestao-discreta-botao:focus-visible { opacity: 1; color: var(--id-ink); }

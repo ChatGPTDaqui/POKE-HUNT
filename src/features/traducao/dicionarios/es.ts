@@ -3941,6 +3941,7 @@ const ES: Dicionario = {
   "Obrigado por jogar o teste! O progresso será zerado.": "¡Gracias por jugar la prueba! El progreso se reiniciará.",
   "Sugestões e melhorias": "Sugerencias y mejoras",
   "Contagem para o reset do servidor": "Cuenta regresiva para el reinicio del servidor",
+  "O que deixaria o jogo melhor? Toda mensagem é lida.": "¿Qué haría mejor el juego? Leemos todos los mensajes.",
   "O que deixaria o jogo melhor depois do reset? Toda mensagem é lida.": "¿Qué haría mejor el juego después del reinicio? Leemos todos los mensajes.",
   "Sua sugestão": "Tu sugerencia",
   "Escreva aqui…": "Escribe aquí…",
