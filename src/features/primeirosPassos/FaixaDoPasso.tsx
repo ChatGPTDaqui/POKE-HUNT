@@ -36,34 +36,33 @@ export function FaixaDoPasso() {
     <div
       data-faixa-do-passo
       className={cn(
-        'pointer-events-auto flex w-full items-center gap-[.45em] rounded-[.6em] border bg-menu-card/92 px-[.55em] py-[.3em] text-[.78em]',
+        // Compacta, encostada à esquerda (pedido de 11/12/2026): no meio da tela
+        // ela cobria o campo. A dica e a recompensa vão para o title.
+        'pointer-events-auto flex max-w-[19em] items-center gap-[.4em] self-start rounded-[.55em] border bg-menu-card/90 px-[.5em] py-[.22em] text-[.7em]',
         pronto ? 'border-ok/70' : 'border-menu-line',
       )}
     >
       <button
         type="button"
         onClick={() => abrirDestino(atual)}
+        title={pronto ? textoDaRecompensa(atual.recompensa) : dica}
         className="min-w-0 flex-1 text-left"
         aria-label={`Passo ${indice + 1} de ${PRIMEIROS_PASSOS.length}: ${atual.titulo}, ${progresso} de ${atual.alvo}. ${pronto ? 'Pronto para coletar.' : dica}`}
       >
         <div className="flex items-baseline gap-[.4em]">
           <span className="shrink-0 font-bold text-menu-brand">Passo {indice + 1}</span>
           <span className="truncate font-medium text-menu-ink">{atual.titulo}</span>
+          {pronto && <Gift weight="fill" className="shrink-0 self-center text-warn" aria-hidden />}
           <span className="ml-auto shrink-0 tabular-nums text-menu-ink">{progresso}/{atual.alvo}</span>
         </div>
-        <Meter pct={progresso / atual.alvo * 100} height=".24em" color={pronto ? 'var(--color-ok)' : 'var(--color-primary)'} className="mt-[.2em]" />
-        <div className="mt-[.15em] flex items-center gap-[.3em] text-[.88em] text-menu-muted">
-          {pronto
-            ? <><Gift weight="fill" className="shrink-0 text-warn" aria-hidden /><span className="truncate">{textoDaRecompensa(atual.recompensa)}</span></>
-            : <span className="truncate">{dica}</span>}
-        </div>
+        <Meter pct={progresso / atual.alvo * 100} height=".18em" color={pronto ? 'var(--color-ok)' : 'var(--color-primary)'} className="mt-[.15em]" />
       </button>
       {pronto && (
         <button
           type="button"
           disabled={coletando}
           onClick={async () => { setColetando(true); try { await coletar(atual) } finally { setColetando(false) } }}
-          className="jogo-botao shrink-0 rounded-[.5em] bg-ok px-[.7em] py-[.4em] font-bold text-n950 disabled:opacity-60"
+          className="jogo-botao shrink-0 rounded-[.5em] bg-ok px-[.6em] py-[.25em] font-bold text-n950 disabled:opacity-60"
         >
           {coletando ? '...' : 'Coletar'}
         </button>
