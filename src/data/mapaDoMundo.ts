@@ -72,7 +72,7 @@ export interface PontoDoMapa {
 }
 
 export const PONTOS_DO_MAPA: readonly PontoDoMapa[] = [
-  { id: 'rota46', nome: 'Rota 46', posicao: [520, 690],
+  { id: 'rota46', nome: 'Rota 46 (INICIAL)', posicao: [520, 690],
     hunts: (id) => id === 'route_46' || id === 'nightmare_route_46' },
   { id: 'cidade', nome: 'Cidade', posicao: [575, 505], hunts: () => false },
   { id: 'treinamento', nome: 'Treinamento', posicao: [720, 435], hunts: (id) => id === 'treinamento' },
