@@ -13,6 +13,20 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.21',
+    date: '2026-12-10',
+    title: 'Recomeço do servidor e ajustes de interface',
+    highlights: [
+      'Ao voltar de um tempo fora, o baú do farm offline aparece no centro da tela. Abra para ver tudo o que você ganhou e quanto tempo ficou fora.',
+      'Os lendários dos covis agora são nível 400, Mythic, com IV máximo, e não podem ser capturados.',
+      'No recomeço, todo treinador escolhe o nome de novo, como se começasse do zero.',
+      'A Rota 46 aparece como (INICIAL) para mostrar onde a jornada começa.',
+      'As TMs mostram tipo, poder, precisão, PP e efeito do golpe. TMs e pedras elementais têm ícone na cor do tipo.',
+      'No Mercado, cada POKE à venda ganha moldura na cor da raridade.',
+      'A seção Título do perfil abre e fecha com uma seta, e a busca da Mochila e da Pokédex ficou na mesma linha dos filtros.',
+    ],
+  },
+  {
     version: '9.20',
     date: '2026-12-08',
     title: 'Arenas de duelo por tipo',

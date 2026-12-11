@@ -76,7 +76,10 @@ function bossBackgroundImage(species: SpeciesDataEntry): string | null {
 // preserva a ORDEM relativa de nivel entre especies dentro do mesmo estagio
 // — nao vale a troca por estetica de numero.
 export const LEVEL_OFFSET = 149
-export const BOSS_LEVEL = 300
+export const BOSS_LEVEL = 400
+/** Lendario de covil: raridade Mythic e IV cheio (31 em tudo), nao capturavel. */
+const BOSS_RARITY: RarityKey = 'mythic'
+const BOSS_IVS: StatBlock = { hp: 31, atkFis: 31, atkEsp: 31, def: 31, defEsp: 31, speed: 31 }
 const shiftLevel = (level: number) => level + LEVEL_OFFSET
 
 // Recebe as hunts normais em vez de ler `MAPS_DATA` direto: o espelho tem
@@ -194,11 +197,12 @@ function buildBossHunts(): { maps: Record<string, HuntMapDef>; encounters: Recor
     encounters[encId] = {
       id: encId, speciesId, minLevel: BOSS_LEVEL, maxLevel: BOSS_LEVEL,
       aggroRadius: 175, wanderRadius: 60, weight: 1,
+      rarity: BOSS_RARITY, ivs: BOSS_IVS,
     }
     maps[mapId] = {
       id: mapId,
       name: `BOSS ${species.name}`,
-      description: `Covil do lendário ${species.name} (nível ${BOSS_LEVEL}) — aparece uma única vez, sem respawn.`,
+      description: `Covil do lendário ${species.name} (nível ${BOSS_LEVEL}) — aparece uma única vez, sem respawn e sem captura.`,
       levelRange: [BOSS_LEVEL, BOSS_LEVEL],
       unlockCost: null,
       continent: 'nightmare',
@@ -207,6 +211,7 @@ function buildBossHunts(): { maps: Record<string, HuntMapDef>; encounters: Recor
       bg: { primary: '#3e2f23', secondary: '#4a3829', image: bossBackgroundImage(species) },
       maxEnemies: 1,
       noRespawn: true,
+      noCatch: true,
       // PH-397: covil de um lendario e um duelo 1x1 — o par se encara e gira
       // entre um golpe e o outro. Ver data/huntTypes.ts#encarada.
       encarada: true,

@@ -441,10 +441,12 @@ export function PokedexMenu() {
   return (
     <div className="flex flex-col gap-[.3em]">
       <StickyHeader>
-        <div className="flex gap-[.5em]">
+        {/* Busca na mesma linha dos filtros (10/12/2026): em linha propria o
+            cabecalho comia quase um terco da tela do celular. */}
+        <div className="flex flex-wrap items-center gap-[.4em]">
           <GameInput
-            className="flex-1"
-            placeholder="Buscar Pokémon..."
+            className="min-w-[6em] flex-[1_1_7em]"
+            placeholder="Buscar..."
             aria-label="Buscar Pokémon"
             value={search}
             onChange={(e) => aoDigitarBusca(e.target.value)}
@@ -452,8 +454,6 @@ export function PokedexMenu() {
           <GameButton aria-pressed={shinyView} title="Mostrar só os abates shiny" onClick={() => setShinyView((v) => !v)}>
             ✨ Shiny
           </GameButton>
-        </div>
-        <div className="flex flex-wrap items-center gap-[.4em]">
           <SegmentedTabs
             value={escopoAtivo}
             onChange={setEscopo}

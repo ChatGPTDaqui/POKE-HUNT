@@ -15,6 +15,7 @@ import { SplashDeSala } from '@/components/modals/SplashDeSala'
 import { AnuncioDoChefe } from '@/components/modals/AnuncioDoChefe'
 import { ViagemAoHospitalOverlay } from '@/components/modals/ViagemAoHospitalOverlay'
 import { OfflineFarmModal } from '@/components/modals/OfflineFarmModal'
+import { BauOfflineCentral } from '@/components/modals/BauOfflineCentral'
 import { HudLayer } from '../HudLayer'
 import { ScreenOverlay } from '@/features/screens/ScreenOverlay'
 import { HuntAnalyzer } from '@/features/hunt/HuntAnalyzer'
@@ -148,6 +149,7 @@ export function JogoCarregado() {
       <SplashDeSala />
       <AnuncioDoChefe />
       {summary && <OfflineFarmModal summary={summary} onClose={dismiss} />}
+      {hasStarter && <BauOfflineCentral />}
       {/* Avisos e últimas atualizações, uma vez por entrada no jogo. Espera o
           relatório do farm offline fechar (`bloqueado`). */}
       <BannerDeAvisos hasStarter={hasStarter} bloqueado={summary != null} />

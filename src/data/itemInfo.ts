@@ -12,6 +12,9 @@
 import { SPECIAL_EVOLUTION_LEVEL, SPECIAL_EVOLUTION_STONE_COUNT } from './pokes'
 import type { AnyItem } from './items'
 import { nomeDoStatus } from './statusEffects'
+import { getAbility } from './abilities'
+import { NOME_DO_TIPO } from './nomesDosTipos'
+import { MOVE_DESCRIPTIONS } from './moveDescriptions'
 
 const fmt = new Intl.NumberFormat('pt-BR')
 
@@ -26,7 +29,28 @@ export interface InfoDeItem {
 
 export function infoDoItem(item: AnyItem): InfoDeItem {
   const efeitos: string[] = []
-  if (item.kind === 'tm') efeitos.push('Consumida ao ensinar a um POKE compatível no Hospital.', 'Obtida por drop de Pokémon que aprendem este golpe. Pode ser vendida ao NPC ou negociada no Mercado.')
+  if (item.kind === 'tm') {
+    // O que o GOLPE faz em combate: tipo, categoria, poder, precisao, PP e
+    // efeito. E isso que decide se a TM vale a compra.
+    const g = getAbility(item.golpe)
+    if (g) {
+      const categoria = g.category === 'physical' ? 'Físico' : g.category === 'special' ? 'Especial' : g.category === 'status' ? 'Status' : 'Variável'
+      efeitos.push(`Golpe ${g.name} · tipo ${NOME_DO_TIPO[g.type] ?? g.type} · ${categoria}`)
+      const numeros = [
+        g.power > 0 ? `Poder ${g.power}` : 'Sem dano direto',
+        g.accuracy > 0 && g.accuracy <= 100 ? `Precisão ${g.accuracy}%` : 'Nunca erra',
+        `PP ${g.pp}`,
+      ]
+      efeitos.push(numeros.join(' · '))
+      if (g.status && g.statusChance) efeitos.push(`${g.statusChance}% de causar ${nomeDoStatus(g.status)}.`)
+      if (g.flinchChance) efeitos.push(`${g.flinchChance}% de fazer o alvo recuar.`)
+      if (g.drainPercent) efeitos.push(`Recupera ${g.drainPercent}% do dano causado.`)
+      if (g.healPercent) efeitos.push(`Cura ${g.healPercent}% do HP máximo.`)
+      const desc = MOVE_DESCRIPTIONS[g.id]
+      if (desc) efeitos.push(desc)
+    }
+    efeitos.push('Ensina o golpe para sempre a um POKE compatível no Hospital; a TM é consumida.')
+  }
 
   if (item.kind === 'potion' && item.healAmount != null) {
     efeitos.push(
