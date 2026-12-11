@@ -13,6 +13,7 @@
 //    era workaround pra nao reconstruir DOM interativo debaixo do ponteiro.
 //    Aqui as contagens saem de selectors do Zustand.
 //  - `controller.save()` apos cada mutacao: o `persist` grava sozinho.
+import { CampoNumerico } from '@/components/game/CampoNumerico'
 import { useEffect, useMemo, useState } from 'react'
 import { Warning } from '@phosphor-icons/react'
 import { ITEMS } from '@/data/items'
@@ -22,7 +23,7 @@ import { BEST_POTION_OPTION } from '@/engine/systems/autoSystem'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useWorldStore } from '@/stores/worldStore'
 import { useTutorialStore, TUTORIAL_BOT } from '@/stores/tutorialStore'
-import { GameButton, GameCheck, GameInput, GameSelect, GameSwitch, SegmentedTabs } from '@/components/game/controls'
+import { GameButton, GameCheck, GameSelect, GameSwitch, SegmentedTabs } from '@/components/game/controls'
 import { estoqueDoItemDeRegra, itensEmUso, LIMIAR_ESTOQUE_BAIXO, FAMILIA_REVIVE } from './estoqueBaixo'
 import { usePrevisaoDeConsumo, formatarTempoRestante, rotuloDoRecurso } from './consumo'
 import { ItemPicker, type OpcaoDeItem } from './ItemPicker'
@@ -313,14 +314,11 @@ function AbaDeAutomacoes() {
         {autoPotRules.map((rule, index) => (
           <div key={index} className="flex flex-wrap items-center gap-[.4em]">
             <span>Vida ≤</span>
-            <GameInput
-              type="number"
+            <CampoNumerico
               min={1}
               max={99}
-              value={rule.hpPercent}
-              onChange={(e) =>
-                updateAutoPotRule(index, { hpPercent: Math.max(1, Math.min(99, Number(e.target.value) || 1)) })
-              }
+              valor={rule.hpPercent}
+              aoMudar={(n) => updateAutoPotRule(index, { hpPercent: n })}
               // Largura fixa e pequena: sem ela o input numerico cai no tamanho
               // default do navegador (~20 caracteres) e transborda a janela de
               // 19em na horizontal.

@@ -1,5 +1,6 @@
+import { CampoNumerico } from '@/components/game/CampoNumerico'
 import { itemIconUrl, itemIconBorderColor } from '@/data/sprites'
-import { GameButton, GameInput } from '@/components/game/controls'
+import { GameButton } from '@/components/game/controls'
 
 export function ItemIcon({ itemId, name, tamanho = '2.2em' }: { itemId: string; name: string; tamanho?: string }) {
   const url = itemIconUrl(itemId)
@@ -38,12 +39,11 @@ export function QtyInput({
   const limita = (v: number) => Math.max(1, Math.min(max, Math.floor(v)))
   return (
     <span className="flex items-center gap-[.25em]">
-      <GameInput
-        type="number"
+      <CampoNumerico
         min={1}
         max={max}
-        value={value}
-        onChange={(e) => onChange(limita(Number(e.target.value) || 1))}
+        valor={value}
+        aoMudar={(n) => onChange(limita(n))}
         // 3.4em e nao 4.2em: com o botao de confirmar na MESMA fileira dos
         // atalhos, cada pixel do campo sai do rotulo do botao. Cabe "1000"
         // (quatro digitos) e devolve ~14px pra "Comprar N * X" nao truncar em

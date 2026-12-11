@@ -1,6 +1,7 @@
 // Um anuncio de POKE (28/10/2026): extraido de ComprarPokes pra servir a pagina
 // do grupo. Comprar, ofertar e dar lance continuam nos mesmos fluxos de
 // sempre — este arquivo so mudou de endereco, as regras nao.
+import { CampoNumerico } from '@/components/game/CampoNumerico'
 import { useState, type CSSProperties } from 'react'
 import { AvatarDoTreinador } from '@/components/shared/AvatarDoTreinador'
 import { BookmarkSimple, ChatCircleDots, Gavel } from '@phosphor-icons/react'
@@ -12,7 +13,7 @@ import { RARITIES, type RarityKey } from '@/data/rarity'
 import { useUiStore } from '@/stores/uiStore'
 import { useAuthStore } from '@/stores/authStore'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
-import { GameButton, GameInput } from '@/components/game/controls'
+import { GameButton } from '@/components/game/controls'
 import { cn } from '@/lib/utils'
 import { useAcaoMercado } from '../hooks/useAcaoMercado'
 import { anuncioParaConversa, fmt } from '../utils'
@@ -87,17 +88,16 @@ function LinhaDeLeilao({
           {' · '}mínimo {fmt.format(minimo)}
         </span>
       </span>
-      <GameInput
-        type="number"
-        min={minimo}
+      <CampoNumerico
         className="w-[6.5em]"
         // O campo nasce VAZIO com o mínimo no placeholder, e não preenchido com
         // ele: um valor já digitado num campo de lance convida a clicar sem ler,
         // e aqui clicar sem ler tira ouro do bolso na hora.
         placeholder={String(minimo)}
         disabled={encerrado}
-        value={valor ?? ''}
-        onChange={(e) => onValor(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
+        valor={valor}
+        aoMudar={onValor}
+        aoEsvaziar={() => onValor(0)}
       />
       <GameButton
         variant="primary"
@@ -221,13 +221,12 @@ export function CartaoDeAnuncio({ anuncio: a }: { anuncio: AnuncioMercado }) {
               <span>maior: <Moeda valor={a.melhorOferta} tipo={a.currency} /></span>
             )}
           </span>
-          <GameInput
-            type="number"
-            min={1}
+          <CampoNumerico
             className="w-[7.5em]"
             placeholder="Seu lance"
-            value={valor ?? ''}
-            onChange={(e) => setValor(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
+            valor={valor}
+            aoMudar={setValor}
+            aoEsvaziar={() => setValor(undefined)}
           />
           <GameButton
             variant="primary"

@@ -13,6 +13,14 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.22',
+    date: '2026-12-11',
+    title: 'Campos de número mais fáceis de editar',
+    highlights: [
+      'Agora dá para apagar tudo e digitar um número novo nos campos de porcentagem de poção, quantidade, preço, nível e IV.',
+    ],
+  },
+  {
     version: '9.21',
     date: '2026-12-10',
     title: 'Recomeço do servidor e ajustes de interface',

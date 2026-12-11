@@ -4931,6 +4931,8 @@ const ES: Dicionario = {
   "Cura #% do HP máximo.": "Cura #% del PS máximo.",
   "Ensina o golpe para sempre a um POKE compatível no Hospital; a TM é consumida.": "Enseña el movimiento para siempre a un POKE compatible en el Hospital; la MT se consume.",
   "Covil do lendário {0} (nível #) — aparece uma única vez, sem respawn e sem captura.": "Guarida del legendario {0} (nivel #) — aparece una sola vez, sin reaparición y sin captura.",
+  "Campos de número mais fáceis de editar": "Campos numéricos más fáciles de editar",
+  "Agora dá para apagar tudo e digitar um número novo nos campos de porcentagem de poção, quantidade, preço, nível e IV.": "Ahora puedes borrar todo y escribir un número nuevo en los campos de porcentaje de poción, cantidad, precio, nivel e IV.",
 }
 
 export default ES
