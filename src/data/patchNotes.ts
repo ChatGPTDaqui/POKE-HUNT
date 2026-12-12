@@ -15,9 +15,10 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: '9.23',
     date: '2026-12-11',
-    title: 'Capturas só aparecem depois de gravadas',
+    title: 'Capturas confiáveis e mudanças no POKE na hora',
     highlights: [
       'Corrigido: um POKE podia aparecer capturado na mochila e sumir logo depois. Agora o aviso de captura só sai quando a captura já foi gravada no servidor, alguns segundos depois do abate.',
+      'Corrigido: golpe ensinado por TM, evolução e outras mudanças feitas pelos menus no POKE em campo agora aparecem na hora, sem precisar atualizar a página.',
     ],
   },
   {
