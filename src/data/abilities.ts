@@ -288,9 +288,9 @@ export function getAbility(id: string): Ability | null {
 // vem do catalogo com accuracy 30.
 //
 // O QUE AINDA FALTA, e por isso eles continuam de fora: nos jogos reais o OHKO
-// nao e "30% de chance de matar" — a chance ESCALA com a diferenca de nivel e
+// nao e "30% de chance de derrotar" — a chance ESCALA com a diferenca de nivel e
 // NUNCA acerta alvo de nivel maior que o usuario. Sem essa segunda regra, 30%
-// aqui e um dado de "mata o inimigo agora" que funciona igual contra um BOSS 40
+// aqui e um dado de "derrota o inimigo agora" que funciona igual contra um BOSS 40
 // niveis acima. Voltam quando existir formula de precisao por diferenca de
 // nivel — nao antes.
 //

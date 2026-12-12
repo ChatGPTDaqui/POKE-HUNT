@@ -34,7 +34,7 @@ export function Carteira({ abreviada }: { abreviada: boolean }) {
   const gold = useGameStateStore((s) => s.wallet.gold)
   const diamonds = useGameStateStore((s) => s.wallet.diamonds)
   const fmt = abreviada ? fmtCurto : fmtCheio.format.bind(fmtCheio)
-  // Ancora da camada de VFX (PH-190): e aqui que o voo de ouro do abate termina
+  // Ancora da camada de VFX (PH-190): e aqui que o voo de ouro da vitória termina
   // (PH-191). Um ref publicado, e nao um `querySelector` por texto ou por
   // classe: seletor por conteudo quebra na primeira mudanca de copy e quebra em
   // SILENCIO — o efeito passaria a mirar no canto (0,0) sem erro nenhum.

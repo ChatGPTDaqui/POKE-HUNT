@@ -263,7 +263,7 @@ export const CONQUISTAS: ConquistaAutoral[] = [
   { id: 'box_cheia', nome: 'Box Cheia', descricao: 'Tenha 500 POKEs capturados por você.', categoria: 'colecao', nivel: 'prata', regra: ter({}, 500) },
 
   // --- Caçada ---------------------------------------------------------------
-  { id: 'primeiro_abate', nome: 'Primeiro Abate', descricao: 'Derrote um POKE.', categoria: 'cacada', nivel: 'bronze', regra: { t: 'abates', alvo: 1 } },
+  { id: 'primeiro_abate', nome: 'Primeiro POKE Derrotado', descricao: 'Derrote um POKE.', categoria: 'cacada', nivel: 'bronze', regra: { t: 'abates', alvo: 1 } },
   { id: 'cacador', nome: 'Caçador', descricao: 'Derrote 10.000 POKEs.', categoria: 'cacada', nivel: 'bronze', regra: { t: 'abates', alvo: 10_000 } },
   { id: 'exterminador', nome: 'Exterminador', descricao: 'Derrote 100.000 POKEs.', categoria: 'cacada', nivel: 'prata', regra: { t: 'abates', alvo: 100_000 } },
   { id: 'lenda_da_cacada', nome: 'Lenda da Caçada', descricao: 'Derrote 1.000.000 de POKEs.', categoria: 'cacada', nivel: 'ouro', regra: { t: 'abates', alvo: 1_000_000 } },

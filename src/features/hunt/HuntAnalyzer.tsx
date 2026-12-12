@@ -88,7 +88,7 @@ export function HuntAnalyzer() {
   const xpPorAbate = perfStats.mobs > 0 ? perfStats.xp / perfStats.mobs : 0
   const segundosPorAbate = perfStats.mobs > 0 ? segundos / perfStats.mobs : 0
 
-  // ETA de nivel: usa a taxa MEDIDA da sessao. Sem abate nenhum ainda a taxa e
+  // ETA de nivel: usa a taxa MEDIDA da sessao. Sem vitória nenhum ainda a taxa e
   // zero e o resultado seria infinito — mostrado como "—" em vez de "Infinityh".
   const xpPorSegundo = taxas.xpPerHour / 3600
   const species = activePoke ? SPECIES[activePoke.speciesId] : null
@@ -126,8 +126,8 @@ export function HuntAnalyzer() {
             menus, 26/11/2026). Um estado de espera diz o mesmo e deixa à vista
             o que importa nesse momento: o que nasce aqui. */}
         {perfStats.mobs === 0 ? (
-          <EstadoVazio icone={<Target weight="fill" />} titulo="Nenhum abate nesta amostra ainda">
-            Ganhos por hora, médias e projeções aparecem depois do primeiro abate.
+          <EstadoVazio icone={<Target weight="fill" />} titulo="Nenhuma vitória nesta amostra ainda">
+            Ganhos por hora, médias e projeções aparecem depois da primeira vitória.
           </EstadoVazio>
         ) : (<>
         <div className="grid grid-cols-2 gap-[.3em] sm:grid-cols-4">
@@ -142,19 +142,19 @@ export function HuntAnalyzer() {
             detalhe={`${fmt.format(Math.round(perfStats.xp))} no total`}
           />
           <Metrica
-            icone={<Target weight="fill" />} rotulo="Abates / hora"
+            icone={<Target weight="fill" />} rotulo="Vitórias / hora"
             valor={fmt.format(taxas.mobsPerHour)}
             detalhe={`${fmt.format(perfStats.mobs)} no total`}
           />
           <Metrica
             icone={<Sparkle weight="fill" />} rotulo="Shinys"
             valor={String(perfStats.shinys)} cor="var(--color-shiny)"
-            detalhe={perfStats.mobs > 0 ? `1 a cada ${fmt.format(Math.round(perfStats.mobs / Math.max(1, perfStats.shinys)))} abates` : undefined}
+            detalhe={perfStats.mobs > 0 ? `1 a cada ${fmt.format(Math.round(perfStats.mobs / Math.max(1, perfStats.shinys)))} vitórias` : undefined}
           />
         </div>
 
         <div>
-          <SectionLabel>POR ABATE</SectionLabel>
+          <SectionLabel>POR VITÓRIA</SectionLabel>
           <div className="mt-[.25em] grid grid-cols-3 gap-[.3em]">
             <Metrica icone={<Coin />} rotulo="Ouro medio" valor={ouroPorAbate.toFixed(1)} cor="var(--color-gold)" />
             <Metrica icone={<Lightning />} rotulo="XP medio" valor={xpPorAbate.toFixed(1)} />

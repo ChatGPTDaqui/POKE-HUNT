@@ -84,13 +84,21 @@ export function StatusRail() {
         {estreito ? <TreinadorNoCabecalho /> : <CardDoTreinador />}
       </div>
 
+      {/* Bônus no centro do cabeçalho (12/12/2026): na coluna de baixo ele cobria
+          o rótulo "Especialidades e melhorias". Fica FORA do trilho porque o
+          trilho corta o que transborda (overflow-hidden) e cortaria o tooltip. */}
+      {!estreito && (
+        <div className="pointer-events-none absolute inset-y-0 left-1/2 z-[60] flex -translate-x-1/2 items-center [&>*]:pointer-events-auto">
+          <BotaoBonusDeAtributos centralizado />
+        </div>
+      )}
+
       {/* Conteúdo contextual nunca participa da altura da âncora da equipe. */}
       <div className="journey-status-extra pointer-events-none absolute top-full z-[21] flex flex-col gap-[4px] [&>*]:pointer-events-auto"
         style={{ left: 'var(--journey-side-clearance, 0px)', right: '60px', paddingTop: 'calc(var(--journey-details-offset, 0px) + 4px)' }}>
         {gavetaAberta && <GavetaDetalhes comTreinador={estreito} />}
         <ChipEvolucao />
         <ChipBauOffline />
-        <BotaoBonusDeAtributos />
       </div>
     </div>
   )

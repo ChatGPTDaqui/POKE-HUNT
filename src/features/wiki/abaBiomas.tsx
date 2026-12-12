@@ -200,7 +200,7 @@ export function BiomasTab() {
         <br />
         Além deles existem <b>{totalEsp} salas especiais</b>, lugares do anime e dos jogos. Toda troca de sala
         tem <b>{pct(CHANCE_DE_SALA_ESPECIAL)}</b> de chance de cair numa delas (nunca na primeira sala da
-        caçada). Nelas cada abate pode soltar uma <b>Pedra extra</b> do tipo do lugar
+        caçada). Nelas cada vitória pode soltar uma <b>Pedra extra</b> do tipo do lugar
         ({pct(CHANCE_DA_PEDRA_TEMATICA)} a mais), e alguns Pokémon só existem lá.
       </WikiCard>
 

@@ -31,7 +31,7 @@ describe('Pokédex — grade e ficha de pesquisa', () => {
     const choice = screen.getByRole('button', { name: 'Selecionar Pikachu' })
     fireEvent.click(choice)
     expect(choice.getAttribute('aria-pressed')).toBe('true')
-    expect(within(choice).getByText('Abates: 15')).toBeTruthy()
+    expect(within(choice).getByText('Vitórias: 15')).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Ficha de Pikachu' })).toBeTruthy()
     expect(usePokeProfileStore.getState().open).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Shiny/ }))

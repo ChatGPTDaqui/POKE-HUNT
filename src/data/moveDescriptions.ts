@@ -62,7 +62,7 @@ export const AVISO_SEM_DANO =
 // implementado" neles seria falso; dizer nada deixaria o jogador esperando um
 // golpe que nunca sai.
 export const AVISO_OHKO_DESLIGADO =
-  'Este golpe mata o alvo de uma vez, e por isso está desligado: o POKE nunca vai escolhê-lo.'
+  'Este golpe derrota o alvo de uma vez, e por isso está desligado: o POKE nunca vai escolhê-lo.'
 
 export const AVISO_DANO_POR_REGRA_PROPRIA =
   'O dano deste golpe sai de uma regra própria, não do dano base.'
@@ -199,7 +199,7 @@ export const MOVE_DESCRIPTIONS: Record<string, string> = {
   safeguard: 'Um campo protetor que evita status por cinco turnos.',
   sky_attack: 'Um mergulho aéreo de dois turnos, brutal e impreciso.',
   leer: 'Um olhar intimidador que baixa a Defesa do alvo.',
-  roar: 'Afasta o alvo e atrasa sua próxima ação em um turno; não concede abate nem loot.',
+  roar: 'Afasta o alvo e atrasa sua próxima ação em um turno; não concede vitória nem loot.',
   quick_attack: 'Um bote tão rápido que quase sempre sai primeiro.',
   spark: 'Uma investida carregada de eletricidade.',
   crunch: 'Uma mordida esmagadora que pode baixar a Defesa Especial.',
@@ -269,7 +269,7 @@ export const MOVE_DESCRIPTIONS: Record<string, string> = {
   swords_dance: 'Uma dança frenética que dobra o próprio Ataque.',
   double_team: 'Cria cópias ilusórias e aumenta a esquiva.',
   seismic_toss: 'Arremessa o alvo com dano igual ao nível do usuário.',
-  guillotine: 'Uma tesourada mortal: derruba o alvo de uma vez, mas quase sempre erra.',
+  guillotine: 'Uma tesourada devastadora: derruba o alvo de uma vez, mas quase sempre erra.',
   submission: 'Arremessa o alvo junto consigo; o usuário também se machuca.',
   comet_punch: 'Uma sequência de socos, de dois a cinco.',
   double_edge: 'Uma investida imprudente que fere também o usuário.',

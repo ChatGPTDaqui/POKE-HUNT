@@ -1,3 +1,4 @@
+import { VitrineTrancada } from '@/features/primeirosPassos/VitrineTrancada'
 // Janela Missões (18/10/2026). Nível de cima: Diário, Objetivos e Progresso.
 // Progresso abre um SUBMENU (Tasks, Especialidades, Conquistas, Bestiário),
 // desenhado como um bloco encaixado embaixo da aba Progresso — a trilha
@@ -14,9 +15,7 @@ import { ContratosMenu } from '@/features/contratos/ContratosMenu'
 import { EspecialidadesMenu } from '@/features/especialidades/EspecialidadesMenu'
 import { ConquistasMenu } from '@/features/conquistas/ConquistasMenu'
 import { BestiarioMenu } from '@/features/bestiario/BestiarioMenu'
-import { avisarTrancado, useTrancas } from '@/features/primeirosPassos/useDesbloqueio'
-import { MarcaDeCadeado } from '@/features/primeirosPassos/MarcaDeCadeado'
-import { textoDoRequisito } from '@/data/desbloqueios'
+import { useTrancas } from '@/features/primeirosPassos/useDesbloqueio'
 import { cn } from '@/lib/utils'
 import { usePendenciasDeMissoes } from './pendenciasDeMissoes'
 import { AbaObjetivos } from './AbaObjetivos'
@@ -42,8 +41,6 @@ export function MissoesMenu() {
   const contagemDoGrupo = (g: GrupoDeMissoes) => daquele(g).reduce((s, x) => s + (pendencias[x.aba] ?? 0), 0)
 
   const escolher = (a: AbaDeMissoes) => {
-    const passo = tranca(a)
-    if (passo) return avisarTrancado(passo)
     setAba(a)
   }
   // Entrar num grupo com submenu cai na primeira aba destrancada dele, e se
@@ -51,7 +48,7 @@ export function MissoesMenu() {
   const escolherGrupo = (g: GrupoDeMissoes) => {
     if (g === grupo) return
     const abas = daquele(g)
-    setAba((abas.find((x) => !tranca(x.aba)) ?? abas[0]).aba)
+    setAba(abas[0].aba)
   }
 
   const submenu = grupoTemSubmenu(grupo)
@@ -85,14 +82,10 @@ export function MissoesMenu() {
         </nav>
       )}
       <div className={cn(submenu && 'border-l-[3px] border-menu-brand/30 pl-[.55em]')}>
-        {passoQueTranca ? (
-          // Aba trancada (ex.: lembrada de outra sessao, ou primeira do grupo sem
-          // nenhuma livre): explica em vez de abrir o conteudo.
-          <div role="status" className="flex items-center gap-[.5em] rounded-[.5em] border border-menu-line p-[.6em] text-menu-muted">
-            <MarcaDeCadeado passoId={passoQueTranca} />
-            <span>{textoDoRequisito(passoQueTranca)}</span>
-          </div>
-        ) : <Conteudo />}
+        {passoQueTranca
+          // Aba trancada abre para OLHAR (12/12/2026); usar continua pedindo o passo.
+          ? <VitrineTrancada passoId={passoQueTranca}><Conteudo /></VitrineTrancada>
+          : <Conteudo />}
       </div>
     </div>
   )

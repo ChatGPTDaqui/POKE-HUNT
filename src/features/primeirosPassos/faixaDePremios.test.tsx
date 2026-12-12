@@ -41,7 +41,7 @@ describe('uma faixa só de prêmios no topo', () => {
     usePassosStore.setState({ reivindicados: new Set(['primeiros_abates', 'nivel_5', 'primeira_captura', 'equipe_de_dois', 'primeiro_lord', 'primeira_missao', 'primeira_especialidade', 'estagio_2', 'primeira_evolucao', 'treinador_10', 'tres_biomas']) })
     diario(['login'])
     render(<FaixaDePremios />)
-    expect(screen.getByText('Meta do dia: 100 abates')).toBeTruthy()
+    expect(screen.getByText('Meta do dia: 100 vitórias')).toBeTruthy()
     expect(screen.queryByText(/Próximo prêmio no Lv/)).toBeNull()
   })
 

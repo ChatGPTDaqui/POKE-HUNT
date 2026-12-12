@@ -117,7 +117,7 @@ export function MundoTab() {
   return (
     <div className="space-y-2">
       <WikiCard title="TMs: aprender e negociar">
-        Cada abate de uma espécie compatível tem 0,1% de chance total de soltar uma TM.
+        Cada vitória de uma espécie compatível tem 0,1% de chance total de soltar uma TM.
         O sorteio escolhe igualmente entre as TMs que aquela espécie aprende.
         No Hospital, abra Itens na Mochila e escolha um POKE compatível: ensinar consome uma TM,
         e o golpe fica permanente. Selecione o golpe na ficha do POKE; os aprendidos por TM têm marca azul.
@@ -149,7 +149,7 @@ export function MundoTab() {
         <ul className="mt-[.4em] flex flex-col gap-[.3em] pl-[1.1em]" style={{ listStyleType: 'disc' }}>
           <li>Alguns Pokémon <b>só existem nelas</b>: Bulbasaur, Charmander, Squirtle, Eevee e Porygon.</li>
           <li>
-            Cada abate pode soltar uma <b>Pedra extra</b> do tipo do lugar ({pct(CHANCE_DA_PEDRA_TEMATICA)} a
+            Cada vitória pode soltar uma <b>Pedra extra</b> do tipo do lugar ({pct(CHANCE_DA_PEDRA_TEMATICA)} a
             mais, além da Pedra comum).
           </li>
           <li>Algumas só aparecem a partir de certo estágio, e a primeira sala da caçada nunca é especial.</li>
@@ -173,12 +173,12 @@ export function MundoTab() {
         <div className="mt-[.5em] text-[.95em]">
           O estágio fica mais longo conforme você avança — {SALAS_NO_PRIMEIRO} salas no primeiro,{' '}
           {SALAS_NO_ULTIMO} no último. Fechar um bioma inteiro são <b>{SALAS_POR_BIOMA} salas</b> e{' '}
-          <b>{fmt.format(ABATES_POR_BIOMA)} abates</b>.
+          <b>{fmt.format(ABATES_POR_BIOMA)} vitórias</b>.
         </div>
       </WikiCard>
 
       <WikiCard title={`A sala, e por que a barra para em ${ABATES_COMUNS_POR_SALA} de ${ABATES_POR_SALA}`}>
-        Um estágio é uma sequência de <b>salas</b>, e cada sala pede <b>{ABATES_POR_SALA} abates</b> pra ser
+        Um estágio é uma sequência de <b>salas</b>, e cada sala pede <b>{ABATES_POR_SALA} vitórias</b> pra ser
         limpa. Mas os <b>{ABATES_COMUNS_POR_SALA} primeiros</b> são de selvagens comuns: o último é o{' '}
         <b>chefe da sala</b>.
         <br />
@@ -186,7 +186,7 @@ export function MundoTab() {
         É por isso que a barra trava em {ABATES_COMUNS_POR_SALA}/{ABATES_POR_SALA} e o campo deixa de repovoar
         — não é bug nem sala travada. A cota de comuns fechou e o que falta é o chefe aparecer. Depois que ele
         cai, os selvagens comuns voltam a nascer (a sala já está decidida, e deixar o campo vazio esperando a
-        troca só tiraria farm de você); abates extras não contam.
+        troca só tiraria farm de você); vitórias extras não contam.
       </WikiCard>
 
       <WikiCard title="Guardião e Lord — os dois chefes de sala">

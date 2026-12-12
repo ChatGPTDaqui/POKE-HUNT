@@ -425,7 +425,7 @@ function MecanicasDeCampoTab() {
         <br />
         Do seu lado, seu POKE foca o inimigo vivo <b>mais próximo do mapa inteiro</b> — ou o <b>shiny</b> mais
         próximo, se houver algum vivo, que tem prioridade automática sobre qualquer outro alvo — e reescolhe o
-        alvo a cada abate. Ele caça ativamente pelo mapa em vez de esperar os selvagens vierem.
+        alvo a cada vitória. Ele caça ativamente pelo mapa em vez de esperar os selvagens vierem.
       </WikiCard>
 
       <WikiCard title="Golpes em área (AoE)">
@@ -974,7 +974,7 @@ function CombateTab() {
       <WikiCard title="Golpes de poder variável ou dano fixo">
         <ul className="list-disc space-y-1 pl-4">
           <li><b>{nomeDoGolpe('magnitude')}</b>: sorteia o poder do golpe — de 10 (5% de chance) até 150 (5% de chance), passando por 30/50/70/90/110 no meio.</li>
-          <li><b>{nomeDoGolpe('reversal')}</b>/<b>{nomeDoGolpe('flail')}</b>: quanto MENOS HP restante o usuário tiver, mais forte sai (até poder 200 perto de morrer).</li>
+          <li><b>{nomeDoGolpe('reversal')}</b>/<b>{nomeDoGolpe('flail')}</b>: quanto MENOS HP restante o usuário tiver, mais forte sai (até poder 200 perto de ser derrotado).</li>
           <li><b>{nomeDoGolpe('present')}</b>: poder sorteado entre 40, 80 ou 120.</li>
           <li><b>{nomeDoGolpe('hidden_power')}</b>: sempre tipo NORMAL aqui (simplificação deste jogo), poder entre 30 e 70 conforme a média dos IVs do POKE.</li>
           <li><b>{nomeDoGolpe('psywave')}</b>: dano aleatório baseado só no NÍVEL do usuário, ignorando Ataque/Defesa por completo.</li>

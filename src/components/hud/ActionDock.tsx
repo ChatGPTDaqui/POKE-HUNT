@@ -32,7 +32,7 @@ import { TELAS_NA_COLUNA } from '@/components/hud/ColunaDeAtalhos'
 import { TELA_VIROU_ABA } from '@/data/abasDeMissoes'
 import { cn } from '@/lib/utils'
 import { MarcaDeCadeado } from '@/features/primeirosPassos/MarcaDeCadeado'
-import { avisarTrancado, useTrancas } from '@/features/primeirosPassos/useDesbloqueio'
+import { useTrancas } from '@/features/primeirosPassos/useDesbloqueio'
 import { useDestaqueDoPasso } from '@/features/primeirosPassos/useDestaqueDoPasso'
 
 export interface Destino {
@@ -100,7 +100,19 @@ export const TELAS_NA_BARRA: ReadonlySet<ScreenName> = new Set<ScreenName>(
  * e slot da barra", e mover um deles de volta pro "Mais" e uma linha na coluna,
  * nao um destino que ninguem lembra que existia.
  */
-export function destinosDaGrade(): DestinoDeTela[] {
+/**
+ * Celular (12/12/2026): a barra não cabia em 390px e rolava de lado. Lá ela
+ * fica com Equipe, Mochila, Hunt, Loja, Hospital e Mais; Pokédex, Social e
+ * Mercado descem para a grade do Mais.
+ */
+const SO_NO_LARGO: ReadonlySet<ScreenName> = new Set<ScreenName>(['pokedex', 'social', 'mercado'])
+const naBarra = (compacto: boolean) => (d: DestinoDeTela) => !compacto || !SO_NO_LARGO.has(d.screen)
+
+export function destinosDaGrade(compacto = false): DestinoDeTela[] {
+  if (compacto) {
+    const extras: DestinoDeTela[] = [ESQUERDA[2], DIREITA[1]]
+    return [...extras, ...SECUNDARIOS.filter((d) => d.screen === 'social'), ...destinosDaGrade(false)]
+  }
   return SECUNDARIOS.filter(
     (d) => !TELAS_NA_BARRA.has(d.screen) && !TELAS_NA_COLUNA.some((c) => c.screen === d.screen)
       // 18/10/2026: viraram abas da janela Missoes (atalho unico na coluna).
@@ -116,7 +128,17 @@ export function ActionDock() {
 
   return (
     <div className="pointer-events-auto flex flex-col items-center gap-[.35em]">
-      {!painelAberto && <StatusEffectsBar />}
+      {/* Buffs/debuffs FORA do fluxo (12/12/2026): a altura desta doca e
+          medida e ancora Chat, Passo e Gold/h — com a fileira dentro do fluxo,
+          cada buff que entrava ou saia fazia os tres pularem. Altura zero e a
+          fileira flutua acima. */}
+      {!painelAberto && (
+        <div className="relative h-0 w-full">
+          <div className="absolute bottom-0 left-1/2 flex w-max max-w-[92vw] -translate-x-1/2 justify-center">
+            <StatusEffectsBar />
+          </div>
+        </div>
+      )}
 
       {/* Linha de acao: zoom (so em hunt), golpes, Auto. Os tres na mesma
           fileira porque sao o que o jogador toca DURANTE a luta; a barra de
@@ -145,7 +167,8 @@ function BarraNavegacao({ deitado }: { deitado: boolean }) {
   const navRef = useRef<HTMLElement>(null)
   useMedirAltura(navRef, useUiStore((s) => s.setNavHeight))
 
-  const pendenciasEmMais = destinosDaGrade().reduce((soma, d) => (
+  const compacto = useDeviceMode().mode === 'compacto'
+  const pendenciasEmMais = destinosDaGrade(compacto).reduce((soma, d) => (
     soma + (d.screen === 'mercado' ? pendenciasMercado : d.screen === 'social' ? pendenciasSocial.total : 0)
   ), 0)
   // O Social tem seu próprio selo e descrição, sem repetir pendências em Mais.
@@ -194,7 +217,7 @@ function BarraNavegacao({ deitado }: { deitado: boolean }) {
         deitado ? 'px-[.5em] py-[.2em]' : 'px-[.4em] py-[.3em]',
       )}
     >
-      <div ref={grupoEsquerdo} className={cn('journey-navigation-left', esquerdaTransborda && 'tiras-de-aba')}>{ESQUERDA.map((d) => (
+      <div ref={grupoEsquerdo} className={cn('journey-navigation-left', esquerdaTransborda && 'tiras-de-aba')}>{ESQUERDA.filter(naBarra(compacto)).map((d) => (
         <SlotNav
           key={d.screen}
           destino={d}
@@ -237,18 +260,16 @@ function BarraNavegacao({ deitado }: { deitado: boolean }) {
         onClick={irAoHospital}
       />
 
-      <SlotNav
+      {!compacto && <SlotNav
         destino={DIREITA[1]}
         ativo={currentScreen === DIREITA[1].screen}
         rotulo
         badge={pendenciasMercado}
         trancado={tranca(DIREITA[1].screen)}
         onClick={() => {
-          const passo = tranca(DIREITA[1].screen)
-          if (passo) avisarTrancado(passo)
-          else toggleScreen(DIREITA[1].screen)
+          toggleScreen(DIREITA[1].screen)
         }}
-      />
+      />}
 
       <SlotNav
         destino={{ label: 'Mais', Icon: DotsThreeOutline, art: 'guide' }}
@@ -382,7 +403,8 @@ export function SheetMais() {
   const toggleScreen = useUiStore((s) => s.toggleScreen)
   const setMoreOpen = useUiStore((s) => s.setMoreOpen)
   const pendenciasSocial = usePendenciasDoSocial()
-  const destinos = destinosDaGrade()
+  const pendenciasMercado = usePendenciasDoMercado()
+  const destinos = destinosDaGrade(useDeviceMode().mode === 'compacto')
   const tranca = useTrancas()
 
   if (!moreOpen) return null
@@ -392,6 +414,7 @@ export function SheetMais() {
       <div className="journey-guide">
         <div className="journey-guide-intro"><EquipmentArt kind="guide" /><p>Seu guia de jornada<span>Encontre treinadores e consulte suas ferramentas.</span></p></div>
         {[
+          { title: 'Coleção e comércio', screens: ['pokedex', 'mercado'] },
           { title: 'Encontrar outros treinadores', screens: ['social', 'troca', 'ranking'] },
           { title: 'Consultar e ajustar', screens: ['wiki', 'tutoriais', 'config'] },
         ].map((group) => <section key={group.title} aria-label={group.title}>
@@ -405,7 +428,7 @@ export function SheetMais() {
             label={label}
             Icon={Icon}
             description={DESCRICOES_DO_GUIA[screen]}
-            badge={screen === 'social' ? pendenciasSocial.total : 0}
+            badge={screen === 'social' ? pendenciasSocial.total : screen === 'mercado' ? pendenciasMercado : 0}
             // PH-287: aqui a frase e VISIVEL, nao so acessivel. Este sheet e a
             // tela em que o jogador chega procurando "o que e que esta aceso", e
             // ele tem espaco pra uma linha embaixo do rotulo — a doca, com oito
@@ -413,8 +436,6 @@ export function SheetMais() {
             detalhe={screen === 'social' ? fraseDasPendencias(pendenciasSocial) : null}
             trancado={tranca(screen)}
             onClick={() => {
-              const passo = tranca(screen)
-              if (passo) return avisarTrancado(passo)
               toggleScreen(screen)
               setMoreOpen(false)
             }}

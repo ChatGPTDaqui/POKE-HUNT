@@ -39,6 +39,7 @@ describe('navegação Jornada', () => {
     expect(journeyCss).toContain('minmax(0, 1fr) max(52px, 3.6em) minmax(0, 1fr)')
   })
   it('mantém o aviso de mensagens apenas no Social, fora de Mais', () => {
+    useUiStore.setState({ viewportWidth: 1366, viewportHeight: 844, coarsePointer: false })
     pendencias.total = 2
     pendencias.descricao = '1 mensagem por ler e 1 item por coletar'
     render(<ActionDock />)
@@ -46,7 +47,15 @@ describe('navegação Jornada', () => {
     expect(within(social).getByLabelText('Social: 1 mensagem por ler e 1 item por coletar')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Mais' }).textContent).not.toContain('2')
   })
-  it.each([320, 390, 600, 844, 1366])('mantém nove destinos na mesma ordem e Hunt no quinto slot em %ipx', width => {
+  // Celular (12/12/2026): Pokédex, Social e Mercado descem para o Mais e a barra
+  // deixa de rolar de lado.
+  it.each([320, 390, 600])('no celular a barra tem seis destinos, sem rolar, em %ipx', width => {
+    useUiStore.setState({ viewportWidth: width, viewportHeight: 844 })
+    render(<ActionDock />)
+    const nomes = within(screen.getByRole('navigation')).getAllByRole('button').map(b => b.getAttribute('aria-label'))
+    expect(nomes).toEqual(['Equipe', 'Mochila', 'Hunt', 'Loja', 'Hospital', 'Mais'])
+  })
+  it.each([844, 1366])('mantém nove destinos na mesma ordem e Hunt no quinto slot em %ipx', width => {
     useUiStore.setState({ viewportWidth: width, viewportHeight: width === 844 ? 390 : 844 })
     render(<ActionDock />)
     const nomes = within(screen.getByRole('navigation')).getAllByRole('button').map(b => b.getAttribute('aria-label'))
@@ -58,6 +67,7 @@ describe('navegação Jornada', () => {
     expect(within(screen.getByRole('navigation')).getByText('Hospital')).toBeTruthy()
   })
   it('abre Social diretamente pela barra', () => {
+    useUiStore.setState({ viewportWidth: 1366, coarsePointer: false })
     render(<ActionDock />)
     fireEvent.click(screen.getByRole('button', { name: 'Social' }))
     expect(useUiStore.getState().currentScreen).toBe('social')
@@ -72,7 +82,7 @@ describe('navegação Jornada', () => {
     expect(useUiStore.getState().currentScreen).toBe('equipe')
   })
   it('no Hospital com outra tela aberta, só a tela aberta fica acesa', () => {
-    useUiStore.setState({ currentScreen: 'mercado' })
+    useUiStore.setState({ currentScreen: 'mercado', viewportWidth: 1366, coarsePointer: false })
     render(<ActionDock />)
     const hospital = screen.getByRole('button', { name: 'Hospital' })
     expect(hospital.getAttribute('aria-pressed')).toBe('false')
@@ -101,14 +111,14 @@ describe('navegação Jornada', () => {
     expect(TELAS_NA_COLUNA.map(d => d.screen)).toEqual(['calc', 'pvp', 'tasks', 'especialidades'])
     const coluna = document.querySelector<HTMLElement>('[data-journey-shortcuts]')!
     expect(within(coluna).getAllByRole('button').map(b => b.getAttribute('aria-label')))
-      .toEqual(['Missões', 'Calculadora', 'PvP', 'Contratos', 'Especialidades'])
+      .toEqual(['Missões', 'Calculadora', 'PvP', 'Contratos', 'Especialidades', 'Bônus de atributos'])
     expect(within(coluna).queryByRole('button', { name: /Perfil do treinador/ })).toBeNull()
     expect(coluna.textContent).not.toContain('Missões')
     fireEvent.click(screen.getByRole('button', { name: 'Missões' }))
     expect(useUiStore.getState().currentScreen).toBe('missoes')
   })
   it('agrupa o guia sem perder destinos ou repetir os atalhos fixos', () => {
-    useUiStore.setState({ moreOpen: true })
+    useUiStore.setState({ moreOpen: true, viewportWidth: 1366, coarsePointer: false })
     render(<div id="camada-hud"><SheetMais /></div>)
     const social = screen.getByRole('region', { name: 'Encontrar outros treinadores' })
     expect(within(social).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Troca', 'Ranking'])
@@ -117,7 +127,17 @@ describe('navegação Jornada', () => {
     // Destino novo na grade sem grupo aqui some do celular (Ginasios, 23/10/2026).
     const noGuia = [...social.querySelectorAll('button'), ...tools.querySelectorAll('button')].map(b => b.getAttribute('aria-label'))
     expect(noGuia.sort()).toEqual(destinosDaGrade().map(d => d.label).sort())
-    fireEvent.click(within(tools).getByRole('button', { name: 'Wiki' }))
+    cleanup()
+    useUiStore.setState({ viewportWidth: 390, coarsePointer: true })
+    render(<div id="camada-hud"><SheetMais /></div>)
+    const colecao = screen.getByRole('region', { name: 'Coleção e comércio' })
+    expect(within(colecao).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Pokédex', 'Mercado'])
+    expect(within(screen.getByRole('region', { name: 'Encontrar outros treinadores' })).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Social', 'Troca', 'Ranking'])
+    cleanup()
+    useUiStore.setState({ viewportWidth: 1366, coarsePointer: false })
+    render(<div id="camada-hud"><SheetMais /></div>)
+    const tools2 = screen.getByRole('region', { name: 'Consultar e ajustar' })
+    fireEvent.click(within(tools2).getByRole('button', { name: 'Wiki' }))
     expect(useUiStore.getState().currentScreen).toBe('wiki')
     expect(useUiStore.getState().moreOpen).toBe(false)
   })
