@@ -4961,6 +4961,8 @@ const ES: Dicionario = {
   "Quando alguém captura um shiny, todos os jogadores veem um anúncio no centro da tela por {0} segundos (clique para fechar).": "Cuando alguien captura un shiny, todos los jugadores ven un anuncio en el centro de la pantalla durante {0} segundos (haz clic para cerrar).",
   "✦ Shiny capturado! ✦": "✦ ¡Shiny capturado! ✦",
   "Fechar anúncio de shiny": "Cerrar anuncio de shiny",
+  "Primeiros Passos mais leves": "Primeros Pasos más ligeros",
+  "O passo \"Cumpra um contrato\" saiu dos Primeiros Passos: era difícil demais para o começo do jogo.": "El paso \"Cumple un contrato\" salió de los Primeros Pasos: era demasiado difícil para el inicio del juego.",
   "Drops só confirmados": "Solo drops confirmados",
   "Pedras e outros itens dropados agora só aparecem na Mochila depois que o servidor confirma, como já acontece com TMs: nada mais some depois de aparecer.": "Las piedras y otros objetos obtenidos ahora solo aparecen en la Mochila después de que el servidor los confirma, como ya ocurre con las MT: nada desaparece después de aparecer.",
   "EXP sem penalidade por nível e TM confirmado": "EXP sin penalización por nivel y MT confirmadas",
