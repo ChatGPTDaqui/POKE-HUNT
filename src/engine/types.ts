@@ -593,7 +593,7 @@ export interface WorldEffect {
   id: string
   type: EffectType
   /** 'habilidade' = nome de trait ativada, desenhado com placa propria. */
-  estilo?: 'habilidade'
+  estilo?: 'habilidade' | 'semResultado'
   x: number
   y: number
   targetX?: number

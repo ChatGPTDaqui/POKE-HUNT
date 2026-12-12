@@ -13,6 +13,17 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.25',
+    date: '2026-12-12',
+    title: 'Baú offline no POKE certo e shiny para todos',
+    highlights: [
+      'O baú do farm offline agora usa sempre a última hunt e o POKE que estava em campo: a EXP vai para ele e as capturas vêm daquela hunt.',
+      'Ao abrir o baú, a barra de EXP do seu POKE sobe na hora, com LEVEL UP a cada nível, e os níveis aparecem no card de comemoração.',
+      'O treinador voltou a arremessar Pokébolas na captura automática.',
+      'Quando alguém captura um shiny, todos os jogadores veem um anúncio no centro da tela por 5 segundos (clique para fechar).',
+    ],
+  },
+  {
     version: '9.24',
     date: '2026-12-12',
     title: 'Campo de batalha mais vivo',

@@ -153687,6 +153687,19 @@ function updateAutoHeal(world, gameState, dt) {
 	usarPocao();
 	return events;
 }
+/**
+* A bola que o auto-catch JOGARIA neste POKE, sem sortear nem gastar nada.
+* Sob autoridade o cliente nao captura (11/12/2026), mas o treinador continua
+* arremessando: o resultado vem do servidor.
+*/
+function bolaDoAutoCatch(gameState, defeatedPoke) {
+	if (!gameState.autoToggles.autoCatch) return null;
+	const rule = gameState.autoCatchRules.find((r) => r.speciesId === defeatedPoke.speciesId);
+	if (rule) return rule.ballItemId && gameState.hasItem(rule.ballItemId, 1) ? rule.ballItemId : null;
+	const config = gameState.autoCatchConfig;
+	const ballId = defeatedPoke.isShiny && config.catchShinyEnabled ? config.shinyBallId : config.ballId;
+	return ballId && gameState.hasItem(ballId, 1) ? ballId : null;
+}
 function maybeAutoCatch(rng, gameState, defeatedPoke, ehProtetor = false) {
 	if (!gameState.autoToggles.autoCatch) return null;
 	const rule = gameState.autoCatchRules.find((r) => r.speciesId === defeatedPoke.speciesId);
@@ -154912,6 +154925,10 @@ var anuncioDoChefeStore = createStore()((set) => ({
 	} }),
 	encerrar: (id) => set((s) => s.atual?.id === id ? { atual: null } : s)
 }));
+//#endregion
+//#region src/engine/simulation.ts
+/** Arremesso sem resultado: quadros do comeco da tira (voo + balanco), antes de abrir. */
+var QUADROS_SEM_RESULTADO = 24;
 var formulaEngine = createFormulaEngine(FORMULAS);
 formulaEngine.evalOrDefault("OFFLINE_FARM_MAX_HOURS", 6);
 var OFFLINE_SIM_STEP_SECONDS = formulaEngine.evalOrDefault("OFFLINE_SIM_STEP_SECONDS", .1);
@@ -155639,6 +155656,20 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 				duration: duracao
 			}));
 			atrasoDoToastMs = (2 + duracao) * 1e3;
+		} else if (world.salaSobAutoridade && !world.mapDef.noCatch) {
+			const bola = bolaDoAutoCatch(gameState, enemy.poke);
+			if (bola) world.effects.push(createWorldEffect(world.counters, {
+				type: "captureAnim",
+				x: enemy.x,
+				y: enemy.y,
+				targetX: enemy.x,
+				targetY: enemy.y,
+				ballItemId: bola,
+				success: false,
+				estilo: "semResultado",
+				delay: 2,
+				duration: QUADROS_SEM_RESULTADO * captureAnimFrameDuration()
+			}));
 		}
 		if (captureResult) {
 			const inimigoEraShiny = Boolean(enemy.poke.isShiny);
@@ -156662,8 +156693,12 @@ function taxaDoFarm(perf, fimDaAmostraMs, mapId, pokeUid) {
 		taxa: t,
 		dominada: false
 	};
-	if (perf.faseDominada && MAPS[perf.faseDominada.mapId]) return {
-		taxa: perf.faseDominada,
+	if (perf.faseDominada && MAPS[perf.faseDominada.mapId] && MAPS[mapId]) return {
+		taxa: {
+			...perf.faseDominada,
+			mapId,
+			pokeUid
+		},
 		dominada: true
 	};
 	return t;

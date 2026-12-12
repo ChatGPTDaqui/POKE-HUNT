@@ -1992,6 +1992,8 @@ function drawCaptureAnim(ctx: CanvasRenderingContext2D, effect: WorldEffect): vo
   // em data/captureAnim.ts.
   ctx.save()
   ctx.imageSmoothingEnabled = false
+  // Arremesso sob autoridade: some no balanco, sem mostrar se pegou.
+  if (effect.estilo === 'semResultado') ctx.globalAlpha = Math.max(0, Math.min(1, (1 - effectProgress(effect)) / 0.3))
   ctx.drawImage(
     img, frame.sx, frame.sy, frame.sw, frame.sh,
     effect.targetX! - largura * CAPTURE_ANIM_ANCHOR_X,

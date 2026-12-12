@@ -5,6 +5,9 @@
 import { useEffect, useState } from 'react'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { coletarFarmOffline } from '@/data/remote/autoridade'
+import { SPECIES, type PokeInstance } from '@/data/pokes'
+import { useCelebracaoStore } from '@/stores/celebracaoStore'
+import { XpDoBau, type XpAntesDepois } from './XpDoBau'
 import type { OfflineSimSummary } from '@/engine/systems/offlineSimSystem'
 import { CorpoResumoOffline } from '@/components/modals/OfflineFarmModal'
 import { GameButton } from '@/components/game/controls'
@@ -84,6 +87,7 @@ export function BauOfflineCentral() {
   const [fase, setFase] = useState<'fechado' | 'abrindo' | 'aberto'>('fechado')
   const [resumo, setResumo] = useState<OfflineSimSummary | null>(null)
   const [erro, setErro] = useState(false)
+  const [xpDoPoke, setXpDoPoke] = useState<XpAntesDepois | null>(null)
   const ouro = useContador(resumo?.gold ?? 0, fase === 'aberto')
   const xp = useContador(resumo?.xp ?? 0, fase === 'aberto')
 
@@ -93,8 +97,10 @@ export function BauOfflineCentral() {
   const abrir = async () => {
     setErro(false)
     setFase('abrindo')
+    const antes = useGameStateStore.getState().team.map((p) => ({ uid: p.uid, level: p.level, exp: p.exp }))
     const [r] = await Promise.all([coletarFarmOffline(), new Promise((ok) => setTimeout(ok, 900))])
     if (!r) { setFase('fechado'); setErro(true); return }
+    setXpDoPoke(xpGanhoNoBau(antes, useGameStateStore.getState().team))
     setResumo(r)
     setFase('aberto')
   }
@@ -136,15 +142,41 @@ export function BauOfflineCentral() {
               {resumo.xp > 0 && <Destaque rotulo="EXP" valor={`+${fmt.format(xp)}`} cor="#7dd3fc" atraso={300} />}
               {resumo.captures.length > 0 && <Destaque rotulo="capturas" valor={String(resumo.captures.length)} cor="var(--color-ok)" atraso={450} />}
             </div>
+            {xpDoPoke && <XpDoBau x={xpDoPoke} />}
             <div className="bau-entra vidro-flutua max-h-[45vh] w-full overflow-y-auto rounded-[.7em] p-[.7em] text-left text-[.85em]" style={{ animationDelay: '600ms' }}>
               <CorpoResumoOffline summary={resumo} />
             </div>
             <div className="bau-entra" style={{ animationDelay: '750ms' }}>
-              <GameButton variant="primary" onClick={() => { setResumo(null); setDispensado(true) }}>Coletar</GameButton>
+              <GameButton variant="primary" onClick={() => { celebrarNiveisDoBau(xpDoPoke); setResumo(null); setDispensado(true) }}>Coletar</GameButton>
             </div>
           </>
         )}
       </div>
     </div>
   )
+}
+
+/** O POKE do time que mais ganhou EXP na coleta, com o antes e o depois. */
+export function xpGanhoNoBau(
+  antes: { uid: string; level: number; exp: number }[], depois: PokeInstance[],
+): XpAntesDepois | null {
+  let melhor: XpAntesDepois | null = null
+  for (const p of depois) {
+    const a = antes.find((x) => x.uid === p.uid)
+    if (!a || p.exp <= a.exp) continue
+    if (melhor && p.exp - a.exp <= melhor.expDepois - melhor.expAntes) continue
+    melhor = { especieId: p.speciesId, isShiny: Boolean(p.isShiny), nivelAntes: a.level, expAntes: a.exp, nivelDepois: p.level, expDepois: p.exp }
+  }
+  return melhor
+}
+
+/** Ao fechar o baú: os níveis ganhos viram as celebrações do facecard. */
+export function celebrarNiveisDoBau(x: XpAntesDepois | null): void {
+  if (!x) return
+  const nome = SPECIES[x.especieId]?.name ?? x.especieId
+  for (let n = x.nivelAntes + 1; n <= x.nivelDepois; n++) {
+    useCelebracaoStore.getState().celebrar({
+      tipo: 'nivel', especieId: x.especieId, nome, nivelInicial: n - 1, nivel: n, ganhos: null, golpesNovos: [], isShiny: x.isShiny,
+    })
+  }
 }

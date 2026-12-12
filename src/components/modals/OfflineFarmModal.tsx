@@ -234,7 +234,7 @@ export function CorpoResumoOffline({ summary }: { summary: OfflineSimSummary }) 
   )
 }
 
-export function OfflineFarmModal({ summary, onClose }: { summary: OfflineSimSummary; onClose: () => void }) {
+export function OfflineFarmModal({ summary, onClose, children }: { summary: OfflineSimSummary; onClose: () => void; children?: React.ReactNode }) {
   return (
     <Painel
       winKey="offline"
@@ -257,6 +257,7 @@ export function OfflineFarmModal({ summary, onClose }: { summary: OfflineSimSumm
         </div>
       }
     >
+      {children}
       <CorpoResumoOffline summary={summary} />
     </Painel>
   )
