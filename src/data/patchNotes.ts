@@ -13,6 +13,14 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.28',
+    date: '2026-12-12',
+    title: 'Primeiros Passos mais leves',
+    highlights: [
+      'O passo "Cumpra um contrato" saiu dos Primeiros Passos: era difícil demais para o começo do jogo.',
+    ],
+  },
+  {
     version: '9.27',
     date: '2026-12-12',
     title: 'Drops só confirmados',
