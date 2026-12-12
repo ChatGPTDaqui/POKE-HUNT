@@ -5,7 +5,7 @@
 do $$
 declare s text; def text; novo text; velho text;
 begin
-  foreach s in array array['public','dev'] loop
+  foreach s in array array['public'] loop
     if to_regprocedure(s || '.reivindicar_passo(text)') is null then continue; end if;
     def := pg_get_functiondef((s || '.reivindicar_passo(text)')::regprocedure);
     velho := 'exists (select 1 from ' || s || '.species_evolution_options o where o.evolves_to = pi.species_id)';
