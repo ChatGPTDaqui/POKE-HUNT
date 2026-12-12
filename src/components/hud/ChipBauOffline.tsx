@@ -7,6 +7,8 @@ import { useState } from 'react'
 import { TreasureChest } from '@phosphor-icons/react'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { coletarFarmOffline } from '@/data/remote/autoridade'
+import { celebrarNiveisDoBau, xpGanhoNoBau } from '@/components/modals/BauOfflineCentral'
+import { XpDoBau, type XpAntesDepois } from '@/components/modals/XpDoBau'
 import { OfflineFarmModal } from '@/components/modals/OfflineFarmModal'
 import type { OfflineSimSummary } from '@/engine/systems/offlineSimSystem'
 
@@ -25,15 +27,22 @@ export function ChipBauOffline() {
   const bau = useGameStateStore((s) => s.perfStats.bauPendente)
   const [coletando, setColetando] = useState(false)
   const [resumo, setResumo] = useState<OfflineSimSummary | null>(null)
+  const [xp, setXp] = useState<XpAntesDepois | null>(null)
 
-  if (resumo) return <OfflineFarmModal summary={resumo} onClose={() => setResumo(null)} />
+  if (resumo) return (
+    <OfflineFarmModal summary={resumo} onClose={() => { celebrarNiveisDoBau(xp); setResumo(null) }}>
+      {xp && <XpDoBau x={xp} />}
+    </OfflineFarmModal>
+  )
   if (!bau || bau.creditadoSegundos <= 0) return null
 
   const pct = Math.min(100, (bau.creditadoSegundos / TETO_SEGUNDOS) * 100)
   const coletar = async () => {
     setColetando(true)
+    const antes = useGameStateStore.getState().team.map((p) => ({ uid: p.uid, level: p.level, exp: p.exp }))
     const r = await coletarFarmOffline()
     setColetando(false)
+    if (r) setXp(xpGanhoNoBau(antes, useGameStateStore.getState().team))
     if (r) setResumo(r)
   }
 

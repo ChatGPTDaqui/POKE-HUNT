@@ -43,4 +43,15 @@ describe('captura sob autoridade do servidor', () => {
     const { gastou } = abater(false)
     expect(gastou).toBe(1)
   })
+
+  it('sob autoridade o treinador ainda ARREMESSA, sem resultado (12/12/2026)', () => {
+    const world = mundo()
+    world.salaSobAutoridade = true
+    const inimigo = world.enemies.find((e) => !e.isProtetor)!
+    const antes = useGameStateStore.getState().items.poke_ball
+    handleEnemyDefeated(world, inimigo, useGameStateStore.getState(), {})
+    const bola = world.effects.find((e) => e.type === 'captureAnim')
+    expect(bola).toMatchObject({ estilo: 'semResultado', ballItemId: 'poke_ball' })
+    expect(useGameStateStore.getState().items.poke_ball).toBe(antes)
+  })
 })
