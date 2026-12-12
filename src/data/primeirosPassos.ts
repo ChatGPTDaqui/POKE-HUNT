@@ -84,7 +84,7 @@ export const PRIMEIROS_PASSOS: PassoDef[] = [
   {
     id: 'nivel_5',
     titulo: 'Leve um POKE ao Lv 5',
-    dica: 'Cada abate dá EXP. Deixe a caçada rodando.',
+    dica: 'Cada vitória dá EXP. Deixe a caçada rodando.',
     alvo: 5,
     atual: s => Math.max(0, ...s.team.map(p => p.level)),
     recompensa: { ouro: 0, itens: [{ itemId: 'super_potion', quantidade: 10 }] },
@@ -147,7 +147,7 @@ export const PRIMEIROS_PASSOS: PassoDef[] = [
   {
     id: 'treinador_10',
     titulo: 'Chegue ao Lv 10 de Treinador',
-    dica: 'O treinador ganha EXP junto com o POKE em todo abate.',
+    dica: 'O treinador ganha EXP junto com o POKE em toda vitória.',
     alvo: 10,
     atual: s => s.trainer.level,
     recompensa: { ouro: 0, itens: [{ itemId: 'ultra_ball', quantidade: 50 }] },

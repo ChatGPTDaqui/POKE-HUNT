@@ -92,7 +92,7 @@ export function ProgressoTab() {
   return (
     <div className="space-y-2">
       <WikiCard title="Nível, EXP e a equipe">
-        Seu POKE em campo ganha EXP por abate e sobe de nível sozinho. A <b>Equipe</b> são os até{' '}
+        Seu POKE em campo ganha EXP por vitória e sobe de nível sozinho. A <b>Equipe</b> são os até{' '}
         <b>{MAX_TEAM_SIZE}</b> POKEs que andam com você; só um fica em campo por vez, e é ele que ganha a EXP.
         O resto dos seus POKEs vive na <b>Mochila</b>.
         <br />
@@ -127,10 +127,10 @@ export function ProgressoTab() {
         entrarem na bola.
       </WikiCard>
 
-      <WikiCard title="Vender captura rende muito mais que matar">
+      <WikiCard title="Vender captura rende muito mais que derrotar">
         Isto é o eixo da economia do jogo e não é acidente de balanceamento: o preço de venda de um POKE tem um{' '}
-        <b>piso alto</b>, e o ouro por abate não tem. Medido na caçada inicial, o mesmo período rendeu cerca
-        de <b>20x mais ouro vendendo capturas</b> do que abatendo.
+        <b>piso alto</b>, e o ouro por vitória não tem. Medido na caçada inicial, o mesmo período rendeu cerca
+        de <b>20x mais ouro vendendo capturas</b> do que derrotando.
         <br />
         <br />
         Consequência prática: se você quer ouro, ligue o Auto-Catch e venda o que não presta. O valor sobe com
@@ -158,7 +158,7 @@ export function ProgressoTab() {
         </ul>
         <div className="mt-[.5em]">
           As <b>Pedras</b> (uma por tipo elemental) <b>não são compráveis em lugar nenhum</b> — só caem de
-          abate, do tipo do POKE derrotado. Elas são o material da evolução especial e das Especialidades, e é
+          vitória, do tipo do POKE derrotado. Elas são o material da evolução especial e das Especialidades, e é
           por isso que os dois disputam o mesmo estoque.
         </div>
       </WikiCard>
@@ -214,9 +214,9 @@ export function ProgressoTab() {
 
       <WikiCard title="Contratos e ovos">
         Em <b>Missões › Contratos</b>, um mural traz <b>{CONTRATOS_POR_DIA} contratos por dia</b>, renovados à
-        meia-noite (horário de Brasília). Cada contrato pede abates de uma espécie dos biomas que você já
+        meia-noite (horário de Brasília). Cada contrato pede vitórias de uma espécie dos biomas que você já
         liberou — ou, nos contratos <b>shiny</b>, derrotar um shiny dela — e paga um <b>ovo</b> da forma base
-        dessa espécie. Só contam os abates feitos depois que o contrato aparece. Dá para trocar os contratos
+        dessa espécie. Só contam as vitórias feitos depois que o contrato aparece. Dá para trocar os contratos
         ainda não entregues por diamantes; o preço dobra a cada troca no mesmo dia.
         <br />
         <br />
@@ -242,7 +242,7 @@ export function ProgressoTab() {
             resistências e <b>onde encontrar cada uma</b>. É por aqui que se decide para qual bioma ir.
           </li>
           <li>
-            <b>Bestiário</b> — quantos você já abateu de cada espécie, normal e shiny, com estágios de
+            <b>Bestiário</b> — quantos você já derrotou de cada espécie, normal e shiny, com estágios de
             progresso. Hoje ele é <b>só registro</b>: os estágios não pagam recompensa nenhuma ainda, e a
             própria tela diz isso.
           </li>

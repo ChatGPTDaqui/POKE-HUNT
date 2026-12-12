@@ -451,7 +451,7 @@ export function PokedexMenu() {
             value={search}
             onChange={(e) => aoDigitarBusca(e.target.value)}
           />
-          <GameButton aria-pressed={shinyView} title="Mostrar só os abates shiny" onClick={() => setShinyView((v) => !v)}>
+          <GameButton aria-pressed={shinyView} title="Mostrar só as vitórias shiny" onClick={() => setShinyView((v) => !v)}>
             ✨ Shiny
           </GameButton>
           <SegmentedTabs
@@ -500,7 +500,7 @@ export function PokedexMenu() {
                 </div>
               </div>
               <span className="shrink-0 text-[.8em] text-menu-muted">
-                {shinyView ? `✨ ${kills}` : `Abates: ${kills}`}
+                {shinyView ? `✨ ${kills}` : `Vitórias: ${kills}`}
               </span>
             </button>
         )

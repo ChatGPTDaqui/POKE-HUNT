@@ -46,7 +46,7 @@ function Ticker({ onOpen }: { onOpen: () => void }) {
   // devolve `undefined` enquanto a aba esta VAZIA, e ela recebe as 23 chamadas
   // de canal `world` (erro de rede, "Equipe curada!", recusa do servidor).
   // Depois da primeira delas o ticker ficava preso naquela frase para sempre, e
-  // o canal `combat` — abate com ouro, level up, captura falhada, auto-pot,
+  // o canal `combat` — vitória com ouro, level up, captura falhada, auto-pot,
   // auto-revive — nao aparecia mais nunca.
   //
   // O agravante e o regime: no compacto o ticker e o UNICO canal de chat (so

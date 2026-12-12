@@ -196,7 +196,7 @@ export const GLOSSARIO = {
   sala: {
     titulo: 'Sala',
     corpo: [
-      `Cada estágio tem de ${SALAS_POR_ESTAGIO[0]} a ${SALAS_POR_ESTAGIO[SALAS_POR_ESTAGIO.length - 1]} salas — mais salas nos estágios mais fundos —, e cada uma pede ${ABATES_POR_SALA} abates pra limpar.`,
+      `Cada estágio tem de ${SALAS_POR_ESTAGIO[0]} a ${SALAS_POR_ESTAGIO[SALAS_POR_ESTAGIO.length - 1]} salas — mais salas nos estágios mais fundos —, e cada uma pede ${ABATES_POR_SALA} vitórias pra limpar.`,
       'A cada sala o cenário muda e os selvagens sobem de nível — a hunt afunda conforme você limpa.',
       `Limpar a última fecha o estágio: você enfrenta o Lord dele e o estágio seguinte abre.`,
     ],
@@ -216,7 +216,7 @@ export const GLOSSARIO = {
     titulo: 'Sala especial',
     corpo: [
       'Lugar raro do anime e dos jogos, como a Zona Safári e o Monte Lua. Toda troca de sala tem uma chance pequena de cair numa.',
-      'Alguns Pokémon só nascem nelas, e cada abate pode soltar uma Pedra extra do tipo do lugar.',
+      'Alguns Pokémon só nascem nelas, e cada vitória pode soltar uma Pedra extra do tipo do lugar.',
     ],
     wiki: 'Mundo',
   },
@@ -227,7 +227,7 @@ export const GLOSSARIO = {
   protetorDaSala: {
     titulo: 'Guardião e Lord',
     corpo: [
-      'Sala com Guardião ou Lord não avança só com os abates: enquanto ele estiver vivo, ela fica parada mesmo com a barra cheia.',
+      'Sala com Guardião ou Lord não avança só com as vitórias: enquanto ele estiver vivo, ela fica parada mesmo com a barra cheia.',
       'O Lord é o último do estágio, e derrotar ele é o que libera o estágio seguinte daquele bioma.',
     ],
     wiki: 'Hunts',
@@ -236,8 +236,8 @@ export const GLOSSARIO = {
   carteira: {
     titulo: 'Ouro e diamante',
     corpo: [
-      'Ouro sai de abate, de item vendido e do Mercado. É com ele que se compra na Loja e se paga o Hospital.',
-      'Diamante é a moeda rara: ele não cai de abate.',
+      'Ouro sai de vitória, de item vendido e do Mercado. É com ele que se compra na Loja e se paga o Hospital.',
+      'Diamante é a moeda rara: ele não cai de vitória.',
     ],
     wiki: 'Economia',
   },

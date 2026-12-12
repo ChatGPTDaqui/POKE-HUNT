@@ -204,8 +204,8 @@ function DetalheEspecie({
       </div>
 
       <div className="grid grid-cols-2 gap-[.4em] text-[.8em]">
-        <Caixa label="Abates normais" valor={fmt.format(p.normal)} />
-        <Caixa label="Abates shiny" valor={fmt.format(p.shiny)} />
+        <Caixa label="Vitórias normais" valor={fmt.format(p.normal)} />
+        <Caixa label="Vitórias shiny" valor={fmt.format(p.shiny)} />
         <Caixa label="Total" valor={fmt.format(p.total)} />
         <Caixa label="Estágio" valor={`${p.stage}/${STAGE_THRESHOLDS.length}`} />
       </div>
@@ -258,7 +258,7 @@ function DetalheEspecie({
           numero que nao faz nada. */}
       <p className="text-[.75em] text-menu-muted">
         As recompensas de estágio (tokens e Runas) ainda não existem no jogo — por enquanto o Bestiário só
-        acompanha o progresso real de abates.
+        acompanha o progresso real de vitórias.
       </p>
     </div>
   )

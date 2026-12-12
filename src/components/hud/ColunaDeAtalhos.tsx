@@ -8,10 +8,11 @@ import { abaInicial, totalDePendencias, TELA_VIROU_ABA } from '@/data/abasDeMiss
 import { NotificationBadge } from '@/components/game/NotificationBadge'
 import { Explicacao } from '@/components/shared/Explicacao'
 import type { ReactNode } from 'react'
+import { BotaoBonusDeAtributos } from './BotaoBonusDeAtributos'
 import { useUiStore, useDeviceMode, type ScreenName } from '@/stores/uiStore'
 import { cn } from '@/lib/utils'
 import { MarcaDeCadeado } from '@/features/primeirosPassos/MarcaDeCadeado'
-import { avisarTrancado, useTrancas } from '@/features/primeirosPassos/useDesbloqueio'
+import { useTrancas } from '@/features/primeirosPassos/useDesbloqueio'
 import { useDestaqueDoPasso } from '@/features/primeirosPassos/useDestaqueDoPasso'
 import { usePassosStore } from '@/stores/passosStore'
 import { PRIMEIROS_PASSOS } from '@/data/primeirosPassos'
@@ -96,8 +97,6 @@ export function ColunaDeAtalhos() {
           aria-label={label}
           aria-pressed={estaAberta(screen)}
           onClick={() => {
-            const passo = tranca(screen)
-            if (passo) return avisarTrancado(passo)
             destaques[screen]?.aoTocar()
             toggleScreen(screen)
           }}
@@ -111,6 +110,9 @@ export function ColunaDeAtalhos() {
           <Icon className="shrink-0 text-[1.15em]" weight={estaAberta(screen) ? 'fill' : 'regular'} />
         </button></ShortcutHint>
       ))}
+      {/* Celular (12/12/2026): o Bônus cobria "Sugestões e melhorias" no canto
+          esquerdo; aqui ele vira mais um atalho. No PC ele fica no cabeçalho. */}
+      {useDeviceMode().mode === 'compacto' && <BotaoBonusDeAtributos comoAtalho />}
     </div>
   )
 }

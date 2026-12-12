@@ -1,3 +1,5 @@
+import { VitrineTrancada } from '@/features/primeirosPassos/VitrineTrancada'
+import { usePassoQueTranca } from '@/features/primeirosPassos/useDesbloqueio'
 // Hospeda a janela de menu aberta (uma por vez) dentro do GameWindow
 // compartilhado.
 //
@@ -113,6 +115,7 @@ export function ScreenOverlay() {
   const currentScreen = useUiStore((s) => s.currentScreen)
   const closeScreen = useUiStore((s) => s.closeScreen)
   // Ovo na equipe ocupa vaga (20/10/2026).
+  const trancaDaTela = usePassoQueTranca(currentScreen)
   const teamSize = useGameStateStore((s) => s.team.length + s.ovos.filter((ovo) => ovo.naEquipe).length)
 
   if (!currentScreen) return null
@@ -138,7 +141,7 @@ export function ScreenOverlay() {
       onClose={closeScreen}
       title={<span className="journey-title"><RouteDecoration /><EquipmentArt kind={ART[currentScreen] ?? 'guide'} /><span>{title}</span></span>}
     >
-      <Panel />
+      {trancaDaTela ? <VitrineTrancada passoId={trancaDaTela}><Panel /></VitrineTrancada> : <Panel />}
     </Painel>
   )
 }

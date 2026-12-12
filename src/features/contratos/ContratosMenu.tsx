@@ -86,7 +86,7 @@ export function ContratosMenu() {
 
       <ListaDeOvos onde="todos" titulo="Seus ovos" />
       <p className="text-[.75em] text-menu-muted">
-        O ovo choca com abates enquanto estiver na equipe (ocupa uma das 6 vagas). Na Mochila ele espera.
+        O ovo choca com vitórias enquanto estiver na equipe (ocupa uma das 6 vagas). Na Mochila ele espera.
       </p>
     </div>
   )
@@ -114,7 +114,7 @@ function CartaoDeContrato({ contrato: c, indice }: { contrato: Contrato; indice:
       toast(await reivindicar(c.slot))
     } catch (e) {
       const m = e instanceof Error ? e.message : String(e)
-      toast(/cumprido/i.test(m) ? 'Quase lá! Os últimos abates ainda estão sincronizando (até 30 s).' : m, 'error')
+      toast(/cumprido/i.test(m) ? 'Quase lá! As últimas vitórias ainda estão sincronizando (até 30 s).' : m, 'error')
     } finally {
       setOcupado(false)
     }

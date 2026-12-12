@@ -135,7 +135,7 @@ export function SalaChip({ embutido = false, resumo = false }: { embutido?: bool
     `Sala ${sala.indice + 1} de ${salas}`,
     nome,
     janela ? `selvagens de Lv ${janela[0]} a ${janela[1]}` : null,
-    `faltam ${restantes} de ${ABATES_POR_SALA} abates`,
+    `faltam ${restantes} de ${ABATES_POR_SALA} vitórias`,
     sala.ciclos > 0 ? `ciclo ${sala.ciclos + 1}` : null,
   ].filter(Boolean).join(' · ')
 

@@ -107,9 +107,9 @@ function useOferta() {
       return { tipo: 'pronto' as const, item: 'login' as const, titulo: especial ? `Prêmio da semana: dia ${k}` : `Login do mês: dia ${k}`, recompensa: recompensaDoLogin(k, nivel) }
     }
     const pronta = METAS_DO_DIA.find(m => !coletados.has(m.id) && abates >= m.alvo)
-    if (pronta) return { tipo: 'pronto' as const, item: pronta.id, titulo: `Meta do dia: ${pronta.alvo} abates`, recompensa: recompensaDaMeta(pronta.id, nivel) }
+    if (pronta) return { tipo: 'pronto' as const, item: pronta.id, titulo: `Meta do dia: ${pronta.alvo} vitórias`, recompensa: recompensaDaMeta(pronta.id, nivel) }
     const proxima = METAS_DO_DIA.find(m => !coletados.has(m.id))
-    if (proxima) return { tipo: 'andando' as const, item: proxima.id, titulo: `Meta do dia: ${proxima.alvo} abates`, alvo: proxima.alvo, abates, recompensa: recompensaDaMeta(proxima.id, nivel) }
+    if (proxima) return { tipo: 'andando' as const, item: proxima.id, titulo: `Meta do dia: ${proxima.alvo} vitórias`, alvo: proxima.alvo, abates, recompensa: recompensaDaMeta(proxima.id, nivel) }
     return null
   }, [coletados, loginsNoMes, nivel, abates])
 }
@@ -379,7 +379,7 @@ function CorpoDoDiario() {
       )}
       <p className="diario-regra">Um prêmio por dia em que você entra. Perder um dia não zera: o próximo prêmio te espera. Recomeça no dia 1 de cada mês; do dia 29 em diante vale o bônus.</p>
 
-      <h3 className="diario-secao"><Target weight="fill" aria-hidden /> Metas do dia <span className="tabular-nums">{abates} abates hoje</span></h3>
+      <h3 className="diario-secao"><Target weight="fill" aria-hidden /> Metas do dia <span className="tabular-nums">{abates} vitórias hoje</span></h3>
       <div className="diario-metas">
         {METAS_DO_DIA.map((m, i) => {
           const feita = coletados.has(m.id)
@@ -396,7 +396,7 @@ function CorpoDoDiario() {
               <div className="flex items-center gap-[.4em]">
                 <div className="min-w-0 flex-1"><FichasDoPremio premio={r} /></div>
                 {pronta && (
-                  <button type="button" disabled={coletando != null} onClick={acao(m.id, r, `Meta de ${m.alvo} abates!`)}
+                  <button type="button" disabled={coletando != null} onClick={acao(m.id, r, `Meta de ${m.alvo} vitórias!`)}
                     className="diario-meta-coletar jogo-botão">
                     {coletando === m.id ? '…' : 'Coletar'}
                   </button>
@@ -406,7 +406,7 @@ function CorpoDoDiario() {
           )
         })}
       </div>
-      <p className="diario-regra">Contam os abates desde a sua primeira entrada do dia. Viram à meia-noite (Brasília).</p>
+      <p className="diario-regra">Contam as vitórias desde a sua primeira entrada do dia. Viram à meia-noite (Brasília).</p>
     </div>
   )
 }

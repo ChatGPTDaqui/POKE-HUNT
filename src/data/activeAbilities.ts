@@ -164,7 +164,7 @@ export function activeAbilitiesPadrao(species: Species, level: number): string[]
 //
 // POR QUE PRECISAO E RECUO ENTRAM AQUI: sem eles, este default escolhia golpe
 // que a propria IA de combate ja sabia ser pior. `combatSystem#danoEsperado` ja
-// desconta precisao ha levas ("so essa troca vale 15% das kills/hora"), mas
+// desconta precisao ha levas ("so essa troca vale 15% das vitórias/hora"), mas
 // quem MONTA os 4 slots ranqueava por poder cru — entao o golpe bom nem chegava
 // a ser candidato. Caso medido: Typhlosion Nv70 nascia com Inferno (100 de
 // poder, 50% de precisao, cooldown 8s) e Double-Edge (120 de poder, -33% de
