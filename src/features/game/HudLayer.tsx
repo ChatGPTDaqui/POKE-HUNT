@@ -173,8 +173,17 @@ export function HudLayer() {
             mode === 'deitado' ? 'max-w-[38em]' : 'max-w-[52em]',
           )}
         >
-          {!painelAberto && <FaixaDoPasso />}
-          {!chatFlutuante && !painelAberto && <ChatMobile />}
+          {/* Celular (12/12/2026): Passo e chat dividem UMA fileira — empilhados
+              eram duas faixas a mais cobrindo o campo. */}
+          {mode === 'compacto' ? (!painelAberto && (
+            <div className="flex w-full items-end gap-[.35em] [&>*]:min-w-0 [&>*]:flex-1">
+              <FaixaDoPasso />
+              {!chatFlutuante && <ChatMobile />}
+            </div>
+          )) : <>
+            {!painelAberto && <FaixaDoPasso />}
+            {!chatFlutuante && !painelAberto && <ChatMobile />}
+          </>}
           <ActionDock />
         </div>
       </div>

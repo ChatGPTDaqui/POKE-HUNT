@@ -832,7 +832,7 @@ function PainelDoEstagio({
               <>
                 ✨ {sel.nome} é uma sala especial: aparece em {Math.round(CHANCE_DE_SALA_ESPECIAL * 100)}% das trocas
                 de sala (repartido entre as especiais do estágio), nunca na primeira sala da caçada.
-                {sel.pedra ? ' Cada abate pode soltar uma Pedra extra do tipo dela.' : ''}
+                {sel.pedra ? ' Cada vitória pode soltar uma Pedra extra do tipo dela.' : ''}
               </>
             ) : (
               <>

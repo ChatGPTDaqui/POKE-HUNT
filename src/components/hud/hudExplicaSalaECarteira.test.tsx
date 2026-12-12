@@ -64,7 +64,7 @@ describe('o chip de sala explica o que e uma sala (PH-165)', () => {
   it('o chip sozinho nao carrega a explicacao — ela vive na bolha', () => {
     render(<SalaChip />)
     expect(screen.getByText(/Sala/)).toBeTruthy()
-    expect(screen.queryByText(new RegExp(`${ABATES_POR_SALA} abates`))).toBeNull()
+    expect(screen.queryByText(new RegExp(`${ABATES_POR_SALA} vitórias`))).toBeNull()
   })
 
   it('tocar no chip abre os numeros da hunt, e eles saem da MESMA fonte do motor', () => {
@@ -75,7 +75,7 @@ describe('o chip de sala explica o que e uma sala (PH-165)', () => {
     // e o texto ficar pra tras, este caso fica vermelho em vez de a bolha passar
     // a mentir em silencio — que e o modo de falha da regra 3 do glossario.
     expect(screen.getByText(new RegExp(`de ${SALAS_POR_ESTAGIO[0]} a ${SALAS_POR_ESTAGIO[SALAS_POR_ESTAGIO.length - 1]} salas`))).toBeTruthy()
-    expect(screen.getByText(new RegExp(`${ABATES_POR_SALA} abates pra limpar`))).toBeTruthy()
+    expect(screen.getByText(new RegExp(`${ABATES_POR_SALA} vitórias pra limpar`))).toBeTruthy()
   })
 
   it('a bolha diz o que o chip nao coube dizer: faixa de nivel e abates que faltam', () => {
@@ -154,8 +154,8 @@ describe('a carteira mostra o valor exato sem `title=` (PH-165)', () => {
   it('a bolha tambem diz o que cada moeda e', () => {
     render(<Carteira abreviada />)
     tocar(screen.getByText(/1B/))
-    expect(screen.getByText(/Ouro sai de abate/)).toBeTruthy()
-    expect(screen.getByText(/não cai de abate/)).toBeTruthy()
+    expect(screen.getByText(/Ouro sai de vitória/)).toBeTruthy()
+    expect(screen.getByText(/não cai de vitória/)).toBeTruthy()
   })
 
   it('nenhum `title=` sobrou no elemento', () => {

@@ -216,7 +216,7 @@ export const DESCRICAO_DA_TRAIT: Record<string, string> = {
   steadfast: 'Cada flinch sofrido da +1 de Velocidade.',
   stench: '10% de causar flinch com qualquer golpe.',
   sticky_hold: 'O item equipado não pode ser roubado.',
-  sturdy: 'Com o HP cheio, sobrevive com 1 HP a um golpe que mataria.',
+  sturdy: 'Com o HP cheio, sobrevive com 1 HP a um golpe que derrotaria.',
   suction_cups: 'Não pode ser expulso de campo.',
   super_luck: '+1 estágio na chance de crítico.',
   swarm: 'Com 1/3 ou menos do HP, os golpes de INSETO causam 50% a mais.',

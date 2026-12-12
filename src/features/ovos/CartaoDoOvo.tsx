@@ -48,8 +48,8 @@ export function CartaoDoOvo({ ovo }: { ovo: Ovo }) {
         </div>
         <div className="text-[.72em] text-menu-muted">
           {pronto ? 'Pronto para chocar!'
-            : ovo.naEquipe ? `Chocando na equipe · faltam ${fmt.format(ovo.abatesRestantes)} abates`
-              : `Na Mochila não choca · ${fmt.format(ovo.abatesRestantes)} abates na equipe`}
+            : ovo.naEquipe ? `Chocando na equipe · faltam ${fmt.format(ovo.abatesRestantes)} vitórias`
+              : `Na Mochila não choca · ${fmt.format(ovo.abatesRestantes)} vitórias na equipe`}
         </div>
         {!pronto && <Meter pct={(feitos / total) * 100} height=".3em" color={RARITIES[ovo.raridade].color} className="mt-[.3em]" />}
       </div>

@@ -13,6 +13,19 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.29',
+    date: '2026-12-12',
+    title: 'Interface mais limpa e menus abertos',
+    highlights: [
+      'Botão Bônus agora fica no centro do cabeçalho, sem cobrir outros botões.',
+      'No PC, Chat, Passo e Gold/h não sobem e descem mais quando um buff ou debuff aparece.',
+      'Celular mais limpo: barra de baixo com Equipe, Mochila, Hunt, Loja, Hospital e Mais; Passo e chat na mesma linha; Bônus na coluna de atalhos.',
+      'Todos os menus abrem desde o início para você olhar; para usar, continuam pedindo o passo indicado. A Calculadora já vem liberada.',
+      'Os feitos das Especialidades contam desde a criação da conta.',
+      'Textos do jogo agora falam em vitórias e em derrotar, em vez de abates e mortes.',
+    ],
+  },
+  {
     version: '9.28',
     date: '2026-12-12',
     title: 'Primeiros Passos mais leves',

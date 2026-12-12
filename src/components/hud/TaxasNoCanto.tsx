@@ -39,7 +39,9 @@ export function TaxasNoCanto() {
   // O denominador e tempo decorrido: ele avanca sozinho mesmo sem nenhum abate,
   // entao o valor precisa ser recalculado no relogio, nao no estado.
   useIntervalo(1000)
-  if (!emHunt) return null
+  // Celular (12/12/2026): o canto inferior virou a quinta fileira empilhada sobre
+  // o campo. As taxas continuam no Hunt Analyzer da coluna de atalhos.
+  if (!emHunt || mode === 'compacto') return null
   const stats = getPerfStats({ perfStats } as Parameters<typeof getPerfStats>[0])
 
   return (
@@ -64,15 +66,8 @@ export function TaxasNoCanto() {
         }
       >
         <span>Gold/h <b className="font-medium text-gold">{fmtTaxa(stats.goldPerHour)}</b></span>
-        {/* No compacto so o ouro: em 390px as tres empurrariam o bloco pra cima
-            da doca, e o ouro por hora e o numero pelo qual um jogo idle e
-            julgado. Os outros dois continuam na gaveta e no Analyzer. */}
-        {mode !== 'compacto' && (
-          <>
-            <span>XP/h <b className="font-medium text-n200">{fmtTaxa(stats.xpPerHour)}</b></span>
-            <span>Mobs/h <b className="font-medium text-n200">{stats.mobsPerHour}</b></span>
-          </>
-        )}
+        <span>XP/h <b className="font-medium text-n200">{fmtTaxa(stats.xpPerHour)}</b></span>
+        <span>Mobs/h <b className="font-medium text-n200">{stats.mobsPerHour}</b></span>
       </button>
     </div>
   )

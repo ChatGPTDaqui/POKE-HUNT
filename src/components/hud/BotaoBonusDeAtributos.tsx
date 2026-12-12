@@ -13,8 +13,11 @@ import type { StatDeEstagio } from '@/data/statusEffects'
 
 const pct = (nivel: number) => Math.round(nivel * ESPECIALIDADE_BONUS_POR_NIVEL * 100)
 
-export function BotaoBonusDeAtributos() {
+export function BotaoBonusDeAtributos({ centralizado = false, comoAtalho = false }: { centralizado?: boolean; comoAtalho?: boolean } = {}) {
   const [aberto, setAberto] = useState(false)
+  // Na coluna de atalhos (celular) o balão sai pela ESQUERDA, em `fixed`: a
+  // coluna rola (overflow) e cortaria um balão absoluto.
+  const [ancora, setAncora] = useState<{ top: number; right: number } | null>(null)
   const especialidades = useGameStateStore((s) => s.especialidades)
   const estagios = useWorldStore((s) => s.player?.estagios ?? null)
 
@@ -25,19 +28,27 @@ export function BotaoBonusDeAtributos() {
     .filter(([, v]) => typeof v === 'number' && v !== 0) as [StatDeEstagio, number][]
 
   return (
-    <div className="relative self-start" onMouseEnter={() => setAberto(true)} onMouseLeave={() => setAberto(false)}>
+    <div className="relative self-start" onMouseEnter={comoAtalho ? undefined : () => setAberto(true)} onMouseLeave={comoAtalho ? undefined : () => setAberto(false)}>
       <button
         type="button"
         aria-label="Bônus de atributos"
         aria-expanded={aberto}
-        onClick={() => setAberto((v) => !v)}
-        className="vidro-flutua alvo-toque flex cursor-pointer items-center gap-[.4em] rounded-[.7em] border border-n600 px-[.7em] py-[.35em] text-[.8em] text-n200"
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect()
+          setAncora({ top: r.top, right: window.innerWidth - r.left + 6 })
+          setAberto((v) => !v)
+        }}
+        data-keep-open={comoAtalho ? '' : undefined}
+        className={comoAtalho
+          ? 'journey-shortcut vidro pointer-events-auto relative text-n300'
+          : 'vidro-flutua alvo-toque flex cursor-pointer items-center gap-[.4em] rounded-[.7em] border border-n600 px-[.7em] py-[.35em] text-[.8em] text-n200'}
       >
-        <ChartLineUp weight="bold" />
-        Bônus
+        <ChartLineUp weight="bold" className={comoAtalho ? 'shrink-0 text-[1.15em]' : undefined} />
+        {!comoAtalho && 'Bônus'}
       </button>
       {aberto && (
-        <div role="tooltip" className="vidro-flutua absolute left-0 top-full z-30 mt-[.3em] w-[17em] rounded-[.7em] border border-n600 p-[.7em] text-[.78em]">
+        <div role="tooltip" style={comoAtalho && ancora ? { position: 'fixed', top: ancora.top, right: ancora.right } : undefined}
+          className={`vidro-flutua ${comoAtalho ? 'z-[60]' : `absolute ${centralizado ? 'left-1/2 -translate-x-1/2' : 'left-0'} top-full z-30 mt-[.3em]`} w-[17em] rounded-[.7em] border border-n600 p-[.7em] text-[.78em]`}>
           <p className="mb-[.3em] font-medium text-gold">Especialidade do treinador</p>
           {tipos.length === 0 ? (
             <p className="text-n400">Nenhum bônus ainda. Evolua a Especialidade para ganhar dano e defesa por tipo.</p>

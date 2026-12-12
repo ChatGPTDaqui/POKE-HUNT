@@ -170,7 +170,7 @@ export const TUTORIAIS: Tutorial[] = [
         titulo: 'Salas, e o chefe que fecha cada uma',
         corpo:
           'Um estágio é uma sequência de salas (3 no estágio 1, chegando a 8 no estágio 10). Cada sala pede ' +
-          '30 abates — mas os 29 primeiros são de selvagens comuns, e o trigésimo é o chefe da sala. Por isso ' +
+          '30 vitórias — mas as 29 primeiras são contra selvagens comuns, e a trigésima é contra o chefe da sala. Por isso ' +
           'a barra para em 29 de 30 e o campo deixa de repovoar: falta o chefe. Nas salas do meio ele é um ' +
           'Guardião; na última sala do estágio, um Lord, mais forte.',
       },

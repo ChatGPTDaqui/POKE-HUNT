@@ -7,7 +7,6 @@ import { ESPECIALIDADE_TYPES, ESPECIALIDADE_NIVEL_MAX } from '@/data/especialida
 import { SPECIES } from '@/data/pokes'
 import { LEGENDARY_SPECIES_IDS } from '@/data/legendaries'
 import { GameButton, Meter } from '@/components/game/controls'
-import { avisarTrancado, useTrancas } from '@/features/primeirosPassos/useDesbloqueio'
 
 export function useJornada() {
   const progresso = useGameStateStore(s => s.biomaProgress)
@@ -40,12 +39,9 @@ export function JornadaDoTreinador({ onBioma, onLance }: {
   const especieAtiva = ativo ? SPECIES[ativo] : null
   const lanceVencido = marcos.find(m => m.id === 'lance')!.atual > 0
   const atual = marcos.find(m => m.atual < m.alvo)
-  const tranca = useTrancas()
   // Mesmo cadeado da doca: atalho daqui não pode furar o que a barra tranca.
   const abrir = (screen: 'tasks' | 'bestiario' | 'especialidades') => {
-    const passo = tranca(screen)
-    if (passo) avisarTrancado(passo)
-    else useUiStore.getState().openScreen(screen)
+    useUiStore.getState().openScreen(screen)
   }
   const ovos = useGameStateStore(s => s.ovos)
   const ovosProntos = ovos.filter(o => o.abatesRestantes <= 0).length
@@ -83,8 +79,8 @@ export function JornadaDoTreinador({ onBioma, onLance }: {
       </section>)}
     </div>
     <div className="mt-[.6em] grid gap-[.5em] text-[.8em] [grid-template-columns:repeat(auto-fit,minmax(min(100%,14em),1fr))]">
-      <section><h3 className="font-medium">Contratos · ovos para sua equipe</h3><p className="my-[.4em] text-menu-muted">{ovosProntos > 0 ? `${ovosProntos} ovo(s) pronto(s) para chocar.` : ovos.length > 0 ? `${ovos.length} ovo(s) guardado(s). Leve na equipe para chocar com os abates.` : 'Cumpra contratos do mural para ganhar ovos de POKE, com chance de raridade alta.'}</p><GameButton onClick={() => abrir('tasks')}>Ver contratos</GameButton></section>
-      <section><h3 className="font-medium">Bestiário · pesquisa de espécies</h3><p className="my-[.4em] text-menu-muted">{pesquisa ? `${SPECIES[pesquisa.id]?.name}: ${pesquisa.total.toLocaleString('pt-BR')}/${pesquisa.alvo.toLocaleString('pt-BR')} abates para o próximo estágio.` : 'Consulte as espécies pesquisadas ou escolha uma nova espécie para estudar.'}</p><GameButton onClick={() => abrir('bestiario')}>Ver Bestiário</GameButton></section>
+      <section><h3 className="font-medium">Contratos · ovos para sua equipe</h3><p className="my-[.4em] text-menu-muted">{ovosProntos > 0 ? `${ovosProntos} ovo(s) pronto(s) para chocar.` : ovos.length > 0 ? `${ovos.length} ovo(s) guardado(s). Leve na equipe para chocar com as vitórias.` : 'Cumpra contratos do mural para ganhar ovos de POKE, com chance de raridade alta.'}</p><GameButton onClick={() => abrir('tasks')}>Ver contratos</GameButton></section>
+      <section><h3 className="font-medium">Bestiário · pesquisa de espécies</h3><p className="my-[.4em] text-menu-muted">{pesquisa ? `${SPECIES[pesquisa.id]?.name}: ${pesquisa.total.toLocaleString('pt-BR')}/${pesquisa.alvo.toLocaleString('pt-BR')} vitórias para o próximo estágio.` : 'Consulte as espécies pesquisadas ou escolha uma nova espécie para estudar.'}</p><GameButton onClick={() => abrir('bestiario')}>Ver Bestiário</GameButton></section>
       <section><h3 className="font-medium">Especialidades · fortaleça seus tipos</h3><p className="my-[.4em] text-menu-muted">{tipo ? `${tipo}: dano ${especialidades[tipo]?.dano ?? 0}/${ESPECIALIDADE_NIVEL_MAX}, defesa ${especialidades[tipo]?.defesa ?? 0}/${ESPECIALIDADE_NIVEL_MAX}. Invista ouro e Stones em um tipo usado pela sua equipe.` : 'Todas as especialidades estão no máximo.'}</p><GameButton onClick={() => abrir('especialidades')}>Ver especialidades</GameButton></section>
     </div>
   </details>

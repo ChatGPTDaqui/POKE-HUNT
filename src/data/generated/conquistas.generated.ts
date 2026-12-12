@@ -84,7 +84,7 @@ export const CATALOGO_DE_CONQUISTAS: ConquistaDaTela[] = [
   {"id":"medalhista","nome":"Medalhista","descricao":"Capture 10 POKEs de cada um dos 18 tipos.","categoria":"colecao","nivel":"prata","pontos":25,"secreta":false,"ordem":79,"ref":null,"alvo":18,"unidade":null},
   {"id":"medalhista_de_ouro","nome":"Medalhista de Ouro","descricao":"Capture 200 POKEs de cada um dos 18 tipos.","categoria":"colecao","nivel":"ouro","pontos":75,"secreta":false,"ordem":80,"ref":null,"alvo":18,"unidade":null},
   {"id":"box_cheia","nome":"Box Cheia","descricao":"Tenha 500 POKEs capturados por você.","categoria":"colecao","nivel":"prata","pontos":25,"secreta":false,"ordem":81,"ref":null,"alvo":500,"unidade":null},
-  {"id":"primeiro_abate","nome":"Primeiro Abate","descricao":"Derrote um POKE.","categoria":"cacada","nivel":"bronze","pontos":10,"secreta":false,"ordem":82,"ref":null,"alvo":1,"unidade":null},
+  {"id":"primeiro_abate","nome":"Primeiro POKE Derrotado","descricao":"Derrote um POKE.","categoria":"cacada","nivel":"bronze","pontos":10,"secreta":false,"ordem":82,"ref":null,"alvo":1,"unidade":null},
   {"id":"cacador","nome":"Caçador","descricao":"Derrote 10.000 POKEs.","categoria":"cacada","nivel":"bronze","pontos":10,"secreta":false,"ordem":83,"ref":null,"alvo":10000,"unidade":null},
   {"id":"exterminador","nome":"Exterminador","descricao":"Derrote 100.000 POKEs.","categoria":"cacada","nivel":"prata","pontos":25,"secreta":false,"ordem":84,"ref":null,"alvo":100000,"unidade":null},
   {"id":"lenda_da_cacada","nome":"Lenda da Caçada","descricao":"Derrote 1.000.000 de POKEs.","categoria":"cacada","nivel":"ouro","pontos":75,"secreta":false,"ordem":85,"ref":null,"alvo":1000000,"unidade":null},

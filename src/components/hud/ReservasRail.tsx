@@ -342,7 +342,7 @@ function OvoNoTrilho({ ovo, compacto, tamanho }: { ovo: Ovo; compacto: boolean; 
   const pronto = ovo.abatesRestantes <= 0
   const pct = Math.max(0, Math.min(100, ((total - ovo.abatesRestantes) / total) * 100))
   const lado = compacto ? `min(${tamanho}em, 32px)` : `${tamanho}em`
-  const rotulo = `Ovo de ${especie?.name ?? ovo.speciesId}: ${pronto ? 'pronto para chocar' : `faltam ${ovo.abatesRestantes} abates`}`
+  const rotulo = `Ovo de ${especie?.name ?? ovo.speciesId}: ${pronto ? 'pronto para chocar' : `faltam ${ovo.abatesRestantes} vitórias`}`
   return (
     <div className="min-w-0">
       <button type="button" aria-label={rotulo}

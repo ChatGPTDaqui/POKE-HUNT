@@ -795,7 +795,7 @@ export const SALAS_POR_HUNT = 10
 /**
  * Quantos abates limpam uma sala.
  *
- * E QUOTA DE ABATES, e nao "matar todos os inimigos em campo", por uma razao
+ * E QUOTA DE ABATES, e nao "derrotar todos os inimigos em campo", por uma razao
  * estrutural: o servidor simula por JANELAS e reconstroi o mundo a cada flush
  * (ver server/src/progresso.ts), entao o inimigo em campo nao sobrevive de uma
  * janela pra outra. Um contador sobrevive.
