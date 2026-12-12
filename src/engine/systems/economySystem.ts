@@ -89,6 +89,12 @@ export function awardKillLoot(
   // Pedra do tipo dela. `null` (fora de sala especial) nao gasta numero da
   // sequencia, entao o resto do jogo segue com o mesmo RNG de antes.
   pedraTematica: ElementType | null = null,
+  // Sob autoridade o cliente NAO credita TM (incidente de 12/12/2026): sem a
+  // semente da sessao o sorteio dele e predicao, e um TM "dropado" so na tela
+  // sumia da Mochila no flush seguinte. O TM real chega pelo estado do
+  // servidor e e anunciado por `anunciarTmsConfirmados`. `sortearTm` nao
+  // consome a sequencia do RNG, entao pular nao muda o resto do abate.
+  semTm = false,
 ): KillLoot {
   const species = SPECIES[enemy.poke.speciesId]
   // Valor BRUTO de proposito (ver pokemonBaseValue): o piso de venda nao vale
@@ -124,7 +130,7 @@ export function awardKillLoot(
     droppedItems.push(stoneId)
   }
 
-  const tm = sortearTm(enemy.poke.speciesId, rng.state)
+  const tm = semTm ? null : sortearTm(enemy.poke.speciesId, rng.state)
   if (tm) {
     gameState.addItem(tm.id, 1)
     droppedItems.push(tm.id)

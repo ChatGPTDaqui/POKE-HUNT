@@ -4961,6 +4961,8 @@ const EN: Dicionario = {
   "Quando alguém captura um shiny, todos os jogadores veem um anúncio no centro da tela por {0} segundos (clique para fechar).": "When someone catches a shiny, every player sees an announcement in the middle of the screen for {0} seconds (click to close).",
   "✦ Shiny capturado! ✦": "✦ Shiny caught! ✦",
   "Fechar anúncio de shiny": "Close shiny announcement",
+  "EXP sem penalidade por nível e TM confirmado": "EXP with no level penalty and confirmed TMs",
+  "TM agora só aparece na Mochila depois que o servidor confirma o drop; antes, um TM mostrado na tela podia sumir logo depois.": "TMs now appear in the Bag only after the server confirms the drop; before, a TM shown on screen could vanish right after.",
   "EXP sem penalidade por nível": "EXP with no level penalty",
   "Derrotar POKE de nível menor que o seu não reduz mais a EXP: você recebe o mesmo que ganharia contra um POKE do mesmo nível do alvo.": "Defeating POKE of a lower level than yours no longer reduces EXP: you get the same as a POKE at the target's level would.",
   "Vencer POKE de nível maior continua dando EXP extra.": "Beating higher-level POKE still gives bonus EXP.",

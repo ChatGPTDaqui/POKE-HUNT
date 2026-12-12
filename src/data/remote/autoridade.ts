@@ -1,3 +1,4 @@
+import { getItem } from '@/data/items'
 // A ponte entre a UI e o servidor de autoridade.
 //
 // Toda mutacao do jogador passa por `pedirAcao`. Com `VITE_SERVIDOR_URL`
@@ -312,6 +313,22 @@ export function anunciarCapturasConfirmadas(capturas: readonly PokeInstance[]): 
   }
 }
 
+/**
+ * TM e premio raro e so existe depois de gravado (ver `semTm` em
+ * awardKillLoot): anuncia o que o estado do servidor trouxe A MAIS que a
+ * Mochila local.
+ */
+export function anunciarTmsConfirmados(local: Record<string, number> | undefined, doServidor: Record<string, number> | undefined): void {
+  if (!doServidor) return
+  for (const [itemId, qtd] of Object.entries(doServidor)) {
+    if (!itemId.startsWith('tm_')) continue
+    const ganho = (Number(qtd) || 0) - (Number(local?.[itemId]) || 0)
+    if (ganho <= 0) continue
+    const item = getItem(itemId)
+    if (item) useToastStore.getState().pushToast(`Item encontrado: ${item.name}`, 'success', 'world')
+  }
+}
+
 export function aplicarEstadoDoServidor(estado: unknown, parcial = false, resumo?: RespostaFlush['resumo']): void {
   if (!estado || typeof estado !== 'object') return
   const doServidor = estado as GameStateData
@@ -320,6 +337,7 @@ export function aplicarEstadoDoServidor(estado: unknown, parcial = false, resumo
   // escreve no worldStore — nao depende do gameStateStore ja ter sido gravado,
   // e ver os valores ja travados por `reconciliarExpAntesDeAplicar` acima.
   reconciliarPokeAtivoNoWorld(doServidor)
+  anunciarTmsConfirmados(useGameStateStore.getState().items, doServidor.items)
   if (!parcial) {
     limparCapturasPreditas()
     // `setState` com FUNCAO, e nao com o objeto cru: `mesclarMissoes` precisa do

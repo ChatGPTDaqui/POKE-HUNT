@@ -15,10 +15,11 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: '9.26',
     date: '2026-12-12',
-    title: 'EXP sem penalidade por nível',
+    title: 'EXP sem penalidade por nível e TM confirmado',
     highlights: [
       'Derrotar POKE de nível menor que o seu não reduz mais a EXP: você recebe o mesmo que ganharia contra um POKE do mesmo nível do alvo.',
       'Vencer POKE de nível maior continua dando EXP extra.',
+      'TM agora só aparece na Mochila depois que o servidor confirma o drop; antes, um TM mostrado na tela podia sumir logo depois.',
     ],
   },
   {
