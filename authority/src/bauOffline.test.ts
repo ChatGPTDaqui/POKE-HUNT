@@ -81,10 +81,12 @@ describe('somarAoBau', () => {
   })
   it('sem amostra, a fase dominada paga no lugar', () => {
     const p = perf({ mobs: 0, faseDominada: taxa({ ouroPorSeg: 3 }) })
-    const escolha = taxaDoFarm(p, FIM, 'outra_hunt', 'p1')
+    const escolha = taxaDoFarm(p, FIM, 'route_46', 'zubat')
     if (typeof escolha === 'string') throw new Error(escolha)
     expect(escolha.dominada).toBe(true)
-    expect(somarAoBau({ perf: p, itens: {}, mapId: 'outra_hunt', pokeUid: 'p1', fimDaAmostraMs: FIM, ausenciaSegundos: 3600 })).toBe(3600)
+    // A dominada empresta so a taxa: mapa e POKE sao os da ultima hunt.
+    expect(escolha.taxa).toMatchObject({ mapId: 'route_46', pokeUid: 'zubat', ouroPorSeg: 3 })
+    expect(somarAoBau({ perf: p, itens: {}, mapId: 'route_46', pokeUid: 'p1', fimDaAmostraMs: FIM, ausenciaSegundos: 3600 })).toBe(3600)
     expect(p.bauPendente?.faseDominada).toBe(true)
   })
 })

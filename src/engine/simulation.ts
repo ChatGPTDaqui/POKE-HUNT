@@ -50,7 +50,9 @@ import { aplicarStatus, apagarTodosOsEstagios, limparEfeitosAoDesmaiar } from '.
 import { bloqueiaAcaoSempre } from '@/data/statusEffects'
 import { climaAmbienteDaSala, climaDeAmbiente, tickClimaDeGolpe } from './systems/climaAmbiente'
 import { updateAnimations, tickAttackAnimTimers, tickCuraTimers } from './systems/animationSystem'
-import { updateAutoHeal, maybeAutoCatch, temSubstitutoDeEquipe } from './systems/autoSystem'
+import { updateAutoHeal, maybeAutoCatch, bolaDoAutoCatch, temSubstitutoDeEquipe } from './systems/autoSystem'
+/** Arremesso sem resultado: quadros do comeco da tira (voo + balanco), antes de abrir. */
+const QUADROS_SEM_RESULTADO = 24
 import { grantExp, expRewardForEnemy, grantTrainerExp, applyDeathExpPenalty } from './systems/progressionSystem'
 import { awardKillLoot } from './systems/economySystem'
 import { recordKill } from './systems/farmRates'
@@ -1524,6 +1526,19 @@ export function handleEnemyDefeated(
         duration: duracao,
       }))
       atrasoDoToastMs = (ESPERA_DA_BOLA_DE_CAPTURA + duracao) * 1000
+    } else if (world.salaSobAutoridade && !world.mapDef!.noCatch) {
+      // Sob autoridade: so o GESTO (arremesso + bola balancando), sem dizer se
+      // pegou — quem anuncia e o flush (12/12/2026: o treinador tinha parado de
+      // arremessar desde que o cliente deixou de capturar).
+      const bola = bolaDoAutoCatch(gameState, enemy.poke)
+      if (bola) {
+        world.effects.push(createWorldEffect(world.counters, {
+          type: 'captureAnim', x: enemy.x, y: enemy.y, targetX: enemy.x, targetY: enemy.y,
+          ballItemId: bola, success: false, estilo: 'semResultado',
+          delay: ESPERA_DA_BOLA_DE_CAPTURA,
+          duration: QUADROS_SEM_RESULTADO * captureAnimFrameDuration(),
+        }))
+      }
     }
 
     if (captureResult) {

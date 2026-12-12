@@ -5,6 +5,7 @@
 import { supabase } from '@/lib/supabase'
 import { ErroServidor } from './servidor'
 import { assinarTopico, topico } from './aoVivo'
+import { useAnuncioShinyStore } from '@/stores/anuncioShinyStore'
 import type { AnexoChat, MensagemChat } from './servidor'
 
 const LIMITE_HISTORICO = 50
@@ -52,5 +53,9 @@ export async function enviarChat(body: string, anexos: AnexoChat[]): Promise<voi
 export function assinarChatAoVivo(aoChegar: (mensagem: MensagemChat) => void): () => void {
   return assinarTopico(topico('chat'), ({ evento, payload }) => {
     if (evento === 'INSERT') aoChegar(payload as unknown as MensagemChat)
+    // Captura shiny de qualquer jogador (trigger `anunciar_shiny_ao_vivo`).
+    if (evento === 'shiny' && payload && typeof payload.species_id === 'string') {
+      useAnuncioShinyStore.getState().anunciar(String(payload.trainer_name ?? ''), payload.species_id)
+    }
   })
 }

@@ -309,6 +309,20 @@ export function updateAutoHeal(world: WorldState, gameState: GameStateStore, dt:
 // esta ligado. Precedencia: uma regra por-especie (gameState.autoCatchRules)
 // ganha da config de bola shiny, que ganha da bola padrao. Uma regra
 // combinada NAO tem fallback pra outra bola quando a sua propria acaba.
+/**
+ * A bola que o auto-catch JOGARIA neste POKE, sem sortear nem gastar nada.
+ * Sob autoridade o cliente nao captura (11/12/2026), mas o treinador continua
+ * arremessando: o resultado vem do servidor.
+ */
+export function bolaDoAutoCatch(gameState: GameStateStore, defeatedPoke: PokeInstance): string | null {
+  if (!gameState.autoToggles.autoCatch) return null
+  const rule = gameState.autoCatchRules.find((r) => r.speciesId === defeatedPoke.speciesId)
+  if (rule) return rule.ballItemId && gameState.hasItem(rule.ballItemId, 1) ? rule.ballItemId : null
+  const config = gameState.autoCatchConfig
+  const ballId = defeatedPoke.isShiny && config.catchShinyEnabled ? config.shinyBallId : config.ballId
+  return ballId && gameState.hasItem(ballId, 1) ? ballId : null
+}
+
 export function maybeAutoCatch(
   rng: Rng,
   gameState: GameStateStore,

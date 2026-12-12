@@ -25,7 +25,7 @@ export interface CreateWorldEffectParams {
   isCrit?: boolean
   text?: string
   /** Visual do texto: 'habilidade' = trait ativada, placa propria (12/12/2026). */
-  estilo?: 'habilidade'
+  estilo?: 'habilidade' | 'semResultado'
   unit?: string
   /** `rewardText` de item (`unit: 'item'`): qual item caiu. Ver render/itemNoChao.ts. */
   itemId?: string

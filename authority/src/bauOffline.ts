@@ -67,7 +67,13 @@ export function taxaDoFarm(
 ): { taxa: TaxaDoFarm; dominada: boolean } | MotivoSemBau {
   const t = taxaDaAmostra(perf, fimDaAmostraMs, mapId, pokeUid)
   if (typeof t !== 'string') return { taxa: t, dominada: false }
-  if (perf.faseDominada && MAPS[perf.faseDominada.mapId]) return { taxa: perf.faseDominada, dominada: true }
+  // A fase dominada so empresta a TAXA. Mapa e POKE sao os da ULTIMA hunt
+  // (12/12/2026): antes o bau pagava XP ao POKE da dominada (outro do time) e
+  // simulava capturas no mapa dela. O teto do mapa (simulacao de referencia)
+  // segura a taxa emprestada.
+  if (perf.faseDominada && MAPS[perf.faseDominada.mapId] && MAPS[mapId]) {
+    return { taxa: { ...perf.faseDominada, mapId, pokeUid }, dominada: true }
+  }
   return t
 }
 
