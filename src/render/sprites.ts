@@ -28,7 +28,7 @@ import { footOffsetFraction } from '@/data/spriteFootOffsets'
 import { topoOpacoFraction } from '@/data/spriteTopOffsets'
 import {
   alturaDaFonte, caixaDoNomeDeGolpe, caixaDoNumeroDeDano, caixaDoRotuloFixo, FONTE, medidorDoCanvas,
-  resolverColunasDeTexto, type Caixa, type CaixaDeEfeito, type Janela, type Medidor,
+  resolverColunasDeTexto, textoDoNumero, COR_DA_CURA, type Caixa, type CaixaDeEfeito, type Janela, type Medidor,
 } from './textoDeCombate'
 import { COR_DO_RASTRO_DE_DANO, tonsDaBarraDeHp } from '@/data/hpBar'
 import { RastrosDoHp } from './rastroDoHp'
@@ -1012,6 +1012,24 @@ export function drawHpBar(
     ctx.strokeText(texto, x + width + 3, py)
     ctx.fillStyle = COR_DA_PORCENTAGEM
     ctx.fillText(texto, x + width + 3, py)
+  }
+  // DERROTADO: a barra NAO some — ela termina de escoar (o rastro acima) e fica
+  // com moldura cinza e o selo "KO", que le como "fora de combate" sem precisar
+  // do corpo em campo.
+  if (pct <= 0) {
+    roundedRectPath(ctx, x, y, width, height, height / 2)
+    ctx.strokeStyle = 'rgba(160, 160, 170, 0.95)'
+    ctx.lineWidth = 1
+    ctx.stroke()
+    ctx.font = FONTE.porcentagemDeHp
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'alphabetic'
+    ctx.lineWidth = 3
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = '#000000'
+    ctx.strokeText('KO', x + width + 3, y + height)
+    ctx.fillStyle = '#f87171'
+    ctx.fillText('KO', x + width + 3, y + height)
   }
   ctx.restore()
 }
@@ -2170,7 +2188,8 @@ function drawDamageNumber(
   const anchor = ancoraDoTexto(effect, world)
   const x = anchor.x
   const y = anchor.y - desvio
-  const color = effect.color || '#ffffff'
+  const cura = Number(effect.value ?? 0) < 0
+  const color = cura ? COR_DA_CURA : (effect.color || '#ffffff')
   // Dono do efeito de dano E o alvo que levou o hit (ver spawnDamageNumber).
   const recebidoPeloJogador = Boolean(
     world.player && effect.ownerId != null && effect.ownerId === world.player.id,
@@ -2179,7 +2198,7 @@ function drawDamageNumber(
   // de preto e desapareceria. Autoria NAO mora aqui (ver PLACA_DE_DANO_RECEBIDO).
   const outline = color === '#000000' ? '#ffffff' : '#000000'
   const crit = effect.isCrit === true
-  const numero = `-${effect.value}`
+  const numero = textoDoNumero(effect.value)
 
   ctx.save()
   ctx.globalAlpha = Math.max(0, alpha)
@@ -2190,7 +2209,7 @@ function drawDamageNumber(
   // diferente" antes de qualquer texto.
   ctx.font = crit ? FONTE.danoCritico : FONTE.dano
 
-  if (recebidoPeloJogador) {
+  if (recebidoPeloJogador && !cura) {
     const m = ctx.measureText(numero)
     const alturaTexto = alturaDaFonte(crit ? FONTE.danoCritico : FONTE.dano)
     const pad = 3
@@ -2219,7 +2238,7 @@ function drawDamageNumber(
     ctx.fillText(ROTULO_DE_CRITICO, x + largura + 3, y)
   }
 
-  if (effect.effectiveness) {
+  if (effect.effectiveness && !cura) {
     const isSuper = effect.effectiveness === 'super'
     ctx.font = isSuper ? FONTE.efetividadeSuper : FONTE.efetividade
     ctx.fillStyle = color
@@ -2282,6 +2301,11 @@ function drawAbilityName(
   const x = anchor.x
   const y = anchor.y - desvio
 
+  if (effect.estilo === 'habilidade') {
+    desenharNomeDeHabilidade(ctx, effect, world, x, alpha, progress)
+    return
+  }
+
   ctx.save()
   ctx.globalAlpha = Math.max(0, alpha)
   ctx.textAlign = 'center'
@@ -2308,6 +2332,41 @@ function drawAbilityName(
   ctx.fillStyle = effect.color || '#cdd6ff'
   ctx.strokeText(effect.text!, x, y)
   ctx.fillText(effect.text!, x, y)
+  ctx.restore()
+}
+
+/**
+ * HABILIDADE (trait) ATIVADA: placa roxa com borda dourada e estrelas, ACIMA do
+ * POKE — o nome do golpe sai embaixo, numa placa escura, e os dois nunca se
+ * confundem. Entra com um pulo curto de escala.
+ */
+function desenharNomeDeHabilidade(
+  ctx: CanvasRenderingContext2D, effect: WorldEffect, world: WorldState, x: number, alpha: number, progress: number,
+): void {
+  const dono = effect.ownerId != null ? [world.player, ...world.enemies].find((e) => e && e.id === effect.ownerId) : null
+  const baseY = (dono ? dono.y - 46 : (effect.targetY ?? effect.y)) - progress * 6
+  const escala = progress < 0.12 ? 0.7 + (progress / 0.12) * 0.4 : progress < 0.2 ? 1.1 - ((progress - 0.12) / 0.08) * 0.1 : 1
+  ctx.save()
+  ctx.globalAlpha = Math.max(0, alpha)
+  ctx.translate(x, baseY)
+  ctx.scale(escala, escala)
+  ctx.textAlign = 'center'
+  ctx.font = FONTE.nomeDeGolpe
+  const texto = effect.text ?? ''
+  const largura = ctx.measureText(texto).width
+  const altura = alturaDaFonte(FONTE.nomeDeGolpe)
+  roundedRectPath(ctx, -largura / 2 - 5, -altura - 3, largura + 10, altura + 6, 4)
+  ctx.fillStyle = 'rgba(76, 29, 149, 0.92)'
+  ctx.fill()
+  ctx.strokeStyle = '#fbbf24'
+  ctx.lineWidth = 1
+  ctx.stroke()
+  ctx.lineWidth = 3
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = '#000000'
+  ctx.fillStyle = effect.color || '#fde68a'
+  ctx.strokeText(texto, 0, 0)
+  ctx.fillText(texto, 0, 0)
   ctx.restore()
 }
 

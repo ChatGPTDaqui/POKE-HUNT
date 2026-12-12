@@ -33344,6 +33344,9 @@ function traitDoPoke(poke) {
 	if (poke.trait && TRAITS[poke.trait]) return poke.trait;
 	return traitsDaEspecie(poke.speciesId)?.normais[0] ?? null;
 }
+function nomeDaTrait(trait) {
+	return trait && TRAITS[trait]?.nome || null;
+}
 //#endregion
 //#region src/data/typedAoeMoves.ts
 var TYPED_AOE_POWER = 70;
@@ -67624,7 +67627,7 @@ function findEntityById(player, enemies, id) {
 //#endregion
 //#region src/engine/effect.ts
 function createWorldEffect(counters, params) {
-	const { type, x, y, targetX, targetY, radius = 10, color = "#fff", duration = .25, delay = 0, value, effectiveness, effectivenessLabel, isCrit, text, unit, isAoe, owner = null, laneSize = 1, worldSize, elementType, abilityId, acertosVisuais, anguloDeAtaque, origemX, origemY, ballItemId, success, statusDirection, statusStat, statusMudancas, itemId, seguir = null, apontarPara = null } = params;
+	const { type, x, y, targetX, targetY, radius = 10, color = "#fff", duration = .25, delay = 0, value, effectiveness, effectivenessLabel, isCrit, text, unit, isAoe, owner = null, laneSize = 1, worldSize, elementType, abilityId, acertosVisuais, anguloDeAtaque, origemX, origemY, ballItemId, success, statusDirection, statusStat, statusMudancas, itemId, estilo, seguir = null, apontarPara = null } = params;
 	const id = `effect-${counters.effect++}`;
 	const lane = owner ? claimEffectLane(owner, id, laneSize) : 0;
 	return {
@@ -67659,6 +67662,7 @@ function createWorldEffect(counters, params) {
 		statusStat,
 		statusMudancas,
 		itemId,
+		estilo,
 		laneSize,
 		ownerId: owner ? owner.id : null,
 		lane,
@@ -67933,6 +67937,11 @@ var DURACAO_DE_ESTAGIO_SEGUNDOS = 6 * TURNO_SEGUNDOS;
 * recomeca do zero.
 */
 var FOLGA_DE_RENOVACAO_SEGUNDOS = 2 * TURNO_SEGUNDOS;
+/**
+* Buff proprio que nao e de ataque (Defesa, Velocidade, Evasao...) dura por
+* TEMPO, e mais que um debuff: e o que torna golpe de suporte uma escolha.
+*/
+var DURACAO_DO_BUFF_PROPRIO_SEGUNDOS = 8 * TURNO_SEGUNDOS;
 /**
 * Multiplicador de um estagio, formula exata dos jogos: (2+n)/2 subindo e
 * 2/(2-n) descendo.
@@ -68510,7 +68519,7 @@ function aplicarMudancasDeStat(rng, atacante, alvo, ability) {
 */
 function aplicarEstagioUnico(alvo, stat, delta, fonte) {
 	const antes = alvo.estagios[stat] ?? 0;
-	const depois = registrarFonteDeEstagio(alvo, stat, comPrazoPadrao({
+	const depois = registrarFonteDeEstagio(alvo, stat, comDuracaoDoBuff(stat, {
 		...fonte ?? {
 			id: "anonimo",
 			tipo: "trait",
@@ -68569,6 +68578,7 @@ function registrarFonteDeEstagio(destino, stat, fonte) {
 	const existente = fonte.acumula ? void 0 : lista.find((f) => f.id === fonte.id && f.tipo === fonte.tipo && f.proprio === fonte.proprio);
 	if (existente) {
 		existente.expiraEm = fonte.expiraEm;
+		existente.golpesRestantes = fonte.golpesRestantes;
 		existente.deQuem = fonte.deQuem;
 		if (Math.abs(fonte.estagios) > Math.abs(existente.estagios)) existente.estagios = fonte.estagios;
 	} else lista.push(fonte);
@@ -68622,6 +68632,7 @@ function apagarTodosOsEstagios(entity) {
 function prazoDaFonteDoGolpe(entity, stat, abilityId, proprio) {
 	const fonte = entity.estagiosFonte?.[stat]?.find((f) => f.id === abilityId && f.tipo === "golpe" && f.proprio === proprio);
 	if (!fonte) return null;
+	if (fonte.golpesRestantes != null && fonte.golpesRestantes <= 1) return 0;
 	return fonte.expiraEm ?? Number.POSITIVE_INFINITY;
 }
 /**
@@ -68996,6 +69007,36 @@ function limparEfeitosAoDesmaiar(entity) {
 	curarStatus(entity);
 	limparEstadoVolatil(entity);
 	apagarTodosOsEstagios(entity);
+}
+/**
+* Duracao de um estagio novo (12/12/2026). Buff PROPRIO e positivo de
+* Ataque/Ataque Especial vale os proximos golpes de dano; outro buff proprio
+* vale por tempo (mais longo que o padrao); debuff e o resto seguem o prazo
+* padrao.
+*/
+function comDuracaoDoBuff(stat, fonte) {
+	if (!fonte.proprio || fonte.tipo !== "golpe" || fonte.estagios <= 0 || fonte.acumula) return comPrazoPadrao(fonte);
+	if (stat === "atkFis" || stat === "atkEsp") return {
+		...fonte,
+		expiraEm: DURACAO_DO_BUFF_PROPRIO_SEGUNDOS,
+		golpesRestantes: 3
+	};
+	return {
+		...fonte,
+		expiraEm: DURACAO_DO_BUFF_PROPRIO_SEGUNDOS
+	};
+}
+/** Gasta uma carga dos buffs por golpes do POKE que acabou de atacar. */
+function consumirGolpeDosBuffs(entity) {
+	const mapa = entity.estagiosFonte;
+	if (!mapa) return;
+	for (const stat of Object.keys(mapa)) {
+		const lista = mapa[stat];
+		if (!lista?.some((f) => f.golpesRestantes != null)) continue;
+		for (const f of lista) if (f.golpesRestantes != null) f.golpesRestantes -= 1;
+		mapa[stat] = lista.filter((f) => f.golpesRestantes == null || f.golpesRestantes > 0);
+		recalcularEstagio(entity, stat);
+	}
 }
 //#endregion
 //#region src/data/abilityCategory.ts
@@ -151420,6 +151461,27 @@ function anunciarEstagios(world, alvo, mudancas) {
 		owner: alvo
 	}));
 }
+/**
+* HABILIDADE (trait) ATIVADA (12/12/2026, pedido do dono): o nome aparece em
+* cima do POKE, com placa propria (dourada, com estrelas) pra nao ser
+* confundido com o nome do golpe, que sai embaixo.
+*/
+function anunciarHabilidade(world, dono, trait) {
+	const nome = nomeDaTrait(trait);
+	if (!nome) return;
+	world.effects.push(createWorldEffect(world.counters, {
+		type: "abilityName",
+		estilo: "habilidade",
+		x: dono.x,
+		y: dono.y,
+		targetX: dono.x,
+		targetY: dono.y - 34,
+		text: `✦ ${nome} ✦`,
+		color: "#fde68a",
+		duration: 1.1,
+		owner: dono
+	}));
+}
 function announceAbility(world, attacker, ability) {
 	world.effects.push(createWorldEffect(world.counters, {
 		type: "abilityName",
@@ -152021,6 +152083,7 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 		const sturdyTrait = !enduraGolpe && traitDoPoke(target.poke) === "sturdy" && target.poke.hp === target.poke.stats.hp;
 		const aguentou = (enduraGolpe || sturdyTrait) && danoDoAcerto >= target.poke.hp && target.poke.hp > 0;
 		if (aguentou) danoDoAcerto = target.poke.hp - 1;
+		if (aguentou && sturdyTrait && !silent) anunciarHabilidade(world, target, "sturdy");
 		danoCausado += Math.min(danoDoAcerto, target.poke.hp);
 		danoFinal += danoDoAcerto;
 		if (danoDoAcerto > 0) {
@@ -152047,6 +152110,7 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 			if (aguentou && !silent) anunciarAguentou(world, target);
 		}
 	}
+	if (acertosVisuais > 0) consumirGolpeDosBuffs(attacker);
 	if (!silent && grauVisual !== 0) registrarImpactoVisual(target, attacker, grauVisual, {
 		pulsos: pulsosVisuais,
 		intervalo: intervaloDosAcertos,
@@ -152062,7 +152126,10 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 		if (reacao && tipoBate && categoriaBate && (traitDoAlvo !== "anger_point" || houveCritico)) {
 			const fonteDaTrait = fonteDeTrait(target, traitDoAlvo);
 			const mudanca = aplicarEstagioUnico(target, reacao.stat, reacao.estagios, fonteDaTrait);
-			if (mudanca && !silent) anunciarEstagios(world, target, [mudanca]);
+			if (mudanca && !silent) {
+				anunciarHabilidade(world, target, traitDoAlvo);
+				anunciarEstagios(world, target, [mudanca]);
+			}
 			if (traitDoAlvo === "weak_armor") {
 				const queda = aplicarEstagioUnico(target, "def", -1, fonteDaTrait);
 				if (queda && !silent) anunciarEstagios(world, target, [queda]);
@@ -152346,7 +152413,10 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 			startGlobalCooldown(target, MIN_ACTION_GAP);
 			if (traitDef === "steadfast") {
 				const mudanca = aplicarEstagioUnico(target, "speed", 1, fonteDeTrait(target, traitDef));
-				if (mudanca && !silent) anunciarEstagios(world, target, [mudanca]);
+				if (mudanca && !silent) {
+					anunciarHabilidade(world, target, traitDef);
+					anunciarEstagios(world, target, [mudanca]);
+				}
 			}
 		}
 	}
@@ -152553,7 +152623,10 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 	if (!isDead(target)) return;
 	if (traitDoPoke(attacker.poke) === "moxie" && !isDead(attacker)) {
 		const mudanca = aplicarEstagioUnico(attacker, "atkFis", 1, fonteDeTrait(attacker, TRAIT_MOXIE));
-		if (mudanca && !silent) anunciarEstagios(world, attacker, [mudanca]);
+		if (mudanca && !silent) {
+			anunciarHabilidade(world, attacker, TRAIT_MOXIE);
+			anunciarEstagios(world, attacker, [mudanca]);
+		}
 	}
 	if (isPlayerAttacker) {
 		if (!target.deathHandled) {
@@ -152604,6 +152677,7 @@ function resolveEntryHook(world, self, opponent, silent) {
 	}
 	if (trait === "intimidate") {
 		const mudanca = aplicarEstagioUnico(opponent, "atkFis", -1, fonteDeTrait(self, "intimidate", opponent));
+		if (!silent) anunciarHabilidade(world, self, "intimidate");
 		if (mudanca && !silent) anunciarEstagios(world, opponent, [mudanca]);
 		return;
 	}
@@ -152618,7 +152692,10 @@ function resolveEntryHook(world, self, opponent, silent) {
 	if (trait === "download") {
 		const opponentPoke = opponent.poke;
 		const mudanca = aplicarEstagioUnico(self, opponentPoke.stats.def * multiplicadorDeStat(opponent.estagios, "def") <= opponentPoke.stats.defEsp * multiplicadorDeStat(opponent.estagios, "defEsp") ? "atkFis" : "atkEsp", 1, fonteDeTrait(self, "download"));
-		if (mudanca && !silent) anunciarEstagios(world, self, [mudanca]);
+		if (mudanca && !silent) {
+			anunciarHabilidade(world, self, "download");
+			anunciarEstagios(world, self, [mudanca]);
+		}
 	}
 }
 /**

@@ -39,6 +39,7 @@ import { ProximoGolpe } from '@/components/shared/ProximoGolpe'
 import { GameButton } from '@/components/game/controls'
 import { SalaChip } from '@/components/hud/SalaChip'
 import { ChipBauOffline } from '@/components/hud/ChipBauOffline'
+import { BotaoBonusDeAtributos } from '@/components/hud/BotaoBonusDeAtributos'
 import { ClimaChip } from '@/components/hud/ClimaChip'
 import { useIntervalo } from '@/hooks/useIntervalo'
 import { cn } from '@/lib/utils'
@@ -89,6 +90,7 @@ export function StatusRail() {
         {gavetaAberta && <GavetaDetalhes comTreinador={estreito} />}
         <ChipEvolucao />
         <ChipBauOffline />
+        <BotaoBonusDeAtributos />
       </div>
     </div>
   )

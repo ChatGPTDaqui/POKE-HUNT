@@ -17,7 +17,7 @@ import { createRng } from '@/core/rng'
 import { createPokeInstance, SPECIES } from '@/data/pokes'
 import { getAbility } from '@/data/abilities'
 import { aplicarMudancasDeStat, aplicarEstagioUnico, fonteDeTrait, limparEstadoVolatil, tickStatus } from './statusSystem'
-import { DURACAO_DE_ESTAGIO_SEGUNDOS, multiplicadorDeEstagio } from '@/data/statusEffects'
+import { DURACAO_DE_ESTAGIO_SEGUNDOS, DURACAO_DO_BUFF_PROPRIO_SEGUNDOS, multiplicadorDeEstagio } from '@/data/statusEffects'
 import type { WorldEntity } from '../types'
 
 /** Entidade minima: so o que `aplicarMudancasDeStat` toca. */
@@ -109,7 +109,7 @@ describe('procedencia do estagio de atributo (PH-121)', () => {
     expect(alvo.estagiosFonte?.atkFis, 'as duas fontes seguem vivas').toHaveLength(2)
 
     // E o tempo, nao o total, que esvazia a lista.
-    tickStatus(SEMPRE, alvo, DURACAO_DE_ESTAGIO_SEGUNDOS, null)
+    tickStatus(SEMPRE, alvo, DURACAO_DO_BUFF_PROPRIO_SEGUNDOS, null)
     expect(alvo.estagiosFonte?.atkFis, 'prazo vencido esvazia a chave').toBeUndefined()
     expect(alvo.estagios.atkFis).toBeUndefined()
   })
