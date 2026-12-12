@@ -314,18 +314,19 @@ export function anunciarCapturasConfirmadas(capturas: readonly PokeInstance[]): 
 }
 
 /**
- * TM e premio raro e so existe depois de gravado (ver `semTm` em
- * awardKillLoot): anuncia o que o estado do servidor trouxe A MAIS que a
- * Mochila local.
+ * Drop so existe depois de gravado (ver `soPredicao` em awardKillLoot):
+ * anuncia o que o flush da hunt trouxe A MAIS que a Mochila local. Chamado so
+ * nos flushes da hunt — compra/venda ja aplicam o proprio estado antes, entao
+ * nao aparecem aqui como ganho.
  */
-export function anunciarTmsConfirmados(local: Record<string, number> | undefined, doServidor: Record<string, number> | undefined): void {
+export function anunciarItensConfirmados(local: Record<string, number> | undefined, estado: unknown): void {
+  const doServidor = (estado as Partial<GameStateData> | null)?.items
   if (!doServidor) return
   for (const [itemId, qtd] of Object.entries(doServidor)) {
-    if (!itemId.startsWith('tm_')) continue
     const ganho = (Number(qtd) || 0) - (Number(local?.[itemId]) || 0)
     if (ganho <= 0) continue
     const item = getItem(itemId)
-    if (item) useToastStore.getState().pushToast(`Item encontrado: ${item.name}`, 'success', 'world')
+    if (item) useToastStore.getState().pushToast(`Item encontrado: ${item.name}${ganho > 1 ? ` x${ganho}` : ''}`, 'success', 'world')
   }
 }
 
@@ -337,7 +338,6 @@ export function aplicarEstadoDoServidor(estado: unknown, parcial = false, resumo
   // escreve no worldStore — nao depende do gameStateStore ja ter sido gravado,
   // e ver os valores ja travados por `reconciliarExpAntesDeAplicar` acima.
   reconciliarPokeAtivoNoWorld(doServidor)
-  anunciarTmsConfirmados(useGameStateStore.getState().items, doServidor.items)
   if (!parcial) {
     limparCapturasPreditas()
     // `setState` com FUNCAO, e nao com o objeto cru: `mesclarMissoes` precisa do
@@ -661,7 +661,9 @@ async function liquidarAgora(): Promise<void> {
   if (!servidorAtivo()) return
   try {
     const r = await servidor.flush()
+    const itensAntes = useGameStateStore.getState().items
     aplicarEstadoDoServidor(r.estado, r.estadoParcial === true, r.resumo)
+    anunciarItensConfirmados(itensAntes, r.estado)
     useConquistasStore.getState().receberNovas(r.conquistasNovas)
     // A sala do servidor manda. A simulacao local sorteia a propria (ela e
     // predicao e tem sequencia de sorteio propria), entao sem esta linha a
@@ -980,7 +982,9 @@ export async function avancarSalaManualmente(): Promise<void> {
   }
   try {
     const r = await servidor.avancarSalaManual()
+    const itensAntes = useGameStateStore.getState().items
     aplicarEstadoDoServidor(r.estado, r.estadoParcial === true, r.resumo)
+    anunciarItensConfirmados(itensAntes, r.estado)
     useConquistasStore.getState().receberNovas(r.conquistasNovas)
     if (r.sala !== undefined) useWorldStore.getState().definirSala(r.sala, r.clima)
     tratarEncerramento(r.sessaoEncerrada)
