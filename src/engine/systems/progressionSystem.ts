@@ -29,9 +29,9 @@ const formulaEngine = createFormulaEngine(FORMULAS)
 // termo escalado vale exatamente 1 quando os niveis empatam — logo o ganho
 // bruto subiu 7/5 = 1.4x, e 0.14/1.4 = 0.10 desfaz isso.
 //
-// O que MUDA de verdade e o resto da curva, e isso e a regra da Gen VII, nao
-// um knob: farmar muito abaixo do proprio nivel passa a render cada vez menos
-// (um POKE Lv90 num mob Lv5 recebe ~1.6% do que receberia contra um Lv90).
+// (12/12/2026) O debuff por nivel foi REMOVIDO em expRewardForEnemy:
+// farmar abaixo do proprio nivel rende o mesmo do empate; acima, ha bonus.
+//
 const XP_GLOBAL_MULTIPLIER = formulaEngine.evalOrDefault('XP_GLOBAL_MULTIPLIER', 0.1)
 // 0.05 = pedido explicito do usuario: morrer custa 5% do EXP necessario pro
 // NIVEL ATUAL (o "needed" de expProgressForInstance), nao 5% do EXP
@@ -56,7 +56,10 @@ export function expRewardForEnemy(enemyPoke: PokeInstance, winnerLevel: number):
   const base = formulaEngine.eval('EXP_GAIN', {
     baseExp: species.baseExp,
     level: enemyPoke.level,
-    winnerLevel,
+    // Sem debuff por diferenca de nivel (pedido do usuario, 12/12/2026): POKE
+    // acima do alvo recebe o mesmo XP do empate. O bonus contra alvo MAIS
+    // forte continua — o termo escalado so pode ficar >= 1.
+    winnerLevel: Math.min(winnerLevel, enemyPoke.level),
   })
   return Math.max(1, Math.round(base * XP_GLOBAL_MULTIPLIER))
 }

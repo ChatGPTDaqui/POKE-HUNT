@@ -153338,7 +153338,7 @@ function pokemonBaseValue(level, baseExp, rarityKey) {
 function pokemonSellValue(level, baseExp, rarityKey) {
 	return MIN_POKEMON_SELL_VALUE + pokemonBaseValue(level, baseExp, rarityKey);
 }
-function awardKillLoot(rng, gameState, enemy, mapDef, drops = mapDef.itemDrops, pedraTematica = null) {
+function awardKillLoot(rng, gameState, enemy, mapDef, drops = mapDef.itemDrops, pedraTematica = null, semTm = false) {
 	const species = SPECIES[enemy.poke.speciesId];
 	const sellValue = pokemonBaseValue(enemy.poke.level, species.baseExp, enemy.poke.rarity);
 	const baseGold = Math.max(1, Math.floor(formulaEngine$3.eval("MONEY_FOR_KILL", {
@@ -153362,7 +153362,7 @@ function awardKillLoot(rng, gameState, enemy, mapDef, drops = mapDef.itemDrops, 
 		gameState.addItem(stoneId, 1);
 		droppedItems.push(stoneId);
 	}
-	const tm = sortearTm(enemy.poke.speciesId, rng.state);
+	const tm = semTm ? null : sortearTm(enemy.poke.speciesId, rng.state);
 	if (tm) {
 		gameState.addItem(tm.id, 1);
 		droppedItems.push(tm.id);
@@ -153735,7 +153735,7 @@ function expRewardForEnemy(enemyPoke, winnerLevel) {
 	const base = formulaEngine$1.eval("EXP_GAIN", {
 		baseExp: species.baseExp,
 		level: enemyPoke.level,
-		winnerLevel
+		winnerLevel: Math.min(winnerLevel, enemyPoke.level)
 	});
 	return Math.max(1, Math.round(base * XP_GLOBAL_MULTIPLIER));
 }
@@ -155567,7 +155567,7 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 	gameState.updatePokeInstance(grantResult.poke.uid, () => grantResult.poke);
 	const trainerResult = grantTrainerExp(gameState.trainer, expGain);
 	gameState.setTrainer(trainerResult.trainer);
-	const loot = awardKillLoot(world.rng, gameState, enemy, world.mapDef, lootAtivo(world.sala, world.mapDef.itemDrops), pedraTematicaDaSala(world.sala));
+	const loot = awardKillLoot(world.rng, gameState, enemy, world.mapDef, lootAtivo(world.sala, world.mapDef.itemDrops), pedraTematicaDaSala(world.sala), Boolean(world.salaSobAutoridade));
 	const captureResult = world.mapDef.noCatch || world.salaSobAutoridade ? null : maybeAutoCatch(world.rng, gameState, enemy.poke, Boolean(enemy.isProtetor));
 	recordPokedexKill(gameState, enemy.poke.speciesId, Boolean(enemy.poke.isShiny));
 	const ouroDeAutoVenda = captureResult?.success && captureResult.location === "vendido" ? captureResult.vendidoPor : 0;

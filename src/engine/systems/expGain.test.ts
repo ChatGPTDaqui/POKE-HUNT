@@ -54,28 +54,26 @@ describe('XP por abate de selvagem', () => {
           expect(
             expRewardForEnemy(alvo, nivelVencedor),
             `${especie} Lv${nivelInimigo} morto por Lv${nivelVencedor}`,
-          ).toBe(genVII(SPECIES[especie].baseExp, nivelInimigo, nivelVencedor))
+          ).toBe(genVII(SPECIES[especie].baseExp, nivelInimigo, Math.min(nivelVencedor, nivelInimigo)))
         }
       }
     }
   })
 
-  it('o maximo e contra alvo do PROPRIO nivel — o termo escalado vale 1 no empate', () => {
+  it('sem debuff: vencer alvo mais fraco rende o mesmo do empate; alvo mais forte da bonus', () => {
     const alvo = inimigo('rattata', 50)
     const empatado = expRewardForEnemy(alvo, 50)
     expect(expRewardForEnemy(alvo, 20)).toBeGreaterThan(empatado)
-    expect(expRewardForEnemy(alvo, 80)).toBeLessThan(empatado)
+    expect(expRewardForEnemy(alvo, 80)).toBe(empatado)
+    expect(expRewardForEnemy(alvo, 100)).toBe(empatado)
   })
 
   // A consequencia de jogo da formula escalada, e a diferenca real em relacao a
   // formula plana da Gen I-IV (`b*L/7`): farmar muito abaixo do proprio nivel
   // deixa de compensar.
-  it('POKE de nivel alto ganha quase nada de mob de nivel baixo', () => {
+  it('POKE de nivel alto recebe de mob baixo o mesmo que um POKE do nivel do mob', () => {
     const fraco = inimigo('rattata', 5)
-    const forte = inimigo('rattata', 90)
-    const contraFraco = expRewardForEnemy(fraco, 90)
-    const contraIgual = expRewardForEnemy(forte, 90)
-    expect(contraFraco / contraIgual).toBeLessThan(0.05)
+    expect(expRewardForEnemy(fraco, 90)).toBe(expRewardForEnemy(fraco, 5))
   })
 
   it('nunca devolve zero — abate sempre rende alguma coisa', () => {
@@ -89,6 +87,6 @@ describe('XP por abate de selvagem', () => {
     // descreve: um default `= enemyPoke.level` faria a formula devolver sempre o
     // valor do empate, que e o MAXIMO da curva, sem erro nenhum aparecer.
     const alvo = inimigo('typhlosion', 50)
-    expect(expRewardForEnemy(alvo, 50)).not.toBe(expRewardForEnemy(alvo, 90))
+    expect(expRewardForEnemy(alvo, 20)).not.toBe(expRewardForEnemy(alvo, 50))
   })
 })
