@@ -120,7 +120,7 @@ const SOLTA_A_BOLA = 0.24
 const RESPIRACAO_PERIODO = 2.8
 const RESPIRACAO_ESTICA = 0.018
 /** Quanto o corpo sobe no meio do passo, em fracao da altura do boneco. */
-const BALANCO_DO_PASSO = 0.02
+const BALANCO_DO_PASSO = 0.04
 
 interface Arremesso {
   t: number
@@ -588,10 +588,31 @@ export class TreinadorEmCampo {
     ctx.translate(pos.x, pos.y - pose.sobe * altura)
     if (pose.giro) ctx.rotate(pose.giro)
     ctx.scale(pose.sx, pose.sy)
-    ctx.drawImage(
-      img, (quadro % passo) * frameWidth, linha * frameHeight, frameWidth, frameHeight,
-      -footX * scale, -footY * scale, frameWidth * scale, frameHeight * scale,
-    )
+    const sx0 = (quadro % passo) * frameWidth, sy0 = linha * frameHeight
+    if (anim === 'Walk' && !a) {
+      // CAMINHADA DE VERDADE (12/12/2026, pedido do dono). A folha tem 4
+      // quadros de passo, mas reduzida de ~210 px pra ~30 px a diferenca entre
+      // as pernas some e o boneco parecia deslizar. As PERNAS (abaixo do
+      // quadril) sao desenhadas em fatia propria, balancando para frente e para
+      // tras no ritmo do passo; o tronco ginga levemente ao contrario.
+      const quadril = Math.round(footY - bodyHeight * 0.36)
+      const fase = Math.sin(progresso * Math.PI * 2)
+      ctx.save()
+      ctx.rotate(-fase * 0.035)
+      ctx.drawImage(img, sx0, sy0, frameWidth, quadril, -footX * scale, -footY * scale, frameWidth * scale, quadril * scale)
+      ctx.restore()
+      const yQuadril = (quadril - footY) * scale
+      ctx.save()
+      ctx.translate(0, yQuadril)
+      ctx.transform(1, 0, fase * 0.45, 1, 0, 0)
+      ctx.drawImage(
+        img, sx0, sy0 + quadril, frameWidth, frameHeight - quadril,
+        -footX * scale, 0, frameWidth * scale, (frameHeight - quadril) * scale,
+      )
+      ctx.restore()
+    } else {
+      ctx.drawImage(img, sx0, sy0, frameWidth, frameHeight, -footX * scale, -footY * scale, frameWidth * scale, frameHeight * scale)
+    }
     ctx.restore()
     ctx.imageSmoothingEnabled = suave
     ctx.imageSmoothingQuality = qualidade

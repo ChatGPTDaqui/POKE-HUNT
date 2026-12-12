@@ -28,9 +28,9 @@ import {
   tickStatus, tentarAgir, aplicarEfeitosDoGolpe, statusVaiPegar, aplicarMudancasDeStat,
   limparEstadoVolatil, aplicarStatus, aplicarEstagioUnico, curarStatus, comPrazoPadrao,
   registrarFonteDeEstagio, fonteDeTrait, apagarTodosOsEstagios,
-  prazoDaFonteDoGolpe, temFontePropriaViva,
+  prazoDaFonteDoGolpe, temFontePropriaViva, consumirGolpeDosBuffs,
 } from './statusSystem'
-import { traitDoPoke, type TraitId } from '@/data/traits'
+import { traitDoPoke, nomeDaTrait, type TraitId } from '@/data/traits'
 import {
   multiplicadorDeVelocidadePorTrait, multiplicadorDePoderPorTrait, stabPorTrait,
   multiplicadorDeDanoRecebidoPorTrait, multiplicadorDeDanoCausadoPorTrait,
@@ -2316,6 +2316,26 @@ function anunciarEstagios(world: WorldState, alvo: WorldEntity, mudancas: StatCh
   }))
 }
 
+/**
+ * HABILIDADE (trait) ATIVADA (12/12/2026, pedido do dono): o nome aparece em
+ * cima do POKE, com placa propria (dourada, com estrelas) pra nao ser
+ * confundido com o nome do golpe, que sai embaixo.
+ */
+function anunciarHabilidade(world: WorldState, dono: WorldEntity, trait: TraitId | null | undefined): void {
+  const nome = nomeDaTrait(trait)
+  if (!nome) return
+  world.effects.push(createWorldEffect(world.counters, {
+    type: 'abilityName',
+    estilo: 'habilidade',
+    x: dono.x, y: dono.y,
+    targetX: dono.x, targetY: dono.y - 34,
+    text: `✦ ${nome} ✦`,
+    color: '#fde68a',
+    duration: 1.1,
+    owner: dono,
+  }))
+}
+
 // Aparece o nome do golpe logo abaixo do usuario no instante em que e
 // usado — separado do numero de dano de queueHit, que so aparece quando o
 // hit realmente pousa no impacto do VFX (engine/tempoDoGolpe.ts).
@@ -3124,6 +3144,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
       && target.poke.hp === target.poke.stats.hp
     const aguentou = (enduraGolpe || sturdyTrait) && danoDoAcerto >= target.poke.hp && target.poke.hp > 0
     if (aguentou) danoDoAcerto = target.poke.hp - 1
+    if (aguentou && sturdyTrait && !silent) anunciarHabilidade(world, target, 'sturdy')
 
     // Dano REALMENTE causado, limitado ao HP que o alvo tinha. `result.amount` e
     // o numero cru da formula e pode passar MUITO do HP do alvo (um POKE Nivel 85
@@ -3159,6 +3180,9 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
       if (aguentou && !silent) anunciarAguentou(world, target)
     }
   }
+  // BUFF POR GOLPES (12/12/2026): o golpe de dano que acabou de sair gasta uma
+  // carga dos buffs de ataque do proprio POKE (ver `consumirGolpeDosBuffs`).
+  if (acertosVisuais > 0) consumirGolpeDosBuffs(attacker)
   // Tremor/recuo/hitstop de quem levou — um pulso por numero de dano. So
   // desenho (fora do silent); a simulacao nao le `impactoVisual`.
   if (!silent && grauVisual !== 0) {
@@ -3194,7 +3218,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
       // o Weak Armor/Anger Point dele reagindo, nao o golpe que chegou.
       const fonteDaTrait = fonteDeTrait(target, traitDoAlvo)
       const mudanca = aplicarEstagioUnico(target, reacao.stat as StatDeEstagio, reacao.estagios, fonteDaTrait)
-      if (mudanca && !silent) anunciarEstagios(world, target, [mudanca])
+      if (mudanca && !silent) { anunciarHabilidade(world, target, traitDoAlvo); anunciarEstagios(world, target, [mudanca]) }
       // WEAK ARMOR e a unica com DOIS lados: sobe Velocidade (acima) e desce
       // Defesa (aqui). Nao cabe na tabela, que so guarda um par stat/estagio.
       if (traitDoAlvo === 'weak_armor') {
@@ -3666,7 +3690,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
       // bloco proprio — ela precisa do flinch ter DE FATO acontecido.
       if (traitDef === TRAIT_STEADFAST) {
         const mudanca = aplicarEstagioUnico(target, 'speed', 1, fonteDeTrait(target, traitDef))
-        if (mudanca && !silent) anunciarEstagios(world, target, [mudanca])
+        if (mudanca && !silent) { anunciarHabilidade(world, target, traitDef); anunciarEstagios(world, target, [mudanca]) }
       }
     }
   }
@@ -3936,7 +3960,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
   // morte logo abaixo, porque so este ponto sabe QUEM matou.
   if (traitDoPoke(attacker.poke) === TRAIT_MOXIE && !isDead(attacker)) {
     const mudanca = aplicarEstagioUnico(attacker, 'atkFis', 1, fonteDeTrait(attacker, TRAIT_MOXIE))
-    if (mudanca && !silent) anunciarEstagios(world, attacker, [mudanca])
+    if (mudanca && !silent) { anunciarHabilidade(world, attacker, TRAIT_MOXIE); anunciarEstagios(world, attacker, [mudanca]) }
   }
 
   if (isPlayerAttacker) {
@@ -4007,6 +4031,7 @@ export function resolveEntryHook(world: WorldState, self: WorldEntity, opponent:
     // Intimidate: a trait e de `self`, o estagio cai no oponente — e por isso que
     // `fonteDeTrait` recebe os DOIS (proprio: false, e o nome de quem intimidou).
     const mudanca = aplicarEstagioUnico(opponent, 'atkFis', -1, fonteDeTrait(self, 'intimidate', opponent))
+    if (!silent) anunciarHabilidade(world, self, 'intimidate')
     if (mudanca && !silent) anunciarEstagios(world, opponent, [mudanca])
     return
   }
@@ -4034,7 +4059,7 @@ export function resolveEntryHook(world: WorldState, self: WorldEntity, opponent:
     const defEsp = opponentPoke.stats.defEsp * multiplicadorDeStat(opponent.estagios, 'defEsp')
     const stat: StatDeEstagio = defFis <= defEsp ? 'atkFis' : 'atkEsp'
     const mudanca = aplicarEstagioUnico(self, stat, 1, fonteDeTrait(self, 'download'))
-    if (mudanca && !silent) anunciarEstagios(world, self, [mudanca])
+    if (mudanca && !silent) { anunciarHabilidade(world, self, 'download'); anunciarEstagios(world, self, [mudanca]) }
   }
 }
 

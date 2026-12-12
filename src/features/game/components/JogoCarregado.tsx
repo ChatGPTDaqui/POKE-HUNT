@@ -1,3 +1,4 @@
+import { AvisoDoChefe } from '@/components/modals/AvisoDoChefe'
 import { CamadaDeCena } from '@/features/cenas/CamadaDeCena'
 import { GameCanvas } from '@/components/GameCanvas'
 import { ToastStack } from '@/components/toasts/ToastStack'
@@ -147,6 +148,7 @@ export function JogoCarregado() {
           ordem aqui é a segunda linha de defesa — z-[46] fica abaixo do
           ConfirmDialog (60) e do perfil (45/46). */}
       <SplashDeSala />
+      <AvisoDoChefe />
       <AnuncioDoChefe />
       {summary && <OfflineFarmModal summary={summary} onClose={dismiss} />}
       {hasStarter && <BauOfflineCentral />}

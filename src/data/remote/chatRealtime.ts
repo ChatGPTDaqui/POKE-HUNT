@@ -9,10 +9,23 @@ import type { AnexoChat, MensagemChat } from './servidor'
 
 const LIMITE_HISTORICO = 50
 
+/**
+ * O Chat Mundo so mostra as ultimas 3 horas. Uma conversa parada ha dias no
+ * topo fazia o jogo parecer vazio; sem mensagem recente, o chat fica limpo.
+ * E corte de EXIBICAO: as linhas continuam no banco.
+ */
+export const VIDA_DA_MENSAGEM_MS = 3 * 60 * 60 * 1000
+
+export function mensagemAindaVisivel(criadaEm: string, agora = Date.now()): boolean {
+  const t = Date.parse(criadaEm)
+  return Number.isFinite(t) && agora - t < VIDA_DA_MENSAGEM_MS
+}
+
 export async function lerChat(): Promise<{ mensagens: MensagemChat[] }> {
   const { data, error } = await supabase
     .from('chat_messages')
     .select('*')
+    .gte('created_at', new Date(Date.now() - VIDA_DA_MENSAGEM_MS).toISOString())
     .order('created_at', { ascending: false })
     .limit(LIMITE_HISTORICO)
   if (error) throw new ErroServidor(409, error.message)

@@ -41,17 +41,7 @@ export function SalaCountdownModal() {
   const esperandoSala = useWorldStore((s) => Boolean(
     s.salaSobAutoridade && s.sala && s.protetorResolvido && !s.salaPendente && s.salaCountdownRemaining == null,
   ))
-  if (esperandoSala && (remaining == null || remaining <= 0)) {
-    return (
-      <CutsceneDeArea
-        arte={mapDef?.bg?.image ?? null}
-        corDeFundo={mapDef?.bg?.primary ?? '#0b0b12'}
-        titulo="Chefe derrotado!"
-        subtitulo="Abrindo a próxima área…"
-        rodape={<div className="h-[1.6em] w-[1.6em] animate-spin rounded-full border-[.2em] border-sky-300 border-t-transparent" aria-hidden />}
-      />
-    )
-  }
+  if (esperandoSala && (remaining == null || remaining <= 0)) return <VitoriaSobreOChefe />
   if (remaining == null || remaining <= 0) return null
 
   // `salaPendente` ausente com a contagem armada e estado que o motor nao
@@ -79,5 +69,57 @@ export function SalaCountdownModal() {
         </div>
       }
     />
+  )
+}
+
+const CSS_VITORIA = `
+@keyframes festa-chefe-entra {
+  0%   { opacity: 0; transform: translateY(.3em) scale(.85) }
+  18%  { opacity: 1; transform: translateY(0) scale(1.06) }
+  28%  { transform: scale(1) }
+  100% { opacity: 1; transform: scale(1) }
+}
+@keyframes festa-chefe-estrela {
+  0%   { opacity: 0; transform: translate(0, 0) scale(.4) }
+  25%  { opacity: 1 }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .festa-chefe-texto, .festa-chefe-estrela { animation: none !important }
+}
+`
+
+const ESTRELAS = [[-7, -3], [7, -3], [-5, 3], [5, 3], [0, -5], [-9, 0], [9, 0]]
+
+/**
+ * CHEFE DERROTADO sem cobrir o campo (12/12/2026, pedido do dono). Antes era a
+ * cutscene de tela cheia enquanto o servidor abria a proxima sala; agora e so
+ * um letreiro grande, que o clique atravessa, e o POKE comemora pulando em
+ * campo (ver `celebrandoVitoria` no Renderer).
+ */
+function VitoriaSobreOChefe() {
+  return (
+    <div className="pointer-events-none fixed inset-0 z-[46] flex items-center justify-center" role="status" aria-live="polite">
+      <style>{CSS_VITORIA}</style>
+      <div className="relative flex flex-col items-center gap-[.3em]">
+        {ESTRELAS.map(([dx, dy], i) => (
+          <span
+            key={i}
+            aria-hidden
+            className="festa-chefe-estrela absolute left-1/2 top-1/2 text-[1.4em] text-amber-300"
+            style={{ ['--dx' as string]: `${dx}em`, ['--dy' as string]: `${dy}em`, animation: `festa-chefe-estrela 1.4s ${i * 0.08}s ease-out both` }}
+          >
+            ★
+          </span>
+        ))}
+        <h2
+          className="festa-chefe-texto text-[3em] font-black uppercase leading-none tracking-[.05em] text-amber-300"
+          style={{ WebkitTextStroke: '.07em #000', paintOrder: 'stroke fill', textShadow: '0 .1em 0 #000, 0 0 .6em rgba(251,191,36,.5)', animation: 'festa-chefe-entra 700ms ease-out both' }}
+        >
+          Chefe derrotado!
+        </h2>
+        <p className="rounded-full bg-black/70 px-[1em] py-[.2em] text-[.9em] font-bold text-white">Abrindo a próxima área…</p>
+      </div>
+    </div>
   )
 }

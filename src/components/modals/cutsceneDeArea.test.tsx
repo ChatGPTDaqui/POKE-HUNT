@@ -146,7 +146,7 @@ describe('a cena em si', () => {
     render(<CutsceneDeArea arte={null} corDeFundo="#000" titulo="X" subtitulo={null} />)
     const css = document.querySelector('style')?.textContent ?? ''
     // Guarda anti-vacuo: o bloco de keyframes existe de verdade.
-    expect(css).toContain('@keyframes cutscene-zoom')
+    expect(css).toContain('@keyframes cutscene-titulo')
     expect(css).toContain('prefers-reduced-motion')
   })
 

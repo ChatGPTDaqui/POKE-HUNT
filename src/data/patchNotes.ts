@@ -13,6 +13,22 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.24',
+    date: '2026-12-12',
+    title: 'Campo de batalha mais vivo',
+    highlights: [
+      'Golpes de buff mudaram: aumentar o próprio Ataque ou Ataque Especial vale pelos próximos 3 golpes; os outros buffs no próprio POKE (Defesa, Velocidade e outros) duram mais tempo.',
+      'Habilidades especiais dos POKE agora aparecem no campo quando ativam, com visual próprio, separado do nome do golpe.',
+      'Cura de golpes como Absorver agora aparece como número verde (+4), e não mais como "--4".',
+      'A barra de HP não some mais quando o POKE é derrotado: ela termina de descer e mostra "KO".',
+      'Novo botão "Bônus" no topo da tela: passe o mouse para ver os bônus da Especialidade e os do POKE em campo.',
+      'Textos do campo de batalha agora em fonte pixel art.',
+      'Transição entre salas refeita: "Entrando em uma nova área" com letreiro legível sobre qualquer fundo, sem o zoom.',
+      'Aviso na tela quando o chefe aparece no mapa. Ao derrotá-lo, um letreiro grande e o seu POKE comemora, sem cobrir a tela.',
+      'O treinador agora anda de verdade em campo, com passos visíveis.',
+    ],
+  },
+  {
     version: '9.23',
     date: '2026-12-11',
     title: 'Capturas confiáveis e mudanças no POKE na hora',

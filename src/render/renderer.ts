@@ -270,7 +270,7 @@ export class Renderer {
     const texto = 'Curar'
 
     ctx.save()
-    ctx.font = 'bold 26px monospace'
+    ctx.font = 'bold 26px "Pixelify Sans", monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     const w = ctx.measureText(texto).width + 34
@@ -442,16 +442,24 @@ export class Renderer {
       if (enemy.nascendo) continue
       this.luzDeSurgimento.desenhar(ctx, enemy, agoraDaLuz, this.movimentoReduzido)
       drawEntity(ctx, enemy)
-      if (enemy.poke.hp > 0) {
-        drawHpBar(ctx, enemy, enemy.id === idDoAlvo)
-        drawNameLevelTag(ctx, enemy, tipoDeProtetorAtual)
-      }
+      // Derrotado continua com a barra enquanto o corpo estiver em campo: ela
+      // termina de escoar ate zero e mostra "KO" (ver drawHpBar).
+      drawHpBar(ctx, enemy, enemy.poke.hp > 0 && enemy.id === idDoAlvo)
+      if (enemy.poke.hp > 0) drawNameLevelTag(ctx, enemy, tipoDeProtetorAtual)
     }
 
     if (treinadorAtras) this.treinador.desenhar(ctx)
 
     if (jogadorVivo) {
-      drawEntity(ctx, jogadorVivo)
+      // COMEMORACAO do chefe derrotado: enquanto a proxima sala abre, o POKE
+      // pula no lugar (o letreiro "Chefe derrotado!" e da UI).
+      const celebrandoVitoria = Boolean(world.sala && world.protetorResolvido && !world.salaPendente && world.salaCountdownRemaining == null && !this.movimentoReduzido)
+      if (celebrandoVitoria) {
+        ctx.save()
+        ctx.translate(0, -Math.abs(Math.sin(performance.now() / 140)) * 7)
+        drawEntity(ctx, jogadorVivo)
+        ctx.restore()
+      } else drawEntity(ctx, jogadorVivo)
       // SEM PORCENTAGEM NO MEU PROPRIO POKE (PH-281), a pedido do usuario. O
       // mesmo numero ja esta no cabecalho, com rotulo `HP` e largura reservada
       // (PH-157/PH-193) — la ele e legivel sem competir com nada, e aqui
@@ -463,6 +471,9 @@ export class Renderer {
       drawHpBar(ctx, jogadorVivo)
       drawNameLevelTag(ctx, jogadorVivo)
     }
+    // POKE do jogador DESMAIADO: o corpo sai de campo, mas a barra fica no
+    // lugar dele, escoando ate zero com o selo "KO".
+    if (world.player && world.player.fainted && !world.player.nascendo) drawHpBar(ctx, world.player)
     if (peDoTreinadorAgora && !treinadorAtras) this.treinador.desenhar(ctx)
 
     // Segunda passada de layout do texto flutuante (PH-189): a raia que o motor

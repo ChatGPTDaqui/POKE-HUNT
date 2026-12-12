@@ -592,6 +592,8 @@ export type EffectType = 'damageNumber' | 'abilityName' | 'rewardText' | 'abilit
 export interface WorldEffect {
   id: string
   type: EffectType
+  /** 'habilidade' = nome de trait ativada, desenhado com placa propria. */
+  estilo?: 'habilidade'
   x: number
   y: number
   targetX?: number

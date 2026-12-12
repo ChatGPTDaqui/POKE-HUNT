@@ -71,37 +71,38 @@ import { cn } from '@/lib/utils'
  * `CutsceneDeEntrada`.
  */
 const CSS = `
-@keyframes cutscene-zoom {
-  from { transform: scale(1); }
-  to   { transform: scale(1.14); }
-}
+/* TRANSICAO DE SALA (12/12/2026, pedido do dono): o zoom-in da arte foi
+   tirado — lia como tremida, nao como entrada. No lugar, faixas de cinema que
+   fecham de cima e de baixo e um letreiro numa placa escura, com contraste
+   garantido sobre qualquer fundo. Tudo e opacidade/translate curto. */
 @keyframes cutscene-entra {
   from { opacity: 0; }
   to   { opacity: 1; }
 }
-@keyframes cutscene-titulo {
-  from { opacity: 0; transform: translateY(.5em); }
-  to   { opacity: 1; transform: translateY(0); }
+@keyframes cutscene-faixa-topo {
+  from { transform: translateY(-100%); }
+  to   { transform: translateY(0); }
 }
-/* FADE-IN DA CENA INTEIRA (17/10/2026). Sem ele a cena surgia seca no PC: a
-   arte ja vem do cache (opacidade 1 no primeiro quadro) e a cor do bioma
-   pintava o retangulo de uma vez. E ele FICA sob reduced-motion — o Windows
-   liga essa preferencia quando "efeitos de animacao" esta desligado, e era
-   ali que o fade sumia. Opacidade pura nao e movimento. */
-.cutscene-cena { animation: cutscene-entra 450ms ease-out both; }
-.cutscene-arte { animation: cutscene-zoom 4500ms ease-out both; }
+@keyframes cutscene-faixa-base {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+@keyframes cutscene-titulo {
+  from { opacity: 0; transform: translateY(.4em); letter-spacing: .3em; }
+  to   { opacity: 1; transform: translateY(0); letter-spacing: .06em; }
+}
+@keyframes cutscene-linha {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+.cutscene-cena { animation: cutscene-entra 350ms ease-out both; }
 .cutscene-veu { animation: cutscene-entra 220ms ease-out both; }
-.cutscene-titulo { animation: cutscene-titulo 420ms 120ms ease-out both; }
-/* O ZOOM DA ARTE TAMBEM FICA sob reduced-motion (26/10/2026), pelo mesmo motivo
-   do fade: o Windows liga a preferencia quando "efeitos de animacao" esta
-   desligado, e o dono via a troca de sala sem zoom nenhum no PC. E um zoom
-   lento (1 a 1.14 em 4,5s), sem sacudida — o mesmo criterio que o
-   SplashDeSala ja usa pra manter o zoom dele. Sai so o que e enfeite: o titulo
-   subindo e o veu. */
+.cutscene-faixa-topo { animation: cutscene-faixa-topo 380ms ease-out both; }
+.cutscene-faixa-base { animation: cutscene-faixa-base 380ms ease-out both; }
+.cutscene-titulo { animation: cutscene-titulo 520ms 160ms ease-out both; }
+.cutscene-linha { animation: cutscene-linha 500ms 260ms ease-out both; transform-origin: center; }
 @media (prefers-reduced-motion: reduce) {
-  .cutscene-veu, .cutscene-titulo { animation: none; }
-  .cutscene-arte { animation: cutscene-zoom 4500ms ease-out both !important; }
-  .cutscene-cena { animation: cutscene-entra 450ms ease-out both; }
+  .cutscene-veu, .cutscene-titulo, .cutscene-linha, .cutscene-faixa-topo, .cutscene-faixa-base { animation: none; }
 }
 `
 
@@ -125,27 +126,19 @@ const CSS = `
  */
 function LetreiroDaArea({ titulo, subtitulo }: { titulo: string; subtitulo: string | null }) {
   return (
-    <div className="cutscene-titulo flex flex-col items-center gap-[.25em] px-[1em] text-center">
+    <div className="cutscene-titulo flex flex-col items-center gap-[.35em] rounded-[.5em] bg-black/70 px-[1.6em] py-[.8em] text-center shadow-[0_.4em_1.6em_rgba(0,0,0,.6)] ring-1 ring-white/15">
+      <p className="text-[.8em] font-bold uppercase tracking-[.28em] text-amber-300">
+        Entrando em uma nova área
+      </p>
+      <span aria-hidden className="cutscene-linha block h-[2px] w-[8em] bg-gradient-to-r from-transparent via-amber-300 to-transparent" />
       <h2
-        className="text-[2.6em] leading-[1.05] font-black tracking-[.06em] text-n50 uppercase"
-        style={{
-          WebkitTextStroke: '.09em #0b0b12',
-          // `paint-order` poe o contorno ATRAS do preenchimento. Sem ele o
-          // stroke e desenhado por cima e come .045em de cada lado da letra —
-          // num peso black isso fecha o vao interno do "A" e do "O".
-          paintOrder: 'stroke fill',
-          textShadow: '0 .12em .3em rgba(0,0,0,.85), 0 0 1.2em rgba(0,0,0,.6)',
-        }}
+        className="text-[2.4em] font-black uppercase leading-[1.05] tracking-[.06em] text-white"
+        style={{ WebkitTextStroke: '.06em #000', paintOrder: 'stroke fill', textShadow: '0 .1em 0 #000' }}
       >
         {titulo}
       </h2>
       {subtitulo && (
-        <p
-          className="text-[.95em] font-bold tracking-[.22em] text-menu-ink uppercase"
-          style={{ textShadow: '0 .1em .25em rgba(0,0,0,.9)' }}
-        >
-          {subtitulo}
-        </p>
+        <p className="text-[.9em] font-bold uppercase tracking-[.2em] text-sky-200">{subtitulo}</p>
       )}
     </div>
   )
@@ -219,7 +212,7 @@ export function CutsceneDeArea({
           onLoad={() => setArteChegou(true)}
           onError={() => setArteChegou(false)}
           className={cn(
-            'cutscene-arte absolute inset-0 h-full w-full object-cover transition-opacity duration-300',
+            'absolute inset-0 h-full w-full object-cover transition-opacity duration-300',
             arteChegou ? 'opacity-100' : 'opacity-0',
           )}
         />
@@ -230,8 +223,10 @@ export function CutsceneDeArea({
           cutscene existir. */}
       <div
         aria-hidden
-        className="cutscene-veu absolute inset-0 bg-gradient-to-b from-black/75 via-black/35 to-black/85"
+        className="cutscene-veu absolute inset-0 bg-gradient-to-b from-black/60 via-black/30 to-black/70"
       />
+      <div aria-hidden className="cutscene-faixa-topo absolute inset-x-0 top-0 h-[12%] bg-black" />
+      <div aria-hidden className="cutscene-faixa-base absolute inset-x-0 bottom-0 h-[12%] bg-black" />
       <div className="relative flex flex-col items-center gap-[1.2em]">
         {revelar && <LetreiroDaArea titulo={titulo} subtitulo={subtitulo} />}
         {rodape}
