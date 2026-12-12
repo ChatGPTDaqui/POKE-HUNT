@@ -13,6 +13,15 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.26',
+    date: '2026-12-12',
+    title: 'EXP sem penalidade por nível',
+    highlights: [
+      'Derrotar POKE de nível menor que o seu não reduz mais a EXP: você recebe o mesmo que ganharia contra um POKE do mesmo nível do alvo.',
+      'Vencer POKE de nível maior continua dando EXP extra.',
+    ],
+  },
+  {
     version: '9.25',
     date: '2026-12-12',
     title: 'Baú offline no POKE certo e shiny para todos',

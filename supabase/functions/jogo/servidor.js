@@ -153735,7 +153735,7 @@ function expRewardForEnemy(enemyPoke, winnerLevel) {
 	const base = formulaEngine$1.eval("EXP_GAIN", {
 		baseExp: species.baseExp,
 		level: enemyPoke.level,
-		winnerLevel
+		winnerLevel: Math.min(winnerLevel, enemyPoke.level)
 	});
 	return Math.max(1, Math.round(base * XP_GLOBAL_MULTIPLIER));
 }
