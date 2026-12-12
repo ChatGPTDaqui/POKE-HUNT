@@ -7,7 +7,11 @@ import { queryClient } from '@/lib/query-client'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { registrarErrosGlobais } from '@/lib/globalErrorHandlers'
 import { iniciarCapturaDeErroDeToast } from '@/lib/errorToastReporting'
+import '@fontsource/pixelify-sans/700.css'
 import './index.css'
+// A fonte pixel do campo e desenhada no canvas, que nao espera a fonte: pedir
+// o carregamento cedo evita os primeiros numeros sairem em monospace.
+void document.fonts?.load('700 12px "Pixelify Sans"')
 import App from './App.tsx'
 import { ThemeProvider } from '@/components/game/ThemeProvider'
 import { iniciarTraducao } from '@/features/traducao/traducaoNaTela'

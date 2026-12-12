@@ -49,7 +49,7 @@ describe('splash de chegada em sala nova, na tela (PH-395)', () => {
 
     const texto = document.body.textContent ?? ''
     expect(texto).toContain('Relvado')
-    expect(texto).toContain('Nova área')
+    expect(texto).toContain('ova área')
     expect(texto).toContain('Sala 3/3')
     // A faixa da SALA, nao a da hunt: e ela que sobe conforme o jogador avanca.
     expect(texto).toMatch(/Lv \d+-\d+/)
@@ -61,7 +61,7 @@ describe('splash de chegada em sala nova, na tela (PH-395)', () => {
 
     const texto = document.body.textContent ?? ''
     expect(texto).toContain('Estágio concluído')
-    expect(texto).not.toContain('Nova área')
+    expect(texto).not.toContain('ova área')
   })
 
   it('nao desenha nada quando ha janela do jogo aberta', () => {

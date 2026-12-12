@@ -327,7 +327,7 @@ function desenharPulso(
   ctx.globalAlpha = k < 0.65 ? 1 : 1 - (k - 0.65) / 0.35
   ctx.textAlign = 'center'
   ctx.lineJoin = 'round'
-  ctx.font = 'bold 13px monospace'
+  ctx.font = 'bold 13px "Pixelify Sans", monospace'
   ctx.lineWidth = 3
   const y = baseDoTexto + ordem * 14 - 10 * k
   const rotulo = `+${p.valor}${p.tipo === 'xp' ? ' XP' : ''}`

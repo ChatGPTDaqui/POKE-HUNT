@@ -47,10 +47,10 @@ const CSS = `
    com o combate no resto da duracao, que e exatamente o que a nota 3 do
    cabecalho do componente pede pra evitar. */
 @keyframes splash-sala-entra {
-  0%   { opacity: 0; transform: translateY(-10px) scale(1.4) }
-  12%  { opacity: 1; transform: translateY(0) scale(1) }
-  82%  { opacity: 1; transform: translateY(0) scale(1) }
-  100% { opacity: 0; transform: translateY(-8px) scale(.99) }
+  0%   { opacity: 0; transform: translateY(-14px) }
+  10%  { opacity: 1; transform: translateY(0) }
+  82%  { opacity: 1; transform: translateY(0) }
+  100% { opacity: 0; transform: translateY(-8px) }
 }
 @keyframes splash-sala-brilho {
   0%, 100% { opacity: .25 }
@@ -105,7 +105,7 @@ export function SplashDeSala() {
         aria-live="polite"
       >
         <div
-          className="splash-sala-cartao relative overflow-hidden rounded-[.9em] border border-sky-300/30 bg-menu-card/85 px-[1.4em] py-[.7em] text-center shadow-[0_8px_30px_rgba(0,0,0,.45)] backdrop-blur-[3px]"
+          className="splash-sala-cartao relative overflow-hidden rounded-[.9em] border border-amber-300/40 bg-black/80 px-[1.4em] py-[.7em] text-center shadow-[0_8px_30px_rgba(0,0,0,.45)] backdrop-blur-[3px]"
           style={{
             // `--dur` alimenta tambem o fallback de `prefers-reduced-motion`.
             ['--dur' as string]: `${DURACAO_DO_SPLASH_DE_SALA_MS}ms`,
@@ -125,11 +125,11 @@ export function SplashDeSala() {
           />
 
           <div className="relative flex flex-col items-center gap-[.15em]">
-            <span className="text-[.62em] font-semibold uppercase tracking-[.18em] text-sky-300/90">
-              {fechouEstagio ? `Estágio concluído` : 'Nova área'}
+            <span className="text-[.62em] font-bold uppercase tracking-[.18em] text-amber-300">
+              {fechouEstagio ? `Estágio concluído` : 'Entrando em uma nova área'}
             </span>
-            <span className="text-[1.15em] font-black leading-tight text-n50">{nome}</span>
-            <span className="flex items-center gap-[.5em] text-[.66em] text-menu-muted">
+            <span className="text-[1.15em] font-black leading-tight text-white" style={{ textShadow: '0 .08em 0 #000' }}>{nome}</span>
+            <span className="flex items-center gap-[.5em] text-[.66em] text-n200">
               <span className="tabular-nums">Sala {sala.indice + 1}/{salas}</span>
               {janela && <span className="tabular-nums">Lv {janela[0]}-{janela[1]}</span>}
               {bioma && <span className="max-w-[8em] truncate">{bioma}</span>}

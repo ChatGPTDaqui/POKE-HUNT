@@ -4,7 +4,7 @@
 // Diamante). Tudo deriva do relogio — nada guarda estado entre quadros.
 import { VISUAL_DA_GEMA, type Titulo } from '@/data/titulos'
 
-export const FONTE_DO_TITULO = 'bold 7px monospace'
+export const FONTE_DO_TITULO = 'bold 7px "Pixelify Sans", monospace'
 /** Distancia (px de mundo) entre a linha do nome e a do titulo. */
 export const ALTURA_DA_LINHA_DO_TITULO = 9
 

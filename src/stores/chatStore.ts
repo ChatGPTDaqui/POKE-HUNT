@@ -11,7 +11,7 @@
 // caiam na aba "Mundo" foram pra aba "Sistema" (ver toastStore#CHANNEL_TO_TAB).
 import { create } from 'zustand'
 import { ErroServidor, type AnexoChat, type MensagemChat } from '@/data/remote/servidor'
-import { lerChat, enviarChat, assinarChatAoVivo } from '@/data/remote/chatRealtime'
+import { lerChat, enviarChat, assinarChatAoVivo, mensagemAindaVisivel } from '@/data/remote/chatRealtime'
 
 interface ChatState {
   mensagens: MensagemChat[]
@@ -81,7 +81,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const pararCanal = assinarChatAoVivo((mensagem) => {
       set((s) => (s.mensagens.some((m) => m.id === mensagem.id) ? s : { mensagens: [...s.mensagens, mensagem] }))
     })
-    return () => { vivo = false; pararCanal() }
+    // Mensagem com mais de 3 h sai da tela sozinha (ver VIDA_DA_MENSAGEM_MS).
+    const faxina = setInterval(() => {
+      set((s) => {
+        const visiveis = s.mensagens.filter((m) => mensagemAindaVisivel(m.created_at))
+        return visiveis.length === s.mensagens.length ? s : { mensagens: visiveis }
+      })
+    }, 60_000)
+    return () => { vivo = false; pararCanal(); clearInterval(faxina) }
   },
 }))
 

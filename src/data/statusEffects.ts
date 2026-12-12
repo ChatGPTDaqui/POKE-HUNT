@@ -292,7 +292,23 @@ export interface FonteDeEstagio {
    * batalha fazia: a habilidade nao acumula pra sempre.
    */
   acumula?: boolean
+  /**
+   * BUFF POR GOLPES (12/12/2026, pedido do dono): quantos golpes de dano do
+   * proprio POKE este buff ainda vale. Ausente = so o prazo em segundos conta.
+   * Os buffs de Ataque/Ataque Especial que o POKE da em si mesmo valem os
+   * proximos `GOLPES_DO_BUFF_DE_ATAQUE` golpes; o prazo continua como teto.
+   */
+  golpesRestantes?: number
 }
+
+/** Quantos golpes de dano um buff proprio de Ataque/Ataque Especial dura. */
+export const GOLPES_DO_BUFF_DE_ATAQUE = 3
+
+/**
+ * Buff proprio que nao e de ataque (Defesa, Velocidade, Evasao...) dura por
+ * TEMPO, e mais que um debuff: e o que torna golpe de suporte uma escolha.
+ */
+export const DURACAO_DO_BUFF_PROPRIO_SEGUNDOS = 8 * TURNO_SEGUNDOS
 
 /**
  * Fontes por atributo. LISTA, e nao a ultima fonte: quando dois golpes mexem no

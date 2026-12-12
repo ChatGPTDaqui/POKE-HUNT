@@ -34,16 +34,28 @@ import type { WorldEffect } from '@/engine/types'
  * "resolve" colisao que nao existe e deixa passar a que existe.
  */
 export const FONTE = {
-  dano: 'bold 12px monospace',
-  danoCritico: 'bold 17px monospace',
-  marcaDeCritico: 'bold 9px monospace',
-  efetividadeSuper: 'bold 13px monospace',
-  efetividade: '9px monospace',
-  nomeDeGolpe: 'bold 8px monospace',
-  nomeDaEspecie: '9px monospace',
-  selo: 'bold 9px monospace',
-  porcentagemDeHp: 'bold 8px monospace',
+  dano: 'bold 12px "Pixelify Sans", monospace',
+  danoCritico: 'bold 17px "Pixelify Sans", monospace',
+  marcaDeCritico: 'bold 9px "Pixelify Sans", monospace',
+  efetividadeSuper: 'bold 13px "Pixelify Sans", monospace',
+  efetividade: '9px "Pixelify Sans", monospace',
+  nomeDeGolpe: 'bold 8px "Pixelify Sans", monospace',
+  nomeDaEspecie: '9px "Pixelify Sans", monospace',
+  selo: 'bold 9px "Pixelify Sans", monospace',
+  porcentagemDeHp: 'bold 8px "Pixelify Sans", monospace',
 } as const
+
+/**
+ * Texto do numero de combate. Valor NEGATIVO e cura (dreno de Absorb, Giga
+ * Drain...): sai como "+4", e nao "--4".
+ */
+export function textoDoNumero(valor: number | undefined): string {
+  const v = Number(valor ?? 0)
+  return v < 0 ? `+${-v}` : `-${v}`
+}
+
+/** Cor da cura: o verde que o jogador ja le como "ganhou vida". */
+export const COR_DA_CURA = '#4ade80'
 
 /** Altura em px declarada numa string de `font`. */
 export function alturaDaFonte(font: string): number {
@@ -99,7 +111,7 @@ export function caixaDoNumeroDeDano(m: Medidor, effect: WorldEffect, ancoraX: nu
   const crit = effect.isCrit === true
   const fonteNumero = crit ? FONTE.danoCritico : FONTE.dano
   const alturaNumero = alturaDaFonte(fonteNumero)
-  const numero = `-${effect.value}`
+  const numero = textoDoNumero(effect.value)
   let largura = m.larguraDe(numero, fonteNumero)
   if (crit) largura += 3 + m.larguraDe('CRIT', FONTE.marcaDeCritico)
 

@@ -18,6 +18,7 @@ import {
   chanceDeDescongelar, descongelaCom, chanceDeSeAtacar, poderDoAutoDano, imobiliza,
   SEGUNDOS_DE_IMUNIDADE_APOS_CURA,
   DURACAO_DE_ESTAGIO_SEGUNDOS, totalDeEstagio, envelhecerFontes,
+  GOLPES_DO_BUFF_DE_ATAQUE, DURACAO_DO_BUFF_PROPRIO_SEGUNDOS,
   type StatusAtivo, type StatusCondition, type StatDeEstagio, type FonteDeEstagio,
 } from '@/data/statusEffects'
 import type { StatChange } from '@/data/generated/types'
@@ -305,7 +306,7 @@ export function aplicarEstagioUnico(
     proprio: true,
     deQuem: SPECIES[alvo.poke.speciesId]?.name ?? alvo.poke.speciesId,
   }
-  const depois = registrarFonteDeEstagio(alvo, stat, comPrazoPadrao({ ...identidade, estagios: delta }))
+  const depois = registrarFonteDeEstagio(alvo, stat, comDuracaoDoBuff(stat, { ...identidade, estagios: delta }))
   if (depois === antes) return null // teto/piso: prazo renovado, nada a anunciar
   return { stat, estagios: depois - antes }
 }
@@ -380,6 +381,7 @@ export function registrarFonteDeEstagio(
   )
   if (existente) {
     existente.expiraEm = fonte.expiraEm
+    existente.golpesRestantes = fonte.golpesRestantes
     existente.deQuem = fonte.deQuem
     if (Math.abs(fonte.estagios) > Math.abs(existente.estagios)) existente.estagios = fonte.estagios
   } else {
@@ -446,6 +448,8 @@ export function prazoDaFonteDoGolpe(
   if (!fonte) return null
   // `expiraEm: null` e fonte permanente. Nada cria uma hoje, mas devolver 0 aqui
   // faria a IA reaplicar pra sempre uma fonte que nunca vence.
+  // Buff por golpes na ultima carga ja conta como "vai vencer": a IA renova.
+  if (fonte.golpesRestantes != null && fonte.golpesRestantes <= 1) return 0
   return fonte.expiraEm ?? Number.POSITIVE_INFINITY
 }
 
@@ -1017,4 +1021,31 @@ export function limparEfeitosAoDesmaiar(entity: WorldEntity): void {
   curarStatus(entity)
   limparEstadoVolatil(entity)
   apagarTodosOsEstagios(entity)
+}
+
+/**
+ * Duracao de um estagio novo (12/12/2026). Buff PROPRIO e positivo de
+ * Ataque/Ataque Especial vale os proximos golpes de dano; outro buff proprio
+ * vale por tempo (mais longo que o padrao); debuff e o resto seguem o prazo
+ * padrao.
+ */
+export function comDuracaoDoBuff(stat: StatDeEstagio, fonte: Omit<FonteDeEstagio, 'expiraEm'>): FonteDeEstagio {
+  if (!fonte.proprio || fonte.tipo !== 'golpe' || fonte.estagios <= 0 || fonte.acumula) return comPrazoPadrao(fonte)
+  if (stat === 'atkFis' || stat === 'atkEsp') {
+    return { ...fonte, expiraEm: DURACAO_DO_BUFF_PROPRIO_SEGUNDOS, golpesRestantes: GOLPES_DO_BUFF_DE_ATAQUE }
+  }
+  return { ...fonte, expiraEm: DURACAO_DO_BUFF_PROPRIO_SEGUNDOS }
+}
+
+/** Gasta uma carga dos buffs por golpes do POKE que acabou de atacar. */
+export function consumirGolpeDosBuffs(entity: WorldEntity): void {
+  const mapa = entity.estagiosFonte
+  if (!mapa) return
+  for (const stat of Object.keys(mapa) as StatDeEstagio[]) {
+    const lista = mapa[stat]
+    if (!lista?.some((f) => f.golpesRestantes != null)) continue
+    for (const f of lista) if (f.golpesRestantes != null) f.golpesRestantes -= 1
+    mapa[stat] = lista.filter((f) => f.golpesRestantes == null || f.golpesRestantes > 0)
+    recalcularEstagio(entity, stat)
+  }
 }

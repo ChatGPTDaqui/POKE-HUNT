@@ -20,7 +20,7 @@ import type { WorldEntity } from '@/engine/types'
 import { COR_DESCE, COR_PROTECAO, efeitosVisiveis, estaAcabando, fileiraNoCampo, type EfeitoVisivel } from '@/data/efeitosVisiveis'
 
 /** Corpo da fonte das etiquetas, em pixel de MUNDO (o zoom da hunt multiplica). */
-export const FONTE_DA_ETIQUETA = 'bold 6px monospace'
+export const FONTE_DA_ETIQUETA = 'bold 6px "Pixelify Sans", monospace'
 /** Altura da etiqueta: o corpo da fonte e um respiro de cada lado. */
 export const ALTURA_DA_ETIQUETA = 8
 /** Vao entre a barra de HP e o topo da fileira. */

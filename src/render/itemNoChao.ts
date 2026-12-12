@@ -397,7 +397,7 @@ export function pintorDeItemNoChao(ctx: CanvasRenderingContext2D, info: PintorIn
     const nome = getItem(p.itemId)?.name ?? p.itemId
     ctx.textAlign = 'center'
     ctx.lineJoin = 'round'
-    ctx.font = `bold ${p.lendario ? 12 : 11}px monospace`
+    ctx.font = `bold ${p.lendario ? 12 : 11}px "Pixelify Sans", monospace`
     ctx.lineWidth = 3
     const y = (caixa ? caixa.y : destino.y) - 8 - 12 * k - p.linha * ALTURA_DA_LINHA
     ctx.strokeStyle = '#000000'
