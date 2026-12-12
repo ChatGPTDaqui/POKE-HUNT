@@ -4932,6 +4932,8 @@ const ES: Dicionario = {
   "Cura #% do HP máximo.": "Cura #% del PS máximo.",
   "Ensina o golpe para sempre a um POKE compatível no Hospital; a TM é consumida.": "Enseña el movimiento para siempre a un POKE compatible en el Hospital; la MT se consume.",
   "Covil do lendário {0} (nível #) — aparece uma única vez, sem respawn e sem captura.": "Guarida del legendario {0} (nivel #) — aparece una sola vez, sin reaparición y sin captura.",
+  "Capturas só aparecem depois de gravadas": "Las capturas solo aparecen cuando ya están guardadas",
+  "Corrigido: um POKE podia aparecer capturado na mochila e sumir logo depois. Agora o aviso de captura só sai quando a captura já foi gravada no servidor, alguns segundos depois do abate.": "Corregido: un POKE podía aparecer capturado en la mochila y desaparecer poco después. Ahora el aviso de captura solo sale cuando la captura ya se guardó en el servidor, unos segundos después de derrotarlo.",
   "Campos de número mais fáceis de editar": "Campos numéricos más fáciles de editar",
   "Agora dá para apagar tudo e digitar um número novo nos campos de porcentagem de poção, quantidade, preço, nível e IV.": "Ahora puedes borrar todo y escribir un número nuevo en los campos de porcentaje de poción, cantidad, precio, nivel e IV.",
   "Há uma atualização nova do jogo. Recarregue para aplicar as mudanças.": "Hay una nueva actualización del juego. Recarga para aplicar los cambios.",

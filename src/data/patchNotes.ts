@@ -13,6 +13,14 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.23',
+    date: '2026-12-11',
+    title: 'Capturas só aparecem depois de gravadas',
+    highlights: [
+      'Corrigido: um POKE podia aparecer capturado na mochila e sumir logo depois. Agora o aviso de captura só sai quando a captura já foi gravada no servidor, alguns segundos depois do abate.',
+    ],
+  },
+  {
     version: '9.22',
     date: '2026-12-11',
     title: 'Campos de número mais fáceis de editar',
