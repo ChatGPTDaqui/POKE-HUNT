@@ -4,6 +4,7 @@
 //
 // Hospital mostra só o treinador; a entidade Pokémon permanece intacta no
 // worldStore para cura e cabeçalho. Apresentação nunca muta o estado do motor.
+import { corpoForaDaBola } from '@/data/captureAnim'
 import { drawFileiraDeEfeitos, VAO_ABAIXO_DA_BARRA } from './fileiraDeEfeitos'
 import {
   baseDaBarraDeHp, drawEntity, drawCorpoPorCima, drawCuraDaEntidade, drawHpBar, drawNameLevelTag, drawEffect, drawMapBackground, readyImage,
@@ -438,10 +439,30 @@ export class Renderer {
 
     const agoraDaLuz = performance.now()
     this.luzDeSurgimento.atualizar(world.enemies, agoraDaLuz)
+    // Corpo sendo puxado pela Pokebola: encolhe ate o ponto da bola durante o
+    // raio vermelho (data/captureAnim.ts#corpoForaDaBola).
+    const naBola = new Map<string, { f: number; x: number; y: number }>()
+    for (const ef of world.effects) {
+      if (ef.type !== 'captureAnim' || !ef.seguirId) continue
+      naBola.set(ef.seguirId, { f: corpoForaDaBola(ef.age - ef.delay), x: ef.targetX ?? ef.x, y: ef.targetY ?? ef.y })
+    }
+    const desenharCorpo = (enemy: (typeof world.enemies)[number], desenho: () => void) => {
+      const b = naBola.get(enemy.id)
+      if (!b || b.f >= 1) return desenho()
+      if (b.f <= 0) return
+      ctx.save()
+      ctx.globalAlpha *= 0.35 + 0.65 * b.f
+      ctx.translate(b.x, b.y)
+      ctx.scale(b.f, b.f)
+      ctx.translate(-b.x, -b.y)
+      desenho()
+      ctx.restore()
+    }
     for (const enemy of world.enemies) {
       if (enemy.nascendo) continue
       this.luzDeSurgimento.desenhar(ctx, enemy, agoraDaLuz, this.movimentoReduzido)
-      drawEntity(ctx, enemy)
+      desenharCorpo(enemy, () => drawEntity(ctx, enemy))
+      if (naBola.has(enemy.id) && naBola.get(enemy.id)!.f < 1) continue
       // Derrotado continua com a barra enquanto o corpo estiver em campo: ela
       // termina de escoar ate zero e mostra "KO" (ver drawHpBar).
       drawHpBar(ctx, enemy, enemy.poke.hp > 0 && enemy.id === idDoAlvo)
@@ -493,7 +514,7 @@ export class Renderer {
     // a 40% (ALFA_DO_CORPO_POR_CIMA). Não reduzimos a opacidade de todos os Pokémon quando um golpe
     // qualquer está ativo; a composição só revela o corpo onde há sobreposição.
     for (const enemy of world.enemies) {
-      if (!enemy.nascendo) drawCorpoPorCima(ctx, enemy, 1)
+      if (!enemy.nascendo) desenharCorpo(enemy, () => drawCorpoPorCima(ctx, enemy, 1))
     }
     if (jogadorVivo) drawCorpoPorCima(ctx, jogadorVivo, 1)
     // A fileira de efeitos e a EXCECAO a regra acima (06/12/2026): o alvo
@@ -513,7 +534,7 @@ export class Renderer {
     }
     if (temGolpe) {
       for (const enemy of world.enemies) {
-        if (!enemy.nascendo) drawCorpoPorCima(ctx, enemy)
+        if (!enemy.nascendo) desenharCorpo(enemy, () => drawCorpoPorCima(ctx, enemy))
       }
       if (jogadorVivo) drawCorpoPorCima(ctx, jogadorVivo)
     }

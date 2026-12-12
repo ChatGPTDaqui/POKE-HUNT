@@ -29,7 +29,7 @@ import { createFormulaEngine } from '@/core/formulaEngine'
 import { FORMULAS } from '@/data/generated/formulas.generated'
 import { randInt, randRange, weightedPick } from '@/core/random'
 import { createRng, type Rng } from '@/core/rng'
-import { captureAnimFrameDuration, captureAnimFrameCount } from '@/data/captureAnim'
+import { captureAnimFrameDuration, captureAnimFrameCount, QUADROS_SEM_RESULTADO } from '@/data/captureAnim'
 import { rarityOf, realceDaRaridade } from '@/data/rarity'
 import { ESPERA_DE_TROCA_SEGUNDOS } from '@/data/huntTypes'
 import { stepArena } from './arena'
@@ -52,7 +52,6 @@ import { climaAmbienteDaSala, climaDeAmbiente, tickClimaDeGolpe } from './system
 import { updateAnimations, tickAttackAnimTimers, tickCuraTimers } from './systems/animationSystem'
 import { updateAutoHeal, maybeAutoCatch, bolaDoAutoCatch, temSubstitutoDeEquipe } from './systems/autoSystem'
 /** Arremesso sem resultado: quadros do comeco da tira (voo + balanco), antes de abrir. */
-const QUADROS_SEM_RESULTADO = 24
 import { grantExp, expRewardForEnemy, grantTrainerExp, applyDeathExpPenalty } from './systems/progressionSystem'
 import { awardKillLoot } from './systems/economySystem'
 import { recordKill } from './systems/farmRates'
@@ -1521,7 +1520,7 @@ export function handleEnemyDefeated(
       const duracao = quadros * captureAnimFrameDuration() + 0.3
       world.effects.push(createWorldEffect(world.counters, {
         type: 'captureAnim', x: enemy.x, y: enemy.y, targetX: enemy.x, targetY: enemy.y,
-        ballItemId: captureResult.ballItemId, success: captureResult.success,
+        ballItemId: captureResult.ballItemId, success: captureResult.success, seguir: enemy,
         delay: ESPERA_DA_BOLA_DE_CAPTURA,
         duration: duracao,
       }))
@@ -1534,7 +1533,7 @@ export function handleEnemyDefeated(
       if (bola) {
         world.effects.push(createWorldEffect(world.counters, {
           type: 'captureAnim', x: enemy.x, y: enemy.y, targetX: enemy.x, targetY: enemy.y,
-          ballItemId: bola, success: false, estilo: 'semResultado',
+          ballItemId: bola, success: false, estilo: 'semResultado', seguir: enemy,
           delay: ESPERA_DA_BOLA_DE_CAPTURA,
           duration: QUADROS_SEM_RESULTADO * captureAnimFrameDuration(),
         }))
