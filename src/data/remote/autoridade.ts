@@ -196,6 +196,7 @@ function reconciliarPokeAtivoNoWorld(doServidor: GameStateData): void {
     && exp === noWorld.exp
     && (doServ.unlockedAbilities?.length ?? 0) === (noWorld.unlockedAbilities?.length ?? 0)
     && (doServ.minLevel ?? null) === (noWorld.minLevel ?? null)
+    && (doServ.golpesDeMaquina?.length ?? 0) === (noWorld.golpesDeMaquina?.length ?? 0)
   if (jaAtual) return
 
   const stats = doServ.stats ?? noWorld.stats
@@ -213,6 +214,7 @@ function reconciliarPokeAtivoNoWorld(doServidor: GameStateData): void {
       nature: doServ.nature ?? draft.player.poke.nature,
       trait: doServ.trait ?? draft.player.poke.trait,
       unlockedAbilities: doServ.unlockedAbilities ?? draft.player.poke.unlockedAbilities,
+      golpesDeMaquina: doServ.golpesDeMaquina ?? draft.player.poke.golpesDeMaquina,
     }
   })
 }
