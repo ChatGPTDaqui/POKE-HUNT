@@ -4932,6 +4932,8 @@ const EN: Dicionario = {
   "Cura #% do HP máximo.": "Heals #% of max HP.",
   "Ensina o golpe para sempre a um POKE compatível no Hospital; a TM é consumida.": "Teaches the move permanently to a compatible POKE at the Hospital; the TM is consumed.",
   "Covil do lendário {0} (nível #) — aparece uma única vez, sem respawn e sem captura.": "Lair of the legendary {0} (level #) — appears only once, no respawn and no capture.",
+  "Capturas só aparecem depois de gravadas": "Captures only show up once they are saved",
+  "Corrigido: um POKE podia aparecer capturado na mochila e sumir logo depois. Agora o aviso de captura só sai quando a captura já foi gravada no servidor, alguns segundos depois do abate.": "Fixed: a POKE could appear captured in your bag and then vanish. The capture notice now only shows once the capture is saved on the server, a few seconds after the knockout.",
   "Campos de número mais fáceis de editar": "Number fields are easier to edit",
   "Agora dá para apagar tudo e digitar um número novo nos campos de porcentagem de poção, quantidade, preço, nível e IV.": "You can now clear the field and type a new number in the potion percentage, quantity, price, level and IV fields.",
   "Há uma atualização nova do jogo. Recarregue para aplicar as mudanças.": "A new game update is available. Reload to apply the changes.",
