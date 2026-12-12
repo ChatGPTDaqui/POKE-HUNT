@@ -89,12 +89,13 @@ export function awardKillLoot(
   // Pedra do tipo dela. `null` (fora de sala especial) nao gasta numero da
   // sequencia, entao o resto do jogo segue com o mesmo RNG de antes.
   pedraTematica: ElementType | null = null,
-  // Sob autoridade o cliente NAO credita TM (incidente de 12/12/2026): sem a
-  // semente da sessao o sorteio dele e predicao, e um TM "dropado" so na tela
-  // sumia da Mochila no flush seguinte. O TM real chega pelo estado do
-  // servidor e e anunciado por `anunciarTmsConfirmados`. `sortearTm` nao
-  // consome a sequencia do RNG, entao pular nao muda o resto do abate.
-  semTm = false,
+  // Sob autoridade o cliente NAO credita drop nenhum (incidentes de 12/12/2026):
+  // sem a semente da sessao o sorteio dele e predicao, e um TM/Pedra "dropado"
+  // so na tela sumia da Mochila no flush seguinte. Os sorteios continuam
+  // acontecendo (a sequencia do RNG fica igual); so o credito e o anuncio
+  // saem. O item real chega pelo estado do servidor e e anunciado por
+  // `anunciarItensConfirmados` (data/remote/autoridade.ts).
+  soPredicao = false,
 ): KillLoot {
   const species = SPECIES[enemy.poke.speciesId]
   // Valor BRUTO de proposito (ver pokemonBaseValue): o piso de venda nao vale
@@ -105,11 +106,13 @@ export function awardKillLoot(
   gameState.addGold(gold)
 
   const droppedItems: string[] = []
+  const creditar = (itemId: string) => {
+    if (soPredicao) return
+    gameState.addItem(itemId, 1)
+    droppedItems.push(itemId)
+  }
   for (const drop of drops) {
-    if (rollChance(rng, drop.chance)) {
-      gameState.addItem(drop.itemId, 1)
-      droppedItems.push(drop.itemId)
-    }
+    if (rollChance(rng, drop.chance)) creditar(drop.itemId)
   }
 
   if (rollChance(rng, STONE_DROP_CHANCE)) {
@@ -119,22 +122,15 @@ export function awardKillLoot(
     // cliente e servidor rodam este mesmo bundle, entao os dois consomem a
     // sequencia identica de qualquer jeito.
     const tipoDaStone = species.type2 && rollChance(rng, 0.5) ? species.type2 : species.type
-    const stoneId = stoneItemId(tipoDaStone)
-    gameState.addItem(stoneId, 1)
-    droppedItems.push(stoneId)
+    creditar(stoneItemId(tipoDaStone))
   }
 
   if (pedraTematica && rollChance(rng, CHANCE_DA_PEDRA_TEMATICA)) {
-    const stoneId = stoneItemId(pedraTematica)
-    gameState.addItem(stoneId, 1)
-    droppedItems.push(stoneId)
+    creditar(stoneItemId(pedraTematica))
   }
 
-  const tm = semTm ? null : sortearTm(enemy.poke.speciesId, rng.state)
-  if (tm) {
-    gameState.addItem(tm.id, 1)
-    droppedItems.push(tm.id)
-  }
+  const tm = sortearTm(enemy.poke.speciesId, rng.state)
+  if (tm) creditar(tm.id)
   return { gold, droppedItems }
 }
 

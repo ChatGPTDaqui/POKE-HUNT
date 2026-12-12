@@ -153338,7 +153338,7 @@ function pokemonBaseValue(level, baseExp, rarityKey) {
 function pokemonSellValue(level, baseExp, rarityKey) {
 	return MIN_POKEMON_SELL_VALUE + pokemonBaseValue(level, baseExp, rarityKey);
 }
-function awardKillLoot(rng, gameState, enemy, mapDef, drops = mapDef.itemDrops, pedraTematica = null, semTm = false) {
+function awardKillLoot(rng, gameState, enemy, mapDef, drops = mapDef.itemDrops, pedraTematica = null, soPredicao = false) {
 	const species = SPECIES[enemy.poke.speciesId];
 	const sellValue = pokemonBaseValue(enemy.poke.level, species.baseExp, enemy.poke.rarity);
 	const baseGold = Math.max(1, Math.floor(formulaEngine$3.eval("MONEY_FOR_KILL", {
@@ -153348,25 +153348,16 @@ function awardKillLoot(rng, gameState, enemy, mapDef, drops = mapDef.itemDrops, 
 	const gold = Math.max(1, Math.round(baseGold * KILL_GOLD_MULTIPLIER * GOLD_GLOBAL_MULTIPLIER));
 	gameState.addGold(gold);
 	const droppedItems = [];
-	for (const drop of drops) if (rollChance(rng, drop.chance)) {
-		gameState.addItem(drop.itemId, 1);
-		droppedItems.push(drop.itemId);
-	}
-	if (rollChance(rng, STONE_DROP_CHANCE)) {
-		const stoneId = stoneItemId(species.type2 && rollChance(rng, .5) ? species.type2 : species.type);
-		gameState.addItem(stoneId, 1);
-		droppedItems.push(stoneId);
-	}
-	if (pedraTematica && rollChance(rng, .05)) {
-		const stoneId = stoneItemId(pedraTematica);
-		gameState.addItem(stoneId, 1);
-		droppedItems.push(stoneId);
-	}
-	const tm = semTm ? null : sortearTm(enemy.poke.speciesId, rng.state);
-	if (tm) {
-		gameState.addItem(tm.id, 1);
-		droppedItems.push(tm.id);
-	}
+	const creditar = (itemId) => {
+		if (soPredicao) return;
+		gameState.addItem(itemId, 1);
+		droppedItems.push(itemId);
+	};
+	for (const drop of drops) if (rollChance(rng, drop.chance)) creditar(drop.itemId);
+	if (rollChance(rng, STONE_DROP_CHANCE)) creditar(stoneItemId(species.type2 && rollChance(rng, .5) ? species.type2 : species.type));
+	if (pedraTematica && rollChance(rng, .05)) creditar(stoneItemId(pedraTematica));
+	const tm = sortearTm(enemy.poke.speciesId, rng.state);
+	if (tm) creditar(tm.id);
 	return {
 		gold,
 		droppedItems

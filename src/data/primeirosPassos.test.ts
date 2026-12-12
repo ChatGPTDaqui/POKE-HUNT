@@ -13,6 +13,10 @@ const MIGRATIONS = ['public', 'dev'].map(s => ({
   sql: readFileSync(`supabase/migrations/2026101012000${s === 'public' ? 0 : 1}_primeiros_passos_${s}.sql`, 'utf8'),
 }))
 
+// A ordem vigente vem da migration mais nova que a redefine (12/12/2026: sem
+// 'primeira_missao'); recompensa/alvo seguem nas migrations originais.
+const ORDEM_ATUAL = readFileSync('supabase/migrations/20261212150000_passo_sem_contrato.sql', 'utf8')
+
 const poke = (speciesId: string, level = 1) => ({ uid: speciesId + level, speciesId, level }) as unknown as PokeInstance
 
 function estado(parcial: Partial<EstadoDosPassos> = {}): EstadoDosPassos {
@@ -26,7 +30,8 @@ function estado(parcial: Partial<EstadoDosPassos> = {}): EstadoDosPassos {
 describe('Primeiros Passos: cliente e RPC concordam', () => {
   for (const { schema, sql } of MIGRATIONS) {
     it(`a ordem da RPC (${schema}) é a do cliente`, () => {
-      const ordem = sql.match(/v_ordem text\[\] := array\[([\s\S]*?)\];/)![1].match(/'(\w+)'/g)!.map(x => x.slice(1, -1))
+      void sql
+      const ordem = ORDEM_ATUAL.match(/v_ordem text\[\] := array\[([\s\S]*?)\];/)![1].match(/'(\w+)'/g)!.map(x => x.slice(1, -1))
       expect(ordem).toEqual(PRIMEIROS_PASSOS.map(p => p.id))
     })
     it(`recompensa e alvo da RPC (${schema}) batem com o cliente`, () => {

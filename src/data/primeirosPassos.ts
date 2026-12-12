@@ -118,16 +118,6 @@ export const PRIMEIROS_PASSOS: PassoDef[] = [
     destino: 'hunts',
   },
   {
-    id: 'primeira_missao',
-    titulo: 'Cumpra um contrato',
-    dica: 'Abra Missões › Contratos: cada contrato pede abates de uma espécie e paga um ovo dela.',
-    alvo: 1,
-    // Task antiga reivindicada continua valendo (veteranos).
-    atual: s => Object.values(s.missoesReivindicadas).filter(Boolean).length + (s.contratosEntregues ?? 0),
-    recompensa: { ouro: 0, itens: [{ itemId: 'revive', quantidade: 3 }, { itemId: 'great_ball', quantidade: 25 }] },
-    destino: 'tasks',
-  },
-  {
     id: 'primeira_especialidade',
     titulo: 'Invista numa Especialidade',
     dica: 'Especialidades dão dano ou defesa a um tipo inteiro. Cada nível pede feitos com POKEs do tipo e custa ouro e Stones.',
