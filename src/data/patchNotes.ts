@@ -13,6 +13,14 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.27',
+    date: '2026-12-12',
+    title: 'Drops só confirmados',
+    highlights: [
+      'Pedras e outros itens dropados agora só aparecem na Mochila depois que o servidor confirma, como já acontece com TMs: nada mais some depois de aparecer.',
+    ],
+  },
+  {
     version: '9.26',
     date: '2026-12-12',
     title: 'EXP sem penalidade por nível e TM confirmado',
