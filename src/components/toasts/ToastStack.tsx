@@ -9,7 +9,11 @@ import { useToastStore, type ToastEntry, type ToastType } from '@/stores/toastSt
 import { useDeviceMode } from '@/stores/uiStore'
 import { TextoComRealce } from '@/components/shared/TextoComRealce'
 
-const TOAST_DURATION_MS = 2500
+// 12/12/2026: 2,5s não dava para ler. Agora o tempo cresce com o texto:
+// no mínimo 5s, mais 60ms por caractere, no máximo 10s.
+export function duracaoDoToast(mensagem: string): number {
+  return Math.min(10_000, Math.max(5_000, 2_000 + mensagem.length * 60))
+}
 
 const TYPE_COLOR: Record<ToastType, string> = {
   gold: 'var(--color-gold)',
@@ -46,9 +50,9 @@ function Toast({ toast }: { toast: ToastEntry }) {
   const dismissToast = useToastStore((s) => s.dismissToast)
 
   useEffect(() => {
-    const id = setTimeout(() => dismissToast(toast.id), TOAST_DURATION_MS)
+    const id = setTimeout(() => dismissToast(toast.id), duracaoDoToast(toast.message))
     return () => clearTimeout(id)
-  }, [toast.id, dismissToast])
+  }, [toast.id, toast.message, dismissToast])
 
   const color = TYPE_COLOR[toast.type] ?? TYPE_COLOR.info
   return (

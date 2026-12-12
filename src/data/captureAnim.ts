@@ -126,3 +126,25 @@ export function todasAsTirasDeCaptura(): string[] {
   }
   return [...urls]
 }
+
+// --- o POKE entra na bola (12/12/2026) ---------------------------------------
+// Nas duas tiras (sucesso e falha) a bola abre e solta o raio vermelho nos
+// quadros 3 a 9. O corpo encolhe para o ponto da bola nesse trecho, em vez de
+// ficar no chao enquanto a bola ja esta fechada e balancando.
+export const INICIO_DA_ABSORCAO = 3 * CAPTURE_ANIM_FRAME_DURATION
+export const FIM_DA_ABSORCAO = 8 * CAPTURE_ANIM_FRAME_DURATION
+
+/** 1 = corpo inteiro; 0 = ja dentro da bola. `t` em segundos desde que a bola chegou. */
+export function corpoForaDaBola(t: number): number {
+  if (t <= INICIO_DA_ABSORCAO) return 1
+  if (t >= FIM_DA_ABSORCAO) return 0
+  const k = (t - INICIO_DA_ABSORCAO) / (FIM_DA_ABSORCAO - INICIO_DA_ABSORCAO)
+  return 1 - k * k
+}
+
+/**
+ * Arremesso sob autoridade (sem resultado): a tira de falha inteira ate o
+ * ultimo balanco (quadro 39), antes do estouro. Antes eram 24 quadros com
+ * esmaecimento nos ultimos 30% — a bola sumia no meio do balanco.
+ */
+export const QUADROS_SEM_RESULTADO = 40
