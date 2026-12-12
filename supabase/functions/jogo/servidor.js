@@ -67034,6 +67034,8 @@ function captureAnimFrameDuration() {
 function captureAnimFrameCount(success) {
 	return success ? 60 : 44;
 }
+3 * CAPTURE_ANIM_FRAME_DURATION;
+8 * CAPTURE_ANIM_FRAME_DURATION;
 //#endregion
 //#region src/data/spriteFootOffsets.ts
 var FOOT_OFFSET_FRACTION = {
@@ -154916,10 +154918,6 @@ var anuncioDoChefeStore = createStore()((set) => ({
 	} }),
 	encerrar: (id) => set((s) => s.atual?.id === id ? { atual: null } : s)
 }));
-//#endregion
-//#region src/engine/simulation.ts
-/** Arremesso sem resultado: quadros do comeco da tira (voo + balanco), antes de abrir. */
-var QUADROS_SEM_RESULTADO = 24;
 var formulaEngine = createFormulaEngine(FORMULAS);
 formulaEngine.evalOrDefault("OFFLINE_FARM_MAX_HOURS", 6);
 var OFFLINE_SIM_STEP_SECONDS = formulaEngine.evalOrDefault("OFFLINE_SIM_STEP_SECONDS", .1);
@@ -155643,6 +155641,7 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 				targetY: enemy.y,
 				ballItemId: captureResult.ballItemId,
 				success: captureResult.success,
+				seguir: enemy,
 				delay: 2,
 				duration: duracao
 			}));
@@ -155658,8 +155657,9 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 				ballItemId: bola,
 				success: false,
 				estilo: "semResultado",
+				seguir: enemy,
 				delay: 2,
-				duration: QUADROS_SEM_RESULTADO * captureAnimFrameDuration()
+				duration: 40 * captureAnimFrameDuration()
 			}));
 		}
 		if (captureResult) {
