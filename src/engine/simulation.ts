@@ -1399,7 +1399,16 @@ export function handleEnemyDefeated(
   // `enemy.isProtetor` (PH-205): metade da chance. Ele vem da ENTIDADE e nao do
   // POKE — o mesmo POKE, ja na mochila, e um POKE comum. Passa por `world.rng`
   // igual a qualquer captura, entao o resim do servidor sorteia o mesmo.
-  const captureResult = world.mapDef!.noCatch
+  //
+  // SOB AUTORIDADE O CLIENTE NAO CAPTURA (incidente de 11/12/2026). O cliente
+  // nao tem a semente da sessao, entao a especie, a raridade e o sorteio da
+  // bola dele sao PREDICAO — e predicao diverge do servidor. Um Zubat lendario
+  // "capturado" so na tela entrou na mochila com animacao e aviso, e sumiu no
+  // flush seguinte porque o servidor nunca o sorteou. Captura e premio
+  // irreversivel: so pode ser anunciada depois de gravada. O anuncio vem de
+  // `anunciarCapturasConfirmadas` (data/remote/autoridade.ts), com as linhas
+  // reais que o flush devolve.
+  const captureResult = world.mapDef!.noCatch || world.salaSobAutoridade
     ? null
     : maybeAutoCatch(world.rng, gameState, enemy.poke, Boolean(enemy.isProtetor))
   recordPokedexKill(gameState, enemy.poke.speciesId, Boolean(enemy.poke.isShiny))

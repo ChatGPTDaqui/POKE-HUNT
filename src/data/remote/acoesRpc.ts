@@ -15,6 +15,8 @@ import type { ElementType } from '@/data/generated/types'
 import { mochilaCarregada, useMochilaStore } from '@/stores/mochilaStore'
 import { COLUNAS_DE_POKE, rowToPoke } from './playerMapper'
 import { useGameStateStore, type GameStateData } from '@/stores/gameStateStore'
+import { useWorldStore } from '@/stores/worldStore'
+import type { PokeInstance } from '@/data/pokes'
 import { ErroServidor } from './servidor'
 // Estatico de proposito (PH-49): `gameStatePersistence.ts` ja importa
 // `loadPlayerState`/`savePlayerState` estatico pra montar o `postgresStorage`
@@ -50,6 +52,35 @@ function upsertPorUid<T extends { uid: string }>(lista: T[], item: T): T[] {
   const copia = [...lista]
   copia[idx] = item
   return copia
+}
+
+
+/**
+ * Leva para o POKE EM CAMPO o que uma acao de menu acabou de gravar nele.
+ *
+ * Sem isto, ensinar TM (ou qualquer acao que mude o POKE ativo durante a hunt)
+ * so aparecia depois do F5: `syncActivePokeToGameState` (GameCanvas, 5 s)
+ * copia o POKE do `worldStore` POR CIMA do `gameStateStore`, e a copia do
+ * mundo nao sabia da mudanca — o refetch era desfeito em segundos.
+ *
+ * O servidor e a verdade da acao; do mundo fica so o que e AO VIVO: HP
+ * (reclampado ao novo teto), status de combate, e nivel/EXP/atributos quando a
+ * hunt ja esta a frente do que foi gravado (EXP ainda nao enviada no flush).
+ */
+export function refletirPokeNoMundo(poke: PokeInstance): void {
+  const noMundo = useWorldStore.getState().player?.poke
+  if (!noMundo || noMundo.uid !== poke.uid) return
+  useWorldStore.getState().update((draft) => {
+    if (!draft.player || draft.player.poke.uid !== poke.uid) return
+    const atual = draft.player.poke
+    const mundoAFrente = atual.speciesId === poke.speciesId && atual.level > poke.level
+    const base = mundoAFrente ? { ...poke, level: atual.level, exp: atual.exp, stats: atual.stats } : poke
+    draft.player.poke = {
+      ...base,
+      hp: Math.min(atual.hp, base.stats.hp),
+      status: atual.status,
+    }
+  })
 }
 
 // --- refetches cirurgicos, um por "fatia" de dado afetada -------------------
@@ -154,6 +185,7 @@ async function refetchPoke(pokeId: string): Promise<void> {
       return { team: s.team.filter((p) => p.uid !== pokeId), bagPokes: s.bagPokes.filter((p) => p.uid !== pokeId) }
     }
     const poke = rowToPoke(data)
+    refletirPokeNoMundo(poke)
     if (data.location === 'team') {
       return { team: upsertPorUid(s.team, poke), bagPokes: s.bagPokes.filter((p) => p.uid !== pokeId) }
     }
@@ -190,7 +222,9 @@ export async function refetchEquipeInteira(): Promise<void> {
     console.error('refetchEquipeInteira falhou, mantendo estado local', error)
     return
   }
-  useGameStateStore.setState({ team: (data ?? []).map(rowToPoke) })
+  const team = (data ?? []).map(rowToPoke)
+  team.forEach(refletirPokeNoMundo)
+  useGameStateStore.setState({ team })
 }
 
 function removerPokes(pokeIds: string[]): void {

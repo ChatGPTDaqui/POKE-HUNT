@@ -18,10 +18,12 @@ import {
 } from './predicoesDeCaptura'
 import { mochilaCarregada } from '@/stores/mochilaStore'
 import { ABATES_POR_SALA } from '@/data/biomas'
-import { SPECIES } from '@/data/pokes'
+import { SPECIES, type PokeInstance } from '@/data/pokes'
+import { rarityOf, realceDaRaridade } from '@/data/rarity'
+import { useCelebracaoStore } from '@/stores/celebracaoStore'
 import { preloadEspecies } from '@/data/preload'
 import { solicitarAvancoDeSala } from '@/engine/systems/salaSystem'
-import { adotarProtetorDaAutoridade } from '@/engine/simulation'
+import { adotarProtetorDaAutoridade, shinyPrefix } from '@/engine/simulation'
 import { apagarTodosOsEstagios } from '@/engine/systems/statusSystem'
 import { agendarMesmoEmSegundoPlano, type TemporizadorCancelavel } from '@/core/temporizadorDeSegundoPlano'
 import type { ClimaTipo, SalaAtiva } from '@/engine/types'
@@ -194,6 +196,7 @@ function reconciliarPokeAtivoNoWorld(doServidor: GameStateData): void {
     && exp === noWorld.exp
     && (doServ.unlockedAbilities?.length ?? 0) === (noWorld.unlockedAbilities?.length ?? 0)
     && (doServ.minLevel ?? null) === (noWorld.minLevel ?? null)
+    && (doServ.golpesDeMaquina?.length ?? 0) === (noWorld.golpesDeMaquina?.length ?? 0)
   if (jaAtual) return
 
   const stats = doServ.stats ?? noWorld.stats
@@ -211,6 +214,7 @@ function reconciliarPokeAtivoNoWorld(doServidor: GameStateData): void {
       nature: doServ.nature ?? draft.player.poke.nature,
       trait: doServ.trait ?? draft.player.poke.trait,
       unlockedAbilities: doServ.unlockedAbilities ?? draft.player.poke.unlockedAbilities,
+      golpesDeMaquina: doServ.golpesDeMaquina ?? draft.player.poke.golpesDeMaquina,
     }
   })
 }
@@ -285,6 +289,29 @@ function mesclarMissoes(local: GameStateData, doServidor: GameStateData): GameSt
   return { ...local.missoesReivindicadas, ...doFlush }
 }
 
+/**
+ * Anuncia as capturas que o SERVIDOR gravou nesta janela (incidente de
+ * 11/12/2026: ver o comentario em `simulation.ts` sobre `salaSobAutoridade`).
+ *
+ * So entra aqui o `bagPokes` de resposta PARCIAL (flush/fechar), que traz
+ * exatamente as capturas da janela. O estado completo (`/estado`) traz a
+ * mochila inteira e nao e anunciado. `jaAnunciadas` impede repetir o aviso
+ * quando a camada de retry reaplica a mesma resposta.
+ */
+const jaAnunciadas = new Set<string>()
+export function anunciarCapturasConfirmadas(capturas: readonly PokeInstance[]): void {
+  for (const poke of capturas) {
+    if (!poke?.uid || jaAnunciadas.has(poke.uid)) continue
+    jaAnunciadas.add(poke.uid)
+    const nome = SPECIES[poke.speciesId]?.name ?? poke.speciesId
+    useToastStore.getState().pushToast(
+      `${shinyPrefix(poke.isShiny)}${nome} [${rarityOf(poke).label}] capturado! Foi para a mochila.`,
+      'capture-success', 'world', realceDaRaridade(poke),
+    )
+    if (poke.isShiny) useCelebracaoStore.getState().celebrar({ tipo: 'shiny', especieId: poke.speciesId, nome })
+  }
+}
+
 export function aplicarEstadoDoServidor(estado: unknown, parcial = false, resumo?: RespostaFlush['resumo']): void {
   if (!estado || typeof estado !== 'object') return
   const doServidor = estado as GameStateData
@@ -305,6 +332,7 @@ export function aplicarEstadoDoServidor(estado: unknown, parcial = false, resumo
     return
   }
   const novos = Array.isArray(doServidor.bagPokes) ? doServidor.bagPokes : []
+  anunciarCapturasConfirmadas(novos)
   // Mochila nao carregada nesta sessao (ver mochilaStore): nao ha lista local
   // pra reconciliar, e guardar SO as capturas desta janela faria a tela mostrar
   // "2 POKEs" numa conta de milhares. A mochila fica vazia de proposito — quem
