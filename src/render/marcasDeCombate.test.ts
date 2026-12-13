@@ -29,7 +29,9 @@ function ctxEspiao() {
   const alvo = {
     font: '', fillStyle: '', strokeStyle: '', lineWidth: 0, lineJoin: '', lineCap: '',
     textAlign: '', textBaseline: '', globalAlpha: 1, filter: '',
-    save() {}, restore() {}, translate() {}, scale() {}, clearRect() {}, fillRect() {}, drawImage() {},
+    dy: 0, pilha: [] as number[],
+    save() { this.pilha.push(this.dy) }, restore() { this.dy = this.pilha.pop() ?? 0 },
+    translate(_x: number, y: number) { this.dy += y }, scale() {}, clearRect() {}, fillRect() {}, drawImage() {},
     fillText(texto: string) { escritas.push(texto) },
     strokeText() {},
     measureText: (t: string) => ({ width: t.length * 6 }),
@@ -237,6 +239,29 @@ describe('quem recebe marca e porcentagem, no quadro de verdade (PH-189)', () =>
       corpo.mockRestore()
       efeito.mockRestore()
       cura.mockRestore()
+    }
+  })
+
+  it('comemorando o chefe, todas as passadas do meu corpo pulam juntas', () => {
+    // Sem isto a passada opaca redesenhava o POKE parado no chao: dois na tela.
+    const alturas: number[] = []
+    const anota = (ctx: CanvasRenderingContext2D, e: WorldEntity) => {
+      if (e.id === 'player-1') alturas.push((ctx as unknown as { dy: number }).dy)
+    }
+    const relogio = vi.spyOn(performance, 'now').mockReturnValue(200)
+    const inteiro = vi.spyOn(sprites, 'drawEntity').mockImplementation(anota)
+    const corpo = vi.spyOn(sprites, 'drawCorpoPorCima').mockImplementation(anota)
+    try {
+      const effects = [{ type: 'abilityEffect', id: 'golpe' }] as WorldState['effects']
+      const efeito = vi.spyOn(sprites, 'drawEffect').mockImplementation(() => {})
+      renderizar(mundo({ effects, sala: {} as WorldState['sala'], protetorResolvido: true } as Partial<WorldState>))
+      efeito.mockRestore()
+      expect(alturas).toHaveLength(3)
+      expect(new Set(alturas).size).toBe(1)
+    } finally {
+      relogio.mockRestore()
+      inteiro.mockRestore()
+      corpo.mockRestore()
     }
   })
 
