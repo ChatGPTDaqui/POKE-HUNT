@@ -1,3 +1,4 @@
+import { bolaPendente } from '@/engine/bolasPendentes'
 // Port de js/render/Sprites.js — todo desenho de canvas fica aqui. Continua
 // lendo direto do estado do motor (WorldEntity/WorldEffect/MapDef) a cada
 // frame, exatamente como o original: nenhuma "view model" intermediaria,
@@ -38,7 +39,7 @@ import { rarityOf } from '@/data/rarity'
 import { impactShapeForType, type ImpactShape } from '@/data/impactShapes'
 import {
   captureAnimFrameDuration,
-  captureAnimFrameRect,
+  captureAnimFrameRect, quadroDaBolaEsperando,
   CAPTURE_ANIM_ANCHOR_X,
   CAPTURE_ANIM_ANCHOR_Y,
 } from '@/data/captureAnim'
@@ -1979,8 +1980,17 @@ const CAPTURE_ANIM_DRAW_SCALE = 0.5
 
 function drawCaptureAnim(ctx: CanvasRenderingContext2D, effect: WorldEffect): void {
   if (effect.age < effect.delay) return
-  const frameIndex = Math.floor((effect.age - effect.delay) / captureAnimFrameDuration())
-  const frame = captureAnimFrameRect(effect.ballItemId!, Boolean(effect.success), frameIndex)
+  let frame
+  if (effect.estilo === 'semResultado') {
+    const b = bolaPendente(effect.id)
+    const { quadro, sucesso } = quadroDaBolaEsperando(
+      effect.age - effect.delay, b?.resultado,
+      b?.resolvidaEm !== undefined ? (performance.now() - b.resolvidaEm) / 1000 : undefined,
+    )
+    frame = captureAnimFrameRect(effect.ballItemId!, sucesso, quadro)
+  } else {
+    frame = captureAnimFrameRect(effect.ballItemId!, Boolean(effect.success), Math.floor((effect.age - effect.delay) / captureAnimFrameDuration()))
+  }
   if (!frame) return
   const img = getOrLoadImage(frame.url)
   if (!img.complete || img.naturalWidth === 0) return
@@ -1993,8 +2003,8 @@ function drawCaptureAnim(ctx: CanvasRenderingContext2D, effect: WorldEffect): vo
   ctx.save()
   ctx.imageSmoothingEnabled = false
   // Arremesso sob autoridade: some no balanco, sem mostrar se pegou.
-  // Arremesso sob autoridade: balanca ate o fim e so esmaece no ultimo 0,3s.
-  if (effect.estilo === 'semResultado') ctx.globalAlpha = Math.max(0, Math.min(1, (effect.delay + effect.duration - effect.age) / 0.3))
+  // Sem resposta do servidor ate o teto: esmaece no ultimo 0,3s.
+  if (effect.estilo === 'semResultado' && bolaPendente(effect.id)?.resultado === undefined) ctx.globalAlpha = Math.max(0, Math.min(1, (effect.delay + effect.duration - effect.age) / 0.3))
   ctx.drawImage(
     img, frame.sx, frame.sy, frame.sw, frame.sh,
     effect.targetX! - largura * CAPTURE_ANIM_ANCHOR_X,

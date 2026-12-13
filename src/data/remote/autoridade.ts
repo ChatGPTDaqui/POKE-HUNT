@@ -1,3 +1,4 @@
+import { resolverBolas } from '@/engine/bolasPendentes'
 import { getItem } from '@/data/items'
 // A ponte entre a UI e o servidor de autoridade.
 //
@@ -660,9 +661,14 @@ export function liquidar(): Promise<void> {
 async function liquidarAgora(): Promise<void> {
   if (!servidorAtivo()) return
   try {
+    const enviadoEm = performance.now()
     const r = await servidor.flush()
     const itensAntes = useGameStateStore.getState().items
     aplicarEstadoDoServidor(r.estado, r.estadoParcial === true, r.resumo)
+    if (r.estadoParcial === true) {
+      const capturas = (r.estado as Partial<GameStateData> | null)?.bagPokes
+      resolverBolas(Array.isArray(capturas) ? capturas.map((p) => p.speciesId) : [], enviadoEm)
+    }
     anunciarItensConfirmados(itensAntes, r.estado)
     useConquistasStore.getState().receberNovas(r.conquistasNovas)
     // A sala do servidor manda. A simulacao local sorteia a propria (ela e
