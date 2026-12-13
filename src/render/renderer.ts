@@ -471,16 +471,22 @@ export class Renderer {
 
     if (treinadorAtras) this.treinador.desenhar(ctx)
 
+    // COMEMORACAO do chefe derrotado: enquanto a proxima sala abre, o POKE
+    // pula no lugar (o letreiro "Chefe derrotado!" e da UI). O deslocamento vale
+    // para TODAS as passadas do corpo: so na primeira, `drawCorpoPorCima`
+    // desenhava um segundo POKE parado no chao.
+    const celebrandoVitoria = Boolean(world.sala && world.protetorResolvido && !world.salaPendente && world.salaCountdownRemaining == null && !this.movimentoReduzido)
+    const pulo = celebrandoVitoria ? -Math.abs(Math.sin(performance.now() / 140)) * 7 : 0
+    const noPulo = (desenho: () => void) => {
+      if (!pulo) return desenho()
+      ctx.save()
+      ctx.translate(0, pulo)
+      desenho()
+      ctx.restore()
+    }
+
     if (jogadorVivo) {
-      // COMEMORACAO do chefe derrotado: enquanto a proxima sala abre, o POKE
-      // pula no lugar (o letreiro "Chefe derrotado!" e da UI).
-      const celebrandoVitoria = Boolean(world.sala && world.protetorResolvido && !world.salaPendente && world.salaCountdownRemaining == null && !this.movimentoReduzido)
-      if (celebrandoVitoria) {
-        ctx.save()
-        ctx.translate(0, -Math.abs(Math.sin(performance.now() / 140)) * 7)
-        drawEntity(ctx, jogadorVivo)
-        ctx.restore()
-      } else drawEntity(ctx, jogadorVivo)
+      noPulo(() => drawEntity(ctx, jogadorVivo))
       // SEM PORCENTAGEM NO MEU PROPRIO POKE (PH-281), a pedido do usuario. O
       // mesmo numero ja esta no cabecalho, com rotulo `HP` e largura reservada
       // (PH-157/PH-193) — la ele e legivel sem competir com nada, e aqui
@@ -516,7 +522,7 @@ export class Renderer {
     for (const enemy of world.enemies) {
       if (!enemy.nascendo) desenharCorpo(enemy, () => drawCorpoPorCima(ctx, enemy, 1))
     }
-    if (jogadorVivo) drawCorpoPorCima(ctx, jogadorVivo, 1)
+    if (jogadorVivo) noPulo(() => drawCorpoPorCima(ctx, jogadorVivo, 1))
     // A fileira de efeitos e a EXCECAO a regra acima (06/12/2026): o alvo
     // costuma estar colado no meu POKE, e a passada do corpo apagava a fileira
     // dele inteira — o buff do inimigo sumia exatamente quando importa. Ela e
@@ -536,7 +542,7 @@ export class Renderer {
       for (const enemy of world.enemies) {
         if (!enemy.nascendo) desenharCorpo(enemy, () => drawCorpoPorCima(ctx, enemy))
       }
-      if (jogadorVivo) drawCorpoPorCima(ctx, jogadorVivo)
+      if (jogadorVivo) noPulo(() => drawCorpoPorCima(ctx, jogadorVivo))
     }
 
     // Cura é feedback local, leve e desenhado uma única vez após os corpos.
