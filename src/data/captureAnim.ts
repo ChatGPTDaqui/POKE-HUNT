@@ -148,3 +148,26 @@ export function corpoForaDaBola(t: number): number {
  * esmaecimento nos ultimos 30% — a bola sumia no meio do balanco.
  */
 export const QUADROS_SEM_RESULTADO = 40
+/** Balanco em laco enquanto o flush nao chega (quadros 25..39). */
+export const LACO_DO_BALANCO = [25, 40] as const
+/** Sem resposta do servidor em tanto tempo, a bola esmaece sem resultado. */
+export const ESPERA_MAXIMA_DO_RESULTADO = 45
+/** Duracao do final depois de resolvida: brilho (quadros 40..59) ou estouro (40..43). */
+export function duracaoDoFinal(capturou: boolean): number {
+  return ((capturou ? CAPTURE_ANIM_SUCCESS_FRAMES : CAPTURE_ANIM_FAIL_FRAMES) - QUADROS_SEM_RESULTADO) * CAPTURE_ANIM_FRAME_DURATION + 0.2
+}
+/**
+ * Quadro (e tira) da bola sob autoridade. `t`: segundos desde que a bola chegou;
+ * `desdeResultado`: segundos desde que o flush resolveu (undefined = esperando).
+ */
+export function quadroDaBolaEsperando(t: number, capturou?: boolean, desdeResultado?: number): { quadro: number; sucesso: boolean } {
+  if (capturou !== undefined && desdeResultado !== undefined && t >= QUADROS_SEM_RESULTADO * CAPTURE_ANIM_FRAME_DURATION) {
+    const total = capturou ? CAPTURE_ANIM_SUCCESS_FRAMES : CAPTURE_ANIM_FAIL_FRAMES
+    const desdeOFinal = Math.min(desdeResultado, t - QUADROS_SEM_RESULTADO * CAPTURE_ANIM_FRAME_DURATION)
+    return { quadro: Math.min(total - 1, QUADROS_SEM_RESULTADO + Math.floor(desdeOFinal / CAPTURE_ANIM_FRAME_DURATION)), sucesso: capturou }
+  }
+  const q = Math.floor(t / CAPTURE_ANIM_FRAME_DURATION)
+  if (q < QUADROS_SEM_RESULTADO) return { quadro: Math.max(0, q), sucesso: false }
+  const [ini, fim] = LACO_DO_BALANCO
+  return { quadro: ini + ((q - QUADROS_SEM_RESULTADO) % (fim - ini)), sucesso: false }
+}

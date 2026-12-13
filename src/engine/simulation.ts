@@ -29,7 +29,8 @@ import { createFormulaEngine } from '@/core/formulaEngine'
 import { FORMULAS } from '@/data/generated/formulas.generated'
 import { randInt, randRange, weightedPick } from '@/core/random'
 import { createRng, type Rng } from '@/core/rng'
-import { captureAnimFrameDuration, captureAnimFrameCount, QUADROS_SEM_RESULTADO } from '@/data/captureAnim'
+import { captureAnimFrameDuration, captureAnimFrameCount, ESPERA_MAXIMA_DO_RESULTADO } from '@/data/captureAnim'
+import { registrarBola } from './bolasPendentes'
 import { rarityOf, realceDaRaridade } from '@/data/rarity'
 import { ESPERA_DE_TROCA_SEGUNDOS } from '@/data/huntTypes'
 import { stepArena } from './arena'
@@ -1531,12 +1532,15 @@ export function handleEnemyDefeated(
       // arremessar desde que o cliente deixou de capturar).
       const bola = bolaDoAutoCatch(gameState, enemy.poke)
       if (bola) {
-        world.effects.push(createWorldEffect(world.counters, {
+        const efeito = createWorldEffect(world.counters, {
           type: 'captureAnim', x: enemy.x, y: enemy.y, targetX: enemy.x, targetY: enemy.y,
           ballItemId: bola, success: false, estilo: 'semResultado', seguir: enemy,
           delay: ESPERA_DA_BOLA_DE_CAPTURA,
-          duration: QUADROS_SEM_RESULTADO * captureAnimFrameDuration(),
-        }))
+          // Fica ate o flush resolver (ver bolasPendentes.ts); isto e so o teto.
+          duration: ESPERA_MAXIMA_DO_RESULTADO,
+        })
+        world.effects.push(efeito)
+        registrarBola(efeito.id, enemy.poke.speciesId)
       }
     }
 
