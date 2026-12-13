@@ -67036,6 +67036,25 @@ function captureAnimFrameCount(success) {
 }
 3 * CAPTURE_ANIM_FRAME_DURATION;
 8 * CAPTURE_ANIM_FRAME_DURATION;
+/** Duracao do final depois de resolvida: brilho (quadros 40..59) ou estouro (40..43). */
+function duracaoDoFinal(capturou) {
+	return ((capturou ? 60 : 44) - 40) * CAPTURE_ANIM_FRAME_DURATION + .2;
+}
+//#endregion
+//#region src/engine/bolasPendentes.ts
+var bolas = /* @__PURE__ */ new Map();
+function registrarBola(efeitoId, especie, agora = performance.now()) {
+	bolas.set(efeitoId, {
+		especie,
+		lancadaEm: agora
+	});
+}
+function bolaPendente(efeitoId) {
+	return bolas.get(efeitoId);
+}
+function esquecerBola(efeitoId) {
+	bolas.delete(efeitoId);
+}
 //#endregion
 //#region src/data/spriteFootOffsets.ts
 var FOOT_OFFSET_FRACTION = {
@@ -152712,6 +152731,12 @@ function tickEffects(world, dt) {
 		if (effect.seguirId) seguirDono(effect, findEntityById(player, enemies, effect.seguirId));
 		if (effect.apontarParaId) reapontarParaAtacante(effect, findEntityById(player, enemies, effect.apontarParaId));
 	}
+	for (const effect of world.effects) {
+		if (effect.type !== "captureAnim" || effect.estilo !== "semResultado") continue;
+		const b = bolaPendente(effect.id);
+		if (b?.resultado !== void 0 && b.resolvidaEm !== void 0 && Math.min((performance.now() - b.resolvidaEm) / 1e3, effect.age - effect.delay - 40 * captureAnimFrameDuration()) >= duracaoDoFinal(b.resultado)) effect.age = effect.delay + effect.duration;
+		if (effectDone(effect)) esquecerBola(effect.id);
+	}
 	for (const effect of world.effects) if (effectDone(effect) && effect.ownerId) {
 		const owner = findEntityById(player, enemies, effect.ownerId);
 		if (owner) releaseEffectLane(owner, effect.id);
@@ -155648,19 +155673,23 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 			atrasoDoToastMs = (2 + duracao) * 1e3;
 		} else if (world.salaSobAutoridade && !world.mapDef.noCatch) {
 			const bola = bolaDoAutoCatch(gameState, enemy.poke);
-			if (bola) world.effects.push(createWorldEffect(world.counters, {
-				type: "captureAnim",
-				x: enemy.x,
-				y: enemy.y,
-				targetX: enemy.x,
-				targetY: enemy.y,
-				ballItemId: bola,
-				success: false,
-				estilo: "semResultado",
-				seguir: enemy,
-				delay: 2,
-				duration: 40 * captureAnimFrameDuration()
-			}));
+			if (bola) {
+				const efeito = createWorldEffect(world.counters, {
+					type: "captureAnim",
+					x: enemy.x,
+					y: enemy.y,
+					targetX: enemy.x,
+					targetY: enemy.y,
+					ballItemId: bola,
+					success: false,
+					estilo: "semResultado",
+					seguir: enemy,
+					delay: 2,
+					duration: 45
+				});
+				world.effects.push(efeito);
+				registrarBola(efeito.id, enemy.poke.speciesId);
+			}
 		}
 		if (captureResult) {
 			const inimigoEraShiny = Boolean(enemy.poke.isShiny);

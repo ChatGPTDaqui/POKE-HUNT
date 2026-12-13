@@ -1,3 +1,5 @@
+import { bolaPendente, esquecerBola } from '../bolasPendentes'
+import { QUADROS_SEM_RESULTADO, captureAnimFrameDuration, duracaoDoFinal } from '@/data/captureAnim'
 // Port de js/systems/CombatSystem.js. Opera sobre um draft imer do
 // WorldState inteiro (mesma forma que o `world` original), mutando direto.
 //
@@ -4082,6 +4084,17 @@ export function tickEffects(world: WorldState, dt: number): void {
     if (effect.apontarParaId) {
       reapontarParaAtacante(effect, findEntityById(player, enemies, effect.apontarParaId))
     }
+  }
+  // Bola sob autoridade: termina quando o final (brilho/estouro) acabou.
+  for (const effect of world.effects) {
+    if (effect.type !== 'captureAnim' || effect.estilo !== 'semResultado') continue
+    const b = bolaPendente(effect.id)
+    if (b?.resultado !== undefined && b.resolvidaEm !== undefined
+      && Math.min((performance.now() - b.resolvidaEm) / 1000,
+        effect.age - effect.delay - QUADROS_SEM_RESULTADO * captureAnimFrameDuration()) >= duracaoDoFinal(b.resultado)) {
+      effect.age = effect.delay + effect.duration
+    }
+    if (effectDone(effect)) esquecerBola(effect.id)
   }
   for (const effect of world.effects) {
     if (effectDone(effect) && effect.ownerId) {
