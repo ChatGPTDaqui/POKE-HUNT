@@ -157668,6 +157668,70 @@ function tabelaIntacta(novas, atuais, chaveDe) {
 	return linhasQueMudaram(novas, atuais, chaveDe).length === 0;
 }
 async function gravarEstado(cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAtEsperado, linhasNoLoad, dexCarregada = true) {
+	if (!linhasNoLoad) return gravarEstadoLegado(cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAtEsperado, linhasNoLoad, dexCarregada);
+	const ops = {};
+	const linhasPoke = gameStateToPokemonRows(userId, estado);
+	if (!tabelaIntacta(linhasPoke, linhasNoLoad.pokemon, (l) => String(l.id))) {
+		const idsAgora = new Set(linhasPoke.map((l) => l.id).filter((id) => id != null));
+		ops.pokes = {
+			remover: [...pokeIdsNoLoad].filter((id) => !idsAgora.has(id)),
+			gravar: linhasQueMudaram(linhasPoke, linhasNoLoad.pokemon, (l) => String(l.id)).map((l) => ({
+				...l,
+				origem: "captura"
+			}))
+		};
+	}
+	const todosItens = gameStateToItemRows(userId, estado);
+	const creditosDeTm = todosItens.filter((l) => l.item_id?.startsWith("tm_")).map((item) => ({
+		item,
+		delta: Number(item.quantity) - (linhasNoLoad.items.find((l) => l.item_id === item.item_id)?.quantity ?? 0)
+	})).filter((c) => c.delta > 0);
+	const linhasItens = todosItens.filter((l) => !l.item_id?.startsWith("tm_"));
+	const itensComunsNoLoad = linhasNoLoad.items.filter((l) => !l.item_id.startsWith("tm_"));
+	if (!tabelaIntacta(linhasItens, itensComunsNoLoad, (l) => String(l.item_id))) {
+		const agora = new Set(linhasItens.map((l) => l.item_id));
+		ops.itens = {
+			remover: itensComunsNoLoad.map((l) => l.item_id).filter((id) => !agora.has(id)),
+			gravar: linhasQueMudaram(linhasItens, itensComunsNoLoad, (l) => String(l.item_id))
+		};
+	}
+	const linhasDex = gameStateToPokedexRows(userId, estado);
+	if (!dexCarregada) {
+		if (linhasDex.length > 0) ops.dex = { somar: linhasDex };
+	} else if (!tabelaIntacta(linhasDex, linhasNoLoad.pokedex, (l) => String(l.species_id))) {
+		const agora = new Set(linhasDex.map((l) => l.species_id));
+		ops.dex = {
+			remover: linhasNoLoad.pokedex.map((l) => l.species_id).filter((id) => !agora.has(id)),
+			gravar: linhasQueMudaram(linhasDex, linhasNoLoad.pokedex, (l) => String(l.species_id))
+		};
+	}
+	const linhasAuto = gameStateToAutoCatchRuleRows(userId, estado);
+	if (!tabelaIntacta(linhasAuto, linhasNoLoad.autoCatchRules, (l) => String(l.species_id))) {
+		const agora = new Set(linhasAuto.map((l) => l.species_id));
+		ops.auto = {
+			remover: linhasNoLoad.autoCatchRules.map((l) => l.species_id).filter((id) => !agora.has(id)),
+			gravar: linhasQueMudaram(linhasAuto, linhasNoLoad.autoCatchRules, (l) => String(l.species_id))
+		};
+	}
+	const resultado = await chamarRpc(cfg, "gravar_estado_completo", {
+		p_user: userId,
+		p_patch: gameStateToPlayerRow(userId, estado),
+		p_updated_at_esperado: playerUpdatedAtEsperado,
+		p_ops: ops
+	});
+	if (!resultado?.ok) throw new ErroHttp(409, CONFLITO_ESCRITA_JOGADOR);
+	for (const l of resultado.dexSomada ?? []) estado.pokedexKills[l.species_id] = {
+		normal: Number(l.normal_kills),
+		shiny: Number(l.shiny_kills)
+	};
+	for (const { item, delta } of creditosDeTm) await chamarRpc(cfg, "creditar_drop_tm", {
+		p_user_id: userId,
+		p_item_id: item.item_id,
+		p_qtd: delta,
+		p_origem: playerUpdatedAtEsperado
+	});
+}
+async function gravarEstadoLegado(cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAtEsperado, linhasNoLoad, dexCarregada = true) {
 	if (!(await chamarRpc(cfg, "gravar_progresso", {
 		p_user_id: userId,
 		p_patch: gameStateToPlayerRow(userId, estado),
