@@ -3524,6 +3524,16 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      _upsert_linhas: {
+        Args: {
+          p_conflito: string
+          p_filtro?: string
+          p_linhas: Json
+          p_tabela: string
+          p_user?: string
+        }
+        Returns: undefined
+      }
       _vagas_validas: { Args: { p_slots: Json; p_user: string }; Returns: Json }
       _valor_venda_poke: {
         Args: { p_base_exp: number; p_level: number; p_rarity: string }
@@ -4013,6 +4023,15 @@ export type Database = {
       }
       fechar_sessoes_inativas: { Args: { p_limite?: string }; Returns: number }
       ginasios_estado: { Args: Record<PropertyKey, never>; Returns: Json }
+      gravar_estado_completo: {
+        Args: {
+          p_ops: Json
+          p_patch: Json
+          p_updated_at_esperado: string
+          p_user: string
+        }
+        Returns: Json
+      }
       gravar_flush_de_sessao: {
         Args: {
           p_ciclos: number
@@ -8066,6 +8085,16 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      _upsert_linhas: {
+        Args: {
+          p_conflito: string
+          p_filtro?: string
+          p_linhas: Json
+          p_tabela: string
+          p_user?: string
+        }
+        Returns: undefined
+      }
       _vagas_validas: { Args: { p_slots: Json; p_user: string }; Returns: Json }
       _valor_venda_poke: {
         Args: { p_base_exp: number; p_level: number; p_rarity: string }
@@ -8555,6 +8584,15 @@ export type Database = {
       }
       fechar_sessoes_inativas: { Args: { p_limite?: string }; Returns: number }
       ginasios_estado: { Args: Record<PropertyKey, never>; Returns: Json }
+      gravar_estado_completo: {
+        Args: {
+          p_ops: Json
+          p_patch: Json
+          p_updated_at_esperado: string
+          p_user: string
+        }
+        Returns: Json
+      }
       gravar_flush_de_sessao: {
         Args: {
           p_ciclos: number
