@@ -11,7 +11,7 @@ const CAMINHOS: string[] = []
 
 vi.mock('./db.js', async (importOriginal) => {
   const real = await importOriginal<typeof import('./db.js')>()
-  return {
+  const m = {
     ...real,
     selecionar: vi.fn(async (_cfg: unknown, caminho: string) => {
       CAMINHOS.push(caminho)
@@ -26,6 +26,8 @@ vi.mock('./db.js', async (importOriginal) => {
         : []
     }),
   }
+  const { comSnapshotViaRest } = await import('./snapshotViaRest.testutil.js')
+  return comSnapshotViaRest(m)
 })
 
 const cfg = { url: 'http://x', serviceKey: 'k' } as unknown as Config

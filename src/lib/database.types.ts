@@ -4002,6 +4002,15 @@ export type Database = {
       excluir_correio: { Args: { p_mensagem_id: string }; Returns: Json }
       expirar_trocas: { Args: Record<PropertyKey, never>; Returns: number }
       faixa_de_iv: { Args: { p: number }; Returns: string }
+      fechar_janela_do_flush: {
+        Args: {
+          p_abates_ovos: number
+          p_contadores: Json
+          p_sessao: Json
+          p_user: string
+        }
+        Returns: string[]
+      }
       fechar_sessoes_inativas: { Args: { p_limite?: string }; Returns: number }
       ginasios_estado: { Args: Record<PropertyKey, never>; Returns: Json }
       gravar_flush_de_sessao: {
@@ -4034,6 +4043,16 @@ export type Database = {
       hunts_iniciais: { Args: Record<PropertyKey, never>; Returns: string[] }
       id_por_nome_de_treinador: { Args: { nome: string }; Returns: string }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      ler_snapshot_do_flush: {
+        Args: {
+          p_com_bag: boolean
+          p_com_dex: boolean
+          p_com_missoes: boolean
+          p_reivindicar: boolean
+          p_user: string
+        }
+        Returns: Json
+      }
       marcar_conversa_lida: { Args: { p_contato_id: string }; Returns: Json }
       marcar_correio_lido: { Args: { p_mensagem_id: string }; Returns: Json }
       meu_perfil: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -8525,6 +8544,15 @@ export type Database = {
       excluir_correio: { Args: { p_mensagem_id: string }; Returns: Json }
       expirar_trocas: { Args: Record<PropertyKey, never>; Returns: number }
       faixa_de_iv: { Args: { p: number }; Returns: string }
+      fechar_janela_do_flush: {
+        Args: {
+          p_abates_ovos: number
+          p_contadores: Json
+          p_sessao: Json
+          p_user: string
+        }
+        Returns: string[]
+      }
       fechar_sessoes_inativas: { Args: { p_limite?: string }; Returns: number }
       ginasios_estado: { Args: Record<PropertyKey, never>; Returns: Json }
       gravar_flush_de_sessao: {
@@ -8557,6 +8585,16 @@ export type Database = {
       hunts_iniciais: { Args: Record<PropertyKey, never>; Returns: string[] }
       id_por_nome_de_treinador: { Args: { nome: string }; Returns: string }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      ler_snapshot_do_flush: {
+        Args: {
+          p_com_bag: boolean
+          p_com_dex: boolean
+          p_com_missoes: boolean
+          p_reivindicar: boolean
+          p_user: string
+        }
+        Returns: Json
+      }
       marcar_conversa_lida: { Args: { p_contato_id: string }; Returns: Json }
       marcar_correio_lido: { Args: { p_mensagem_id: string }; Returns: Json }
       meu_perfil: { Args: Record<PropertyKey, never>; Returns: Json }

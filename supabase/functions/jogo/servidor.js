@@ -156198,7 +156198,6 @@ function fromJson(value, fallback) {
 function toJson(value) {
 	return value;
 }
-var COLUNAS_DE_OVO = "id,species_id,raridade,shiny,abates_restantes,na_equipe";
 function rowToOvo(r) {
 	return {
 		id: r.id,
@@ -157229,18 +157228,6 @@ function criarEstadoDoJogador(dados) {
 //#endregion
 //#region authority/src/entregas.ts
 /**
-* Reivindica (de forma atomica) tudo que esta pendente pra este jogador.
-*
-* O `claimed_at=is.null` no FILTRO e o que torna isso atomico: dois requests
-* simultaneos do mesmo jogador nao podem reivindicar a mesma linha duas vezes,
-* porque o segundo PATCH nao encontra mais linha que case. A linha nao e
-* apagada — fica com carimbo, servindo de historico auditavel de "o jogo
-* realmente creditou isto".
-*/
-async function reivindicarEntregas(cfg, userId) {
-	return atualizarRetornando(cfg, `market_deliveries?user_id=eq.${userId}&claimed_at=is.null`, { claimed_at: (/* @__PURE__ */ new Date()).toISOString() });
-}
-/**
 * Desfaz o claim: as entregas voltam pra fila.
 *
 * Existe por causa de um bug REAL de perda de progresso. O claim acontece no
@@ -157357,26 +157344,8 @@ function contadoresDaJanela(resumo, especieAtiva, clima, feitos = {}) {
 	for (const [chave, n] of Object.entries(feitos)) somar(chave, n);
 	return contadores;
 }
-/**
-* Soma os contadores da janela e avalia as conquistas. Devolve os ids que
-* fecharam agora (o cliente mostra a celebracao).
-*
-* NUNCA derruba o flush: conquista e enfeite em cima de progresso ja gravado.
-* Erro aqui vira log e lista vazia — o proximo flush (ou a tela de Conquistas,
-* que tambem avalia) pega o que ficou pra tras.
-*/
-async function registrarConquistasDaJanela(cfg, userId, contadores) {
-	try {
-		const novas = await chamarRpc(cfg, "registrar_conquistas_do_flush", {
-			p_user: userId,
-			p_contadores: contadores
-		});
-		return Array.isArray(novas) ? novas : [];
-	} catch (erro) {
-		console.error("[conquistas] falha ao registrar a janela", erro);
-		return [];
-	}
-}
+/** Sessoes cuja janela `fechar_janela_do_flush` ja fechou (e soltou `flushing_since`). */
+var janelaFechada = /* @__PURE__ */ new Set();
 var MAX_SEGUNDOS_POR_FLUSH = 21600;
 /**
 * Quanto tempo de um intervalo bruto vira simulação de verdade (PH-495).
@@ -157532,25 +157501,31 @@ async function aguardarFlushEmAndamento(cfg, userId) {
 		await dormir(INTERVALO_DE_SONDAGEM_MS);
 	}
 }
-var COLUNAS_ITENS = "user_id,item_id,quantity,locked";
-var COLUNAS_POKEDEX = "user_id,species_id,normal_kills,shiny_kills";
-var COLUNAS_AUTO_CATCH = "user_id,species_id,ball_item_id";
 async function lerSnapshot(cfg, userId, opcoes = {}) {
+	return (await lerSnapshotNumaChamada(cfg, userId, opcoes, false)).snapshot;
+}
+/**
+* Auditoria de consumo (14/12/2026): as 7 leituras do snapshot + a
+* reivindicacao das entregas saiam como 8 requests REST, e cada uma vira uma
+* linha de log no Supabase. Agora e UMA RPC (`ler_snapshot_do_flush`) que
+* devolve as mesmas colunas de antes (ver COLUNAS_* acima e a migration
+* 20261214120000). `comBag`/`comDex`/`comMissoes` continuam valendo — sao
+* repassados e o banco so monta o que foi pedido.
+*/
+async function lerSnapshotNumaChamada(cfg, userId, opcoes, reivindicar) {
 	const comBag = opcoes.comBag !== false;
-	const filtroDeLocal = comBag ? "" : "&location=eq.team";
 	const comDex = opcoes.comDex !== false;
-	const comMissoes = opcoes.comMissoes === true;
-	const [player, pokemon, items, pokedex, autoCatchRules, especialidades, missoesReivindicadas, ovos, contratosEntregues] = await Promise.all([
-		selecionar(cfg, `players?user_id=eq.${userId}&select=*`),
-		selecionarTudo(cfg, `pokemon_instances?user_id=eq.${userId}${filtroDeLocal}&select=*&order=id`),
-		selecionarTudo(cfg, `player_items?user_id=eq.${userId}&select=${COLUNAS_ITENS}`),
-		comDex ? selecionarTudo(cfg, `player_pokedex?user_id=eq.${userId}&select=${COLUNAS_POKEDEX}`) : Promise.resolve([]),
-		selecionarTudo(cfg, `player_auto_catch_rules?user_id=eq.${userId}&select=${COLUNAS_AUTO_CATCH}`),
-		selecionarTudo(cfg, `player_especialidades?user_id=eq.${userId}&select=user_id,tipo,dano_nivel,defesa_nivel`),
-		comMissoes ? selecionarTudo(cfg, `player_missoes_reivindicadas?user_id=eq.${userId}&select=user_id,tipo,species_id`) : Promise.resolve([]),
-		selecionarTudo(cfg, `player_ovos?user_id=eq.${userId}&select=${COLUNAS_DE_OVO}`).catch(() => []),
-		comMissoes ? selecionar(cfg, `player_contratos?user_id=eq.${userId}&reivindicado=is.true&select=dia&limit=1`).catch(() => []) : Promise.resolve([])
-	]);
+	const r = await chamarRpc(cfg, "ler_snapshot_do_flush", {
+		p_user: userId,
+		p_com_bag: comBag,
+		p_com_dex: comDex,
+		p_com_missoes: opcoes.comMissoes === true,
+		p_reivindicar: reivindicar
+	});
+	const player = r?.player ? [r.player] : [];
+	const { pokemon = [], items = [], pokedex = [], autoCatchRules = [], especialidades = [], missoesReivindicadas = [], ovos = [] } = r ?? {};
+	const contratosEntregues = { length: Number(r?.contratosEntregues ?? 0) };
+	const entregas = r?.entregas ?? [];
 	if (!player[0]) throw new ErroHttp(404, "jogador sem linha em `players`");
 	const linhasNoLoad = {
 		player: player[0],
@@ -157565,13 +157540,16 @@ async function lerSnapshot(cfg, userId, opcoes = {}) {
 	const estado = snapshotToGameState(linhasNoLoad, defaultGameStateData());
 	estado.contratosEntregues = contratosEntregues.length;
 	return {
-		estado,
-		pokeIdsNoLoad: new Set(pokemon.map((p) => p.id)),
-		entregas: [],
-		playerUpdatedAt: player[0].updated_at,
-		bagCarregada: comBag,
-		dexCarregada: comDex,
-		linhasNoLoad
+		entregas,
+		snapshot: {
+			estado,
+			pokeIdsNoLoad: new Set(pokemon.map((p) => p.id)),
+			entregas: [],
+			playerUpdatedAt: player[0].updated_at,
+			bagCarregada: comBag,
+			dexCarregada: comDex,
+			linhasNoLoad
+		}
 	};
 }
 async function carregarEstado(cfg, userId, opcoes = {}) {
@@ -157587,8 +157565,7 @@ async function carregarEstado(cfg, userId, opcoes = {}) {
 * continua usando `carregarEstado` cru.
 */
 async function carregarEstadoParaEscrita(cfg, userId, opcoes = {}) {
-	const snapshot = await lerSnapshot(cfg, userId, opcoes);
-	const entregas = await reivindicarEntregas(cfg, userId);
+	const { snapshot, entregas } = await lerSnapshotNumaChamada(cfg, userId, opcoes, true);
 	if (entregas.length) aplicarEntregasNoEstado(snapshot.estado, entregas);
 	snapshot.entregas = entregas;
 	return snapshot;
@@ -157866,7 +157843,7 @@ async function aplicarFlush(cfg, userId, sessao, opcoes = {}) {
 			comDex: opcoes.comBag === true
 		}));
 	} finally {
-		await atualizar(cfg, `game_sessions?id=eq.${sessao.id}`, { flushing_since: null });
+		if (!janelaFechada.delete(sessao.id)) await atualizar(cfg, `game_sessions?id=eq.${sessao.id}`, { flushing_since: null });
 	}
 }
 async function simularSessao(cfg, userId, sessao, dados, pokeIdsNoLoad, playerUpdatedAt, janela, linhasNoLoad, forcarAvancoDeSala, dexCarregada = true) {
@@ -157946,7 +157923,7 @@ async function simularSessao(cfg, userId, sessao, dados, pokeIdsNoLoad, playerUp
 		conquista: CONQUISTA_LANCE
 	}, { upsert: "user_id,conquista" });
 	const tipoDeProtetor = world.protetorPendente ? protetorDaSala(world.sala, world.mapDef?.id ?? "") : null;
-	await chamarRpc(cfg, "gravar_flush_de_sessao", {
+	const argumentosDaSessao = {
 		p_simulated_seconds: Number(sessao.simulated_seconds) + resumo.simulatedSeconds,
 		p_session_id: sessao.id,
 		p_rng_state: world.rng.state,
@@ -157960,15 +157937,17 @@ async function simularSessao(cfg, userId, sessao, dados, pokeIdsNoLoad, playerUp
 		p_sala_abates: world.sala?.abates ?? 0,
 		p_ciclos: world.sala?.ciclos ?? 0,
 		p_protetor: payloadDoProtetorOuDoCaido(world, tipoDeProtetor)
+	};
+	const descontarOvos = resumo.kills > 0 && estado.ovos.some((o) => o.naEquipe && o.abatesRestantes > 0);
+	if (descontarOvos) estado.ovos = descontarAbatesDosOvos(estado.ovos, resumo.kills);
+	const novas = await chamarRpc(cfg, "fechar_janela_do_flush", {
+		p_user: userId,
+		p_sessao: argumentosDaSessao,
+		p_abates_ovos: descontarOvos ? resumo.kills : 0,
+		p_contadores: contadoresDaJanela(resumo, world.player?.poke.speciesId ?? null, world.climaAmbiente?.tipo ?? null, world.feitos ?? {})
 	});
-	if (resumo.kills > 0 && estado.ovos.some((o) => o.naEquipe && o.abatesRestantes > 0)) {
-		await chamarRpc(cfg, "_descontar_abates_dos_ovos", {
-			p_user: userId,
-			p_abates: resumo.kills
-		});
-		estado.ovos = descontarAbatesDosOvos(estado.ovos, resumo.kills);
-	}
-	const conquistasNovas = await registrarConquistasDaJanela(cfg, userId, contadoresDaJanela(resumo, world.player?.poke.speciesId ?? null, world.climaAmbiente?.tipo ?? null, world.feitos ?? {}));
+	const conquistasNovas = Array.isArray(novas) ? novas : [];
+	janelaFechada.add(sessao.id);
 	return {
 		segundosCreditados: segundos,
 		truncado,

@@ -37,7 +37,7 @@ class ParouNaLeitura extends Error {}
 
 vi.mock('./db.js', async (importOriginal) => {
   const real = await importOriginal<typeof import('./db.js')>()
-  return {
+  const m = {
     ...real,
     atualizarRetornando: vi.fn(async (_cfg: unknown, caminho: string) => {
       PATCHES_RETORNANDO.push(caminho)
@@ -61,6 +61,8 @@ vi.mock('./db.js', async (importOriginal) => {
     inserir: vi.fn(async () => []),
     apagar: vi.fn(async () => {}),
   }
+  const { comSnapshotViaRest } = await import('./snapshotViaRest.testutil.js')
+  return comSnapshotViaRest(m)
 })
 
 const { aplicarFlush, FLUSH_OCUPADO } = await import('./progresso.js')
