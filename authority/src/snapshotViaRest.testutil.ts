@@ -1,3 +1,4 @@
+import { vi } from 'vitest'
 // Só para testes: emula `ler_snapshot_do_flush` (migration 20261214120000)
 // com os mesmos caminhos REST que o servidor pedia antes da RPC única. Assim os
 // testes que mockam `selecionar`/`selecionarTudo` por caminho continuam
@@ -30,14 +31,41 @@ export async function emularSnapshotViaRest(
   }
 }
 
-/** Envolve o mock de `./db.js`: `ler_snapshot_do_flush` vira as leituras REST antigas. */
+/**
+ * Emula `gravar_estado_completo` (migration 20261214140000) com as escritas
+ * REST antigas: `gravar_progresso` + apagar/inserir por tabela. Os testes de
+ * diff continuam medindo QUAIS linhas sobem, que e o que importa.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function emularGravacaoViaRest(cfg: unknown, a: any, m: Record<string, any>, rpc: (...x: unknown[]) => Promise<any>) {
+  const r = await rpc(cfg, 'gravar_progresso', { p_user_id: a.p_user, p_patch: a.p_patch, p_updated_at_esperado: a.p_updated_at_esperado })
+  if (!r?.ok) return r
+  const u = a.p_user
+  const ops = a.p_ops ?? {}
+  const tabelas: [string, string, string][] = [
+    ['pokes', 'pokemon_instances', 'id'], ['itens', 'player_items', 'item_id'],
+    ['dex', 'player_pokedex', 'species_id'], ['auto', 'player_auto_catch_rules', 'species_id'],
+  ]
+  for (const [chave, tabela, coluna] of tabelas) {
+    const op = ops[chave]
+    if (!op) continue
+    if (op.remover?.length) await m.apagar?.(cfg, `${tabela}?user_id=eq.${u}&${coluna}=in.(${op.remover.join(',')})`)
+    const linhas = op.gravar ?? op.somar
+    if (linhas?.length) await m.inserir?.(cfg, tabela, linhas, { upsert: chave === 'pokes' ? 'id' : `user_id,${coluna}` })
+  }
+  return { ...r, dexSomada: ops.dex?.somar ?? [] }
+}
+
+/** Envolve o mock de `./db.js`: as RPCs novas viram as chamadas REST antigas. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function comSnapshotViaRest<T extends Record<string, any>>(m: T): T {
-  const rpcOriginal = m.chamarRpc as ((...a: unknown[]) => Promise<unknown>) | undefined
+  const rpcOriginal = (m.chamarRpc ?? (async () => ({ ok: true }))) as (...a: unknown[]) => Promise<unknown>
   return {
     ...m,
-    chamarRpc: async (cfg: unknown, nome: string, args: never) => nome === 'ler_snapshot_do_flush'
-      ? emularSnapshotViaRest(cfg, args, m.selecionar, m.selecionarTudo)
-      : rpcOriginal?.(cfg, nome, args),
+    chamarRpc: vi.fn(async (cfg: unknown, nome: string, args: never) => {
+      if (nome === 'ler_snapshot_do_flush') return emularSnapshotViaRest(cfg, args, m.selecionar, m.selecionarTudo)
+      if (nome === 'gravar_estado_completo') return emularGravacaoViaRest(cfg, args, m, rpcOriginal)
+      return rpcOriginal(cfg, nome, args)
+    }),
   }
 }

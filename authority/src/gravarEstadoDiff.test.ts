@@ -22,7 +22,7 @@ let tabelaPlayers: { user_id: string; updated_at: string; [k: string]: unknown }
 
 vi.mock('./db.js', async (importOriginal) => {
   const real = await importOriginal<typeof import('./db.js')>()
-  return {
+  const m = {
     ...real,
     atualizarRetornando: vi.fn(async (_cfg: unknown, _caminho: string, patch: Record<string, unknown>) => {
       Object.assign(tabelaPlayers, patch)
@@ -43,6 +43,8 @@ vi.mock('./db.js', async (importOriginal) => {
     inserir: vi.fn(async () => []),
     apagar: vi.fn(async () => {}),
   }
+  const { comSnapshotViaRest } = await import('./snapshotViaRest.testutil.js')
+  return comSnapshotViaRest(m)
 })
 
 const db = await import('./db.js')
@@ -132,7 +134,7 @@ describe('gravarEstado() — diff de escrita', () => {
     // RPC `gravar_progresso` (mesmo advisory lock das RPCs de acao), nao mais
     // um PATCH cru — o invariante e o mesmo, o transporte que mudou.
     expect(db.chamarRpc).toHaveBeenCalledTimes(1)
-    expect(db.chamarRpc).toHaveBeenCalledWith(cfg, 'gravar_progresso', expect.anything())
+    expect(db.chamarRpc).toHaveBeenCalledWith(cfg, 'gravar_estado_completo', expect.anything())
     // As outras quatro tabelas nao sao nem consultadas — o select do diff de
     // remocao tambem cai fora.
     expect(db.inserir).not.toHaveBeenCalled()
