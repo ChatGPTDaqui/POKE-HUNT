@@ -47,7 +47,7 @@ const MOCHILA = [linhaDePoke('bag-1', 'bag', null), linhaDePoke('bag-2', 'bag', 
 
 vi.mock('./db.js', async (importOriginal) => {
   const real = await importOriginal<typeof import('./db.js')>()
-  return {
+  const m = {
     ...real,
     selecionar: vi.fn(async (_cfg: unknown, caminho: string) => {
       CAMINHOS.push(caminho)
@@ -86,6 +86,8 @@ vi.mock('./db.js', async (importOriginal) => {
     }),
     apagar: vi.fn(async (_cfg: unknown, caminho: string) => { APAGADOS.push(caminho) }),
   }
+  const { comSnapshotViaRest } = await import('./snapshotViaRest.testutil.js')
+  return comSnapshotViaRest(m)
 })
 
 const cfg = {} as Config
