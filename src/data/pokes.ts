@@ -157,7 +157,14 @@ const GROWTH_FORMULA_BY_CURVE: Record<GrowthCurve, string> = {
 // Total cumulative EXP required to BE at `level` (Gen2 growth-group curves
 // are cumulative-from-level-1 formulas, not per-level deltas). Clamped at 0
 // since some curves' raw formulas dip negative at very low levels.
+//
+// ERRATIC acima do 100: a formula oficial so vale ate la (o teto dos jogos). O
+// ultimo ramo, n^3*(160-n)/100, atinge o pico no 120 e CAI a zero no 160 — e
+// aqui o nivel nao tem teto. Passar do pico fazia o `while` do `grantExp` subir
+// de nivel pra sempre (15/12/2026: o bau da Altaria derrubava a Edge). Segue
+// como 0,6*n^3, que emenda nos mesmos 600.000 do nivel 100.
 export function totalExpForLevel(level: number, growthCurve: GrowthCurve): number {
+  if (growthCurve === 'ERRATIC' && level > 100) return Math.round(0.6 * level ** 3)
   const formulaKey = GROWTH_FORMULA_BY_CURVE[growthCurve] || GROWTH_FORMULA_BY_CURVE.MEDIUM_SLOW
   return Math.max(0, Math.round(formulaEngine.eval(formulaKey, { n: level })))
 }

@@ -40146,6 +40146,7 @@ var GROWTH_FORMULA_BY_CURVE = {
 	FLUCTUATING: "GROWTH_FLUCTUATING"
 };
 function totalExpForLevel(level, growthCurve) {
+	if (growthCurve === "ERRATIC" && level > 100) return Math.round(.6 * level ** 3);
 	const formulaKey = GROWTH_FORMULA_BY_CURVE[growthCurve] || GROWTH_FORMULA_BY_CURVE.MEDIUM_SLOW;
 	return Math.max(0, Math.round(formulaEngine$6.eval(formulaKey, { n: level })));
 }
@@ -156691,9 +156692,8 @@ var BAU_FRACAO_DA_TAXA = .5;
 /** Teto da simulacao de referencia, somando as partes do bau. */
 var BAU_REFERENCIA_MAX_SEGUNDOS = 3600;
 /**
-* Orcamento REAL da simulacao de referencia, somando as partes. A Edge mata o
-* request perto de 2s de CPU (HTTP 546); em 15/12/2026 a hora inteira custava
-* ~5s la e o bau de 12h nunca abria. O que nao couber e pago pela taxa.
+* Orcamento REAL da simulacao de referencia, somando as partes: a Edge mata o
+* request perto de 2s de CPU (HTTP 546). O que nao couber e pago pela taxa.
 */
 var BAU_REFERENCIA_MAX_MS = 1e3;
 /** Amostra cortada pelo orcamento abaixo disto nao serve de teto de taxa. */

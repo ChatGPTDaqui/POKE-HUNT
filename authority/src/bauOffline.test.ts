@@ -200,3 +200,22 @@ describe('coletarBau respeita o limite de CPU da Edge (546 em 15/12/2026)', () =
     expect(r.gold).toBeGreaterThanOrEqual(Math.floor(43200 * 0.25) - 1)
   })
 })
+
+describe('bau de POKE de curva ERRATIC (Altaria, 15/12/2026)', () => {
+  it('XP que passa do nivel 120 termina, em vez de subir de nivel pra sempre', () => {
+    const e = defaultGameStateData()
+    const poke = createPokeInstance(createRng(7), 'altaria', 94, {})
+    e.team = [poke]
+    // Mapa inexistente: sem simulacao, paga so a taxa (~1,5 milhao de XP).
+    const t = taxa({ mapId: 'nao_existe', pokeUid: poke.uid, xpPorSeg: 70.6 })
+    e.perfStats = { ...perf(), bauPendente: {
+      ausenciaSegundos: 43200, creditadoSegundos: 43200, autonomiaSegundos: null, limitadoPor: 'teto',
+      partes: [{ segundos: 43200, taxa: t }],
+    } }
+    const { store, dados } = criarEstadoDoJogador(e)
+    const r = coletarBau(store, dados)!
+    expect(r.xp).toBe(Math.floor(70.6 * 0.5 * 43200))
+    expect(dados.team[0].level).toBeGreaterThan(120)
+    expect(dados.team[0].level).toBeLessThan(150)
+  })
+})
