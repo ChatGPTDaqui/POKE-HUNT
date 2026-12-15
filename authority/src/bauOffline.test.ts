@@ -6,6 +6,9 @@ import {
   taxaDaAmostra, taxaDoFarm, tempoDoBau, somarAoBau, atualizarFaseDominada, sessaoFoiAusencia,
   BAU_TETO_SEGUNDOS, BAU_AMOSTRA_MINIMA_SEGUNDOS,
 } from './bauOffline.js'
+import { coletarBau } from './bauOffline.js'
+import { criarEstadoDoJogador } from './estadoDoJogador.js'
+import { createPokeInstance, createRng, defaultGameStateData } from '#engine'
 import { registrarCustoDaAmostra } from './progresso.js'
 
 const H = 3600 * 1000
@@ -166,5 +169,34 @@ describe('coletarBau (motor de verdade)', async () => {
     const { store, dados } = montar(1)
     dados.perfStats.bauPendente = undefined
     expect(coletarBau(store, dados)).toBeNull()
+  })
+})
+
+describe('coletarBau respeita o limite de CPU da Edge (546 em 15/12/2026)', () => {
+  function abrir(orcamentoMs: number, partes = 1) {
+    const e = defaultGameStateData()
+    const poke = createPokeInstance(createRng(7), 'crobat', 114, {})
+    e.team = [poke]
+    const t = taxa({ mapId: 'mata_e1', pokeUid: poke.uid, ouroPorSeg: 0.5, xpPorSeg: 0.5 })
+    e.perfStats = { ...perf(), bauPendente: {
+      ausenciaSegundos: 55940, creditadoSegundos: 43200, autonomiaSegundos: null, limitadoPor: 'teto',
+      partes: Array.from({ length: partes }, () => ({ segundos: 43200 / partes, taxa: t })),
+    } }
+    const { store, dados } = criarEstadoDoJogador(e)
+    const inicio = performance.now()
+    const r = coletarBau(store, dados, orcamentoMs)!
+    return { r, dados, ms: performance.now() - inicio }
+  }
+  it('corta a simulacao no orcamento e ainda paga as 12h inteiras', () => {
+    const { r, dados, ms } = abrir(150, 3)
+    expect(ms).toBeLessThan(1000) // a hora inteira custa bem mais que isso
+    expect(r.simulatedSeconds).toBe(43200)
+    expect(r.gold).toBeGreaterThanOrEqual(Math.floor(43200 * 0.25) - 3)
+    expect(dados.perfStats.bauPendente).toBeUndefined()
+  })
+  it('orcamento esgotado (servidor lento) nao zera o bau', () => {
+    const { r } = abrir(0)
+    expect(r.simulatedSeconds).toBe(43200)
+    expect(r.gold).toBeGreaterThanOrEqual(Math.floor(43200 * 0.25) - 1)
   })
 })

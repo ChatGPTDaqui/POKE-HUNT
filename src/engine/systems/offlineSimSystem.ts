@@ -174,6 +174,11 @@ export interface SimulateWorldSecondsParams {
   stepFn: StepFn
   maxSteps?: number
   maxWallClockMs?: number
+  /**
+   * Ao estourar `maxWallClockMs`: engrossar o passo (padrao, ate ~2,5x o prazo)
+   * ou parar ali (`0`), com `truncated`. Quem roda sob limite rigido de CPU usa 0.
+   */
+  maxCoarsenRounds?: number
 }
 
 export function simulateWorldSeconds({
@@ -184,6 +189,7 @@ export function simulateWorldSeconds({
   stepFn,
   maxSteps = DEFAULT_MAX_STEPS,
   maxWallClockMs = DEFAULT_MAX_WALL_CLOCK_MS,
+  maxCoarsenRounds = MAX_COARSEN_ROUNDS,
 }: SimulateWorldSecondsParams): OfflineSimSummary {
   const summary = createEmptySummary()
   summary.requestedSeconds = seconds
@@ -272,7 +278,7 @@ export function simulateWorldSeconds({
     if (sinceClockCheck >= CLOCK_CHECK_EVERY) {
       sinceClockCheck = 0
       if (nowMs() >= deadline) {
-        if (coarsenRounds < MAX_COARSEN_ROUNDS && remaining > step) {
+        if (coarsenRounds < maxCoarsenRounds && remaining > step) {
           coarsenRounds += 1
           step *= COARSEN_FACTOR
           deadline = nowMs() + maxWallClockMs / 2

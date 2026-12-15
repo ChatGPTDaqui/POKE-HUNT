@@ -36,6 +36,14 @@ export const BAU_MINIMO_DE_ABATES = 10
 /** Teto da simulacao de referencia, somando as partes do bau. */
 export const BAU_REFERENCIA_MAX_SEGUNDOS = 3600
 /**
+ * Orcamento REAL da simulacao de referencia, somando as partes. A Edge mata o
+ * request perto de 2s de CPU (HTTP 546); em 15/12/2026 a hora inteira custava
+ * ~5s la e o bau de 12h nunca abria. O que nao couber e pago pela taxa.
+ */
+export const BAU_REFERENCIA_MAX_MS = 1000
+/** Amostra cortada pelo orcamento abaixo disto nao serve de teto de taxa. */
+const BAU_REFERENCIA_MINIMA_SEGUNDOS = 60
+/**
  * Fechamento explicito (sair da hunt) flusha e fecha no mesmo request, entao
  * `closed_at - last_flush_at` fica perto de zero. So sessao fechada por
  * ABANDONO (30 min sem flush: varredura ou cron) tem esse vao grande — e so
@@ -205,16 +213,19 @@ export async function prepararBau(
  * Paga o bau pendente. Muta o estado via `store`; quem chama grava. `null`
  * quando nao ha bau.
  */
-export function coletarBau(store: GameStateStore, estado: GameStateData): OfflineSimSummary | null {
+export function coletarBau(
+  store: GameStateStore, estado: GameStateData, orcamentoMs = BAU_REFERENCIA_MAX_MS,
+): OfflineSimSummary | null {
   const bau = estado.perfStats?.bauPendente
   if (!bau || bau.creditadoSegundos <= 0) return null
   const resumo = createEmptySummary()
   resumo.requestedSeconds = bau.ausenciaSegundos
   let referenciaRestante = BAU_REFERENCIA_MAX_SEGUNDOS
+  const prazo = performance.now() + orcamentoMs
   let pago = 0
   let limitadoPor = bau.limitadoPor
 
-  for (const parte of bau.partes) {
+  for (const [i, parte] of bau.partes.entries()) {
     const poke = estado.team.find((p) => p.uid === parte.taxa.pokeUid)
     let ouroAlvoPorSeg = parte.taxa.ouroPorSeg * BAU_FRACAO_DA_TAXA
     let xpAlvoPorSeg = parte.taxa.xpPorSeg * BAU_FRACAO_DA_TAXA
@@ -235,6 +246,9 @@ export function coletarBau(store: GameStateStore, estado: GameStateData): Offlin
       )
       const r = simulateWorldSeconds({
         world, gameState: store, seconds: ref, stepSeconds: OFFLINE_SIM_STEP_SECONDS,
+        // Divide o que resta entre as partes que faltam: todas tem teto do mapa.
+        maxWallClockMs: Math.max(0, prazo - performance.now()) / (bau.partes.length - i),
+        maxCoarsenRounds: 0,
         stepFn: (w, dt, opts) => stepWorld(w, dt, store, { ...opts, offline: true }),
       })
       referenciaRestante -= r.simulatedSeconds
@@ -242,7 +256,7 @@ export function coletarBau(store: GameStateStore, estado: GameStateData): Offlin
       ouroSim = r.gold
       xpSim = r.xp
       somarResumo(resumo, r)
-      if (simulado > 0) {
+      if (simulado > 0 && (!r.truncated || simulado >= BAU_REFERENCIA_MINIMA_SEGUNDOS)) {
         ouroAlvoPorSeg = Math.min(ouroAlvoPorSeg, r.gold / simulado)
         xpAlvoPorSeg = Math.min(xpAlvoPorSeg, r.xp / simulado)
       }
