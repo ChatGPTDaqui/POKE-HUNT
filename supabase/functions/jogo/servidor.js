@@ -156107,7 +156107,7 @@ function createEmptySummary() {
 		expPerdidaPorMorte: 0
 	};
 }
-function simulateWorldSeconds({ world, gameState, seconds, stepSeconds, stepFn, maxSteps = DEFAULT_MAX_STEPS, maxWallClockMs = DEFAULT_MAX_WALL_CLOCK_MS }) {
+function simulateWorldSeconds({ world, gameState, seconds, stepSeconds, stepFn, maxSteps = DEFAULT_MAX_STEPS, maxWallClockMs = DEFAULT_MAX_WALL_CLOCK_MS, maxCoarsenRounds = MAX_COARSEN_ROUNDS }) {
 	const summary = createEmptySummary();
 	summary.requestedSeconds = seconds;
 	if (!Number.isFinite(seconds) || seconds <= 0 || !world.player) return summary;
@@ -156159,7 +156159,7 @@ function simulateWorldSeconds({ world, gameState, seconds, stepSeconds, stepFn, 
 		if (sinceClockCheck >= CLOCK_CHECK_EVERY) {
 			sinceClockCheck = 0;
 			if (nowMs() >= deadline) {
-				if (coarsenRounds < MAX_COARSEN_ROUNDS && remaining > step) {
+				if (coarsenRounds < maxCoarsenRounds && remaining > step) {
 					coarsenRounds += 1;
 					step *= COARSEN_FACTOR;
 					deadline = nowMs() + maxWallClockMs / 2;
@@ -156690,6 +156690,14 @@ var BAU_TETO_SEGUNDOS = 43200;
 var BAU_FRACAO_DA_TAXA = .5;
 /** Teto da simulacao de referencia, somando as partes do bau. */
 var BAU_REFERENCIA_MAX_SEGUNDOS = 3600;
+/**
+* Orcamento REAL da simulacao de referencia, somando as partes. A Edge mata o
+* request perto de 2s de CPU (HTTP 546); em 15/12/2026 a hora inteira custava
+* ~5s la e o bau de 12h nunca abria. O que nao couber e pago pela taxa.
+*/
+var BAU_REFERENCIA_MAX_MS = 1e3;
+/** Amostra cortada pelo orcamento abaixo disto nao serve de teto de taxa. */
+var BAU_REFERENCIA_MINIMA_SEGUNDOS = 60;
 /** A taxa que a amostra ao vivo desta sessao prova, ou por que nao prova. */
 function taxaDaAmostra(perf, fimDaAmostraMs, mapId, pokeUid) {
 	const amostra = (fimDaAmostraMs - perf.since) / 1e3;
@@ -156828,15 +156836,16 @@ async function prepararBau(cfg, userId, estado, agoraMs = Date.now()) {
 * Paga o bau pendente. Muta o estado via `store`; quem chama grava. `null`
 * quando nao ha bau.
 */
-function coletarBau(store, estado) {
+function coletarBau(store, estado, orcamentoMs = BAU_REFERENCIA_MAX_MS) {
 	const bau = estado.perfStats?.bauPendente;
 	if (!bau || bau.creditadoSegundos <= 0) return null;
 	const resumo = createEmptySummary();
 	resumo.requestedSeconds = bau.ausenciaSegundos;
 	let referenciaRestante = BAU_REFERENCIA_MAX_SEGUNDOS;
+	const prazo = performance.now() + orcamentoMs;
 	let pago = 0;
 	let limitadoPor = bau.limitadoPor;
-	for (const parte of bau.partes) {
+	for (const [i, parte] of bau.partes.entries()) {
 		const poke = estado.team.find((p) => p.uid === parte.taxa.pokeUid);
 		let ouroAlvoPorSeg = parte.taxa.ouroPorSeg * BAU_FRACAO_DA_TAXA;
 		let xpAlvoPorSeg = parte.taxa.xpPorSeg * BAU_FRACAO_DA_TAXA;
@@ -156861,6 +156870,8 @@ function coletarBau(store, estado) {
 				gameState: store,
 				seconds: ref,
 				stepSeconds: OFFLINE_SIM_STEP_SECONDS,
+				maxWallClockMs: Math.max(0, prazo - performance.now()) / (bau.partes.length - i),
+				maxCoarsenRounds: 0,
 				stepFn: (w, dt, opts) => stepWorld(w, dt, store, {
 					...opts,
 					offline: true
@@ -156871,7 +156882,7 @@ function coletarBau(store, estado) {
 			ouroSim = r.gold;
 			xpSim = r.xp;
 			somarResumo(resumo, r);
-			if (simulado > 0) {
+			if (simulado > 0 && (!r.truncated || simulado >= BAU_REFERENCIA_MINIMA_SEGUNDOS)) {
 				ouroAlvoPorSeg = Math.min(ouroAlvoPorSeg, r.gold / simulado);
 				xpAlvoPorSeg = Math.min(xpAlvoPorSeg, r.xp / simulado);
 			}
