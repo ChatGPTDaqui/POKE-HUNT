@@ -36,9 +36,8 @@ export const BAU_MINIMO_DE_ABATES = 10
 /** Teto da simulacao de referencia, somando as partes do bau. */
 export const BAU_REFERENCIA_MAX_SEGUNDOS = 3600
 /**
- * Orcamento REAL da simulacao de referencia, somando as partes. A Edge mata o
- * request perto de 2s de CPU (HTTP 546); em 15/12/2026 a hora inteira custava
- * ~5s la e o bau de 12h nunca abria. O que nao couber e pago pela taxa.
+ * Orcamento REAL da simulacao de referencia, somando as partes: a Edge mata o
+ * request perto de 2s de CPU (HTTP 546). O que nao couber e pago pela taxa.
  */
 export const BAU_REFERENCIA_MAX_MS = 1000
 /** Amostra cortada pelo orcamento abaixo disto nao serve de teto de taxa. */

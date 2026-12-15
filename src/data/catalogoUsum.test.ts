@@ -192,7 +192,9 @@ describe('formulas da Geracao VII', () => {
     const curvas: GrowthCurve[] = ['FAST', 'MEDIUM_FAST', 'MEDIUM_SLOW', 'SLOW', 'ERRATIC', 'FLUCTUATING']
     for (const curva of curvas) {
       let anterior = -1
-      for (let n = 1; n <= 100; n++) {
+      // Alem do 100 de proposito: o jogo nao tem teto de nivel, e curva que cai
+      // la em cima vira level-up infinito (ERRATIC, 15/12/2026).
+      for (let n = 1; n <= 1000; n++) {
         const total = totalExpForLevel(n, curva)
         expect(Number.isFinite(total), `${curva} no nivel ${n}`).toBe(true)
         // Estritamente crescente a partir do nivel 2: uma curva que empatasse
