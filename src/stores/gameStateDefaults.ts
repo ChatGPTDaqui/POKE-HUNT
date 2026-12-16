@@ -91,8 +91,6 @@ export interface PerfStats {
   semDesmaioDesde?: number
   /** Itens gastos ao vivo nesta amostra (pocao, revive...). */
   consumidos?: Record<string, number>
-  /** Melhor hunt que o jogador ja sustentou — reserva do bau. Sobrevive a sessao nova. */
-  faseDominada?: TaxaDoFarm
   /** Ausencia ja convertida em bau, esperando o botao Coletar. Sobrevive a sessao nova. */
   bauPendente?: BauPendente
 }
@@ -111,9 +109,12 @@ export interface BauPendente {
   creditadoSegundos: number
   autonomiaSegundos: number | null
   limitadoPor: 'teto' | 'autonomia' | 'ausencia'
-  /** A taxa veio da fase dominada, e nao da amostra da ultima hunt. */
+  /** Alguma parte veio da previsao do servidor, e nao de amostra ao vivo. */
+  prevista?: boolean
+  /** So em bau guardado antes de 16/12/2026: a taxa era de outra hunt/POKE. */
   faseDominada?: boolean
-  partes: { segundos: number; taxa: TaxaDoFarm }[]
+  /** `doPokeEmCampo`: taxa ja medida e limitada pelo POKE que estava na hunt. */
+  partes: { segundos: number; taxa: TaxaDoFarm; doPokeEmCampo?: boolean }[]
 }
 
 export interface TrainerInfo {
