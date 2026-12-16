@@ -43,7 +43,8 @@ export function FichaDoItem({
           </div>
           <div className="moc-ficha-efeito">{resumoDoItem(item)}</div>
           <div className="text-[.72em] text-menu-muted">
-            {gaveta && <span className="moc-gaveta-selo">{gaveta.nome}</span>} {info.resumo}
+            {gaveta && <span className="moc-gaveta-selo">{gaveta.nome}</span>}
+            {info.resumo !== resumoDoItem(item) && <> {info.resumo}</>}
           </div>
         </div>
       </div>
