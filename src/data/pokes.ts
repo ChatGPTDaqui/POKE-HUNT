@@ -89,6 +89,8 @@ export interface PokeInstance {
    * `traitDoPoke` cai no slot 1 da especie nesses casos.
    */
   trait?: string
+  /** Item seguravel (data/itensSeguraveis.ts). So a RPC `segurar_item` grava. */
+  itemSegurado?: string | null
   unlockedAbilities: string[]
   /** Golpes permanentes ensinados por máquina; não dependem do learnset por nível. */
   golpesDeMaquina?: string[]

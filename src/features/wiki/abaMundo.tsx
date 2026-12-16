@@ -28,6 +28,9 @@
 // jogador ja ve no HUD, com cada linha rastreada a uma constante do
 // `combatSystem`. Reescrever aqueles efeitos aqui criaria a terceira copia do
 // mesmo texto.
+import { IconeDeItemNaGrade } from '@/components/shared/IconeDeItemNaGrade'
+import { lugaresDoSeguravel } from '@/data/dropDeSeguraveis'
+import { ITENS_SEGURAVEIS, NOME_DO_DEGRAU } from '@/data/itensSeguraveis'
 import {
   BIOMAS, ABATES_POR_SALA, ABATES_COMUNS_POR_SALA, ESTAGIOS_PARA_O_LANCE,
   CHANCE_DE_SALA_ESPECIAL, CHANCE_DA_PEDRA_TEMATICA,
@@ -123,6 +126,27 @@ export function MundoTab() {
         e o golpe fica permanente. Selecione o golpe na ficha do POKE; os aprendidos por TM têm marca azul.
         A loja compra cada TM por 1.000 de ouro, mas não vende TMs. Negocie também no Mercado.
         As adaptações dos efeitos ao combate contínuo são explicadas na ficha de cada golpe.
+      </WikiCard>
+      <WikiCard title="Itens seguráveis">
+        Cada POKE pode segurar um item, que dá um efeito enquanto ele luta e nunca se gasta. Entregue, troque ou
+        tire no Hospital, pela aba Seguráveis da Mochila ou pela ficha do POKE.
+        Eles caem de POKEs derrotados nos biomas, nunca do farm offline, e o Guardião e o Lord soltam cinco vezes mais.
+        Os mais fortes só caem em sub-biomas e salas especiais. Ao vender, anunciar ou trocar o POKE, o item volta para a sua Mochila.
+        Os efeitos não valem em PvP nem em ginásio.
+        <ul className="mt-[.5em] flex flex-col gap-[.35em]">
+          {Object.values(ITENS_SEGURAVEIS).map((item) => (
+            <li key={item.id} className="flex items-start gap-[.5em]">
+              <IconeDeItemNaGrade itemId={item.id} nome={item.name} tamanho="1.8em" />
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap gap-x-[.5em]">
+                  <b>{item.name}</b> <span className="text-menu-muted">{NOME_DO_DEGRAU[item.degrau]}</span>
+                </span>
+                <span className="block">{item.description}</span>
+                <span className="block text-menu-muted">{`Cai em: ${lugaresDoSeguravel(item).join(', ')}`}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
       </WikiCard>
       <WikiCard title={`Os ${BIOMAS.length} biomas nascem todos abertos`}>
         O mundo são <b>{BIOMAS.length} biomas</b>, e nenhum deles é trancado atrás de outro. Você escolhe onde

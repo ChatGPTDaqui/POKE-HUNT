@@ -4,6 +4,7 @@ import { getItem } from '@/data/items'
 import { SPECIES } from '@/data/pokes'
 import { stoneItemId } from '@/data/stones'
 import { sortearTm } from '@/data/maquinas'
+import { sortearSeguravel } from '@/data/dropDeSeguraveis'
 import { rollChance } from '@/core/random'
 import { createFormulaEngine } from '@/core/formulaEngine'
 import { FORMULAS } from '@/data/generated/formulas.generated'
@@ -96,13 +97,16 @@ export function awardKillLoot(
   // saem. O item real chega pelo estado do servidor e e anunciado por
   // `anunciarItensConfirmados` (data/remote/autoridade.ts).
   soPredicao = false,
+  // Seguraveis: a sala decide o que pode cair (`null` = nao cai nada, caso do
+  // bau offline) e o Amulet Coin de quem lutou multiplica o ouro.
+  seguraveis: { sala?: string | null; ouro?: number } = {},
 ): KillLoot {
   const species = SPECIES[enemy.poke.speciesId]
   // Valor BRUTO de proposito (ver pokemonBaseValue): o piso de venda nao vale
   // aqui, senao o ouro por kill subiria junto por efeito colateral.
   const sellValue = pokemonBaseValue(enemy.poke.level, species.baseExp, enemy.poke.rarity)
   const baseGold = Math.max(1, Math.floor(formulaEngine.eval('MONEY_FOR_KILL', { sellValue, killDivisor: KILL_MONEY_DIVISOR })))
-  const gold = Math.max(1, Math.round(baseGold * KILL_GOLD_MULTIPLIER * GOLD_GLOBAL_MULTIPLIER))
+  const gold = Math.max(1, Math.round(baseGold * KILL_GOLD_MULTIPLIER * GOLD_GLOBAL_MULTIPLIER * (seguraveis.ouro ?? 1)))
   gameState.addGold(gold)
 
   const droppedItems: string[] = []
@@ -131,6 +135,9 @@ export function awardKillLoot(
 
   const tm = sortearTm(enemy.poke.speciesId, rng.state)
   if (tm) creditar(tm.id)
+
+  const seguravel = sortearSeguravel(seguraveis.sala, Boolean(enemy.isProtetor), rng.state)
+  if (seguravel) creditar(seguravel)
   return { gold, droppedItems }
 }
 
@@ -157,7 +164,9 @@ export function sellItem(gameState: GameStateStore, itemId: string, qty = 1): Ec
 // vez — itemIds trancados (ver gameStateStore#lockedItems) sao pulados.
 export function sellAllItems(gameState: GameStateStore): { gold: number; itemCount: number } {
   const ownedItemIds = Object.keys(gameState.items)
-    .filter((id) => gameState.items[id] > 0 && getItem(id) && !gameState.isItemLocked(id))
+    .filter((id) => gameState.items[id] > 0 && getItem(id) && !gameState.isItemLocked(id)
+      // Seguravel so vende um a um: drop raro demais pra ir no "vender tudo".
+      && getItem(id)?.kind !== 'held')
   let totalGold = 0
   let itemCount = 0
   for (const itemId of ownedItemIds) {

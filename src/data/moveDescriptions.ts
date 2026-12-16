@@ -587,7 +587,7 @@ export const MOVE_DESCRIPTIONS: Record<string, string> = {
   synchronoise: 'Uma onda que só machuca quem compartilha um tipo com o usuário.',
   copycat: 'Imita o último golpe usado na batalha.',
   astonish: 'Um grito repentino que pode fazer o alvo recuar.',
-  fling: 'Arremesso de poder 30 fixo; não consome itens, pois o jogo não possui itens equipados.',
+  fling: 'Arremesso de poder 30 fixo; não arremessa nem gasta o item que o POKE segura.',
   odor_sleuth: 'Identifica o alvo e permite acertar tipos Fantasma com golpes Normais.',
   mud_slap: 'Joga lama no rosto do alvo e baixa a precisão dele.',
   fake_tears: 'Lágrimas de crocodilo que derrubam muito a Defesa Especial.',

@@ -109,7 +109,7 @@ export function quantasDaPara(ouro: number, preco: number): number {
   return preco > 0 ? Math.floor(ouro / preco) : 0
 }
 
-/** Ouro que a mochila rende vendendo tudo que não está trancado. */
+/** Ouro de "vender tudo": o que não está trancado, sem os seguráveis. */
 export function valorDaMochila(
   items: Record<string, number>,
   trancados: Record<string, boolean>,
@@ -117,7 +117,7 @@ export function valorDaMochila(
 ): number {
   let total = 0
   for (const [id, qtd] of Object.entries(items)) {
-    if (qtd > 0 && !trancados[id]) total += qtd * precoDeVenda(id)
+    if (qtd > 0 && !trancados[id] && getItem(id)?.kind !== 'held') total += qtd * precoDeVenda(id)
   }
   return total
 }

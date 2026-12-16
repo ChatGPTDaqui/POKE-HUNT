@@ -1949,6 +1949,7 @@ export type Database = {
           hp: number
           id: string
           is_shiny: boolean
+          item_segurado: string | null
           iv_atk_esp: number
           iv_atk_fis: number
           iv_def: number
@@ -1987,6 +1988,7 @@ export type Database = {
           hp: number
           id?: string
           is_shiny?: boolean
+          item_segurado?: string | null
           iv_atk_esp: number
           iv_atk_fis: number
           iv_def: number
@@ -2024,6 +2026,7 @@ export type Database = {
           hp?: number
           id?: string
           is_shiny?: boolean
+          item_segurado?: string | null
           iv_atk_esp?: number
           iv_atk_fis?: number
           iv_def?: number
@@ -6510,6 +6513,7 @@ export type Database = {
           hp: number
           id: string
           is_shiny: boolean
+          item_segurado: string | null
           iv_atk_esp: number
           iv_atk_fis: number
           iv_def: number
@@ -6548,6 +6552,7 @@ export type Database = {
           hp: number
           id?: string
           is_shiny?: boolean
+          item_segurado?: string | null
           iv_atk_esp: number
           iv_atk_fis: number
           iv_def: number
@@ -6585,6 +6590,7 @@ export type Database = {
           hp?: number
           id?: string
           is_shiny?: boolean
+          item_segurado?: string | null
           iv_atk_esp?: number
           iv_atk_fis?: number
           iv_def?: number

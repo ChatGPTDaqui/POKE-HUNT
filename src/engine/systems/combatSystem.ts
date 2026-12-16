@@ -21,6 +21,7 @@ import {
   FOLGA_DE_RENOVACAO_SEGUNDOS,
   DURACAO_DE_ESTAGIO_SEGUNDOS, totalDeEstagio,
   type StatusCondition, type StatDeEstagio,
+  ehGolpeDePo,
 } from '@/data/statusEffects'
 import { corDoStatus } from '@/data/statusColors'
 import { formatarVariacao, multiplicadorDoStat } from '@/data/textoDeEstagioEPrazo'
@@ -36,7 +37,7 @@ import { traitDoPoke, nomeDaTrait, type TraitId } from '@/data/traits'
 import {
   multiplicadorDeVelocidadePorTrait, multiplicadorDePoderPorTrait, stabPorTrait,
   multiplicadorDeDanoRecebidoPorTrait, multiplicadorDeDanoCausadoPorTrait,
-  multiplicadorDePrecisaoPorTrait, estagiosDeCriticoPorTrait, temEfeitoSecundario,
+  multiplicadorDePrecisaoPorTrait, estagiosDeCriticoPorTrait, temEfeitoSecundario, TRAIT_SO_DANO_DIRETO,
   ehGolpeDeSom, TRAIT_SEM_CRITICO_RECEBIDO, SNIPER_MULTIPLICADOR, TRAIT_NO_GUARD,
   TRAIT_IGNORA_EVASAO, WONDER_SKIN_PRECISAO, TRAIT_QUEBRA_HABILIDADE,
   TRAIT_NEUTRALIZA_TUDO, TRAIT_DAMP, TRAIT_INFILTRATOR, TRAIT_LIQUID_OOZE,
@@ -74,6 +75,10 @@ import { TEXTO_DO_ERRO } from '@/data/textoDoErro'
 // acontecer. O numero (e o prazo em segundos que sai dele) mora em
 // `climaAmbiente.ts` desde a PH-329, junto do tick que o gasta.
 import { CLIMA_DE_GOLPE_TURNOS } from './climaAmbiente'
+import {
+  danoDoItem, duracaoDoEscudo, efeitoDoItem, golpesQueOItemDeixa, itemVetaStatus, poderDoItem,
+  registrarUsoDoItem, turnosDoClima,
+} from './itemSegurado'
 import { reunindoParaLure } from './lureSystem'
 import { executarRodadaDeDuelo, tickRodadaDeDuelo } from './rodadaDeDuelo'
 import { ehAlvoPrioritario } from './movementSystem'
@@ -704,7 +709,9 @@ export function velocidadeEfetiva(entity: WorldEntity, clima: ClimaTipo | null =
   // Chlorophyll (sol), Swift Swim (chuva) e Sand Rush (areia) DOBRAM a
   // Velocidade. `clima` e opcional pra todo chamador antigo continuar valido —
   // sem ele o multiplicador e 1, que e exatamente o comportamento anterior.
+  // Choice Scarf e Quick Powder entram no mesmo fator.
   const porClima = multiplicadorDeVelocidadePorTrait(trait, clima)
+    * (efeitoDoItem(entity)?.atributos?.speed ?? 1)
   if (trait === 'quick_feet' && entity.poke.status) {
     return entity.poke.stats.speed * 1.5 * porClima * multiplicadorDeStat(entity.estagios, 'speed')
   }
@@ -1126,8 +1133,10 @@ function estimateDamage(rng: Rng, attackerEntity: WorldEntity, defenderEntity: W
   // estimativa lesse a habilidade crua, a IA ranquearia contando com um efeito
   // que o hit nao vai ter.
   const { atacante: attackerTraitEstimate, defensor: defenderTraitEstimate } = traitsDoConfronto(attackerEntity, defenderEntity)
+  const itemAtk = efeitoDoItem(attackerEntity)
   const atk = (isPhysical ? attackerPoke.stats.atkFis : attackerPoke.stats.atkEsp)
     * multiplicadorDeAtaquePorTrait(attackerTraitEstimate, isPhysical, Boolean(attackerPoke.status), attackerPoke.status?.tipo === 'poison')
+    * (itemAtk?.atributos?.[isPhysical ? 'atkFis' : 'atkEsp'] ?? 1)
   const def = (isPhysical ? defenderPoke.stats.def : defenderPoke.stats.defEsp)
     * multiplicadorDeDefesaPorTrait(defenderTraitEstimate, isPhysical, Boolean(defenderPoke.status))
   const poderBruto = special && special.mode === 'dynamicPower' ? special.power : ability.power
@@ -1141,6 +1150,7 @@ function estimateDamage(rng: Rng, attackerEntity: WorldEntity, defenderEntity: W
   // dela, e praticamente nunca os escolheria.
   const power = poderBruto
     * multiplicadorDePoderPorTrait(attackerTraitEstimate, ability, null)
+    * poderDoItem(itemAtk, ability, isPhysical)
     * multiplicadorCondicional(ability, defenderEntity)
   if (power === 0) return 0
 
@@ -1164,6 +1174,7 @@ function estimateDamage(rng: Rng, attackerEntity: WorldEntity, defenderEntity: W
   // contra um Thick Fat que corta o dano dela pela metade.
   dmg *= multiplicadorDeDanoRecebidoPorTrait(defenderTraitEstimate, ability, effectivenessMultiplier)
   dmg *= multiplicadorDeDanoCausadoPorTrait(attackerTraitEstimate, effectivenessMultiplier)
+  dmg *= danoDoItem(itemAtk, attackerEntity, ability, effectivenessMultiplier)
   // GOLPE DE MULTIPLOS ACERTOS (PH-68): a estimativa e por ACERTO, e o `power`
   // do catalogo desses golpes tambem. Sem multiplicar pela media de acertos, a
   // IA do selvagem ranquearia Fury Swipes (18 por acerto) como o pior golpe do
@@ -1548,6 +1559,7 @@ function computeDamage(rng: Rng, attackerEntity: WorldEntity, defenderEntity: Wo
   // Struggle nao tem tipo: acerta tudo com efetividade 1 (inclusive Fantasma).
   if (ability.id === STRUGGLE.id) effectivenessMultiplier = 1
   const special = specialDamageFor(rng, ability, attackerEntity, defenderEntity)
+  const itemDoAtacante = efeitoDoItem(attackerEntity)
 
   let dmg: number
   let isCrit = false
@@ -1573,15 +1585,18 @@ function computeDamage(rng: Rng, attackerEntity: WorldEntity, defenderEntity: Wo
       // SOLAR POWER: +50% de Ataque Especial sob sol. O custo (1/8 do HP por
       // turno) e cobrado no tick de turno, nao aqui.
       * (attackerTrait === 'solar_power' && !isPhysical && climaAtivo === 'sol' ? SOLAR_POWER_BONUS : 1)
+      * (itemDoAtacante?.atributos?.[isPhysical ? 'atkFis' : 'atkEsp'] ?? 1)
     const def = (isPhysical ? defenderPoke.stats.def : defenderPoke.stats.defEsp)
       * (estagiosDoDefensorValem ? multiplicadorDeStat(defenderEntity.estagios, isPhysical ? 'def' : 'defEsp') : 1)
       * multiplicadorDeDefesaPorTrait(defenderTrait, isPhysical, Boolean(defenderPoke.status))
+      * (efeitoDoItem(defenderEntity)?.atributos?.[isPhysical ? 'def' : 'defEsp'] ?? 1)
     // PODER: Technician, Iron Fist, Reckless, Sheer Force, Sand Force.
     // Multiplica o poder ANTES de DAMAGE_BASE, como nos jogos — a diferenca
     // aparece de verdade porque DAMAGE_BASE tem divisao inteira no meio.
     const poderBruto = special && special.mode === 'dynamicPower' ? special.power : ability.power
     const power = poderBruto
       * multiplicadorDePoderPorTrait(attackerTrait, ability, climaAtivo)
+      * poderDoItem(itemDoAtacante, ability, isPhysical)
       * multiplicadorCondicional(ability, defenderEntity)
       * (ability.id === 'facade' && ['burn', 'poison', 'paralysis'].includes(attackerPoke.status?.tipo ?? '') ? 2 : 1)
 
@@ -1657,6 +1672,7 @@ function computeDamage(rng: Rng, attackerEntity: WorldEntity, defenderEntity: Wo
     //   atacante: Tinted Lens (dobro no pouco efetivo).
     dmg *= multiplicadorDeDanoRecebidoPorTrait(defenderTrait, ability, effectivenessMultiplier)
     dmg *= multiplicadorDeDanoCausadoPorTrait(attackerTrait, effectivenessMultiplier)
+    dmg *= danoDoItem(itemDoAtacante, attackerEntity, ability, effectivenessMultiplier)
 
     // Especialidades (PH-198): bonus/reducao +1%/nivel (ate 5%) por tipo de
     // golpe, so no lado do JOGADOR — nunca no inimigo. Mesmo grupo de
@@ -1696,6 +1712,7 @@ function computeDamage(rng: Rng, attackerEntity: WorldEntity, defenderEntity: Wo
     const critStagesTotal = (ability.critStages ?? 0)
       + (attackerEntity.estagioDeCritico ?? 0)
       + estagiosDeCriticoPorTrait(attackerTrait)
+      + (itemDoAtacante?.estagiosDeCritico ?? 0)
     const chanceDeCritico = CRIT_CHANCE * Math.pow(3, Math.min(3, critStagesTotal))
     const imuneACritico = Boolean(defenderTrait && TRAIT_SEM_CRITICO_RECEBIDO.has(defenderTrait))
 
@@ -2068,7 +2085,7 @@ function pickAbility(world: WorldState, entity: WorldEntity, defenderEntity: Wor
   const encoreAtivo = !!(entity.forcedAbilityUntil && entity.forcedAbilityUntil > 0 && entity.forcedAbilityId)
   const candidatosFinais = encoreAtivo
     ? candidateIds.filter((id) => id === entity.forcedAbilityId)
-    : candidateIds
+    : golpesQueOItemDeixa(entity, candidateIds)
 
   if (entity.poke.status?.tipo === 'sleep') {
     return candidatosFinais.includes('sleep_talk') && isAbilityReady(entity, 'sleep_talk')
@@ -2077,7 +2094,7 @@ function pickAbility(world: WorldState, entity: WorldEntity, defenderEntity: Wor
 
   // Taunt: enquanto silenciado, golpe de status nunca entra na escolha (nos
   // jogos, estar calado significa exatamente isso).
-  const estaSilenciado = !!(entity.silenciadoAte && entity.silenciadoAte > 0)
+  const estaSilenciado = !!(entity.silenciadoAte && entity.silenciadoAte > 0) || itemVetaStatus(entity)
 
   const abilidadesFinais = candidatosFinais.map((id) => getAbility(id)).filter((a): a is Ability => a != null)
 
@@ -2241,7 +2258,7 @@ function queueHit(world: WorldState, attacker: WorldEntity, target: WorldEntity,
     world.effects.push(efeito)
     efeitoId = efeito.id
   }
-  world.pendingHits.push({ id: `hit-${world.counters.pendingHit++}`, timer: tempo.impacto, attackerId: attacker.id, targetId: target.id, ability, acertos, efeitoId, pouso: tempo.impacto })
+  world.pendingHits.push({ id: `hit-${world.counters.pendingHit++}`, timer: tempo.impacto, attackerId: attacker.id, targetId: target.id, ability, acertos, efeitoId, pouso: tempo.impacto, uso: attacker.usosDeGolpe, naFrente: attacker.garraNesteUso })
 }
 
 // Golpes AOE ganham EXATAMENTE UM anel visual, centrado no atacante, nascendo
@@ -2465,7 +2482,18 @@ export function golpeErrou(
   // garantido ja saiu la em cima e nao chega aqui.
   const multClima = climaAtivo === 'nevoa' ? NEVOA_PRECISAO : 1
 
-  const precisaoEfetiva = precisaoBase * multAtacante * multClima / multDefensor
+  // ITENS: so em golpe que tem precisao e mira o oponente (Danca das Espadas nao
+  // passa a errar porque o inimigo segura Bright Powder).
+  let multItem = 1
+  if (ability.accuracy != null && golpeAtingeOAlvo(ability)) {
+    const doAtacante = efeitoDoItem(atacante)
+    multItem = (doAtacante?.precisao ?? 1) * (efeitoDoItem(defensor)?.precisaoDoInimigo ?? 1)
+    if (doAtacante?.precisaoSeMaisLento && velocidadeEfetiva(atacante, clima) < velocidadeEfetiva(defensor, clima)) {
+      multItem *= doAtacante.precisaoSeMaisLento
+    }
+  }
+
+  const precisaoEfetiva = precisaoBase * multAtacante * multClima * multItem / multDefensor
   if (precisaoEfetiva >= 100) return false
   return nextFloat(rng) * 100 >= precisaoEfetiva
 }
@@ -2655,6 +2683,7 @@ function executePlayerAction(world: WorldState, player: PlayerEntity, engagedEne
   // Explosao/Autodestruicao mata o proprio atacante — enfileirado antes dos
   // hits de dano real, o guard cancelava o dano no(s) alvo(s) sempre que o
   // recoil terminava de matar quem usou o golpe.
+  registrarUsoDoItem(world.rng, player, ability, primaryTarget.id)
   travarAteOGolpeAcabar(player, ability, tempo)
   for (const target of targets) {
     queueHit(world, player, target, ability, tempo, silent)
@@ -2702,6 +2731,7 @@ function executeEnemyAction(world: WorldState, enemy: EnemyEntity, player: Playe
 
   // Mesma ordem de executePlayerAction acima — dano real antes do recoil de
   // AOE (PH-10).
+  registrarUsoDoItem(world.rng, enemy, ability, world.player!.id)
   travarAteOGolpeAcabar(enemy, ability, tempo)
   queueHit(world, enemy, player, ability, tempo, silent)
   if (ability.target === 'aoe') queueAoeVisual(world, enemy, ability, tempo, silent)
@@ -2923,15 +2953,17 @@ function trocarEstagios(a: WorldEntity, b: WorldEntity, stats: StatDeEstagio[]):
 function ordenarPorVelocidade(world: WorldState, hits: PendingHit[]): PendingHit[] {
   if (hits.length < 2) return hits
   return [...hits].sort((a, b) => {
-    const diff = rapidezNaOrdem(world, b.attackerId) - rapidezNaOrdem(world, a.attackerId)
-    return diff !== 0 ? diff : a.id.localeCompare(b.id)
+    const diff = rapidezNaOrdem(world, b) - rapidezNaOrdem(world, a)
+    // NaN: os dois com Quick Claw (infinito menos infinito) — empate.
+    return diff || a.id.localeCompare(b.id)
   })
 }
 
 /** Velocidade efetiva com o sinal do Trick Room — maior age antes. Sumido: -Infinity. */
-function rapidezNaOrdem(world: WorldState, entityId: string): number {
-  const atacante = findEntityById(world.player, world.enemies, entityId)
+function rapidezNaOrdem(world: WorldState, hit: PendingHit): number {
+  const atacante = findEntityById(world.player, world.enemies, hit.attackerId)
   if (!atacante) return -Infinity
+  if (hit.naFrente) return Infinity
   return velocidadeEfetiva(atacante, world.clima?.tipo ?? null) * ((world.trickRoomRestante ?? 0) > 0 ? -1 : 1)
 }
 
@@ -2947,12 +2979,12 @@ function rapidezNaOrdem(world: WorldState, entityId: string): number {
 function esperaOMaisRapido(world: WorldState, hit: PendingHit): boolean {
   if (hit.targetId == null || hit.pouso === undefined) return false
   const disparoDoHit = hit.pouso - hit.timer
-  const meu = rapidezNaOrdem(world, hit.attackerId)
+  const meu = rapidezNaOrdem(world, hit)
   let espera = 0
   for (const outro of world.pendingHits) {
     if (outro.attackerId !== hit.targetId || outro.targetId !== hit.attackerId || outro.pouso === undefined) continue
     if (Math.abs((outro.pouso - outro.timer) - disparoDoHit) > 1e-6) continue
-    if (rapidezNaOrdem(world, outro.attackerId) <= meu) continue
+    if (rapidezNaOrdem(world, outro) <= meu) continue
     espera = Math.max(espera, outro.timer)
   }
   if (espera <= 0) return false
@@ -3033,6 +3065,8 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
   // qualquer outro guard porque a habilidade cancela o golpe inteiro, e nao
   // uma parte dele.
   if (traitDoPoke(alvoDoHit.poke) === 'soundproof' && ehGolpeDeSom(ability.id)) return
+  // SAFETY GOGGLES: o mesmo, pra golpe de po.
+  if (ehGolpeDePo(ability.id) && golpeAtingeOAlvo(ability) && efeitoDoItem(alvoDoHit)?.imuneAClimaEPo) return
 
   // MAGIC BOUNCE: golpe SEM DANO volta pra quem usou. Modelado como troca de
   // alvo (o resto de `resolveHit` roda inteiro, so que com os papeis
@@ -3144,7 +3178,10 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
     const sturdyTrait = !enduraGolpe
       && traitDoPoke(target.poke) === 'sturdy'
       && target.poke.hp === target.poke.stats.hp
-    const aguentou = (enduraGolpe || sturdyTrait) && danoDoAcerto >= target.poke.hp && target.poke.hp > 0
+    const letal = danoDoAcerto >= target.poke.hp && target.poke.hp > 0
+    // FOCUS BAND: o sorteio so acontece no golpe que mataria.
+    const chanceDaFaixa = letal && !enduraGolpe && !sturdyTrait ? efeitoDoItem(target)?.chanceDeAguentar ?? 0 : 0
+    const aguentou = letal && (enduraGolpe || sturdyTrait || (chanceDaFaixa > 0 && nextFloat(world.rng) * 100 < chanceDaFaixa))
     if (aguentou) danoDoAcerto = target.poke.hp - 1
     if (aguentou && sturdyTrait && !silent) anunciarHabilidade(world, target, 'sturdy')
 
@@ -3283,7 +3320,20 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
   // golpeou (`attacker`) -- como nos jogos: encostar num POKE com Static
   // pode paralisar VOCE, nao ele.
   if (ability.category === 'physical' && danoFinal > 0) {
-    const trait = traitDoPoke(target.poke)
+    const traitDoAtingido = traitDoPoke(target.poke)
+    const itemDoAtacante = efeitoDoItem(attacker)
+    // PROTECTIVE PADS: ignora tudo que depende de encostar. Cursed Body vale pra
+    // qualquer golpe, entao fica. Os Goggles tambem barram os esporos.
+    const trait = (itemDoAtacante?.ignoraContato && traitDoAtingido !== 'cursed_body')
+      || (itemDoAtacante?.imuneAClimaEPo && traitDoAtingido === 'effect_spore') ? null : traitDoAtingido
+    // ROCKY HELMET: funciona mesmo se quem segura cair neste golpe.
+    const espinho = itemDoAtacante?.ignoraContato ? 0 : efeitoDoItem(target)?.danoDeContato ?? 0
+    if (espinho > 0 && target !== attacker && !isDead(attacker) && traitDoPoke(attacker.poke) !== TRAIT_SO_DANO_DIRETO) {
+      const recoil = Math.max(1, Math.round(attacker.poke.stats.hp * espinho))
+      takeDamage(attacker, recoil)
+      if (!silent) spawnDamageNumber(world, attacker, { amount: recoil, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+      creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted)
+    }
     switch (trait) {
       case 'static':
         aplicarStatus(world.rng, attacker, 'paralysis', 30)
@@ -3354,7 +3404,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
   // habilidade e quem ATACA, e quem sofre e o alvo. 30% de veneno em golpe de
   // contato (a aproximacao deste motor: golpe fisico).
   if (ability.category === 'physical' && danoFinal > 0 && !isDead(target)
-    && traitsDoConfronto(attacker, target).atacante === 'poison_touch') {
+    && traitsDoConfronto(attacker, target).atacante === 'poison_touch' && !efeitoDoItem(attacker)?.ignoraContato) {
     aplicarStatus(world.rng, target, 'poison', POISON_TOUCH_CHANCE)
   }
 
@@ -3365,7 +3415,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
   // e o efeito nao depende do alvo ter sobrevivido.
   const climaDoGolpe = CLIMA_DO_GOLPE[ability.id]
   if (climaDoGolpe) {
-    world.clima = { tipo: climaDoGolpe, turnosRestantes: CLIMA_DE_GOLPE_TURNOS, origem: 'golpe' }
+    world.clima = { tipo: climaDoGolpe, turnosRestantes: turnosDoClima(attacker, climaDoGolpe, CLIMA_DE_GOLPE_TURNOS), origem: 'golpe' }
   }
 
   // Efeito de status DEPOIS do dano, como nos jogos: um golpe que mata nao
@@ -3600,15 +3650,16 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
   const chaveDeEscudo = ESCUDO_ABILITIES[ability.id]
   if (chaveDeEscudo) {
     attacker.escudos ??= {}
-    attacker.escudos[chaveDeEscudo] = ESCUDO_DURACAO_SEGUNDOS
+    attacker.escudos[chaveDeEscudo] = chaveDeEscudo === 'reflect' || chaveDeEscudo === 'lightScreen'
+      ? duracaoDoEscudo(attacker, ESCUDO_DURACAO_SEGUNDOS) : ESCUDO_DURACAO_SEGUNDOS
     // So desenho: a barreira sobe em volta de QUEM USOU (render/vfx, familia
     // Barreiras). Sem isto o golpe nao criava efeito nenhum.
     statusRecebeuEm = attacker
   }
   if (ability.id === 'aurora_veil' && (world.clima?.tipo === 'granizo' || world.clima?.tipo === 'neve')) {
     attacker.escudos ??= {}
-    attacker.escudos.reflect = ESCUDO_DURACAO_SEGUNDOS
-    attacker.escudos.lightScreen = ESCUDO_DURACAO_SEGUNDOS
+    attacker.escudos.reflect = duracaoDoEscudo(attacker, ESCUDO_DURACAO_SEGUNDOS)
+    attacker.escudos.lightScreen = duracaoDoEscudo(attacker, ESCUDO_DURACAO_SEGUNDOS)
     statusRecebeuEm = attacker
   }
   if (ability.id === 'trick_room') {
@@ -3679,8 +3730,11 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
     const { atacante: traitAtk, defensor: traitDef } = traitsDoConfronto(attacker, target)
     const chanceDoGolpe = (ability.flinchChance ?? 0) * (traitAtk === TRAIT_SERENE_GRACE ? 2 : 1)
     const chanceDoStench = danoFinal > 0 && traitAtk === 'stench' ? STENCH_FLINCH_CHANCE : 0
-    const chance = Math.max(chanceDoGolpe, chanceDoStench)
-    const bloqueadoPorShieldDust = traitDef === TRAIT_SHIELD_DUST && chanceDoGolpe > 0 && chanceDoStench === 0
+    // KING'S ROCK / RAZOR FANG: so em golpe de dano que ainda nao tem flinch.
+    const chanceDoItem = danoFinal > 0 && !ability.flinchChance
+      ? (efeitoDoItem(attacker)?.chanceDeFlinch ?? 0) * (traitAtk === TRAIT_SERENE_GRACE ? 2 : 1) : 0
+    const chance = Math.max(chanceDoGolpe, chanceDoStench, chanceDoItem)
+    const bloqueadoPorShieldDust = traitDef === TRAIT_SHIELD_DUST && chanceDoGolpe + chanceDoItem > 0 && chanceDoStench === 0
     if (
       chance > 0 && !bloqueadoPorShieldDust
       && nextFloat(world.rng) * 100 < chance
@@ -3703,7 +3757,9 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
   // de recuo passe a curar por engano de sinal. Heal Block so trava o lado
   // POSITIVO (e cura); o recuo negativo continua machucando normalmente.
   if (ability.drainPercent && danoCausado > 0) {
-    const quanto = Math.max(1, Math.round(danoCausado * Math.abs(ability.drainPercent) / 100))
+    // BIG ROOT: so o dreno (positivo); o recuo fica como esta.
+    const raiz = ability.drainPercent > 0 ? efeitoDoItem(attacker)?.dreno ?? 1 : 1
+    const quanto = Math.max(1, Math.round(danoCausado * Math.abs(ability.drainPercent) / 100 * raiz))
     const { atacante: traitAtk, defensor: traitDef } = traitsDoConfronto(attacker, target)
     if (ability.drainPercent > 0) {
       // LIQUID OOZE inverte o dreno: quem sugar HP deste alvo TOMA o valor em
@@ -3721,6 +3777,29 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
       // ROCK HEAD: recuo simplesmente nao acontece. Nao e reducao, e imunidade.
       takeDamage(attacker, quanto)
       if (!silent) spawnDamageNumber(world, attacker, { amount: quanto, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+      creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted)
+    }
+  }
+
+  // ITEM DE QUEM ATACOU, depois do dreno e do recuo do proprio golpe.
+  const itemDeQuemBateu = efeitoDoItem(attacker)
+  if (itemDeQuemBateu && target !== attacker) {
+    if (itemDeQuemBateu.curaDoDano && danoCausado > 0 && !isDead(attacker) && !curaBloqueada(attacker)) {
+      const cura = Math.max(1, Math.round(danoCausado * itemDeQuemBateu.curaDoDano))
+      heal(attacker, cura)
+      if (!silent) spawnDamageNumber(world, attacker, { amount: -cura, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+    }
+    // LIFE ORB: uma vez por uso. Magic Guard nao paga; Sheer Force tambem nao,
+    // quando o golpe perdeu o efeito secundario por causa dela.
+    const traitDeQuemBateu = traitsDoConfronto(attacker, target).atacante
+    const isento = traitDeQuemBateu === TRAIT_SO_DANO_DIRETO
+      || (traitDeQuemBateu === 'sheer_force' && temEfeitoSecundario(ability))
+    if (itemDeQuemBateu.custoPorGolpe && danoFinal > 0 && !isento && !isDead(attacker)
+      && (hit.uso === undefined || attacker.usoCobradoPeloItem !== hit.uso)) {
+      attacker.usoCobradoPeloItem = hit.uso
+      const custo = Math.max(1, Math.round(attacker.poke.stats.hp * itemDeQuemBateu.custoPorGolpe))
+      takeDamage(attacker, custo)
+      if (!silent) spawnDamageNumber(world, attacker, { amount: custo, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
       creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted)
     }
   }
@@ -4024,7 +4103,7 @@ export function resolveEntryHook(world: WorldState, self: WorldEntity, opponent:
   const climaTipo = TRAIT_CLIMA[trait]
   if (climaTipo) {
     if (world.clima?.tipo !== climaTipo) {
-      world.clima = { tipo: climaTipo, turnosRestantes: CLIMA_DE_TRAIT_TURNOS, origem: 'golpe' }
+      world.clima = { tipo: climaTipo, turnosRestantes: turnosDoClima(self, climaTipo, CLIMA_DE_TRAIT_TURNOS), origem: 'golpe' }
     }
     return
   }
@@ -4180,9 +4259,10 @@ export function updateCombat(world: WorldState, dt: number, opts: { silent?: boo
   // creditar o kill seria um buraco silencioso na economia.
   for (const entity of [player, ...enemies]) {
     if (isDead(entity)) continue
-    const { dano, expirados, drenoParaOrigem, pereceu } = tickStatus(world.rng, entity, dt, world.clima?.tipo ?? null)
+    const { dano, expirados, drenoParaOrigem, pereceu, entrou } = tickStatus(world.rng, entity, dt, world.clima?.tipo ?? null)
     if (!silent) {
       for (const tipo of expirados) anunciarStatus(world, entity, tipo, 'saiu')
+      if (entrou) anunciarStatus(world, entity, entrou)
     }
     // Perish Song (Fase 12): contador chegou a 0 — mata pelo mesmo caminho de
     // qualquer outro dano de turno (veneno/queimadura), so que sempre letal.
@@ -4329,7 +4409,13 @@ export function updateCombat(world: WorldState, dt: number, opts: { silent?: boo
       const clima = world.clima?.tipo ?? null
       const rival = engagedEnemies[0]
       executarRodadaDeDuelo(world, player, engagedEnemies, {
-        velocidade: (e) => velocidadeEfetiva(e, clima),
+        // Quick Claw no duelo: o sorteio abre o round. O sinal acompanha o Trick
+        // Room, que inverte a comparacao depois.
+        velocidade: (e) => {
+          const garra = efeitoDoItem(e)?.chanceDeAgirPrimeiro
+          if (garra && nextFloat(world.rng) * 100 < garra) return (world.trickRoomRestante ?? 0) > 0 ? -Infinity : Infinity
+          return velocidadeEfetiva(e, clima)
+        },
         escolher: (e) => e.kind === 'enemy'
           ? pickAbility(world, e, player, () => 1)
           : pickAbility(world, e, rival, (a) => nearbyAliveEnemies(world).filter((x) => Math.hypot(x.x - e.x, x.y - e.y) <= (a.radius ?? 0)).length),

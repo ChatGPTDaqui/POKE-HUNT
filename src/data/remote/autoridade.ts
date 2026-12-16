@@ -199,6 +199,7 @@ function reconciliarPokeAtivoNoWorld(doServidor: GameStateData): void {
     && (doServ.unlockedAbilities?.length ?? 0) === (noWorld.unlockedAbilities?.length ?? 0)
     && (doServ.minLevel ?? null) === (noWorld.minLevel ?? null)
     && (doServ.golpesDeMaquina?.length ?? 0) === (noWorld.golpesDeMaquina?.length ?? 0)
+    && (doServ.itemSegurado === undefined || doServ.itemSegurado === (noWorld.itemSegurado ?? null))
   if (jaAtual) return
 
   const stats = doServ.stats ?? noWorld.stats
@@ -217,6 +218,7 @@ function reconciliarPokeAtivoNoWorld(doServidor: GameStateData): void {
       trait: doServ.trait ?? draft.player.poke.trait,
       unlockedAbilities: doServ.unlockedAbilities ?? draft.player.poke.unlockedAbilities,
       golpesDeMaquina: doServ.golpesDeMaquina ?? draft.player.poke.golpesDeMaquina,
+      itemSegurado: doServ.itemSegurado === undefined ? draft.player.poke.itemSegurado : doServ.itemSegurado,
     }
   })
 }
