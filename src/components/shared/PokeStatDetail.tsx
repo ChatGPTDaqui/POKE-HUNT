@@ -6,7 +6,7 @@
 import type { ReactNode } from 'react'
 import { expProgressForInstance } from '@/engine/systems/progressionSystem'
 import { getAbility } from '@/data/abilities'
-import { golpesUtilizaveis, MAX_ACTIVE_ABILITIES } from '@/data/activeAbilities'
+import { golpesUtilizaveis, MAX_ACTIVE_ABILITIES, nivelDeAprendizado } from '@/data/activeAbilities'
 import { resolveAbilityCategory } from '@/data/abilityCategory'
 import { controller } from '@/engine/controller'
 import { useGameStateStore } from '@/stores/gameStateStore'
@@ -357,8 +357,10 @@ function FilaDeGolpes(
 export function MovesetTable({ poke, species }: { poke: PokeInstance; species: Species }) {
   // O learnset COMPLETO da especie, nao so `poke.unlockedAbilities`: a tabela
   // tambem serve como preview de "o que vem por ai".
-  const rows = [...species.abilities, ...(poke.golpesDeMaquina ?? [])
-    .filter(key => !species.abilities.some(a => a.key === key))
+  // Inclui o que as formas anteriores ensinam, que o POKE evoluido mantem.
+  const porNivel = nivelDeAprendizado(species)
+  const rows = [...[...porNivel].map(([key, levelReq]) => ({ key, levelReq })), ...(poke.golpesDeMaquina ?? [])
+    .filter(key => !porNivel.has(key))
     .map(key => ({ key, levelReq: 0 }))]
     .map((entry) => ({ entry, ability: getAbility(entry.key) }))
     .filter((r): r is { entry: typeof r.entry; ability: NonNullable<typeof r.ability> } => Boolean(r.ability))

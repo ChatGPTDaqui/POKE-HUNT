@@ -13,6 +13,15 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.31',
+    date: '2026-12-16',
+    title: 'POKE evoluído mantém os golpes',
+    highlights: [
+      'Ao evoluir, o POKE agora mantém os golpes que aprendeu nas formas anteriores. Antes, Wurmple virava Silcoon e ficava só com Harden.',
+      'Quem já tinha perdido golpes recebe de volta, e os POKEs que estavam sem nenhum golpe de dano já voltam com eles equipados.',
+    ],
+  },
+  {
     version: '9.30',
     date: '2026-12-16',
     title: 'Baú do farm offline mais justo',

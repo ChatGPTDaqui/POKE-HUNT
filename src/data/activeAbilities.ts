@@ -53,8 +53,8 @@ const STAB_MULTIPLIER = createFormulaEngine(FORMULAS).eval('STAB_MULTIPLIER')
  * tem nivel real na SUA propria especie — sem atalho de Recordador — e essa
  * regra foi pra fonte (`scripts/lib/pokeapi.js#removerGolpesDeRecordador`,
  * `npm run usum:baixar`). O catalogo gerado ja sai com no maximo UM nivel por
- * golpe por especie; esta funcao fica so como porta unica, sem ambiguidade pra
- * resolver.
+ * golpe por especie; esta funcao e a porta unica, e soma o que as formas
+ * anteriores aprendem (ver `registrarPreEvolucao`).
  */
 const cache = new Map<string, Map<string, number>>()
 
@@ -64,9 +64,34 @@ function nivelExigido(species: Species): Map<string, number> {
 
   const saida = new Map<string, number>()
   for (const entry of species.abilities) saida.set(entry.key, entry.levelReq)
+  for (const anterior of preEvolucoes.get(species.id) ?? []) {
+    for (const [key, nivel] of nivelExigido(anterior)) {
+      // A Explosao Elemental e do tipo da forma atual, e nao se herda.
+      if (key in TYPED_AOE_MOVES) continue
+      saida.set(key, Math.min(nivel, saida.get(key) ?? Infinity))
+    }
+  }
 
   cache.set(species.id, saida)
   return saida
+}
+
+/**
+ * GOLPE DE FORMA ANTERIOR NAO SE PERDE (16/12/2026).
+ *
+ * `unlockedAbilities` e recalculado de (especie, nivel) em toda carga. So com o
+ * learnset da propria especie, evoluir apagava o que o POKE ja sabia: Wurmple
+ * virava Silcoon e ficava so com Harden. A forma evoluida conhece tambem o que
+ * as anteriores aprendem ate o nivel atual — por isso nao importa em que nivel
+ * o jogador evoluiu.
+ *
+ * Preenchido por `pokes.ts`, que monta o catalogo (aqui `Species` e so tipo).
+ */
+const preEvolucoes = new Map<string, Species[]>()
+
+export function registrarPreEvolucao(destino: string, anterior: Species): void {
+  preEvolucoes.set(destino, [...(preEvolucoes.get(destino) ?? []), anterior])
+  cache.clear()
 }
 
 /**
@@ -109,7 +134,13 @@ function learnsetAte(species: Species, level: number): string[] {
 // pratica, quase nunca: medido, so 3% das especies tem um golpe de status puro
 // entre os 4 ultimos no nivel 50).
 export function activeAbilitiesSelvagem(species: Species, level: number): string[] {
-  return learnsetAte(species, level).slice(-MAX_ACTIVE_ABILITIES)
+  // So o learnset da PROPRIA especie: heranca e de quem evoluiu com o jogador.
+  const proprios = new Map(species.abilities.map((a) => [a.key, a.levelReq]))
+  return [...proprios]
+    .filter(([key, nivel]) => nivel <= level && key !== typedAoeMoveKey(species.type) && getAbility(key) != null)
+    .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))
+    .map(([key]) => key)
+    .slice(-MAX_ACTIVE_ABILITIES)
 }
 
 // POKE do jogador: os 4 golpes de MAIOR DANO, com o bonus de tipo (STAB) ja

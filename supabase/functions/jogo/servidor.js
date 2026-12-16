@@ -40006,8 +40006,8 @@ var STAB_MULTIPLIER$1 = createFormulaEngine(FORMULAS).eval("STAB_MULTIPLIER");
 * tem nivel real na SUA propria especie — sem atalho de Recordador — e essa
 * regra foi pra fonte (`scripts/lib/pokeapi.js#removerGolpesDeRecordador`,
 * `npm run usum:baixar`). O catalogo gerado ja sai com no maximo UM nivel por
-* golpe por especie; esta funcao fica so como porta unica, sem ambiguidade pra
-* resolver.
+* golpe por especie; esta funcao e a porta unica, e soma o que as formas
+* anteriores aprendem (ver `registrarPreEvolucao`).
 */
 var cache$1 = /* @__PURE__ */ new Map();
 function nivelExigido(species) {
@@ -40015,8 +40015,28 @@ function nivelExigido(species) {
 	if (pronto) return pronto;
 	const saida = /* @__PURE__ */ new Map();
 	for (const entry of species.abilities) saida.set(entry.key, entry.levelReq);
+	for (const anterior of preEvolucoes.get(species.id) ?? []) for (const [key, nivel] of nivelExigido(anterior)) {
+		if (key in TYPED_AOE_MOVES) continue;
+		saida.set(key, Math.min(nivel, saida.get(key) ?? Infinity));
+	}
 	cache$1.set(species.id, saida);
 	return saida;
+}
+/**
+* GOLPE DE FORMA ANTERIOR NAO SE PERDE (16/12/2026).
+*
+* `unlockedAbilities` e recalculado de (especie, nivel) em toda carga. So com o
+* learnset da propria especie, evoluir apagava o que o POKE ja sabia: Wurmple
+* virava Silcoon e ficava so com Harden. A forma evoluida conhece tambem o que
+* as anteriores aprendem ate o nivel atual — por isso nao importa em que nivel
+* o jogador evoluiu.
+*
+* Preenchido por `pokes.ts`, que monta o catalogo (aqui `Species` e so tipo).
+*/
+var preEvolucoes = /* @__PURE__ */ new Map();
+function registrarPreEvolucao(destino, anterior) {
+	preEvolucoes.set(destino, [...preEvolucoes.get(destino) ?? [], anterior]);
+	cache$1.clear();
 }
 /**
 * TUDO que a especie ja aprendeu neste nivel, em ordem de aprendizado.
@@ -40041,7 +40061,7 @@ function learnsetAte(species, level) {
 	return golpesAprendidosAte(species, level).filter((key) => key !== aoe);
 }
 function activeAbilitiesSelvagem(species, level) {
-	return learnsetAte(species, level).slice(-4);
+	return [...new Map(species.abilities.map((a) => [a.key, a.levelReq]))].filter(([key, nivel]) => nivel <= level && key !== typedAoeMoveKey(species.type) && getAbility(key) != null).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).map(([key]) => key).slice(-4);
 }
 function activeAbilitiesPadrao(species, level) {
 	const learnset = learnsetAte(species, level);
@@ -40217,6 +40237,7 @@ function opcoesDeEvolucao(species) {
 	}];
 	return [];
 }
+for (const species of Object.values(SPECIES)) for (const { to } of opcoesDeEvolucao(species)) registrarPreEvolucao(to, species);
 var SHINY_STAT_MULTIPLIER = 1.5;
 function computeStatsAtLevel(species, level, ivs, rarityKey, isShiny, nature) {
 	const lvl = Math.max(1, level);

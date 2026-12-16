@@ -99,7 +99,8 @@ export function preloadHospital(): Promise<void> {
 /** Golpes que a especie pode usar: learnset por nivel + TMs compativeis. */
 function golpesPossiveisDaEspecie(speciesId: string): Ability[] {
   const ids = new Set<string>()
-  for (const { key } of SPECIES[speciesId]?.abilities ?? []) ids.add(key)
+  const especie = SPECIES[speciesId]
+  if (especie) for (const key of nivelDeAprendizado(especie).keys()) ids.add(key)
   for (const tm of Object.values(TM_ITEMS)) if (aceitaTm(speciesId, tm.id)) ids.add(tm.golpe)
   return [...ids].map((id) => getAbility(id)).filter((a): a is Ability => a != null)
 }
