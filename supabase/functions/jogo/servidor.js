@@ -156686,255 +156686,6 @@ async function resolverGinasio(cfg, jogadorId, req) {
 	});
 }
 //#endregion
-//#region authority/src/bauOffline.ts
-var BAU_TETO_SEGUNDOS = 43200;
-var BAU_FRACAO_DA_TAXA = .5;
-/** Teto da simulacao de referencia, somando as partes do bau. */
-var BAU_REFERENCIA_MAX_SEGUNDOS = 3600;
-/**
-* Orcamento REAL da simulacao de referencia, somando as partes: a Edge mata o
-* request perto de 2s de CPU (HTTP 546). O que nao couber e pago pela taxa.
-*/
-var BAU_REFERENCIA_MAX_MS = 1e3;
-/** Amostra cortada pelo orcamento abaixo disto nao serve de teto de taxa. */
-var BAU_REFERENCIA_MINIMA_SEGUNDOS = 60;
-/** A taxa que a amostra ao vivo desta sessao prova, ou por que nao prova. */
-function taxaDaAmostra(perf, fimDaAmostraMs, mapId, pokeUid) {
-	const amostra = (fimDaAmostraMs - perf.since) / 1e3;
-	if (!Number.isFinite(amostra) || amostra < 900 || perf.mobs < 10) return "amostra";
-	if ((fimDaAmostraMs - (perf.semDesmaioDesde ?? perf.since)) / 1e3 < 900) return "desmaio";
-	const consumoPorSeg = {};
-	for (const [id, n] of Object.entries(perf.consumidos ?? {})) if (n > 0) consumoPorSeg[id] = n / amostra;
-	return {
-		mapId,
-		pokeUid,
-		ouroPorSeg: perf.gold / amostra,
-		xpPorSeg: perf.xp / amostra,
-		consumoPorSeg
-	};
-}
-/** A amostra desta sessao, ou a fase dominada como reserva. */
-function taxaDoFarm(perf, fimDaAmostraMs, mapId, pokeUid) {
-	const t = taxaDaAmostra(perf, fimDaAmostraMs, mapId, pokeUid);
-	if (typeof t !== "string") return {
-		taxa: t,
-		dominada: false
-	};
-	if (perf.faseDominada && MAPS[perf.faseDominada.mapId] && MAPS[mapId]) return {
-		taxa: {
-			...perf.faseDominada,
-			mapId,
-			pokeUid
-		},
-		dominada: true
-	};
-	return t;
-}
-/**
-* Guarda a hunt atual como FASE DOMINADA se a amostra se sustenta e rende pelo
-* menos o que a dominada anterior rendia (ou se e a mesma hunt, que atualiza).
-*/
-function atualizarFaseDominada(perf, agoraMs, mapId, pokeUid) {
-	const t = taxaDaAmostra(perf, agoraMs, mapId, pokeUid);
-	if (typeof t === "string") return;
-	const atual = perf.faseDominada;
-	if (!atual || atual.mapId === mapId || t.ouroPorSeg >= atual.ouroPorSeg) perf.faseDominada = t;
-}
-/**
-* Quanto tempo de uma ausencia vira bau, a regra pura. `reservado` = consumo
-* ja comprometido por partes anteriores do bau pendente.
-*/
-function tempoDoBau(params) {
-	const { taxa, itens, ausenciaSegundos, jaCreditado = 0, reservado = {} } = params;
-	const teto = Math.max(0, BAU_TETO_SEGUNDOS - jaCreditado);
-	let autonomia = null;
-	for (const [id, porSeg] of Object.entries(taxa.consumoPorSeg)) {
-		if (!(porSeg > 0)) continue;
-		const aguenta = Math.max(0, (itens[id] ?? 0) - (reservado[id] ?? 0)) / porSeg;
-		autonomia = autonomia == null ? aguenta : Math.min(autonomia, aguenta);
-	}
-	let creditado = Math.min(ausenciaSegundos, teto);
-	let limitadoPor = ausenciaSegundos > teto ? "teto" : "ausencia";
-	if (autonomia != null && autonomia < creditado) {
-		creditado = autonomia;
-		limitadoPor = "autonomia";
-	}
-	return {
-		creditado: Math.max(0, Math.floor(creditado)),
-		autonomia: autonomia == null ? null : Math.floor(autonomia),
-		limitadoPor
-	};
-}
-/** Consumo ja comprometido pelas partes do bau pendente. */
-function consumoReservado(bau) {
-	const r = {};
-	for (const p of bau?.partes ?? []) for (const [id, porSeg] of Object.entries(p.taxa.consumoPorSeg)) r[id] = (r[id] ?? 0) + Math.ceil(porSeg * p.segundos);
-	return r;
-}
-/**
-* Soma uma ausencia ao bau pendente (cria se nao houver). Devolve o tempo que
-* entrou. Puro sobre `perf`: quem chama grava.
-*/
-function somarAoBau(params) {
-	const { perf, itens, mapId, pokeUid, fimDaAmostraMs, ausenciaSegundos } = params;
-	const escolha = taxaDoFarm(perf, fimDaAmostraMs, mapId, pokeUid);
-	if (typeof escolha === "string") return 0;
-	const bau = perf.bauPendente;
-	const t = tempoDoBau({
-		taxa: escolha.taxa,
-		itens,
-		ausenciaSegundos,
-		jaCreditado: bau?.creditadoSegundos ?? 0,
-		reservado: consumoReservado(bau)
-	});
-	if (t.creditado <= 0) return 0;
-	perf.bauPendente = {
-		ausenciaSegundos: (bau?.ausenciaSegundos ?? 0) + Math.floor(ausenciaSegundos),
-		creditadoSegundos: (bau?.creditadoSegundos ?? 0) + t.creditado,
-		autonomiaSegundos: t.autonomia,
-		limitadoPor: t.limitadoPor,
-		faseDominada: escolha.dominada,
-		partes: [...bau?.partes ?? [], {
-			segundos: t.creditado,
-			taxa: escolha.taxa
-		}]
-	};
-	return t.creditado;
-}
-/** A sessao fechada foi ausencia (abandono), e nao saida explicita da hunt? */
-function sessaoFoiAusencia(s) {
-	if (!s.closed_at) return false;
-	const vao = (new Date(s.closed_at).getTime() - new Date(s.last_flush_at).getTime()) / 1e3;
-	return Number.isFinite(vao) && vao >= 1500;
-}
-/**
-* Transforma a ausencia da sessao da amostra em bau pendente. Idempotente: o
-* claim `farm_offline_em=is.null` garante uma unica vez por sessao. Devolve o
-* id da sessao reivindicada (pra desfazer se a gravacao falhar) ou `null`.
-*/
-async function prepararBau(cfg, userId, estado, agoraMs = Date.now()) {
-	const perf = estado.perfStats;
-	if (!perf?.sessaoId) return null;
-	const [linha] = await selecionar(cfg, `game_sessions?id=eq.${perf.sessaoId}&user_id=eq.${userId}&farm_offline_em=is.null&select=id,poke_uid,map_id,closed_at,last_flush_at,farm_offline_em`);
-	if (!linha || !sessaoFoiAusencia(linha)) return null;
-	const fim = new Date(linha.last_flush_at).getTime();
-	const teste = structuredClone(perf);
-	if (somarAoBau({
-		perf: teste,
-		itens: estado.items,
-		mapId: linha.map_id,
-		pokeUid: linha.poke_uid,
-		fimDaAmostraMs: fim,
-		ausenciaSegundos: Math.max(0, (agoraMs - fim) / 1e3)
-	}) <= 0) return null;
-	const [ganhou] = await atualizarRetornando(cfg, `game_sessions?id=eq.${linha.id}&farm_offline_em=is.null&select=id`, { farm_offline_em: new Date(agoraMs).toISOString() });
-	if (!ganhou) return null;
-	estado.perfStats = teste;
-	return linha.id;
-}
-/**
-* Paga o bau pendente. Muta o estado via `store`; quem chama grava. `null`
-* quando nao ha bau.
-*/
-function coletarBau(store, estado, orcamentoMs = BAU_REFERENCIA_MAX_MS) {
-	const bau = estado.perfStats?.bauPendente;
-	if (!bau || bau.creditadoSegundos <= 0) return null;
-	const resumo = createEmptySummary();
-	resumo.requestedSeconds = bau.ausenciaSegundos;
-	let referenciaRestante = BAU_REFERENCIA_MAX_SEGUNDOS;
-	const prazo = performance.now() + orcamentoMs;
-	let pago = 0;
-	let limitadoPor = bau.limitadoPor;
-	for (const [i, parte] of bau.partes.entries()) {
-		const poke = estado.team.find((p) => p.uid === parte.taxa.pokeUid);
-		let ouroAlvoPorSeg = parte.taxa.ouroPorSeg * BAU_FRACAO_DA_TAXA;
-		let xpAlvoPorSeg = parte.taxa.xpPorSeg * BAU_FRACAO_DA_TAXA;
-		let segundos = parte.segundos;
-		let simulado = 0;
-		let ouroSim = 0;
-		let xpSim = 0;
-		const ref = Math.min(Math.floor(segundos * BAU_FRACAO_DA_TAXA), referenciaRestante);
-		if (poke && poke.hp > 0 && MAPS[parte.taxa.mapId] && ref >= 60) {
-			store.setActiveIndex(estado.team.indexOf(poke));
-			const semente = randomSeed();
-			const r = simulateWorldSeconds({
-				world: buildMapWorld(parte.taxa.mapId, poke, {
-					rng: createRng(semente),
-					seed: semente,
-					counters: {
-						entity: 1,
-						effect: 1,
-						pendingHit: 1
-					}
-				}, void 0, estado.especialidades, estado.biomaProgress),
-				gameState: store,
-				seconds: ref,
-				stepSeconds: OFFLINE_SIM_STEP_SECONDS,
-				maxWallClockMs: Math.max(0, prazo - performance.now()) / (bau.partes.length - i),
-				maxCoarsenRounds: 0,
-				stepFn: (w, dt, opts) => stepWorld(w, dt, store, {
-					...opts,
-					offline: true
-				})
-			});
-			referenciaRestante -= r.simulatedSeconds;
-			simulado = r.simulatedSeconds;
-			ouroSim = r.gold;
-			xpSim = r.xp;
-			somarResumo(resumo, r);
-			if (simulado > 0 && (!r.truncated || simulado >= BAU_REFERENCIA_MINIMA_SEGUNDOS)) {
-				ouroAlvoPorSeg = Math.min(ouroAlvoPorSeg, r.gold / simulado);
-				xpAlvoPorSeg = Math.min(xpAlvoPorSeg, r.xp / simulado);
-			}
-			if (r.stoppedEarly) {
-				segundos = Math.min(segundos, Math.ceil(simulado / BAU_FRACAO_DA_TAXA));
-				limitadoPor = "autonomia";
-			}
-		}
-		const ouro = Math.max(0, Math.floor(ouroAlvoPorSeg * segundos) - ouroSim);
-		const xp = Math.max(0, Math.floor(xpAlvoPorSeg * segundos) - xpSim);
-		if (ouro > 0) store.addGold(ouro);
-		resumo.gold += ouro;
-		const pokeAgora = estado.team.find((p) => p.uid === parte.taxa.pokeUid);
-		if (xp > 0 && pokeAgora) {
-			const g = grantExp(pokeAgora, xp);
-			store.updatePokeInstance(pokeAgora.uid, () => g.poke);
-			resumo.xp += xp;
-		}
-		const resto = Math.max(0, segundos - simulado);
-		for (const [id, porSeg] of Object.entries(parte.taxa.consumoPorSeg)) {
-			const n = Math.min(estado.items[id] ?? 0, Math.ceil(porSeg * resto));
-			if (n <= 0) continue;
-			estado.items[id] = (estado.items[id] ?? 0) - n;
-			resumo.itemsConsumed[id] = (resumo.itemsConsumed[id] ?? 0) + n;
-		}
-		pago += segundos;
-	}
-	resumo.simulatedSeconds = pago;
-	resumo.bau = {
-		limitadoPor,
-		autonomiaSegundos: bau.autonomiaSegundos,
-		faseDominada: bau.faseDominada === true
-	};
-	estado.perfStats.bauPendente = void 0;
-	return resumo;
-}
-function somarResumo(alvo, r) {
-	alvo.kills += r.kills;
-	alvo.gold += r.gold;
-	alvo.xp += r.xp;
-	alvo.captures.push(...r.captures);
-	alvo.shinySeen += r.shinySeen;
-	alvo.shinyCaptured += r.shinyCaptured;
-	alvo.autoVendidos += r.autoVendidos;
-	alvo.ouroDeAutoVenda += r.ouroDeAutoVenda;
-	for (const [id, n] of Object.entries(r.itemsGained)) alvo.itemsGained[id] = (alvo.itemsGained[id] ?? 0) + n;
-	for (const [id, n] of Object.entries(r.itemsConsumed)) alvo.itemsConsumed[id] = (alvo.itemsConsumed[id] ?? 0) + n;
-	alvo.pokeLevelsGained += r.pokeLevelsGained;
-	alvo.trainerLevelsGained += r.trainerLevelsGained;
-	alvo.mortesDoJogador += r.mortesDoJogador;
-}
-//#endregion
 //#region authority/src/estadoDoJogador.ts
 function criarEstadoDoJogador(dados) {
 	const s = structuredClone(dados);
@@ -157235,6 +156986,317 @@ function criarEstadoDoJogador(dados) {
 		},
 		dados: s
 	};
+}
+//#endregion
+//#region authority/src/bauOffline.ts
+var BAU_TETO_SEGUNDOS = 43200;
+var BAU_FRACAO_DA_TAXA = .5;
+/** Teto da simulacao de referencia, somando as partes do bau. */
+var BAU_REFERENCIA_MAX_SEGUNDOS = 3600;
+/**
+* Orcamento REAL da simulacao de referencia, somando as partes: a Edge mata o
+* request perto de 2s de CPU (HTTP 546). O que nao couber e pago pela taxa.
+*/
+var BAU_REFERENCIA_MAX_MS = 1e3;
+var BLOCO_DA_PREVISAO_SEGUNDOS = 60;
+/** Amostra cortada pelo orcamento abaixo disto nao serve de teto de taxa. */
+var BAU_REFERENCIA_MINIMA_SEGUNDOS = 60;
+/** A taxa que a amostra ao vivo desta sessao prova, ou por que nao prova. */
+function taxaDaAmostra(perf, fimDaAmostraMs, mapId, pokeUid) {
+	const amostra = (fimDaAmostraMs - perf.since) / 1e3;
+	if (!Number.isFinite(amostra) || amostra < 900 || perf.mobs < 10) return "amostra";
+	if ((fimDaAmostraMs - (perf.semDesmaioDesde ?? perf.since)) / 1e3 < 900) return "desmaio";
+	const consumoPorSeg = {};
+	for (const [id, n] of Object.entries(perf.consumidos ?? {})) if (n > 0) consumoPorSeg[id] = n / amostra;
+	return {
+		mapId,
+		pokeUid,
+		ouroPorSeg: perf.gold / amostra,
+		xpPorSeg: perf.xp / amostra,
+		consumoPorSeg
+	};
+}
+function preverTaxa(estado, mapId, pokeUid, orcamentoMs = 700) {
+	if (!MAPS[mapId]) return null;
+	const { store, dados } = criarEstadoDoJogador(estado);
+	const indice = dados.team.findIndex((p) => p.uid === pokeUid);
+	if (indice < 0 || dados.team[indice].hp <= 0) return null;
+	store.setActiveIndex(indice);
+	const r = createEmptySummary();
+	const prazo = performance.now() + orcamentoMs;
+	let world = criarMundo(dados, mapId);
+	while (r.simulatedSeconds < 3600 && performance.now() < prazo) {
+		const bloco = simular(store, world, BLOCO_DA_PREVISAO_SEGUNDOS, prazo - performance.now());
+		r.simulatedSeconds += bloco.simulatedSeconds;
+		r.expPerdidaPorMorte += bloco.expPerdidaPorMorte;
+		somarResumo(r, bloco);
+		if (bloco.stoppedEarly) {
+			r.stoppedEarly = true;
+			break;
+		}
+		if (bloco.kills === 0) world = criarMundo(dados, mapId);
+	}
+	const s = r.simulatedSeconds;
+	if (s <= 0 || !r.stoppedEarly && s < BAU_REFERENCIA_MINIMA_SEGUNDOS) return null;
+	const consumoPorSeg = {};
+	for (const [id, n] of Object.entries(r.itemsConsumed)) if (n > 0 && ITEMS[id]?.kind !== "ball") consumoPorSeg[id] = n / s;
+	const xpPorSeg = Math.max(0, r.xp - r.expPerdidaPorMorte) / s;
+	if (r.gold <= 0 && xpPorSeg <= 0) return null;
+	return {
+		taxa: {
+			mapId,
+			pokeUid,
+			ouroPorSeg: r.gold / s,
+			xpPorSeg,
+			consumoPorSeg
+		},
+		aguenta: r.stoppedEarly ? Math.ceil(s / BAU_FRACAO_DA_TAXA) : null
+	};
+}
+function criarMundo(estado, mapId) {
+	const semente = randomSeed();
+	return buildMapWorld(mapId, estado.team[estado.activeIndex], {
+		rng: createRng(semente),
+		seed: semente,
+		counters: {
+			entity: 1,
+			effect: 1,
+			pendingHit: 1
+		}
+	}, void 0, estado.especialidades, estado.biomaProgress);
+}
+function simular(store, world, segundos, orcamentoMs) {
+	return simulateWorldSeconds({
+		world,
+		gameState: store,
+		seconds: segundos,
+		stepSeconds: OFFLINE_SIM_STEP_SECONDS,
+		maxWallClockMs: orcamentoMs,
+		maxCoarsenRounds: 0,
+		stepFn: (w, dt, opts) => stepWorld(w, dt, store, {
+			...opts,
+			offline: true
+		})
+	});
+}
+/**
+* A taxa do bau, SEMPRE do POKE em campo na hunt em que estava (16/12/2026;
+* antes, sem amostra, valia a taxa de outro POKE em outra hunt).
+*
+*  - com amostra ao vivo: ela, limitada pelo que a previsao diz que a hunt rende;
+*  - sem amostra: a previsao.
+*/
+function taxaDoFarm(perf, fimDaAmostraMs, mapId, pokeUid, previsao) {
+	const t = taxaDaAmostra(perf, fimDaAmostraMs, mapId, pokeUid);
+	if (typeof t === "string") return previsao ? {
+		taxa: previsao.taxa,
+		prevista: true
+	} : t;
+	return {
+		taxa: previsao ? limitar(t, previsao.taxa) : t,
+		prevista: false
+	};
+}
+/** O teto entra na taxa CHEIA; a fracao de 50% vem depois, na coleta. */
+function limitar(taxa, teto) {
+	return {
+		...taxa,
+		ouroPorSeg: Math.min(taxa.ouroPorSeg, teto.ouroPorSeg),
+		xpPorSeg: Math.min(taxa.xpPorSeg, teto.xpPorSeg)
+	};
+}
+/**
+* Quanto tempo de uma ausencia vira bau, a regra pura. `reservado` = consumo
+* ja comprometido por partes anteriores do bau pendente.
+*/
+function tempoDoBau(params) {
+	const { taxa, itens, ausenciaSegundos, jaCreditado = 0, reservado = {} } = params;
+	const teto = Math.max(0, BAU_TETO_SEGUNDOS - jaCreditado);
+	let autonomia = null;
+	for (const [id, porSeg] of Object.entries(taxa.consumoPorSeg)) {
+		if (!(porSeg > 0)) continue;
+		const aguenta = Math.max(0, (itens[id] ?? 0) - (reservado[id] ?? 0)) / porSeg;
+		autonomia = autonomia == null ? aguenta : Math.min(autonomia, aguenta);
+	}
+	let creditado = Math.min(ausenciaSegundos, teto);
+	let limitadoPor = ausenciaSegundos > teto ? "teto" : "ausencia";
+	if (autonomia != null && autonomia < creditado) {
+		creditado = autonomia;
+		limitadoPor = "autonomia";
+	}
+	return {
+		creditado: Math.max(0, Math.floor(creditado)),
+		autonomia: autonomia == null ? null : Math.floor(autonomia),
+		limitadoPor
+	};
+}
+/** Consumo ja comprometido pelas partes do bau pendente. */
+function consumoReservado(bau) {
+	const r = {};
+	for (const p of bau?.partes ?? []) for (const [id, porSeg] of Object.entries(p.taxa.consumoPorSeg)) r[id] = (r[id] ?? 0) + Math.ceil(porSeg * p.segundos);
+	return r;
+}
+/**
+* Soma uma ausencia ao bau pendente (cria se nao houver). Devolve o tempo que
+* entrou. Puro sobre `perf`: quem chama grava.
+*/
+function somarAoBau(params) {
+	const { perf, itens, mapId, pokeUid, fimDaAmostraMs, ausenciaSegundos, previsao } = params;
+	const escolha = taxaDoFarm(perf, fimDaAmostraMs, mapId, pokeUid, previsao);
+	if (typeof escolha === "string") return 0;
+	const bau = perf.bauPendente;
+	const t = tempoDoBau({
+		taxa: escolha.taxa,
+		itens,
+		ausenciaSegundos,
+		jaCreditado: bau?.creditadoSegundos ?? 0,
+		reservado: consumoReservado(bau)
+	});
+	if (previsao?.aguenta != null && previsao.aguenta < t.creditado) {
+		t.creditado = previsao.aguenta;
+		t.limitadoPor = "autonomia";
+	}
+	if (t.creditado <= 0) return 0;
+	perf.bauPendente = {
+		ausenciaSegundos: (bau?.ausenciaSegundos ?? 0) + Math.floor(ausenciaSegundos),
+		creditadoSegundos: (bau?.creditadoSegundos ?? 0) + t.creditado,
+		autonomiaSegundos: t.autonomia,
+		limitadoPor: t.limitadoPor,
+		prevista: escolha.prevista || bau?.prevista,
+		faseDominada: bau?.faseDominada,
+		partes: [...bau?.partes ?? [], {
+			segundos: t.creditado,
+			taxa: escolha.taxa,
+			doPokeEmCampo: true
+		}]
+	};
+	return t.creditado;
+}
+/** A sessao fechada foi ausencia (abandono), e nao saida explicita da hunt? */
+function sessaoFoiAusencia(s) {
+	if (!s.closed_at) return false;
+	const vao = (new Date(s.closed_at).getTime() - new Date(s.last_flush_at).getTime()) / 1e3;
+	return Number.isFinite(vao) && vao >= 1500;
+}
+/**
+* Transforma a ausencia da sessao da amostra em bau pendente. Idempotente: o
+* claim `farm_offline_em=is.null` garante uma unica vez por sessao. Devolve o
+* id da sessao reivindicada (pra desfazer se a gravacao falhar) ou `null`.
+*/
+async function prepararBau(cfg, userId, estado, agoraMs = Date.now()) {
+	const perf = estado.perfStats;
+	if (!perf?.sessaoId) return null;
+	const [linha] = await selecionar(cfg, `game_sessions?id=eq.${perf.sessaoId}&user_id=eq.${userId}&farm_offline_em=is.null&select=id,poke_uid,map_id,closed_at,last_flush_at,farm_offline_em`);
+	if (!linha || !sessaoFoiAusencia(linha)) return null;
+	const fim = new Date(linha.last_flush_at).getTime();
+	const teste = structuredClone(perf);
+	if (somarAoBau({
+		perf: teste,
+		itens: estado.items,
+		mapId: linha.map_id,
+		pokeUid: linha.poke_uid,
+		fimDaAmostraMs: fim,
+		ausenciaSegundos: Math.max(0, (agoraMs - fim) / 1e3),
+		previsao: preverTaxa(estado, linha.map_id, linha.poke_uid)
+	}) <= 0) return null;
+	const [ganhou] = await atualizarRetornando(cfg, `game_sessions?id=eq.${linha.id}&farm_offline_em=is.null&select=id`, { farm_offline_em: new Date(agoraMs).toISOString() });
+	if (!ganhou) return null;
+	estado.perfStats = teste;
+	return linha.id;
+}
+/**
+* Paga o bau pendente. Muta o estado via `store`; quem chama grava. `null`
+* quando nao ha bau.
+*/
+function coletarBau(store, estado, orcamentoMs = BAU_REFERENCIA_MAX_MS) {
+	const bau = estado.perfStats?.bauPendente;
+	if (!bau || bau.creditadoSegundos <= 0) return null;
+	const resumo = createEmptySummary();
+	resumo.requestedSeconds = bau.ausenciaSegundos;
+	let referenciaRestante = BAU_REFERENCIA_MAX_SEGUNDOS;
+	const prazo = performance.now() + orcamentoMs;
+	let pago = 0;
+	let limitadoPor = bau.limitadoPor;
+	let prevista = bau.prevista === true;
+	for (const [i, parte] of bau.partes.entries()) {
+		const orcamentoDaParte = () => Math.max(0, prazo - performance.now()) / (bau.partes.length - i);
+		let taxa = parte.taxa;
+		let segundos = parte.segundos;
+		if (!parte.doPokeEmCampo) {
+			const p = preverTaxa(estado, taxa.mapId, taxa.pokeUid, orcamentoDaParte() / 2);
+			if (p) {
+				prevista ||= bau.faseDominada === true;
+				taxa = bau.faseDominada ? p.taxa : limitar(taxa, p.taxa);
+				const t = tempoDoBau({
+					taxa,
+					itens: estado.items,
+					ausenciaSegundos: segundos
+				});
+				const aguenta = Math.min(t.creditado, p.aguenta ?? Infinity);
+				if (aguenta < segundos) {
+					segundos = aguenta;
+					limitadoPor = "autonomia";
+				}
+			}
+		}
+		const poke = estado.team.find((p) => p.uid === taxa.pokeUid);
+		let simulado = 0;
+		let ouroSim = 0;
+		let xpSim = 0;
+		const ref = Math.min(Math.floor(segundos * BAU_FRACAO_DA_TAXA), referenciaRestante);
+		if (poke && poke.hp > 0 && MAPS[taxa.mapId] && ref >= 60) {
+			store.setActiveIndex(estado.team.indexOf(poke));
+			const r = simular(store, criarMundo(estado, taxa.mapId), ref, orcamentoDaParte());
+			referenciaRestante -= r.simulatedSeconds;
+			simulado = r.simulatedSeconds;
+			ouroSim = r.gold;
+			xpSim = r.xp;
+			somarResumo(resumo, r);
+		}
+		const ouroAlvoPorSeg = taxa.ouroPorSeg * BAU_FRACAO_DA_TAXA;
+		const xpAlvoPorSeg = taxa.xpPorSeg * BAU_FRACAO_DA_TAXA;
+		const ouro = Math.max(0, Math.floor(ouroAlvoPorSeg * segundos) - ouroSim);
+		const xp = Math.max(0, Math.floor(xpAlvoPorSeg * segundos) - xpSim);
+		if (ouro > 0) store.addGold(ouro);
+		resumo.gold += ouro;
+		const pokeAgora = estado.team.find((p) => p.uid === taxa.pokeUid);
+		if (xp > 0 && pokeAgora) {
+			const g = grantExp(pokeAgora, xp);
+			store.updatePokeInstance(pokeAgora.uid, () => g.poke);
+			resumo.xp += xp;
+		}
+		const resto = Math.max(0, segundos - simulado);
+		for (const [id, porSeg] of Object.entries(taxa.consumoPorSeg)) {
+			const n = Math.min(estado.items[id] ?? 0, Math.ceil(porSeg * resto));
+			if (n <= 0) continue;
+			estado.items[id] = (estado.items[id] ?? 0) - n;
+			resumo.itemsConsumed[id] = (resumo.itemsConsumed[id] ?? 0) + n;
+		}
+		pago += segundos;
+	}
+	resumo.simulatedSeconds = pago;
+	resumo.bau = {
+		limitadoPor,
+		autonomiaSegundos: bau.autonomiaSegundos,
+		prevista
+	};
+	estado.perfStats.bauPendente = void 0;
+	return resumo;
+}
+function somarResumo(alvo, r) {
+	alvo.kills += r.kills;
+	alvo.gold += r.gold;
+	alvo.xp += r.xp;
+	alvo.captures.push(...r.captures);
+	alvo.shinySeen += r.shinySeen;
+	alvo.shinyCaptured += r.shinyCaptured;
+	alvo.autoVendidos += r.autoVendidos;
+	alvo.ouroDeAutoVenda += r.ouroDeAutoVenda;
+	for (const [id, n] of Object.entries(r.itemsGained)) alvo.itemsGained[id] = (alvo.itemsGained[id] ?? 0) + n;
+	for (const [id, n] of Object.entries(r.itemsConsumed)) alvo.itemsConsumed[id] = (alvo.itemsConsumed[id] ?? 0) + n;
+	alvo.pokeLevelsGained += r.pokeLevelsGained;
+	alvo.trainerLevelsGained += r.trainerLevelsGained;
+	alvo.mortesDoJogador += r.mortesDoJogador;
 }
 //#endregion
 //#region authority/src/entregas.ts
@@ -157982,14 +158044,14 @@ async function simularSessao(cfg, userId, sessao, dados, pokeIdsNoLoad, playerUp
 			shinys: resumo.shinySeen
 		});
 		registrarCustoDaAmostra(estado.perfStats, resumo, agora);
-		atualizarFaseDominada(estado.perfStats, agora, sessao.map_id, sessao.poke_uid);
-	} else if (estado.perfStats) somarAoBau({
+	} else if (estado.perfStats && (estado.perfStats.bauPendente?.creditadoSegundos ?? 0) < 43200) somarAoBau({
 		perf: estado.perfStats,
 		itens: estado.items,
 		mapId: sessao.map_id,
 		pokeUid: sessao.poke_uid,
 		fimDaAmostraMs: agora - segundos * 1e3,
-		ausenciaSegundos: segundos - segundosCreditados
+		ausenciaSegundos: segundos - segundosCreditados,
+		previsao: preverTaxa(estado, sessao.map_id, sessao.poke_uid, 400)
 	});
 	estado.currentMapId = resumo.stoppedEarly ? null : sessao.map_id;
 	await gravarEstado(cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAt, linhasNoLoad, dexCarregada);
@@ -158352,7 +158414,6 @@ async function abrirSessao(cfg, userId, req) {
 			sessaoId: criada.id,
 			semDesmaioDesde: Date.now(),
 			consumidos: {},
-			faseDominada: estado.perfStats?.faseDominada,
 			bauPendente: estado.perfStats?.bauPendente
 		}
 	});

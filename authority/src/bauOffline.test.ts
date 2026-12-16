@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PerfStats, TaxaDoFarm } from '#engine'
 import {
-  taxaDaAmostra, taxaDoFarm, tempoDoBau, somarAoBau, atualizarFaseDominada, sessaoFoiAusencia,
+  taxaDaAmostra, tempoDoBau, somarAoBau, preverTaxa, sessaoFoiAusencia,
   BAU_TETO_SEGUNDOS, BAU_AMOSTRA_MINIMA_SEGUNDOS,
 } from './bauOffline.js'
 import { coletarBau } from './bauOffline.js'
@@ -71,42 +71,67 @@ describe('somarAoBau', () => {
   it('ausencias somam ate o teto de 12h no total, e o consumo reservado conta', () => {
     const p = perf({ consumidos: { potion: 36 } }) // 0,01/s
     const itens = { potion: 300 } // aguenta 30000 s
-    expect(somarAoBau({ perf: p, itens, mapId: MAPA, pokeUid: 'p1', fimDaAmostraMs: FIM, ausenciaSegundos: 20000 })).toBe(20000)
+    expect(somarAoBau({ perf: p, itens, mapId: MAPA, pokeUid: 'p1', fimDaAmostraMs: FIM, ausenciaSegundos: 20000, previsao: null })).toBe(20000)
     // Restam 100 pocoes (10000 s), e nao 300.
-    expect(somarAoBau({ perf: p, itens, mapId: MAPA, pokeUid: 'p1', fimDaAmostraMs: FIM, ausenciaSegundos: 20000 })).toBe(10000)
+    expect(somarAoBau({ perf: p, itens, mapId: MAPA, pokeUid: 'p1', fimDaAmostraMs: FIM, ausenciaSegundos: 20000, previsao: null })).toBe(10000)
     expect(p.bauPendente?.creditadoSegundos).toBe(30000)
     expect(p.bauPendente?.partes).toHaveLength(2)
   })
-  it('sem amostra e sem fase dominada, nada entra', () => {
+  it('sem amostra e sem previsao, nada entra', () => {
     const p = perf({ mobs: 0 })
-    expect(somarAoBau({ perf: p, itens: {}, mapId: MAPA, pokeUid: 'p1', fimDaAmostraMs: FIM, ausenciaSegundos: 3600 })).toBe(0)
+    expect(somarAoBau({ perf: p, itens: {}, mapId: MAPA, pokeUid: 'p1', fimDaAmostraMs: FIM, ausenciaSegundos: 3600, previsao: null })).toBe(0)
     expect(p.bauPendente).toBeUndefined()
   })
-  it('sem amostra, a fase dominada paga no lugar', () => {
-    const p = perf({ mobs: 0, faseDominada: taxa({ ouroPorSeg: 3 }) })
-    const escolha = taxaDoFarm(p, FIM, 'route_46', 'zubat')
-    if (typeof escolha === 'string') throw new Error(escolha)
-    expect(escolha.dominada).toBe(true)
-    // A dominada empresta so a taxa: mapa e POKE sao os da ultima hunt.
-    expect(escolha.taxa).toMatchObject({ mapId: 'route_46', pokeUid: 'zubat', ouroPorSeg: 3 })
-    expect(somarAoBau({ perf: p, itens: {}, mapId: 'route_46', pokeUid: 'p1', fimDaAmostraMs: FIM, ausenciaSegundos: 3600 })).toBe(3600)
-    expect(p.bauPendente?.faseDominada).toBe(true)
+  it('sem amostra, vale a previsao do POKE em campo', () => {
+    const p = perf({ mobs: 0 })
+    const previsao = { taxa: taxa({ ouroPorSeg: 3 }), aguenta: null }
+    expect(somarAoBau({ perf: p, itens: {}, mapId: MAPA, pokeUid: 'p1', fimDaAmostraMs: FIM, ausenciaSegundos: 3600, previsao })).toBe(3600)
+    expect(p.bauPendente?.prevista).toBe(true)
+    expect(p.bauPendente?.partes[0]).toMatchObject({ doPokeEmCampo: true, taxa: { ouroPorSeg: 3 } })
+  })
+  it('a previsao limita a amostra sortuda, e o POKE que cai de vez limita o tempo', () => {
+    const p = perf() // 1 de ouro/s, 2 de XP/s
+    const previsao = { taxa: taxa({ ouroPorSeg: 5, xpPorSeg: 0.5 }), aguenta: 600 }
+    expect(somarAoBau({ perf: p, itens: {}, mapId: MAPA, pokeUid: 'p1', fimDaAmostraMs: FIM, ausenciaSegundos: 3600, previsao })).toBe(600)
+    expect(p.bauPendente).toMatchObject({ limitadoPor: 'autonomia', partes: [{ taxa: { ouroPorSeg: 1, xpPorSeg: 0.5 } }] })
   })
 })
 
-describe('atualizarFaseDominada', () => {
-  it('guarda a hunt sustentada e nao troca por uma que rende menos', () => {
-    const p = perf()
-    atualizarFaseDominada(p, FIM, MAPA, 'p1')
-    expect(p.faseDominada?.mapId).toBe(MAPA)
-    const pior = perf({ gold: 360, faseDominada: p.faseDominada })
-    atualizarFaseDominada(pior, FIM, 'outra_hunt', 'p1')
-    expect(pior.faseDominada?.mapId).toBe(MAPA)
+describe('preverTaxa mede o POKE em campo, e nao outro do time', () => {
+  function time() {
+    const e = defaultGameStateData()
+    const forte = createPokeInstance(createRng(7), 'crobat', 114, {})
+    const fraco = createPokeInstance(createRng(8), 'crobat', 30, {})
+    e.team = [forte, fraco]
+    e.items = { potion: 500 }
+    return { e, forte, fraco }
+  }
+  it('POKE fraco rende menos que o forte na mesma hunt, sem mexer no estado', () => {
+    const { e, forte, fraco } = time()
+    const antes = structuredClone(e)
+    const a = preverTaxa(e, 'mata_e8', forte.uid)!
+    const b = preverTaxa(e, 'mata_e8', fraco.uid)
+    expect(a.taxa.pokeUid).toBe(forte.uid)
+    expect(a.taxa.ouroPorSeg).toBeGreaterThan(b?.taxa.ouroPorSeg ?? 0)
+    expect(e).toEqual(antes)
   })
-  it('amostra que nao se sustenta nao vira fase dominada', () => {
-    const p = perf({ semDesmaioDesde: FIM - 60_000 })
-    atualizarFaseDominada(p, FIM, MAPA, 'p1')
-    expect(p.faseDominada).toBeUndefined()
+  it('POKE caido ou fora do time nao tem previsao', () => {
+    const { e, forte } = time()
+    expect(preverTaxa(e, MAPA, 'sumiu')).toBeNull()
+    forte.hp = 0
+    expect(preverTaxa(e, MAPA, forte.uid)).toBeNull()
+  })
+  it('bau antigo com taxa emprestada e refeito pelo POKE em campo', () => {
+    const { e, forte } = time()
+    e.perfStats = { ...perf(), bauPendente: {
+      ausenciaSegundos: 3600, creditadoSegundos: 3600, autonomiaSegundos: null, limitadoPor: 'ausencia', faseDominada: true,
+      partes: [{ segundos: 3600, taxa: taxa({ pokeUid: forte.uid, ouroPorSeg: 1e6, xpPorSeg: 1e6 }) }],
+    } }
+    const { store, dados } = criarEstadoDoJogador(e)
+    const r = coletarBau(store, dados)!
+    const real = preverTaxa(e, MAPA, forte.uid)!.taxa.ouroPorSeg
+    expect(r.gold).toBeLessThan(real * 3600) // metade, com folga pro sorteio
+    expect(r.bau?.prevista).toBe(true)
   })
 })
 

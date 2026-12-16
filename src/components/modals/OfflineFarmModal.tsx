@@ -133,12 +133,12 @@ export function CorpoResumoOffline({ summary }: { summary: OfflineSimSummary }) 
         parou, pra a regra anti-exploit nao parecer roubo. */}
     {bau && (
       <div className="text-menu-muted">
-        Farm offline: metade do ritmo que você teve jogando nesta fase, por até 12h.
+        Farm offline: metade do ritmo do seu POKE nesta fase, por até 12h.
       </div>
     )}
-    {bau?.faseDominada && (
+    {bau?.prevista && (
       <div className="text-menu-muted">
-        Sem amostra recente sustentada, o farm usou a sua fase dominada.
+        O ganho foi previsto simulando o POKE que estava em campo nesta fase.
       </div>
     )}
     {bau?.limitadoPor === 'autonomia' && (

@@ -13,6 +13,15 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.30',
+    date: '2026-12-16',
+    title: 'Baú do farm offline mais justo',
+    highlights: [
+      'O baú agora paga metade do que o POKE que estava em campo rende naquela fase. Antes ele podia usar o ritmo de outro POKE em outra fase.',
+      'Jogou pouco antes de sair? O servidor simula esse POKE na fase e prevê o ganho, já descontando desmaios e poções.',
+    ],
+  },
+  {
     version: '9.29',
     date: '2026-12-12',
     title: 'Interface mais limpa e menus abertos',
