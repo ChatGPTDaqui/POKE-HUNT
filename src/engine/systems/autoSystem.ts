@@ -5,6 +5,7 @@ import { TURNO_SEGUNDOS } from '@/data/abilities'
 import type { GameStateStore } from '@/stores/gameStateStore'
 import { attemptCapture, type CaptureResult } from './captureSystem'
 import { heal } from '../entity'
+import { efeitoDoItem } from './itemSegurado'
 import { curarStatus, limparEfeitosAoDesmaiar } from './statusSystem'
 import type { StatusCondition } from '@/data/statusEffects'
 import type { PokeInstance } from '@/data/pokes'
@@ -288,7 +289,11 @@ export function updateAutoHeal(world: WorldState, gameState: GameStateStore, dt:
     // em pe: enquanto ela dura, o POKE perde 1 turno em 3 se batendo, e 120 de
     // ouro e ruido em qualquer hunt que o jogador ja tenha desbloqueado. Curar
     // e barato; nao curar custa turno.
-    const status = player.poke.status?.tipo ?? player.statusVolatil?.tipo ?? null
+    // Toxic Orb / Flame Orb: o jogador escolheu o status, e cura-lo so gastaria
+    // um item por turno ate acabar.
+    const doItem = efeitoDoItem(player)?.statusNoPortador
+    const naoVolatil = player.poke.status?.tipo === doItem ? null : player.poke.status?.tipo
+    const status = naoVolatil ?? player.statusVolatil?.tipo ?? null
     if (status) {
       const cura = melhorCuraDeStatus(gameState, status)
       if (cura) {

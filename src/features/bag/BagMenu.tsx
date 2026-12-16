@@ -39,6 +39,7 @@ import { chaveDeItem, chaveDePoke, faixaDeIv, ivPercentDoPoke } from '@/features
 import { useMercadoStore } from '@/features/mercado/mercadoStore'
 import { useUiStore } from '@/stores/uiStore'
 import { EnsinarTm } from './EnsinarTm'
+import { DarItemAoPoke, SeguraveisTab } from './SeguraveisTab'
 import { FichaDoItem } from './FichaDoItem'
 import { GAVETAS, gavetaDe, ordemDaGaveta, type Gaveta } from './categoriasDaMochila'
 import { valorDaMochila } from '@/features/shop/vitrine'
@@ -432,7 +433,7 @@ export function ItensTab() {
       </div>
       <span className="text-[.75em] text-menu-muted">
         {filtrados.length} {filtrados.length === 1 ? 'tipo' : 'tipos'}
-        {valorTotal > 0 && <> · tudo que não está trancado vale <b className="text-gold">{fmtCurto(valorTotal)}</b> de ouro</>}
+        {valorTotal > 0 && <> · vender tudo rende <b className="text-gold">{fmtCurto(valorTotal)}</b> de ouro</>}
       </span>
       <div className="inventory-workspace">
       {/* Grade, e nao uma linha por item (PH-118). O contador do slot e o
@@ -508,6 +509,7 @@ export function ItensTab() {
       {filtrados.length === 0
         ? <p className="text-[.85em] text-menu-muted">Nenhum item encontrado.</p>
         : <RevelacaoIncremental estado={revelacao} rotulo="itens" />}
+      {itemEmFoco?.kind === 'held' && <DarItemAoPoke key={itemEmFoco.id} itemId={itemEmFoco.id} />}
       {itemEmFoco?.kind === 'tm' && <EnsinarTm key={itemEmFoco.id} itemId={itemEmFoco.id} />}
     </div>
   )
@@ -689,7 +691,7 @@ function OvosTab() {
 }
 
 export function BagMenu() {
-  const [tab, setTab] = useState<'pokemons' | 'itens' | 'tms' | 'ovos'>('pokemons')
+  const [tab, setTab] = useState<'pokemons' | 'itens' | 'tms' | 'seguraveis' | 'ovos'>('pokemons')
   const nOvos = useGameStateStore((s) => s.ovos.length)
   const [autoVendaAberta, setAutoVendaAberta] = useState(false)
   return (
@@ -707,6 +709,7 @@ export function BagMenu() {
               { value: 'pokemons', label: 'Pokémon' },
               { value: 'itens', label: 'Itens' },
               { value: 'tms', label: 'TMs' },
+              { value: 'seguraveis', label: 'Seguráveis' },
               { value: 'ovos', label: nOvos > 0 ? `Ovos (${nOvos})` : 'Ovos' },
             ]}
           />
@@ -721,7 +724,7 @@ export function BagMenu() {
         </div>
         {tab === 'pokemons' && autoVendaAberta && <AutoVendaPanel />}
       </StickyHeader>
-      {tab === 'pokemons' ? <PokemonsTab /> : tab === 'itens' ? <ItensTab /> : tab === 'tms' ? <TmsTab /> : <OvosTab />}
+      {tab === 'pokemons' ? <PokemonsTab /> : tab === 'itens' ? <ItensTab /> : tab === 'tms' ? <TmsTab /> : tab === 'seguraveis' ? <SeguraveisTab /> : <OvosTab />}
     </MenuScene>
   )
 }

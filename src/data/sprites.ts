@@ -1,3 +1,4 @@
+import { ITENS_SEGURAVEIS } from './itensSeguraveis'
 import { colorForType, TYPE_COLORS } from './typeColors'
 import { TM_ITEMS } from './maquinas'
 import { getAbility } from './abilities'
@@ -94,7 +95,7 @@ export function itemIconUrl(itemId: string): string | null {
     const tipo = itemId.slice('stone_'.length).toUpperCase();
     return tipo in TYPE_COLORS ? `assets/item-icons/tipo/stone_${tipo.toLowerCase()}.png` : 'assets/item-icons/type_stone.png';
   }
-  if (!ITEM_ICON_IDS.has(itemId)) return null;
+  if (!ITEM_ICON_IDS.has(itemId) && !(itemId in ITENS_SEGURAVEIS)) return null;
   return `assets/item-icons/${itemId}.png`;
 }
 

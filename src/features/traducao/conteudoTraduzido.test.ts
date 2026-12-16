@@ -9,10 +9,13 @@ import ES from './dicionarios/es'
 import { criarTradutor } from './tradutor'
 import { PATCH_NOTES } from '@/data/patchNotes'
 import { AVISO_ATUAL } from '@/data/avisos'
+import { ITENS_SEGURAVEIS, NOME_DO_DEGRAU } from '@/data/itensSeguraveis'
+import { lugaresDoSeguravel } from '@/data/dropDeSeguraveis'
 
 const textos = [
   ...PATCH_NOTES.flatMap((n) => [n.title, ...n.highlights]),
   AVISO_ATUAL.selo, AVISO_ATUAL.titulo, AVISO_ATUAL.texto,
+  ...Object.values(ITENS_SEGURAVEIS).flatMap((i) => [i.description, ...lugaresDoSeguravel(i), NOME_DO_DEGRAU[i.degrau]]),
 ]
 
 describe('conteúdo do jogo tem tradução', () => {

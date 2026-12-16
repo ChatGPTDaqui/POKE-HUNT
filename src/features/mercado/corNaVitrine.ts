@@ -13,6 +13,7 @@ export function corDoItem(itemId: string): string {
   const borda = itemIconBorderColor(itemId)
   if (borda) return borda
   const item = getItem(itemId) as GeneratedItem | undefined
+  if (getItem(itemId)?.kind === 'held') return '#ec407a' // a da gaveta Seguráveis
   const p = item ? prateleiraDe(item) : null
   return PRATELEIRAS.find((x) => x.id === p)?.cor ?? 'var(--color-menu-brand)'
 }

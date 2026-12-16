@@ -1949,6 +1949,7 @@ export type Database = {
           hp: number
           id: string
           is_shiny: boolean
+          item_segurado: string | null
           iv_atk_esp: number
           iv_atk_fis: number
           iv_def: number
@@ -1987,6 +1988,7 @@ export type Database = {
           hp: number
           id?: string
           is_shiny?: boolean
+          item_segurado?: string | null
           iv_atk_esp: number
           iv_atk_fis: number
           iv_def: number
@@ -2024,6 +2026,7 @@ export type Database = {
           hp?: number
           id?: string
           is_shiny?: boolean
+          item_segurado?: string | null
           iv_atk_esp?: number
           iv_atk_fis?: number
           iv_def?: number
@@ -2053,6 +2056,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "pokemon_instances_item_segurado_fkey"
+            columns: ["item_segurado"]
+            isOneToOne: false
+            referencedRelation: "items"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "pokemon_instances_species_id_fkey"
             columns: ["species_id"]
@@ -4356,6 +4366,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      segurar_item: {
+        Args: { p_item_id?: string; p_poke_id: string }
+        Returns: Json
+      }
       somar_contadores: {
         Args: { p_deltas: Json; p_user: string }
         Returns: undefined
@@ -4513,6 +4527,7 @@ export type Database = {
         | "stone"
         | "status_heal"
         | "tm"
+        | "held"
       map_continent: "johto" | "kanto"
       move_category: "physical" | "special"
       move_target: "single" | "aoe"
@@ -6510,6 +6525,7 @@ export type Database = {
           hp: number
           id: string
           is_shiny: boolean
+          item_segurado: string | null
           iv_atk_esp: number
           iv_atk_fis: number
           iv_def: number
@@ -6548,6 +6564,7 @@ export type Database = {
           hp: number
           id?: string
           is_shiny?: boolean
+          item_segurado?: string | null
           iv_atk_esp: number
           iv_atk_fis: number
           iv_def: number
@@ -6585,6 +6602,7 @@ export type Database = {
           hp?: number
           id?: string
           is_shiny?: boolean
+          item_segurado?: string | null
           iv_atk_esp?: number
           iv_atk_fis?: number
           iv_def?: number
@@ -6614,6 +6632,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "pokemon_instances_item_segurado_fkey"
+            columns: ["item_segurado"]
+            isOneToOne: false
+            referencedRelation: "items"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "pokemon_instances_species_id_fkey"
             columns: ["species_id"]
@@ -8917,6 +8942,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      segurar_item: {
+        Args: { p_item_id?: string; p_poke_id: string }
+        Returns: Json
+      }
       somar_contadores: {
         Args: { p_deltas: Json; p_user: string }
         Returns: undefined
@@ -9074,6 +9103,7 @@ export type Database = {
         | "stone"
         | "status_heal"
         | "tm"
+        | "held"
       map_continent: "johto" | "kanto"
       move_category: "physical" | "special"
       move_target: "single" | "aoe"
@@ -9242,6 +9272,7 @@ export const Constants = {
         "stone",
         "status_heal",
         "tm",
+        "held",
       ],
       map_continent: ["johto", "kanto"],
       move_category: ["physical", "special"],
@@ -9285,6 +9316,7 @@ export const Constants = {
         "stone",
         "status_heal",
         "tm",
+        "held",
       ],
       map_continent: ["johto", "kanto"],
       move_category: ["physical", "special"],

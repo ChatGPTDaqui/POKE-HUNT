@@ -243,6 +243,14 @@ export interface BaseEntity {
   atracaoRestante?: number
   embargoRestante?: number
   ultimoQuash?: string
+  // --- item seguravel (systems/itemSegurado.ts), tudo efemero ---
+  /** Metronome: quantas vezes cada golpe ja saiu contra este alvo. */
+  repeticaoDoItem?: { alvoId: string; uid: string; usos: Record<string, number> }
+  /** Contador de usos de golpe; Life Orb cobra uma vez por uso, nao por alvo. */
+  usosDeGolpe?: number
+  usoCobradoPeloItem?: number
+  /** Quick Claw saiu neste uso. */
+  garraNesteUso?: boolean
   // Imunidade de TIPO temporaria concedida por um golpe (hoje so Magnet Rise,
   // self-target: tipo='GROUND'). Diferente de `revelado` (que so IGNORA uma
   // imunidade natural), este campo CRIA uma — ver
@@ -719,6 +727,10 @@ export interface PendingHit {
   targetId: string | null // null pra hits isAoeVisual (sem alvo unico, ver combatSystem.ts#queueAoeVisual)
   ability: Ability
   isAoeVisual?: boolean
+  /** `usosDeGolpe` do atacante no disparo. */
+  uso?: number
+  /** Quick Claw: resolve na frente de quem e mais rapido. */
+  naFrente?: boolean
   /**
    * Acertos de golpe multiplo sorteados no DISPARO (11/10): o VFX nasce no
    * apice, antes da resolucao, e ja desenha a quantidade certa de golpes.

@@ -47,6 +47,10 @@ export function nomeDoStatus(tipo: StatusCondition): string {
 
 const GOLPES_DE_PO = new Set(STATUS_RULES.golpesDePo.golpes)
 
+export function ehGolpeDePo(abilityId: string): boolean {
+  return GOLPES_DE_PO.has(abilityId)
+}
+
 /**
  * O POKE alvo pode receber este status?
  *

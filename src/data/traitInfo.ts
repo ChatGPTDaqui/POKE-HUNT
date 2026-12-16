@@ -36,11 +36,11 @@ export const MOTIVO_SEM_EFEITO: Record<string, string> = {
   regenerator: 'Recupera HP ao TROCAR de POKE. Mesmo motivo do Natural Cure.',
   imposter: 'Se transforma no oponente ao ENTRAR em campo. Não há mecânica de transformação neste motor.',
 
-  // --- nao existe item equipado -------------------------------------------
-  frisk: 'Revela o item que o oponente carrega. Neste jogo POKE não carrega item.',
-  pickpocket: 'Rouba o item de quem encosta. Sem item equipado, não há o que roubar.',
-  sticky_hold: 'Impede que roubem o item equipado. Sem item equipado, nada a proteger.',
-  unburden: 'Dobra a Velocidade depois de gastar o item equipado.',
+  // --- item segurado existe (16/12/2026), mas nada o rouba nem o gasta -----
+  frisk: 'Revela o item que o oponente carrega. Os inimigos não carregam item.',
+  pickpocket: 'Rouba o item de quem encosta. Neste jogo nada rouba item.',
+  sticky_hold: 'Impede que roubem o item equipado. Neste jogo nada rouba item.',
+  unburden: 'Dobra a Velocidade depois de gastar o item. Aqui os itens segurados não se gastam.',
   gluttony: 'Come a Berry equipada mais cedo. Não há Berries neste jogo.',
   harvest: 'Recupera a Berry usada. Mesmo motivo do Gluttony.',
   unnerve: 'Impede o oponente de comer Berries.',

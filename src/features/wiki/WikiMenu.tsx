@@ -1064,7 +1064,7 @@ function TracosTab() {
         que a sua faz esta na ficha do POKE.
         <br /><br />
         <b>Nem toda habilidade funciona aqui.</b> Algumas dependem de coisas que este jogo não tem
-        — trocar de POKE no meio da luta, item equipado, aliado em campo, fuga. Quando for o caso,
+        — trocar de POKE no meio da luta, roubar ou gastar item, aliado em campo, fuga. Quando for o caso,
         a ficha diz isso em amarelo, com o motivo. Preferimos avisar a fingir.
       </WikiCard>
 

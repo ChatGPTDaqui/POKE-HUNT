@@ -11,6 +11,8 @@
 // A frase da planilha continua aparecendo como primeira linha.
 import { SPECIAL_EVOLUTION_LEVEL, SPECIAL_EVOLUTION_STONE_COUNT } from './pokes'
 import type { AnyItem } from './items'
+import { NOME_DO_DEGRAU } from './itensSeguraveis'
+import { lugaresDoSeguravel } from './dropDeSeguraveis'
 import { nomeDoStatus } from './statusEffects'
 import { getAbility } from './abilities'
 import { NOME_DO_TIPO } from './nomesDosTipos'
@@ -78,6 +80,12 @@ export function infoDoItem(item: AnyItem): InfoDeItem {
 
   if (item.kind === 'rod') {
     efeitos.push('A pesca ainda não existe no jogo — esta vara não faz nada.')
+  }
+
+  if (item.kind === 'held') {
+    efeitos.push(`Raridade: ${NOME_DO_DEGRAU[item.degrau]}`)
+    efeitos.push(`Cai em: ${lugaresDoSeguravel(item).join(', ')}`)
+    efeitos.push('Um POKE segura um item por vez, e ele não se gasta. Não vale em PvP nem em ginásio.')
   }
 
   if (item.kind === 'stone') {
