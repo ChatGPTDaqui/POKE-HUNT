@@ -15,7 +15,7 @@ import { multiplicadorDeNatureza, NATURE_LIST, type NatureKey } from './natures'
 import { sortearTrait } from './traits'
 import type { Rng } from '@/core/rng'
 import { typedAoeMoveKey, TYPED_AOE_LEVEL } from './typedAoeMoves'
-import { activeAbilitiesPadrao, golpesAprendidosAte } from './activeAbilities'
+import { activeAbilitiesPadrao, golpesAprendidosAte, registrarPreEvolucao } from './activeAbilities'
 import type { StatusAtivo } from './statusEffects'
 import type { ElementType, GrowthCurve, SpeciesBaseStats, SpeciesDataEntry } from './generated/types'
 
@@ -307,6 +307,10 @@ export function opcoesDeEvolucao(species: Species): OpcaoDeEvolucao[] {
     }]
   }
   return []
+}
+
+for (const species of Object.values(SPECIES)) {
+  for (const { to } of opcoesDeEvolucao(species)) registrarPreEvolucao(to, species)
 }
 
 // Real Gen2 stat formulas: floor((2*base+iv)*level/100)+5 (and the HP variant).

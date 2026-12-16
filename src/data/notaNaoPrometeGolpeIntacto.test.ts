@@ -46,14 +46,14 @@ describe('nota nao promete golpe intacto em POKE salvo (PH-158)', () => {
     ).toEqual([])
   })
 
-  it('e o comportamento e esse mesmo — Jolteon de Nivel 80 nao conhece mais Tackle', () => {
-    // O caso que desmentiu a 7.11, preso aqui pra ninguem "corrigir" a nota de
-    // volta achando que a promessa era verdadeira.
+  it('golpe so sai do POKE salvo se sair do learnset da LINHA inteira', () => {
+    // Desde 16/12/2026 a forma evoluida mantem o que as anteriores aprendem, e
+    // Jolteon guarda o Tackle do Eevee. O recalculo na carga continua: golpe que
+    // nenhuma forma da linha ensina some do save, e a nota nao pode negar isso.
     const conhecidos = golpesAprendidosAte(SPECIES.jolteon!, 80)
-    expect(conhecidos.length).toBeGreaterThan(5) // anti-vacuo
-    expect(conhecidos).not.toContain('tackle')
-    expect(conhecidos).not.toContain('tail_whip')
-    expect(conhecidos).not.toContain('helping_hand')
+    expect(conhecidos).toContain('tackle')
+    const daLinha = new Set([...SPECIES.eevee!.abilities, ...SPECIES.jolteon!.abilities].map((a) => a.key))
+    for (const g of conhecidos) expect(daLinha.has(g), g).toBe(true)
   })
 
   it('a correcao (7.12) aparece acima da nota que errou (7.11)', () => {

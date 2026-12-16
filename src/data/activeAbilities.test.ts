@@ -60,12 +60,14 @@ describe('limite de 4 golpes', () => {
         // O Ataque Basico entra na lista de permitidos: ele nao e aprendido em
         // nivel nenhum (todo POKE tem), e desde 2026-08-18 o padrao o usa pra
         // completar slot que o learnset nao preenche.
-        const permitidos = new Set([
+        const proprios = new Set([
           ...species.abilities.filter((a) => a.levelReq <= level).map((a) => a.key),
           'basic_attack',
         ])
-        for (const key of activeAbilitiesPadrao(species, level)) expect(permitidos.has(key)).toBe(true)
-        for (const key of activeAbilitiesSelvagem(species, level)) expect(permitidos.has(key)).toBe(true)
+        // O do jogador soma o que as formas anteriores ensinam; o selvagem nao.
+        const conhecidos = new Set(golpesAprendidosAte(species, level))
+        for (const key of activeAbilitiesPadrao(species, level)) expect(conhecidos.has(key)).toBe(true)
+        for (const key of activeAbilitiesSelvagem(species, level)) expect(proprios.has(key)).toBe(true)
       }
     }
   })
@@ -235,19 +237,22 @@ describe('encaixarNovosGolpes', () => {
 // Ember. Quem quer esses golpes evolui/mantem o POKE na forma que os aprende
 // de verdade.
 describe('golpes de recordador removidos do catalogo', () => {
-  it('Typhlosion nivel 1 nao sabe Eruption nem golpe nenhum — o primeiro real e Smokescreen, no nivel 6', () => {
-    expect(golpesAprendidosAte(SPECIES.typhlosion, 1)).toEqual([])
-    expect(golpesAprendidosAte(SPECIES.typhlosion, 5)).toEqual([])
+  it('Typhlosion nivel 1 sabe so o que o Cyndaquil sabe — nada de Eruption', () => {
+    expect(golpesAprendidosAte(SPECIES.typhlosion, 1)).toEqual(golpesAprendidosAte(SPECIES.cyndaquil, 1))
     expect(golpesAprendidosAte(SPECIES.typhlosion, 6)).toContain('smokescreen')
   })
 
-  it('...e Eruption so no nivel 82, que e quando o jogo original ensina', () => {
-    expect(golpesAprendidosAte(SPECIES.typhlosion, 82)).toContain('eruption')
-    expect(golpesAprendidosAte(SPECIES.typhlosion, 81)).not.toContain('eruption')
+  it('...e Eruption so no nivel em que a linha aprende de verdade', () => {
+    const nivel = Math.min(...['cyndaquil', 'quilava', 'typhlosion']
+      .flatMap((id) => SPECIES[id].abilities.filter((a) => a.key === 'eruption').map((a) => a.levelReq)))
+    expect(nivel).toBeGreaterThan(40)
+    expect(golpesAprendidosAte(SPECIES.typhlosion, nivel)).toContain('eruption')
+    expect(golpesAprendidosAte(SPECIES.typhlosion, nivel - 1)).not.toContain('eruption')
   })
 
-  it('Tackle e Ember NAO existem mais no learnset do Typhlosion — so no do Cyndaquil, que os aprende de verdade', () => {
-    expect(golpesAprendidosAte(SPECIES.typhlosion, 100)).not.toContain('tackle')
+  it('Tackle nao e do catalogo do Typhlosion: ele o mantem por ter sido Cyndaquil', () => {
+    expect(SPECIES.typhlosion.abilities.some((a) => a.key === 'tackle')).toBe(false)
+    expect(golpesAprendidosAte(SPECIES.typhlosion, 100)).toContain('tackle')
     expect(golpesAprendidosAte(SPECIES.cyndaquil, 100)).toContain('tackle')
   })
 
