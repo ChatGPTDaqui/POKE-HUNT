@@ -323,8 +323,6 @@ export function coletarBau(
     }
     const poke = estado.team.find((p) => p.uid === taxa.pokeUid)
     let simulado = 0
-    let ouroSim = 0
-    let xpSim = 0
 
     // Um trecho simulado de verdade: e dele que saem as capturas.
     const ref = Math.min(Math.floor(segundos * BAU_FRACAO_DA_TAXA), referenciaRestante)
@@ -333,15 +331,17 @@ export function coletarBau(
       const r = simular(store, criarMundo(estado, taxa.mapId), ref, orcamentoDaParte())
       referenciaRestante -= r.simulatedSeconds
       simulado = r.simulatedSeconds
-      ouroSim = r.gold
-      xpSim = r.xp
       somarResumo(resumo, r)
     }
 
     const ouroAlvoPorSeg = taxa.ouroPorSeg * BAU_FRACAO_DA_TAXA
     const xpAlvoPorSeg = taxa.xpPorSeg * BAU_FRACAO_DA_TAXA
-    const ouro = Math.max(0, Math.floor(ouroAlvoPorSeg * segundos) - ouroSim)
-    const xp = Math.max(0, Math.floor(xpAlvoPorSeg * segundos) - xpSim)
+    // O trecho simulado rende a taxa CHEIA, entao cobre `simulado / fracao` do
+    // bau; so o resto e pago pela taxa. (Pagar o maior dos dois faria a sorte do
+    // sorteio contar so a favor.)
+    const porTaxa = Math.max(0, segundos - simulado / BAU_FRACAO_DA_TAXA)
+    const ouro = Math.floor(ouroAlvoPorSeg * porTaxa)
+    const xp = Math.floor(xpAlvoPorSeg * porTaxa)
     if (ouro > 0) store.addGold(ouro)
     resumo.gold += ouro
     const pokeAgora = estado.team.find((p) => p.uid === taxa.pokeUid)

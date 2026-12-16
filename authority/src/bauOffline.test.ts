@@ -130,7 +130,8 @@ describe('preverTaxa mede o POKE em campo, e nao outro do time', () => {
     const { store, dados } = criarEstadoDoJogador(e)
     const r = coletarBau(store, dados)!
     const real = preverTaxa(e, MAPA, forte.uid)!.taxa.ouroPorSeg
-    expect(r.gold).toBeLessThan(real * 3600) // metade, com folga pro sorteio
+    // A taxa emprestada pagaria 1,8 bilhao; a folga de 10x e so pro sorteio.
+    expect(r.gold).toBeLessThan(real * 3600 * 10)
     expect(r.bau?.prevista).toBe(true)
   })
 })
