@@ -36,6 +36,7 @@ describe('luta do desafio de ginasio', () => {
       rivalTime: equipeDoGinasio(desafio.equipe_lider, 100, `l-${desafio.id}`),
       nomeDoRival: 'Líder FIRE',
       casaEhOJogador: false,
+      cenario: 'FIRE', // o mesmo que o servidor tira do id do ginasio
     })
     while (world.arena!.resultado === 'lutando') stepArena(world, LIVE_SIM_STEP_SECONDS, { silent: true })
     expect(world.arena!.resultado).toBe(servidor.resultado)
