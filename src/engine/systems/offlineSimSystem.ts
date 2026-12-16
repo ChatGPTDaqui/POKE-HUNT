@@ -119,7 +119,8 @@ export interface OfflineSimSummary {
   bau?: {
     limitadoPor: 'teto' | 'autonomia' | 'ausencia'
     autonomiaSegundos: number | null
-    faseDominada?: boolean
+    /** Ganho previsto simulando o POKE em campo, por falta de amostra ao vivo. */
+    prevista?: boolean
   }
   stoppedEarly: boolean // desmaiou sem jeito de levantar (sem auto-revive nem substituto do time — ver autoSystem#podeLevantarDoDesmaio)
   truncated: boolean // acabou o orcamento de tempo real antes de cobrir o gap inteiro

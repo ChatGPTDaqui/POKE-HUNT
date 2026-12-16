@@ -511,8 +511,8 @@ async function abrirSessao(cfg: Config, userId: string, req: Request): Promise<R
     perf_stats: {
       gold: 0, xp: 0, mobs: 0, shinys: 0, since: Date.now(),
       sessaoId: criada.id, semDesmaioDesde: Date.now(), consumidos: {},
-      // Sobrevivem a sessao nova: a reserva do bau e o bau ainda nao coletado.
-      faseDominada: estado.perfStats?.faseDominada, bauPendente: estado.perfStats?.bauPendente,
+      // Sobrevive a sessao nova: o bau ainda nao coletado.
+      bauPendente: estado.perfStats?.bauPendente,
     },
   })
   // PH-140: o clima da sala inicial vai junto. O cliente NAO consegue derivar
