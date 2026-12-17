@@ -11,6 +11,7 @@
 // (Pokedex, Conquistas, Maestria; Insignias abre o estojo ali mesmo). Tudo que
 // muda a aparencia (foto, titulo, visual no campo) mora numa aba so, e o
 // retrato e o titulo levam ate ela.
+import { useMarcarNovidadesVistas, useNovidades } from '@/features/novidades/novidades'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -25,7 +26,7 @@ import { perfil } from '@/data/remote/rankingRpc'
 import { trainerExpProgress } from '@/engine/systems/progressionSystem'
 import { SPECIES } from '@/data/pokes'
 import { faceIconUrl } from '@/data/sprites'
-import { rarityOf } from '@/data/rarity'
+import { rarityOf, textoDaCor } from '@/data/rarity'
 import { avatarCorpoUrl } from '@/data/avatares'
 import { progressoGlobal } from '@/data/especialidades'
 import { colorForType } from '@/data/typeColors'
@@ -65,6 +66,7 @@ const ABAS: { value: Aba; label: string }[] = [
 ]
 
 export function PerfilTreinador() {
+  const novidadesDoPerfil = useNovidades().perfil.length
   const aberto = useUiStore((s) => s.perfilOpen)
   const setAberto = useUiStore((s) => s.setPerfilOpen)
   const openScreen = useUiStore((s) => s.openScreen)
@@ -152,12 +154,16 @@ export function PerfilTreinador() {
       }
       subheader={(
         <div className="px-[.65em] py-[.5em]">
-          <SegmentedTabs value={aba} onChange={setAba} options={ABAS} />
+          <SegmentedTabs value={aba} onChange={setAba} options={ABAS.map((o) => (
+            o.value === 'aparencia' && novidadesDoPerfil > 0
+              ? { ...o, icone: <span className="inline-block h-[.5em] w-[.5em] rounded-full bg-bad" role="status" aria-label="Novidade" /> }
+              : o))} />
         </div>
       )}
     >
       {aba === 'resumo' && <Resumo remoto={remoto} irPara={irPara} meuId={meuId} />}
       {aba === 'capturas' && <Capturas />}
+      {aba === 'aparencia' && <MarcaPerfilComoVisto />}
       {aba === 'aparencia' && (
         <div className="flex flex-col gap-[.8em]">
           <Secao titulo="Foto">
@@ -191,6 +197,12 @@ export function PerfilTreinador() {
       </div>
     </Painel>
   )
+}
+
+/** Abrir a aba Aparencia e ver os titulos e skins apaga a bolinha. */
+function MarcaPerfilComoVisto() {
+  useMarcarNovidadesVistas('perfil')
+  return null
 }
 
 function Secao({ titulo, dica, recolhivel, children }: { titulo: string; dica?: string; recolhivel?: boolean; children: ReactNode }) {
@@ -393,7 +405,7 @@ function Capturas() {
               </span>
               <span className="pf-captura-nome">{species?.name ?? poke.speciesId}</span>
               <span className="pf-captura-info">
-                <span style={{ color: raridade.color }}>{raridade.label}</span> · Nv {poke.level}
+                <span style={textoDaCor(raridade.color)}>{raridade.label}</span> · Nv {poke.level}
               </span>
               {poke.capturedAt && <span className="pf-captura-quando">{haQuanto(poke.capturedAt)}</span>}
             </li>

@@ -20,7 +20,7 @@ import { useChatStore } from '@/stores/chatStore'
 import { useUiStore, type ChatTab } from '@/stores/uiStore'
 import { useWindowDrag } from '@/hooks/useWindowDrag'
 import type { AnexoChat } from '@/data/remote/servidor'
-import { RARITIES, type RarityKey } from '@/data/rarity'
+import { RARITIES, type RarityKey, bordaDaCor, textoDaCor } from '@/data/rarity'
 import { Explicacao } from '@/components/shared/Explicacao'
 import { TextoComRealce } from '@/components/shared/TextoComRealce'
 import { usePedirAmizade } from '@/features/social/usePedirAmizade'
@@ -64,13 +64,13 @@ function LinkAnexo({ anexo }: { anexo: AnexoChat }) {
   return (
     <Explicacao
       className="journey-chat-attachment cursor-help rounded-[.3em] border px-[.3em] whitespace-nowrap"
-      estilo={{ borderColor: cor, color: cor }}
+      estilo={{ ...bordaDaCor(cor, 'var(--color-n900)'), ...textoDaCor(cor) }}
       conteudo={
         anexo.kind === 'poke' ? (
           <div className="flex flex-col gap-[.15em]">
             <b>{anexo.isShiny ? '✨ ' : ''}{anexo.nome}</b>
             <span>Nível {anexo.level ?? 1}</span>
-            <span style={{ color: cor }}>{RARITIES[(anexo.rarity ?? 'comum') as RarityKey]?.label ?? anexo.rarity}</span>
+            <span style={textoDaCor(cor)}>{RARITIES[(anexo.rarity ?? 'comum') as RarityKey]?.label ?? anexo.rarity}</span>
             <span>IV medio {anexo.ivPercent ?? 0}%</span>
           </div>
         ) : (

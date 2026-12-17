@@ -3,6 +3,16 @@
 import type { Dicionario } from '../tradutor'
 
 const EN: Dicionario = {
+  "Mercado mostra o POKE de verdade": "The Market shows the real POKE",
+  "A raridade mítica agora é prismática, com as cores do arco-íris em todos os menus.": "Mythic rarity is now prismatic, with rainbow colors in every menu.",
+  "No Mercado, cada grupo mostra as raridades à venda, e a bolha de cada anúncio traz raridade, IV, nível e os atributos do próprio POKE.": "In the Market, each group shows the rarities for sale, and each listing's bubble shows rarity, IV, level and the POKE's own stats.",
+  "Título, skin ou patente de Especialidade novos acendem uma bolinha vermelha no perfil ou em Missões, que some quando você abre a tela.": "New titles, skins or Specialty ranks light up a red dot on the profile or in Missions, which goes away when you open the screen.",
+  "Agora dá para enviar até # sugestões por dia.": "You can now send up to # suggestions per day.",
+  "Atributos deste POKE": "This POKE's stats",
+  "melhor IV #%": "best IV #%",
+  "última coluna: IV (0–31)": "last column: IV (0–31)",
+  "Título ou skin novo no perfil": "New title or skin on the profile",
+  "Novidade": "New",
   "Troca de mapa mais rápida depois do chefe": "Faster map change after the boss",
   "Depois de derrotar o chefe, a próxima área abre bem mais rápido: o servidor adianta a luta em vez de esperar.": "After defeating the boss, the next area opens much faster: the server moves the fight ahead instead of waiting.",
   "Auto-venda aparece no chat": "Auto-sell shows up in chat",

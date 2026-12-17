@@ -4,6 +4,7 @@
 // stores/toastStore.ts#ToastRealce). Fica num componente compartilhado porque
 // o chat e a pilha de toasts mostram a MESMA linha — duas implementacoes
 // divergiriam no primeiro ajuste.
+import { textoDaCor } from '@/data/rarity'
 import type { ToastRealce } from '@/stores/toastStore'
 
 export function TextoComRealce({ texto, realce }: { texto: string; realce?: ToastRealce }) {
@@ -13,7 +14,7 @@ export function TextoComRealce({ texto, realce }: { texto: string; realce?: Toas
   return (
     <>
       {texto.slice(0, i)}
-      <span style={{ color: realce.cor, fontWeight: 600 }}>{realce.texto}</span>
+      <span style={{ ...textoDaCor(realce.cor), fontWeight: 600 }}>{realce.texto}</span>
       {texto.slice(i + realce.texto.length)}
     </>
   )

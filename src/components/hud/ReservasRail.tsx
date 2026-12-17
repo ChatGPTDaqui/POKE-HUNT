@@ -23,7 +23,7 @@ import { ArrowFatUp, IdentificationCard } from '@phosphor-icons/react'
 import { SPECIES, type PokeInstance } from '@/data/pokes'
 import { faceIconUrl } from '@/data/sprites'
 import { escolherFace, faceEmocaoUrl } from '@/data/faceEmotions'
-import { rarityOf } from '@/data/rarity'
+import { rarityOf, bordaDaCor, fundoDaCor } from '@/data/rarity'
 import { controller } from '@/engine/controller'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
@@ -256,12 +256,12 @@ export function ReservasRail() {
                       src={url}
                       alt=""
                       className="h-full w-full rounded-[.4em] border-2 object-contain"
-                      style={{ borderColor: rarityOf(poke).color }}
+                      style={bordaDaCor(rarityOf(poke).color)}
                     />
                   ) : (
                     <span
                       className="block h-full w-full rounded-[.4em] border-2"
-                      style={{ background: especie.color, borderColor: rarityOf(poke).color }}
+                      style={{ background: especie.color, ...bordaDaCor(rarityOf(poke).color, especie.color) }}
                     />
                   )}
                   {poke.isShiny && (
@@ -352,12 +352,12 @@ function OvoNoTrilho({ ovo, compacto, tamanho }: { ovo: Ovo; compacto: boolean; 
           pronto ? 'ovo-pronto border-gold' : 'border-n800 hover:border-n600',
         )}>
         <span className="relative grid shrink-0 place-items-center rounded-[.4em] border-2"
-          style={{ width: lado, height: lado, borderColor: RARITIES[ovo.raridade].color, background: 'rgba(0,0,0,.25)' }}>
+          style={{ width: lado, height: lado, background: 'rgba(0,0,0,.25)', ...bordaDaCor(RARITIES[ovo.raridade].color) }}>
           <OvoArte raridade={ovo.raridade} shiny={ovo.shiny} tamanho={tamanho * 0.8} />
         </span>
         {pronto && <span className="absolute right-0 top-0 rounded-[.25em] bg-gold px-[.25em] text-[.55em] font-bold text-[#1a1206]">!</span>}
         <span className="mt-[.15em] block h-[.22em] w-[2.6em] max-w-full overflow-hidden rounded-full bg-n800">
-          <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: RARITIES[ovo.raridade].color }} />
+          <span className="block h-full rounded-full" style={{ width: `${pct}%`, ...fundoDaCor(RARITIES[ovo.raridade].color) }} />
         </span>
       </button>
     </div>

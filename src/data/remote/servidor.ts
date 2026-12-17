@@ -397,6 +397,23 @@ export interface AnuncioMercado {
   reservado_para?: string | null
   /** Nome de quem reservou. Só vem da view — a tabela guarda apenas o uuid. */
   reservado_nome?: string | null
+  /** IVs e natureza do POKE anunciado (view, 17/12/2026): a bolha calcula os atributos reais. */
+  nature?: string | null
+  iv_hp?: number | null
+  iv_atk_fis?: number | null
+  iv_atk_esp?: number | null
+  iv_def?: number | null
+  iv_def_esp?: number | null
+  iv_speed?: number | null
+}
+
+/** IVs do POKE do anuncio, ou `undefined` se a view (antiga) nao os trouxe. */
+export function ivsDoAnuncio(a: AnuncioMercado) {
+  if (a.iv_hp == null) return undefined
+  return {
+    hp: a.iv_hp, atkFis: a.iv_atk_fis ?? 0, atkEsp: a.iv_atk_esp ?? 0,
+    def: a.iv_def ?? 0, defEsp: a.iv_def_esp ?? 0, speed: a.iv_speed ?? 0,
+  }
 }
 
 export interface OfertaMercado {

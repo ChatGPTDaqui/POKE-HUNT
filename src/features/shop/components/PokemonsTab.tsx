@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, LockSimple } from '@phosphor-icons/react'
 import { pedirAcaoComLocal } from '@/data/remote/autoridade'
 import { SPECIES, averageIvPercent } from '@/data/pokes'
-import { RARITIES, rarityOf, type RarityKey } from '@/data/rarity'
+import { RARITIES, rarityOf, type RarityKey, textoDaCor } from '@/data/rarity'
 import { sellAllBagPokes, pokemonSellValue } from '@/engine/systems/economySystem'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
@@ -221,7 +221,7 @@ export function PokemonsTab() {
               })
             }
           >
-            <span style={{ color: r.color }}>{r.label}</span>
+            <span style={textoDaCor(r.color)}>{r.label}</span>
           </GameCheck>
         ))}
         <GameCheck

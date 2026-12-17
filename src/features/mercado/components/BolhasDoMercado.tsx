@@ -20,8 +20,10 @@ import { Explicacao } from '@/components/shared/Explicacao'
 import { ItemTooltip } from '@/components/shared/ItemTooltip'
 import { TypeChip } from '@/components/shared/TypeChip'
 import { ITEMS } from '@/data/items'
-import { SPECIES } from '@/data/pokes'
-import { RARITIES, type RarityKey } from '@/data/rarity'
+import { computeStatsAtLevel, SPECIES } from '@/data/pokes'
+import { NATURES, type NatureKey } from '@/data/natures'
+import type { StatBlock } from '@/data/pokes'
+import { RARITIES, type RarityKey, textoDaCor } from '@/data/rarity'
 import { ROTULO_DA_FAIXA, type FaixaDeIv } from '../faixaDeIv'
 
 export const ATRASO_MS = 350
@@ -42,47 +44,78 @@ export interface DadosDaBolhaDePoke {
   rarity?: string
   ivPercent?: number
   ivFaixa?: FaixaDeIv
+  /** IVs do POKE: com eles (e o nivel) a bolha mostra os atributos REAIS dele. */
+  ivs?: StatBlock
+  nature?: string | null
+  /** Grupo da vitrine: raridades a venda e faixa de nivel/IV. */
+  raridades?: string[]
+  nivelDe?: number
+  nivelAte?: number
+  maiorIv?: number | null
   /** Linhas extras no fim (vendedor, preco medio...). */
   extras?: ReactNode
 }
 
+function SeloDeRaridade({ chave }: { chave: string }) {
+  const r = RARITIES[chave as RarityKey]
+  if (!r) return null
+  return <b className="text-[1.05em] tracking-[.04em]" style={textoDaCor(r.color)}>{r.label}</b>
+}
+
+/**
+ * O que o comprador olha primeiro (pedido de 17/12/2026): raridade, IV e nivel,
+ * e so depois os atributos — os DO POKE, nao os base da especie, sempre que o
+ * anuncio traz os IVs.
+ */
 export function ConteudoDaBolhaDePoke({
-  speciesId, isShiny, level, rarity, ivPercent, ivFaixa, extras,
+  speciesId, isShiny, level, rarity, ivPercent, ivFaixa, ivs, nature, raridades, nivelDe, nivelAte, maiorIv, extras,
 }: DadosDaBolhaDePoke) {
   const especie = SPECIES[speciesId]
   if (!especie) return <span>{speciesId}</span>
   const raridade = rarity ? RARITIES[rarity as RarityKey] : undefined
-  const maior = Math.max(...ATRIBUTOS.map((a) => especie.base[a.chave]))
-  const linha = [
-    level != null ? `Lv ${level}` : null,
-    raridade?.label ?? null,
-    ivPercent != null ? `IV ${ivPercent}%` : ivFaixa ? ROTULO_DA_FAIXA[ivFaixa] : null,
-  ].filter(Boolean).join(' · ')
+  const natureza = nature && nature in NATURES ? (nature as NatureKey) : null
+  const reais = ivs && level != null
+    ? computeStatsAtLevel(especie, level, ivs, raridade?.key, isShiny, natureza)
+    : null
+  const valores = reais ?? especie.base
+  const maior = Math.max(...ATRIBUTOS.map((a) => valores[a.chave]))
+  const iv = ivPercent != null ? `IV ${ivPercent}%` : ivFaixa ? ROTULO_DA_FAIXA[ivFaixa] : null
+  const nivel = level != null
+    ? `Nv ${level}`
+    : nivelDe != null && nivelAte != null ? (nivelDe === nivelAte ? `Nv ${nivelDe}` : `Nv ${nivelDe}–${nivelAte}`) : null
 
   return (
-    <div className="flex min-w-[13em] flex-col gap-[.35em] py-[.1em] text-left">
+    <div className="flex min-w-[14em] flex-col gap-[.35em] py-[.1em] text-left">
       <div className="flex flex-wrap items-center gap-[.35em]">
         <b className={isShiny ? 'text-shiny' : undefined}>{isShiny ? 'Shiny ' : ''}{especie.name}</b>
         <TypeChip type={especie.type} full />
         {especie.type2 && <TypeChip type={especie.type2} full />}
       </div>
-      {linha && (
-        <span style={raridade ? { color: raridade.color } : undefined} className="font-medium">{linha}</span>
-      )}
+      <div className="flex flex-wrap items-baseline gap-x-[.5em] gap-y-[.1em]">
+        {raridade
+          ? <SeloDeRaridade chave={raridade.key} />
+          : raridades?.map((r) => <SeloDeRaridade key={r} chave={r} />)}
+        {iv && <b>{iv}</b>}
+        {maiorIv != null && ivPercent == null && <span className="opacity-80">melhor IV {maiorIv}%</span>}
+        {nivel && <b>{nivel}</b>}
+        {natureza && <span className="opacity-80">{NATURES[natureza].nome}</span>}
+      </div>
       <div className="flex flex-col gap-[.12em]">
-        <span className="text-[.85em] opacity-70">Atributos base da espécie</span>
+        <span className="text-[.85em] opacity-70">{reais ? 'Atributos deste POKE' : 'Atributos base da espécie'}</span>
         {ATRIBUTOS.map((a) => (
-          <div key={a.chave} className="grid grid-cols-[5.2em_1fr_2em] items-center gap-[.4em] text-[.9em]">
+          <div key={a.chave} className={`grid ${ivs ? 'grid-cols-[5.2em_1fr_2.6em_2.2em]' : 'grid-cols-[5.2em_1fr_2.6em]'} items-center gap-[.4em] text-[.9em]`}>
             <span className="opacity-80">{a.rotulo}</span>
             <span className="h-[.35em] overflow-hidden rounded-full bg-current/15" aria-hidden>
               <span
                 className="block h-full rounded-full bg-current opacity-70"
-                style={{ width: `${Math.round((especie.base[a.chave] / maior) * 100)}%` }}
+                style={{ width: `${Math.round((valores[a.chave] / maior) * 100)}%` }}
               />
             </span>
-            <span className="text-right tabular-nums">{especie.base[a.chave]}</span>
+            <span className="text-right tabular-nums">{valores[a.chave]}</span>
+            {ivs && <span className="text-right text-[.85em] tabular-nums opacity-70" title="IV">{ivs[a.chave]}</span>}
           </div>
         ))}
+        {ivs && <span className="text-right text-[.75em] opacity-60">última coluna: IV (0–31)</span>}
       </div>
       {extras}
     </div>

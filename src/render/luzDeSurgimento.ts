@@ -2,7 +2,7 @@
 // cor da raridade dele sobe do chão. Só desenho: o motor não sabe disso, e a
 // simulação (e o determinismo com o servidor) fica intocada. O renderer marca o
 // primeiro quadro em que vê cada inimigo e desenha a luz por DURACAO_MS.
-import { RARITIES, type RarityKey } from '@/data/rarity'
+import { RARITIES, type RarityKey, corNoCanvas } from '@/data/rarity'
 import type { WorldEntity } from '@/engine/types'
 
 export const DURACAO_DA_LUZ_MS = 900
@@ -32,7 +32,7 @@ export class LuzDeSurgimento {
   desenhar(ctx: CanvasRenderingContext2D, e: WorldEntity, agora: number, movimentoReduzido: boolean): void {
     const t = this.fase(e.id, agora)
     if (t == null) return
-    desenharLuz(ctx, e.x, e.y, corDaRaridade(e.poke.rarity), t, movimentoReduzido)
+    desenharLuz(ctx, e.x, e.y, corNoCanvas(corDaRaridade(e.poke.rarity), agora), t, movimentoReduzido)
   }
 }
 

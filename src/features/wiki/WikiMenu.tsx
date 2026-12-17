@@ -8,7 +8,7 @@ import {
 } from '@phosphor-icons/react'
 import { TYPE_CHART, getEffectiveness } from '@/data/generated/typeChart.generated'
 import { colorForType, TYPE_COLORS } from '@/data/typeColors'
-import { RARITIES, RARITY_ORDER } from '@/data/rarity'
+import { RARITIES, RARITY_ORDER, textoDaCor } from '@/data/rarity'
 import type { ElementType, StatusCondition } from '@/data/generated/types'
 import { GameSelect, SegmentedTabs } from '@/components/game/controls'
 import { TypeChip as SharedTypeChip } from '@/components/shared/TypeChip'
@@ -388,7 +388,7 @@ function RaridadesTab() {
           </div>
           {rows.map((r) => (
             <div key={r.key} className="grid grid-cols-4 gap-1 border-b px-2 py-1 last:border-b-0">
-              <span style={{ color: r.color }} className="font-semibold">{r.label}</span>
+              <span style={textoDaCor(r.color)} className="font-semibold">{r.label}</span>
               <span>{r.weight}%</span>
               <span>{r.statMultiplier}x</span>
               <span>{r.sellMultiplier}x</span>

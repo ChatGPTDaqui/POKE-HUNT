@@ -10,13 +10,28 @@
 import { cn } from '@/lib/utils'
 
 export function NotificationBadge({
-  count, titulo, className,
+  count, titulo, className, ponto,
 }: {
   count: number
   titulo?: string
   className?: string
+  /** So o ponto, sem numero: "tem novidade aqui" (titulo, skin, patente). */
+  ponto?: boolean
 }) {
   if (!(count > 0)) return null
+  if (ponto) {
+    return (
+      <span
+        role="status"
+        aria-label={titulo ?? 'Novidade'}
+        className={cn(
+          'pointer-events-none absolute -top-[.2em] -right-[.2em] z-[2] block h-[.6em] w-[.6em]',
+          'rounded-full border border-background bg-bad shadow',
+          className,
+        )}
+      />
+    )
+  }
   return (
     <span
       role="status"
