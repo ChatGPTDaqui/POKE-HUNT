@@ -10,6 +10,7 @@ import { TYPE_COLORS } from '@/data/typeColors'
 import { RARITIES, RARITY_ORDER } from '@/data/rarity'
 import type { ElementType, StatusCondition } from '@/data/generated/types'
 import {
+  DURACAO_DE_ESTAGIO_SEGUNDOS, DURACAO_DO_BUFF_PROPRIO_SEGUNDOS, GOLPES_DO_BUFF_DE_ATAQUE,
   STATUS_NAO_VOLATEIS, STATUS_VOLATEIS, TURNOS_DE_IMUNIDADE_APOS_CURA,
   regraDoStatus, nomeDoStatus, poderDoAutoDano,
 } from '@/data/statusEffects'
@@ -32,13 +33,24 @@ import {
 } from '@/data/estagios'
 import { BOSS_LEVEL, LEVEL_OFFSET } from '@/data/nightmareMaps'
 import { ATLAS_DOS_BIOMAS, estagiosPorEspecie, estagiosDoLugar } from '@/data/atlasDosBiomas'
-import { SPECIES, SPECIAL_EVOLUTION_LEVEL, SPECIAL_EVOLUTION_STONE_COUNT } from '@/data/pokes'
+import { SHINY_CHANCE_BASE, SHINY_STAT_MULTIPLIER, SPECIES, SPECIAL_EVOLUTION_LEVEL, SPECIAL_EVOLUTION_STONE_COUNT } from '@/data/pokes'
 import {
   ESPECIALIDADE_TYPES, ESPECIALIDADE_NIVEL_MAX, ESPECIALIDADE_BONUS_POR_NIVEL, custosDoTipo,
 } from '@/data/especialidades'
 import { ABATES_PARA_CHOCAR, CONTRATOS_POR_DIA, IV_MINIMO_DO_OVO, RARIDADE_AO_CHOCAR, RARIDADES_DO_OVO } from '@/data/ovos'
 import { MAX_TEAM_SIZE } from '@/stores/gameStateDefaults'
 import { APARENCIA } from '@/data/clima'
+import { nomeDaTrait } from '@/data/traits'
+import { DESCRICAO_DA_TRAIT, descricaoDaTrait, motivoSemEfeito, traitEstaAtiva } from '@/data/traitInfo'
+import { ITENS_SEGURAVEIS, NOME_DO_DEGRAU } from '@/data/itensSeguraveis'
+import { lugaresDoSeguravel } from '@/data/dropDeSeguraveis'
+import { METAS_DO_DIA } from '@/data/diario'
+import { CONQUISTAS } from '@/data/conquistas'
+import {
+  DESAFIOS_POR_DIA, FAIXAS_DE_GINASIO, MANDATO_EM_DIAS, MAXIMO_DA_MESMA_ESPECIE,
+  REPASSE_DO_LIDER, TAMANHO_DA_EQUIPE_DE_GINASIO, TIPOS_DE_GINASIO,
+} from '@/data/ginasios'
+import { TOPICOS_DO_PVP } from '@/features/pvp/topicosDoPvp'
 
 export const pct = (x: number) => `${Math.round(x * 100)}%`
 export const fmt = new Intl.NumberFormat('pt-BR')
@@ -191,6 +203,8 @@ export const PROGRESSO = {
   evolucaoEspecialNivel: SPECIAL_EVOLUTION_LEVEL,
   evolucaoEspecialPedras: SPECIAL_EVOLUTION_STONE_COUNT,
   especiesQueEvoluem: Object.values(SPECIES).filter((s) => (s.evolutionOptions?.length ?? 0) > 0).length,
+  metasDoDia: METAS_DO_DIA.map((m) => m.alvo),
+  conquistas: CONQUISTAS.length,
   contratosPorDia: CONTRATOS_POR_DIA,
   ivMinimoOvo: IV_MINIMO_DO_OVO,
   ovos: RARIDADES_DO_OVO.map((r) => ({
@@ -204,6 +218,36 @@ export const CUSTOS_ESPECIALIDADE = Object.fromEntries(
     return [t, { niveis: c.map((x) => ({ pedras: x.stoneQtd, ouro: x.gold })), pedras: c.reduce((a, x) => a + x.stoneQtd, 0), ouro: c.reduce((a, x) => a + x.gold, 0) }]
   }),
 )
+
+// ---------------- disputas ----------------
+export const DISPUTAS = {
+  pvp: TOPICOS_DO_PVP,
+  ligas: FAIXAS_DE_GINASIO,
+  tipos: TIPOS_DE_GINASIO.length,
+  equipe: TAMANHO_DA_EQUIPE_DE_GINASIO,
+  mesmaEspecie: MAXIMO_DA_MESMA_ESPECIE,
+  desafiosPorDia: DESAFIOS_POR_DIA,
+  mandato: MANDATO_EM_DIAS,
+  repasse: Math.round(REPASSE_DO_LIDER * 100),
+}
+
+// ---------------- habilidades ----------------
+const HABILIDADES = Object.keys(DESCRICAO_DA_TRAIT)
+  .map((id) => ({ nome: nomeDaTrait(id) ?? id, ativa: traitEstaAtiva(id), efeito: descricaoDaTrait(id), motivo: motivoSemEfeito(id) }))
+  .sort((a, b) => a.nome.localeCompare(b.nome))
+export const HABILIDADES_ATIVAS = HABILIDADES.filter((h) => h.ativa)
+export const HABILIDADES_SEM_EFEITO = HABILIDADES.filter((h) => !h.ativa)
+export const BUFFS = {
+  golpesDoAtaque: GOLPES_DO_BUFF_DE_ATAQUE,
+  proprio: DURACAO_DO_BUFF_PROPRIO_SEGUNDOS,
+  debuff: DURACAO_DE_ESTAGIO_SEGUNDOS,
+}
+export const SHINY = { umEm: Math.round(1 / SHINY_CHANCE_BASE), atributos: SHINY_STAT_MULTIPLIER }
+
+// ---------------- itens seguráveis ----------------
+export const SEGURAVEIS = Object.values(ITENS_SEGURAVEIS).map((i) => ({
+  nome: i.name, efeito: i.description, degrau: NOME_DO_DEGRAU[i.degrau], lugares: lugaresDoSeguravel(i),
+}))
 
 // ---------------- pokédex ----------------
 const LENDARIOS = new Set<string>(LEGENDARY_SPECIES_IDS)

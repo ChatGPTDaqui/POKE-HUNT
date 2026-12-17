@@ -529,7 +529,7 @@ export const BIOMAS: BiomaDef[] = [
       { chave: 'sea', nome: 'Mar Aberto', peso: 10, loot: 'basico', bg: { primary: '#1f3d52', secondary: '#27506b', image: ARTE.marAberto } },
       { chave: 'beach', nome: 'Praia', peso: 6, loot: 'civilizado', bg: { primary: '#1f3d52', secondary: '#27506b', image: ARTE.praia } },
       // Sem arte propria — herda o fundo do bioma (a ilha).
-      { chave: 'seabed', nome: 'Leito Oceanico', peso: 3, loot: 'profundo' },
+      { chave: 'seabed', nome: 'Leito Oceânico', peso: 3, loot: 'profundo' },
       // Onda 1 (16/10/2026). Sem arte propria ainda: herdam o fundo do bioma ou
       // reaproveitam o fundo existente mais parecido (e a colisao dele, que e
       // propriedade da arte). Quando a arte propria chegar, troca so o `bg`.
@@ -548,7 +548,7 @@ export const BIOMAS: BiomaDef[] = [
     bg: { primary: '#24463f', secondary: '#2c5850', image: ARTE.lago },
     subBiomas: [
       { chave: 'lake', nome: 'Lago', peso: 10, loot: 'basico' },
-      { chave: 'swamp', nome: 'Pantano', peso: 6, loot: 'remoto', bg: { primary: '#24463f', secondary: '#2c5850', image: ARTE.pantano } },
+      { chave: 'swamp', nome: 'Pântano', peso: 6, loot: 'remoto', bg: { primary: '#24463f', secondary: '#2c5850', image: ARTE.pantano } },
       // Onda 1 (16/10/2026). Sem arte propria ainda: herdam o fundo do bioma ou
       // reaproveitam o fundo existente mais parecido (e a colisao dele, que e
       // propriedade da arte). Quando a arte propria chegar, troca so o `bg`.
@@ -563,7 +563,7 @@ export const BIOMAS: BiomaDef[] = [
   },
   {
     chave: 'aridos',
-    nome: 'Aridos',
+    nome: 'Áridos',
     tipo: 'GROUND',
     bg: { primary: '#5c4a30', secondary: '#6d5838', image: ARTE.ermos },
     subBiomas: [
@@ -582,7 +582,7 @@ export const BIOMAS: BiomaDef[] = [
   },
   {
     chave: 'subterraneo',
-    nome: 'Subterraneo',
+    nome: 'Subterrâneo',
     tipo: 'ROCK',
     bg: { primary: '#3a3340', secondary: '#463d4d', image: ARTE.montanha },
     subBiomas: [
@@ -603,7 +603,7 @@ export const BIOMAS: BiomaDef[] = [
   },
   {
     chave: 'gelido',
-    nome: 'Gelido',
+    nome: 'Gélido',
     tipo: 'ICE',
     bg: { primary: '#33505e', secondary: '#3d6070', image: ARTE.montanhaDeGelo },
     subBiomas: [
@@ -624,11 +624,11 @@ export const BIOMAS: BiomaDef[] = [
   },
   {
     chave: 'igneo',
-    nome: 'Igneo',
+    nome: 'Ígneo',
     tipo: 'FIRE',
     bg: { primary: '#5a2a1e', secondary: '#6d3626', image: ARTE.vulcao },
     subBiomas: [
-      { chave: 'volcano', nome: 'Vulcao', peso: 10, loot: 'remoto' },
+      { chave: 'volcano', nome: 'Vulcão', peso: 10, loot: 'remoto' },
       // Onda 1 (16/10/2026). Sem arte propria ainda: herdam o fundo do bioma ou
       // reaproveitam o fundo existente mais parecido (e a colisao dele, que e
       // propriedade da arte). Quando a arte propria chegar, troca so o `bg`.
@@ -650,8 +650,8 @@ export const BIOMAS: BiomaDef[] = [
       // Arte propria importada na leva 2026-08-18, junto com o walk-block
       // pintado das duas. Antes herdavam o fundo do bioma (vilarejo noturno),
       // que e uma clareira de floresta — nada a ver com "metropole"/"cortico".
-      { chave: 'metropolis', nome: 'Metropole', peso: 10, loot: 'civilizado', bg: { primary: '#3d3a35', secondary: '#4a4640', image: ARTE.metropole } },
-      { chave: 'slum', nome: 'Cortico', peso: 6, loot: 'civilizado', bg: { primary: '#3d3a35', secondary: '#4a4640', image: ARTE.cortico } },
+      { chave: 'metropolis', nome: 'Metrópole', peso: 10, loot: 'civilizado', bg: { primary: '#3d3a35', secondary: '#4a4640', image: ARTE.metropole } },
+      { chave: 'slum', nome: 'Cortiço', peso: 6, loot: 'civilizado', bg: { primary: '#3d3a35', secondary: '#4a4640', image: ARTE.cortico } },
       // Dojo preserva a arte propria (ARTE.dojo) — nao herda o fundo novo do
       // bioma, de proposito (ver comentario no topo de ARTE).
       { chave: 'dojo', nome: 'Dojo', peso: 6, loot: 'basico', bg: { primary: '#3d3a35', secondary: '#4a4640', image: ARTE.dojo } },
@@ -675,7 +675,7 @@ export const BIOMAS: BiomaDef[] = [
     subBiomas: [
       { chave: 'construction-site', nome: 'Obra', peso: 10, loot: 'civilizado', bg: { primary: '#3b3f4a', secondary: '#474c59', image: ARTE.obra } },
       // factory/power-plant/laboratory sem arte propria — herdam o fundo do bioma.
-      { chave: 'factory', nome: 'Fabrica', peso: 6, loot: 'civilizado' },
+      { chave: 'factory', nome: 'Fábrica', peso: 6, loot: 'civilizado' },
       { chave: 'power-plant', nome: 'Usina', peso: 6, loot: 'remoto' },
       { chave: 'laboratory', nome: 'Laboratório', peso: 3, loot: 'profundo' },
       // Onda 1 (16/10/2026). Sem arte propria ainda: herdam o fundo do bioma ou
@@ -693,9 +693,9 @@ export const BIOMAS: BiomaDef[] = [
     tipo: 'PSYCHIC',
     bg: { primary: '#4a3a55', secondary: '#584565', image: ARTE.temploMistico },
     subBiomas: [
-      { chave: 'ruins', nome: 'Ruinas', peso: 10, loot: 'remoto', bg: { primary: '#4a3a55', secondary: '#584565', image: ARTE.ruinas } },
+      { chave: 'ruins', nome: 'Ruínas', peso: 10, loot: 'remoto', bg: { primary: '#4a3a55', secondary: '#584565', image: ARTE.ruinas } },
       { chave: 'temple', nome: 'Templo', peso: 6, loot: 'remoto' },
-      { chave: 'fairy-cave', nome: 'Gruta Feerica', peso: 3, loot: 'profundo', bg: { primary: '#4a3a55', secondary: '#584565', image: ARTE.grutaFeerica } },
+      { chave: 'fairy-cave', nome: 'Gruta Feérica', peso: 3, loot: 'profundo', bg: { primary: '#4a3a55', secondary: '#584565', image: ARTE.grutaFeerica } },
       // Onda 1 (16/10/2026). Sem arte propria ainda: herdam o fundo do bioma ou
       // reaproveitam o fundo existente mais parecido (e a colisao dele, que e
       // propriedade da arte). Quando a arte propria chegar, troca so o `bg`.
@@ -714,7 +714,7 @@ export const BIOMAS: BiomaDef[] = [
     bg: { primary: '#2b2733', secondary: '#35303f', image: ARTE.florestaQueimada },
     subBiomas: [
       // Sem arte propria — herda o fundo do bioma (floresta queimada).
-      { chave: 'graveyard', nome: 'Cemiterio', peso: 10, loot: 'remoto' },
+      { chave: 'graveyard', nome: 'Cemitério', peso: 10, loot: 'remoto' },
       { chave: 'abyss', nome: 'Abismo', peso: 6, loot: 'profundo', bg: { primary: '#2b2733', secondary: '#35303f', image: ARTE.abismo } },
       // Reaproveita o Abismo: vazio/cosmico e o mais proximo dos 27 arquivos novos.
       { chave: 'space', nome: 'Espaço', peso: 3, loot: 'profundo', bg: { primary: '#2b2733', secondary: '#35303f', image: ARTE.abismo } },

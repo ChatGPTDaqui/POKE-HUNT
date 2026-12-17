@@ -1,6 +1,6 @@
 ---
 import WikiLayout from '../../components/wiki/WikiLayout.astro'
-import { RARIDADES, TOTAL_LENDARIOS } from '../../wiki/dados'
+import { RARIDADES, SHINY, TOTAL_LENDARIOS } from '../../wiki/dados'
 ---
 
 <WikiLayout
@@ -35,9 +35,9 @@ import { RARIDADES, TOTAL_LENDARIOS } from '../../wiki/dados'
       <div class="frame">
         <h3>Shiny</h3>
         <ul>
-          <li>Chance independente da raridade, proporcional à taxa de captura da espécie.</li>
-          <li>200× mais comum que nos jogos oficiais.</li>
-          <li>Não muda atributo nem venda por si só: é um troféu visual.</li>
+          <li>Chance independente da raridade e igual para todas as espécies: <b>1 em {SHINY.umEm}</b>.</li>
+          <li>Algumas salas especiais aumentam a chance de uma espécie.</li>
+          <li>Atributos <b>{SHINY.atributos}×</b> maiores, somando com a raridade. O preço na Loja não muda.</li>
           <li>Vira alvo prioritário em campo, e a auto-venda <b>nunca</b> vende shiny.</li>
         </ul>
       </div>
@@ -46,7 +46,7 @@ import { RARIDADES, TOTAL_LENDARIOS } from '../../wiki/dados'
         <ul>
           <li><b>{TOTAL_LENDARIOS}</b> lendários, nenhum em caçada normal.</li>
           <li>Só nas <b>hunts BOSS</b> do Modo Pesadelo, uma por lendário, sem respawn.</li>
-          <li>Desenhados maiores em campo; a raridade sorteada segue a mesma tabela.</li>
+          <li>Sempre da raridade mais alta, com todos os IVs no máximo, e não podem ser capturados.</li>
           <li>A barra grande no topo é do chefe de sala (Guardião ou Lord), não do lendário.</li>
         </ul>
       </div>

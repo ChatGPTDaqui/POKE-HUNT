@@ -12,10 +12,10 @@ import { CartaoDoTreinadorPvp } from './CartaoDoTreinadorPvp'
 import { MoldurasPvp } from './MoldurasPvp'
 import { TelaDeConfronto } from './TelaDeConfronto'
 import { TopDaLigaPvp } from './TopDaLigaPvp'
+import { LIMITE_DIARIO_DE_ATAQUES } from './topicosDoPvp'
 import { usePvpRanked } from './usePvpRanked'
 import './pvp.css'
 
-export const LIMITE_DIARIO_DE_ATAQUES = 5
 const LIMITE_DIARIO = LIMITE_DIARIO_DE_ATAQUES
 
 function formatarDelta(n: number | null): string {

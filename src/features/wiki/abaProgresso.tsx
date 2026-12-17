@@ -30,6 +30,9 @@ import type { ElementType } from '@/data/generated/types'
 import { WikiCard } from './WikiCard'
 import { ABATES_PARA_CHOCAR, CONTRATOS_POR_DIA, IV_MINIMO_DO_OVO, RARIDADE_AO_CHOCAR, RARIDADES_DO_OVO } from '@/data/ovos'
 import { RARITIES } from '@/data/rarity'
+import { METAS_DO_DIA } from '@/data/diario'
+import { NIVEL_MAXIMO_DOS_MARCOS } from '@/data/recompensasDeNivel'
+import { CONQUISTAS } from '@/data/conquistas'
 
 const fmt = new Intl.NumberFormat('pt-BR')
 const BONUS_MAX_PCT = Math.round(ESPECIALIDADE_BONUS_POR_NIVEL * ESPECIALIDADE_NIVEL_MAX * 100)
@@ -97,18 +100,21 @@ export function ProgressoTab() {
         O resto dos seus POKEs vive na <b>Mochila</b>.
         <br />
         <br />
+        Vencer um selvagem de nível mais baixo rende a EXP cheia, sem redução. Vencer um de nível mais alto rende um bônus.
+        <br />
+        <br />
         A curva do POKE é mais lenta que a do Treinador de propósito — seu nível de treinador sobe mais rápido
         que o do bicho. Ao subir de nível, o cartão de celebração mostra quanto cada atributo ganhou; em curva
         lenta um nível pode não mover atributo nenhum, e isso não é bug.
         <br />
         <br />
         Cada POKE carrega até <b>{MAX_ACTIVE_ABILITIES}</b> golpes ativos na barra. Golpe novo é aprendido por
-        nível, e trocar quais estão ativos só é possível <b>fora</b> de uma caçada.
+        nível ou com TM, e trocar quais estão ativos só é possível <b>fora</b> de uma caçada.
       </WikiCard>
 
       <WikiCard title="Captura — sempre automática">
         Não existe botão pra jogar bola. A captura acontece quando um selvagem é derrotado <b>com Auto-Catch
-        ligado</b> (no painel de Automações, que nasce com ele desligado). A chance combina três coisas: a{' '}
+        ligado</b> (no botão de robô, em Automações). A chance combina três coisas: a{' '}
         <b>taxa de captura real da espécie</b> (quanto mais rara a espécie, mais difícil), o{' '}
         <b>multiplicador da bola</b> usada, e um multiplicador global de balanceamento.
         <br />
@@ -125,6 +131,9 @@ export function ProgressoTab() {
         <br />
         <b>O chefe da sala é mais difícil de capturar</b>: Guardião e Lord têm metade da chance normal de
         entrarem na bola.
+        <br />
+        <br />
+        Capturas e itens são confirmados pelo servidor, então o aviso pode chegar alguns segundos depois da vitória.
       </WikiCard>
 
       <WikiCard title="Vender captura rende muito mais que derrotar">
@@ -175,7 +184,8 @@ export function ProgressoTab() {
         Jolteon ELECTRIC, Espeon PSYCHIC, Umbreon DARK) e o tipo primário da espécie de origem quando não.
         <br />
         <br />
-        <b>Evoluir tarde não perde golpe.</b> Se você passou do nível em que a forma evoluída aprenderia algo,
+        <b>Evoluir não perde golpe.</b> O POKE mantém o que aprendeu nas formas anteriores.{' '}
+         Se você passou do nível em que a forma evoluída aprenderia algo,
         ela desbloqueia tudo o que já era devido no momento da evolução. E um POKE evoluído nunca de-evolui,
         mesmo perdendo nível por desmaio.
       </WikiCard>
@@ -216,38 +226,66 @@ export function ProgressoTab() {
         Em <b>Missões › Contratos</b>, um mural traz <b>{CONTRATOS_POR_DIA} contratos por dia</b>, renovados à
         meia-noite (horário de Brasília). Cada contrato pede vitórias de uma espécie dos biomas que você já
         liberou — ou, nos contratos <b>shiny</b>, derrotar um shiny dela — e paga um <b>ovo</b> da forma base
-        dessa espécie. Só contam as vitórias feitos depois que o contrato aparece. Dá para trocar os contratos
+        dessa espécie. Só contam as vitórias feitas depois que o contrato aparece. Dá para trocar os contratos
         ainda não entregues por diamantes; o preço dobra a cada troca no mesmo dia.
         <br />
         <br />
         A raridade do contrato é a do ovo, e ovo mais raro tem mais chance de chocar um POKE de raridade
         alta, até Lendário e Mítico. O ovo só choca <b>na equipe</b> (ocupa uma das {MAX_TEAM_SIZE} vagas),
-        com os abates da caçada; na Mochila ele espera. O POKE nasce no nível 1 com IVs de pelo menos
+        com as vitórias da caçada; na Mochila ele espera. O POKE nasce no nível 1 com IVs de pelo menos
         {' '}{IV_MINIMO_DO_OVO}, e o ovo de contrato shiny tem 25% de chance de nascer shiny.
         <ul className="mt-[.4em] flex flex-col gap-[.2em] pl-[1.1em]" style={{ listStyleType: 'disc' }}>
           {RARIDADES_DO_OVO.map((r) => (
             <li key={r}>
-              <b>{RARITIES[r].label}</b>: {ABATES_PARA_CHOCAR[r].toLocaleString('pt-BR')} abates para chocar ·
+              <b>{RARITIES[r].label}</b>: {ABATES_PARA_CHOCAR[r].toLocaleString('pt-BR')} vitórias para chocar ·
               {' '}{RARIDADE_AO_CHOCAR[r].legendary}% Lendário · {RARIDADE_AO_CHOCAR[r].mythic}% Mítico
             </li>
           ))}
         </ul>
       </WikiCard>
 
+      <WikiCard title="Diário, conquistas e títulos">
+        <ul className="flex flex-col gap-[.3em] pl-[1.1em]" style={{ listStyleType: 'disc' }}>
+          <li>
+            <b>Login do mês</b> — um prêmio por dia em que você coleta. Perder um dia não zera nada, só atrasa.
+          </li>
+          <li>
+            <b>Metas do dia</b> — {`prêmios ao chegar a ${METAS_DO_DIA.map((m) => fmt.format(m.alvo)).join(', ')} vitórias no dia. Aqui e no login saem os diamantes do jogo.`}
+          </li>
+          <li>
+            <b>Nível de treinador</b> — {`ouro, bolas e revives em marcos a cada 5 níveis até o 100, e a cada 25 até o ${fmt.format(NIVEL_MAXIMO_DOS_MARCOS)}.`}
+          </li>
+          <li>
+            <b>Conquistas</b> — {`${CONQUISTAS.length} no total, de bronze a platina. Conquistas e Especialidades liberam títulos, que aparecem ao lado do seu nome.`}
+          </li>
+        </ul>
+      </WikiCard>
+
+      <WikiCard title="Farm offline — o baú de até 12 horas">
+        Saiu do jogo com uma hunt aberta? Ela vira um <b>baú</b> que enche por até 12 horas. Ao voltar, ele aparece
+        na tela: abra para receber EXP, ouro, itens e capturas.
+        <ul className="mt-[.4em] flex flex-col gap-[.3em] pl-[1.1em]" style={{ listStyleType: 'disc' }}>
+          <li>O baú paga metade do que o POKE que estava em campo rende naquela hunt.</li>
+          <li>Ele usa suas poções e seus revives, e para de encher quando eles não bastam.</li>
+          <li>Se você sair da hunt antes de fechar o jogo, não há baú.</li>
+          <li>Itens seguráveis não caem no farm offline.</li>
+        </ul>
+      </WikiCard>
+
       <WikiCard title="Bestiário, Pokédex e Calculadora">
-        Três telas de consulta, no menu <b>Mais</b>, e cada uma responde uma pergunta diferente:
+        Três telas de consulta, e cada uma responde uma pergunta diferente:
         <ul className="mt-[.4em] flex flex-col gap-[.3em] pl-[1.1em]" style={{ listStyleType: 'disc' }}>
           <li>
             <b>Pokédex</b> — toda espécie do jogo, inclusive as que você nunca viu, com fraquezas,
             resistências e <b>onde encontrar cada uma</b>. É por aqui que se decide para qual bioma ir.
           </li>
           <li>
-            <b>Bestiário</b> — quantos você já derrotou de cada espécie, normal e shiny, com estágios de
+            <b>Bestiário</b> (em Missões) — quantos você já derrotou de cada espécie, normal e shiny, com estágios de
             progresso. Hoje ele é <b>só registro</b>: os estágios não pagam recompensa nenhuma ainda, e a
             própria tela diz isso.
           </li>
           <li>
-            <b>Calculadora de Força</b> — simula os atributos de qualquer espécie em qualquer nível, raridade e
+            <b>Calculadora de Força</b> (atalho no canto direito) — simula os atributos de qualquer espécie em qualquer nível, raridade e
             IV, com comparação lado a lado. Ela chama a <b>mesma função</b> que o jogo usa pra criar POKE e
             subir de nível, então o número não é estimativa.
           </li>

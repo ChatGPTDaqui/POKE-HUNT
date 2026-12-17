@@ -8,7 +8,7 @@ export const WIKI: GrupoDaWiki[] = [
     { slug: 'comecando', titulo: 'Primeiros passos', sprite: 'squirtle', resumo: 'Inicial, primeira caçada, automações e menus.' },
   ] },
   { grupo: 'Mundo', secoes: [
-    { slug: 'mundo', titulo: 'Como o mundo funciona', sprite: 'pidgey', resumo: 'Estágios, salas, chefes, clima, Lance e Pesadelo.' },
+    { slug: 'mundo', titulo: 'Como o mundo funciona', sprite: 'pidgey', resumo: 'Estágios, salas, chefes, clima, itens seguráveis, Lance e Pesadelo.' },
     { slug: 'biomas', titulo: 'Biomas', sprite: 'caterpie', resumo: 'Os 12 biomas, sub-biomas e salas especiais.' },
     { slug: 'pokedex', titulo: 'Pokédex', sprite: 'eevee', resumo: 'Todas as espécies e onde encontrar cada uma.' },
   ] },
@@ -23,7 +23,7 @@ export const WIKI: GrupoDaWiki[] = [
     { slug: 'raridade', titulo: 'Raridade e shiny', sprite: 'dragonite', resumo: 'Tabela de raridades, shiny e lendários.' },
   ] },
   { grupo: 'Jogadores', secoes: [
-    { slug: 'jogadores', titulo: 'Jogadores', sprite: 'wingull', resumo: 'Mercado, troca, social, chat e ranking.' },
+    { slug: 'jogadores', titulo: 'Jogadores', sprite: 'wingull', resumo: 'PvP, ginásios, Mercado, leilão, troca, chat e ranking.' },
   ] },
 ]
 

@@ -13,6 +13,16 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.34',
+    date: '2026-12-17',
+    title: 'Wiki e textos do jogo atualizados',
+    highlights: [
+      'A Wiki foi revisada com as regras de hoje: PvP, ginásios, leilão, farm offline, Diário e conquistas ganharam explicação, e a chance de shiny, os menus e as automações foram corrigidos.',
+      'A lista de habilidades passivas da Wiki agora mostra todas as que funcionam em combate, e o motivo das que não funcionam.',
+      'Nomes de biomas e lugares com acentuação correta, e os lugares de drop dos itens seguráveis traduzidos em inglês e espanhol.',
+    ],
+  },
+  {
     version: '9.33',
     date: '2026-12-16',
     title: 'Guts ignora a queimadura',

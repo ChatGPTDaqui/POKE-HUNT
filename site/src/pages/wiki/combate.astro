@@ -1,41 +1,7 @@
 ---
 import WikiLayout from '../../components/wiki/WikiLayout.astro'
 import Tipo from '../../components/wiki/Tipo.astro'
-import { COMBATE, golpe as g, turnos, pct } from '../../wiki/dados'
-
-// Habilidades passivas com mecânica real no motor (mesma lista da Wiki do jogo).
-const TRAITS: [string, string][] = [
-  ['Levitate', 'Imune a golpes GROUND.'],
-  ['Volt Absorb', 'Imune a ELECTRIC; cura 1/4 do HP máximo em vez de tomar dano.'],
-  ['Water Absorb', 'Imune a WATER; cura 1/4 do HP máximo em vez de tomar dano.'],
-  ['Flash Fire', 'Imune a FIRE; depois de absorver, os próprios golpes FIRE saem 1,5× mais fortes.'],
-  ['Sap Sipper', 'Imune a GRASS; +1 estágio de Ataque Físico.'],
-  ['Lightning Rod', 'Imune a ELECTRIC; +1 estágio de Ataque Especial.'],
-  ['Storm Drain', 'Imune a WATER; +1 estágio de Ataque Especial.'],
-  ['Motor Drive', 'Imune a ELECTRIC; +1 estágio de Velocidade.'],
-  ['Intimidate', 'Ao entrar, baixa 1 estágio do Ataque Físico do oponente.'],
-  ['Download', 'Ao entrar, +1 no Ataque que for mais forte contra a defesa do oponente.'],
-  ['Static', '30% de paralisar quem acertar golpe FÍSICO nele.'],
-  ['Flame Body', '30% de queimar quem acertar golpe FÍSICO nele.'],
-  ['Poison Point', '30% de envenenar quem acertar golpe FÍSICO nele.'],
-  ['Effect Spore', '30% de envenenar, paralisar ou adormecer quem acertar golpe FÍSICO (não pega em GRASS).'],
-  ['Inner Focus', 'Imune a flinch.'],
-  ['Huge Power / Pure Power', 'Ataque Físico ×2.'],
-  ['Hustle', 'Ataque Físico ×1,5, mas golpes físicos com 20% menos precisão.'],
-  ['Guts', 'Ataque Físico ×1,5 com qualquer status.'],
-  ['Marvel Scale', 'Defesa Física ×1,5 com qualquer status.'],
-  ['Quick Feet', 'Velocidade ×1,5 com qualquer status, ignorando a penalidade do status.'],
-  ['Blaze / Torrent / Overgrow / Swarm', 'Abaixo de 1/3 do HP, golpes FIRE / WATER / GRASS / BUG ×1,5.'],
-  ['Sturdy', 'Sobrevive com 1 HP a um golpe fatal, partindo do HP máximo exato.'],
-  ['Multiscale', 'Dano recebido pela metade com HP no máximo exato.'],
-  ['Synchronize', 'Veneno, paralisia e queimadura recebidos voltam para quem aplicou.'],
-  ['Poison Heal', 'Veneno cura em vez de causar dano.'],
-  ['Rough Skin / Iron Barbs', 'Golpe físico de contato recebido devolve 1/8 do HP máximo do atacante.'],
-  ['Aftermath', 'Derrotado por golpe físico: o atacante perde 1/4 do HP máximo dele.'],
-  ['Immunity · Limber · Insomnia · Vital Spirit · Water Veil · Magma Armor · Own Tempo', 'Imune a Envenenado · Paralisado · Dormindo · Dormindo · Queimado · Congelado · Confuso.'],
-  ['Drizzle · Sand Stream · Snow Warning · Drought', 'Ao entrar, põe chuva · areia · granizo · sol em campo.'],
-]
-const SEM_EFEITO = 'Swift Swim, Chlorophyll, Sand Rush, Ice Body, Sand Veil, Snow Cloak, Speed Boost, Moxie, Shed Skin, Rain Dish'
+import { COMBATE, HABILIDADES_ATIVAS, HABILIDADES_SEM_EFEITO, BUFFS, golpe as g, turnos, pct } from '../../wiki/dados'
 ---
 
 <WikiLayout
@@ -116,21 +82,29 @@ const SEM_EFEITO = 'Swift Swim, Chlorophyll, Sand Rush, Ice Body, Sand Veil, Sno
 
   <section id="traits">
     <h2>Habilidades passivas</h2>
-    <p>Cada espécie tem uma habilidade fixa, que vale o tempo todo. Estas já têm efeito real no combate:</p>
+    <p>Cada POKE nasce com uma habilidade, sorteada entre as da espécie, que vale o tempo todo. Estas têm efeito no combate:</p>
     <div class="tbl-wrap">
       <table class="tbl">
         <thead><tr><th>Habilidade</th><th>Efeito</th></tr></thead>
-        <tbody>{TRAITS.map(([n, e]) => <tr><td><b>{n}</b></td><td>{e}</td></tr>)}</tbody>
+        <tbody>{HABILIDADES_ATIVAS.map((h) => <tr><td><b>{h.nome}</b></td><td>{h.efeito}</td></tr>)}</tbody>
       </table>
     </div>
-    <p class="nota">Ainda sem efeito em combate: {SEM_EFEITO}.</p>
+    <details class="frame">
+      <summary>Sem efeito neste jogo, e o motivo ({HABILIDADES_SEM_EFEITO.length})</summary>
+      <ul class="rules">{HABILIDADES_SEM_EFEITO.map((h) => <li><b>{h.nome}:</b> {h.motivo}</li>)}</ul>
+    </details>
+    <h3>Quanto duram os buffs</h3>
+    <ul class="rules">
+      <li>Subir o próprio Ataque ou Ataque Especial vale para os próximos <b>{BUFFS.golpesDoAtaque} golpes</b> de dano.</li>
+      <li>Subir outro atributo seu dura <b>{BUFFS.proprio}s</b>; baixar um do oponente, <b>{BUFFS.debuff}s</b>.</li>
+    </ul>
   </section>
 
   <section id="clima">
     <h2>Clima</h2>
     <ul class="rules">
       <li>Seis climas: Chuva, Sol, Granizo, Areia, Neve e Neblina. A sala nasce com um (ver <a href="/wiki/mundo/#clima">Mundo</a>).</li>
-      <li>{g('rain_dance')}, {g('sunny_day')}, {g('hail')} e {g('sandstorm')} criam clima por {turnos(10)}; depois o clima da sala volta. Neve e Neblina só vêm do ambiente.</li>
+      <li>{g('rain_dance')}, {g('sunny_day')}, {g('hail')} e {g('sandstorm')} e as habilidades de entrada (Drizzle, Drought, Sand Stream, Snow Warning) criam clima por {turnos(10)}; depois o clima da sala volta. Neve e Neblina só vêm do ambiente.</li>
       <li>Chuva: <Tipo t="WATER" /> +50%, <Tipo t="FIRE" /> −50%. Sol: o contrário.</li>
       <li>Granizo e Areia tiram 1/16 do HP por turno de quem não é do tipo protegido.</li>
       <li>{g('thunder')} e {g('hurricane')} nunca erram na chuva; {g('blizzard')} nunca erra no granizo e na neve; {g('weather_ball')} muda de tipo e dobra; {g('solar_beam')} perde metade fora do sol.</li>
@@ -175,7 +149,7 @@ const SEM_EFEITO = 'Swift Swim, Chlorophyll, Sand Rush, Ice Body, Sand Veil, Sno
         <ul>
           <li><b>{g('taunt')}</b>: sem golpe de status por {turnos(3)}.</li>
           <li><b>{g('disable')}</b>: tranca o último golpe por {turnos(4)}.</li>
-          <li><b>{g('encore')}</b>: repete o último golpe por {turnos(3)}.</li>
+          <li><b>{g('encore')}</b>: repete o último golpe por {turnos(3)} (em recarga, o alvo espera).</li>
           <li><b>{g('torment')}</b>: não repete golpe seguido por {turnos(3)}.</li>
           <li><b>{g('spite')}</b>: +{turnos(4)} na recarga do último golpe.</li>
           <li><b>{g('heal_block')}</b>: sem cura por {turnos(5)}.</li>
