@@ -3128,11 +3128,18 @@ export type Database = {
           id: string | null
           incremento_minimo: number | null
           is_shiny: boolean | null
+          iv_atk_esp: number | null
+          iv_atk_fis: number | null
+          iv_def: number | null
+          iv_def_esp: number | null
+          iv_hp: number | null
           iv_percent: number | null
+          iv_speed: number | null
           lance_minimo: number | null
           level: number | null
           melhor_oferta: number | null
           modo: string | null
+          nature: string | null
           ofertas: number | null
           poke_uid: string | null
           price: number | null
@@ -4463,7 +4470,10 @@ export type Database = {
           currency: string
           is_shiny: boolean
           iv_faixa: string
+          maior_iv: number
           maior_nivel: number
+          menor_nivel: number
+          raridades: string[]
           recente: string
           species_id: string
           total: number
@@ -7704,11 +7714,18 @@ export type Database = {
           id: string | null
           incremento_minimo: number | null
           is_shiny: boolean | null
+          iv_atk_esp: number | null
+          iv_atk_fis: number | null
+          iv_def: number | null
+          iv_def_esp: number | null
+          iv_hp: number | null
           iv_percent: number | null
+          iv_speed: number | null
           lance_minimo: number | null
           level: number | null
           melhor_oferta: number | null
           modo: string | null
+          nature: string | null
           ofertas: number | null
           poke_uid: string | null
           price: number | null
@@ -9039,7 +9056,10 @@ export type Database = {
           currency: string
           is_shiny: boolean
           iv_faixa: string
+          maior_iv: number
           maior_nivel: number
+          menor_nivel: number
+          raridades: string[]
           recente: string
           species_id: string
           total: number
