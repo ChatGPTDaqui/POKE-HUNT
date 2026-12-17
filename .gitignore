@@ -105,3 +105,7 @@ scripts/.gerado/
 
 # Saida de bancada: relatorio gerado, nao fonte. Reproduzivel rodando a bancada.
 scripts/harness/saida/
+
+# Saida do plano de schema da CI (scripts/ci/schema-plan.mjs).
+schema-plan.json
+schema-new.txt
