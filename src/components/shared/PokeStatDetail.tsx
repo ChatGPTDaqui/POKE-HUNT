@@ -33,7 +33,12 @@ import { TypeChip } from './TypeChip'
 import { AbilityTooltip } from './AbilityTooltip'
 import { Palavra } from './Explicacao'
 import { ProximoGolpe } from './ProximoGolpe'
-import { Meter } from '@/components/game/controls'
+import { IconeDeItemNaGrade } from './IconeDeItemNaGrade'
+import { GameSelect, Meter } from '@/components/game/controls'
+import { ITENS_SEGURAVEIS, itemSeguravel } from '@/data/itensSeguraveis'
+import { efeitoDoItemDoPoke } from '@/engine/systems/itemSegurado'
+import { mudarItemDoPoke } from '@/features/bag/segurarItem'
+import { useAcaoPendente } from '@/hooks/useAcaoPendente'
 import type { AbilityCategory } from '@/data/generated/types'
 
 // Rotulo das 3 categorias reais. Antes era um ternario `physical ? ... : ...`,
@@ -105,6 +110,44 @@ const IV_LABELS: Record<string, string> = {
   hp: 'HP', atkFis: 'AF', atkEsp: 'AE', def: 'DF', defEsp: 'DE', speed: 'VL',
 }
 
+/** O item segurado, com troca ali mesmo quando o POKE e meu e estou no Hospital. */
+function ItemNaMao({ poke }: { poke: PokeInstance }) {
+  // A ficha pode estar com a copia do mundo; a da equipe/mochila e a que muda.
+  const meu = useGameStateStore((s) => s.team.find((p) => p.uid === poke.uid) ?? s.bagPokes.find((p) => p.uid === poke.uid))
+  const items = useGameStateStore((s) => s.items)
+  const cacando = useGameStateStore((s) => s.currentMapId != null)
+  const acao = useAcaoPendente()
+  const atual = itemSeguravel((meu ?? poke).itemSegurado)
+  const opcoes = meu ? Object.values(ITENS_SEGURAVEIS).filter((i) => i.id !== atual?.id && items[i.id] > 0
+    && efeitoDoItemDoPoke({ ...meu, itemSegurado: i.id }) != null) : []
+  if (!atual && !meu) return null
+  return (
+    <div className="flex flex-col gap-[.2em]">
+      <div className="flex items-center justify-between gap-[.5em]">
+        <span className="shrink-0 text-menu-muted">Item</span>
+        <span className="flex min-w-0 items-center gap-[.35em] font-medium">
+          {atual && <IconeDeItemNaGrade itemId={atual.id} nome={atual.name} tamanho="1.5em" />}
+          <span className="truncate">{atual?.name ?? 'Nenhum'}</span>
+        </span>
+      </div>
+      {atual && <p className="text-[.85em] leading-tight text-menu-muted">{atual.description}</p>}
+      {meu && (atual || opcoes.length > 0) && (cacando
+        ? <p className="text-[.8em] text-menu-muted">Volte ao Hospital para mudar o item do POKE.</p>
+        : (
+          <GameSelect aria-label="Mudar o item do POKE" value="" disabled={acao.pendingKey != null}
+            onChange={(e) => {
+              const v = e.target.value
+              if (v) void acao.run('item', () => mudarItemDoPoke(meu.uid, v === 'tirar' ? null : v))
+            }}>
+            <option value="">Mudar item…</option>
+            {atual && <option value="tirar">Tirar</option>}
+            {opcoes.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+          </GameSelect>
+        ))}
+    </div>
+  )
+}
+
 /**
  * Os TRES tracos individuais dos jogos, na ficha do POKE.
  *
@@ -160,6 +203,8 @@ function TracosIndividuais({ poke }: { poke: PokeInstance }) {
           )}
         </div>
       )}
+
+      <ItemNaMao poke={poke} />
 
       {caracteristica && (
         <div className="flex items-baseline justify-between gap-[.5em]">

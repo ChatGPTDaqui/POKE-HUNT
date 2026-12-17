@@ -53,6 +53,7 @@ import { climaAmbienteDaSala, climaDeAmbiente, tickClimaDeGolpe } from './system
 import { updateAnimations, tickAttackAnimTimers, tickCuraTimers } from './systems/animationSystem'
 import { updateAutoHeal, maybeAutoCatch, bolaDoAutoCatch, temSubstitutoDeEquipe } from './systems/autoSystem'
 /** Arremesso sem resultado: quadros do comeco da tira (voo + balanco), antes de abrir. */
+import { efeitoDoItem } from './systems/itemSegurado'
 import { grantExp, expRewardForEnemy, grantTrainerExp, applyDeathExpPenalty } from './systems/progressionSystem'
 import { awardKillLoot } from './systems/economySystem'
 import { recordKill } from './systems/farmRates'
@@ -1354,7 +1355,7 @@ export function handleEnemyDefeated(
   world: WorldState,
   enemy: EnemyEntity,
   gameState: GameStateStore,
-  opts: { silent?: boolean; manualAdvance?: boolean } = {},
+  opts: { silent?: boolean; manualAdvance?: boolean; offline?: boolean } = {},
 ): KillResult {
   const silent = opts.silent ?? false
   const player = world.player!
@@ -1380,7 +1381,10 @@ export function handleEnemyDefeated(
     }
   }
 
-  const expGain = expRewardForEnemy(enemy.poke, poke.level)
+  const efeitoNaMao = efeitoDoItem(player)
+  const expDoTreinador = expRewardForEnemy(enemy.poke, poke.level)
+  // Lucky Egg: so a EXP do POKE; a do treinador segue a tabela.
+  const expGain = Math.round(expDoTreinador * (efeitoNaMao?.expDoPoke ?? 1))
   // O nivel do TREINADOR antes da concessao. `grantTrainerExp` devolve so o
   // nivel final, e o cartao dele CONTINUA coalescendo (PH-398) — entao o
   // intervalo importa. O do POKE nao esta mais aqui: `grantExp` passou a
@@ -1391,10 +1395,12 @@ export function handleEnemyDefeated(
   player.poke = grantResult.poke
   gameState.updatePokeInstance(grantResult.poke.uid, () => grantResult.poke)
 
-  const trainerResult = grantTrainerExp(gameState.trainer, expGain)
+  const trainerResult = grantTrainerExp(gameState.trainer, expDoTreinador)
   gameState.setTrainer(trainerResult.trainer)
 
-  const loot = awardKillLoot(world.rng, gameState, enemy, world.mapDef!, lootAtivo(world.sala, world.mapDef!.itemDrops), pedraTematicaDaSala(world.sala), Boolean(world.salaSobAutoridade))
+  const loot = awardKillLoot(world.rng, gameState, enemy, world.mapDef!, lootAtivo(world.sala, world.mapDef!.itemDrops), pedraTematicaDaSala(world.sala), Boolean(world.salaSobAutoridade),
+    // Item seguravel so cai jogando: o bau offline nao sorteia.
+    { sala: opts.offline ? null : world.sala?.chave, ouro: efeitoNaMao?.ouro })
   // Champion Lance (data/nightmareMaps.ts) proibe captura explicitamente —
   // seu `noCatch` e o unico lugar que isso e setado.
   //
@@ -1916,7 +1922,7 @@ export function stepWorld(world: WorldState, dt: number, gameState: GameStateSto
     for (const enemyId of defeatedEnemyIds) {
       const enemy = world.enemies.find((e) => e.id === enemyId)
       if (!enemy) continue
-      kills.push(handleEnemyDefeated(world, enemy, gameState, { silent, manualAdvance }))
+      kills.push(handleEnemyDefeated(world, enemy, gameState, { silent, manualAdvance, offline: opts.offline }))
       enemy.deathRemovalTimer = silent ? 0 : DEATH_ANIM_GRACE_PERIOD
       // Conta pra quota da sala AQUI, e nao em quem chama: este e o unico
       // ponto de abate do jogo, entao o combate ao vivo, o catch-up de aba

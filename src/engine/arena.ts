@@ -69,8 +69,9 @@ export function sementeDaSessao(sessaoId: string): number {
 // arranham nunca travarem o servidor; empata.
 export const ARENA_TICKS_MAXIMO = 30 * 60 * 60
 
+// Item seguravel nao vale em PvP nem ginasio por enquanto (decisao de 16/12/2026).
 export function cloneParaArena(poke: PokeInstance): PokeInstance {
-  return { ...poke, hp: Math.max(1, poke.stats.hp), status: null }
+  return { ...poke, hp: Math.max(1, poke.stats.hp), status: null, itemSegurado: null }
 }
 
 export function mapaDaArena(nomeDoRival: string, arquivoDaArena: string): MapDef {

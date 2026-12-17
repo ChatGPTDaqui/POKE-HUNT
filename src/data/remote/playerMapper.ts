@@ -129,7 +129,7 @@ export function rowToOvo(r: OvoRow): Ovo {
 // compila. O cliente tipado do supabase-js infere o formato da linha a partir do
 // LITERAL passado pro `.select()`; qualquer coisa que chegue como `string`
 // generica vira `GenericStringError` e derruba todo `rowToPoke(data)` a jusante.
-export const COLUNAS_DE_POKE = 'id,species_id,location,team_slot,level,exp,hp,is_shiny,rarity,locked,nature,trait,original_trainer,status,status_turns,created_at,iv_hp,iv_atk_fis,iv_atk_esp,iv_def,iv_def_esp,iv_speed,stat_hp,stat_atk_fis,stat_atk_esp,stat_def,stat_def_esp,stat_speed,active_abilities,disabled_abilities,unlocked_abilities,golpes_de_maquina'
+export const COLUNAS_DE_POKE = 'id,species_id,location,team_slot,level,exp,hp,is_shiny,rarity,locked,nature,trait,original_trainer,status,status_turns,created_at,iv_hp,iv_atk_fis,iv_atk_esp,iv_def,iv_def_esp,iv_speed,stat_hp,stat_atk_fis,stat_atk_esp,stat_def,stat_def_esp,stat_speed,active_abilities,disabled_abilities,unlocked_abilities,golpes_de_maquina,item_segurado'
 
 /**
  * A linha como ela CHEGA depois da PH-184 — sem as colunas que pararam de vir.
@@ -268,6 +268,7 @@ export function rowToPoke(row: LinhaLidaDePoke): PokeInstance {
     // issue propria — PH-247.
     unlockedAbilities: conhecidos,
     golpesDeMaquina,
+    itemSegurado: row.item_segurado ?? null,
     // Coluna adicionada depois (migration 20260809150000): linha antiga volta
     // com o default `{}` do banco, entao nao ha migracao de dado a fazer.
     disabledAbilities: (row.disabled_abilities ?? {}) as Record<string, boolean>,
@@ -537,6 +538,8 @@ export function pokeToRow(userId: string, poke: PokeInstance, location: 'team' |
     stat_def: poke.stats.def, stat_def_esp: poke.stats.defEsp, stat_speed: poke.stats.speed,
     unlocked_abilities: poke.unlockedAbilities,
     golpes_de_maquina: poke.golpesDeMaquina ?? [],
+    // `item_segurado` NAO entra de proposito: so a RPC `segurar_item` grava a
+    // coluna. Um save com copia velha apagaria (ou duplicaria) o item.
     // `?? null` pelo mesmo motivo de `original_trainer` acima. NULL aqui tem
     // significado proprio (nunca configurado) e nao pode virar '{}'.
     active_abilities: poke.activeAbilities ?? null,

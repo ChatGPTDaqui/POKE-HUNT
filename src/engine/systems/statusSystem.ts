@@ -24,6 +24,7 @@ import {
 import type { StatChange } from '@/data/generated/types'
 import type { Ability } from '@/data/abilities'
 import type { WorldEntity, Escudos, ClimaTipo } from '../types'
+import { efeitoDoItem } from './itemSegurado'
 import { heal, VFX_CURA_DURACAO } from '../entity'
 import { traitDoPoke, type TraitId } from '@/data/traits'
 import {
@@ -610,6 +611,7 @@ export function limparEstadoVolatil(entity: WorldEntity): void {
     }
   }
   entity.estagioDeCritico = undefined
+  entity.repeticaoDoItem = undefined
   entity.proximoGolpeCriticoGarantido = undefined
   // Golpes de tick volatil novos (leech_seed/curse/nightmare/ingrain/aqua_ring)
   // sao a mesma familia de "some no fim da batalha" do statusVolatil/estagios
@@ -663,6 +665,8 @@ function danoDeClimaPorTurno(clima: ClimaTipo | null, hpMax: number, tipo1: stri
 export interface TickDeStatus {
   /** Dano de veneno/queimadura aplicado neste turno (0 se nenhum). */
   dano: number
+  /** Status que o proprio item colocou no portador neste turno. */
+  entrou?: StatusCondition
   /** Status que sairam sozinhos neste turno (sono acabou, descongelou, ...). */
   expirados: StatusCondition[]
   /**
@@ -819,6 +823,7 @@ export function tickStatus(rng: Rng, entity: WorldEntity, dt: number, clima: Cli
     // "protege contra o dano do clima" na propria descricao. Magic Guard entra
     // pela regra geral dela (so dano DIRETO de golpe).
     const imuneAoClima = Boolean(traitDaEntidade && TRAIT_IMUNE_A_DANO_DE_CLIMA.has(traitDaEntidade))
+      || Boolean(efeitoDoItem(entity)?.imuneAClimaEPo)
     if (!imuneAoClima) {
       dano += danoDeClimaPorTurno(clima, entity.poke.stats.hp, especie.type, especie.type2)
     }
@@ -919,6 +924,17 @@ export function tickStatus(rng: Rng, entity: WorldEntity, dt: number, clima: Cli
     heal(entity, Math.max(1, Math.round(entity.poke.stats.hp * entity.regenPercent)))
   }
 
+  // ITEM SEGURAVEL de fim de turno: Leftovers e Black Sludge (que fere quem nao
+  // e do tipo dela). Antes do Magic Guard, que zera o dano de turno.
+  const item = efeitoDoItem(entity)
+  if (item?.curaPorTurno) {
+    const { fracao, soTipo, danoNosOutros } = item.curaPorTurno
+    const especie = SPECIES[entity.poke.speciesId]
+    const aproveita = !soTipo || especie.type === soTipo || especie.type2 === soTipo
+    if (!aproveita) dano += Math.max(1, Math.round(entity.poke.stats.hp * (danoNosOutros ?? 0)))
+    else if (!((entity.curaBloqueadaAte ?? 0) > 0)) heal(entity, Math.max(1, Math.round(entity.poke.stats.hp * fracao)))
+  }
+
   // Yawn (Fase 12): sono ATRASADO em 1 turno. `aplicarStatus` (nao um
   // assignment direto) porque o sono ainda respeita imunidade de trait/
   // reaplicacao no momento em que realmente pega — exatamente como nos jogos,
@@ -958,7 +974,14 @@ export function tickStatus(rng: Rng, entity: WorldEntity, dt: number, clima: Cli
     }
   }
 
-  return { dano, expirados, drenoParaOrigem, pereceu }
+  // TOXIC ORB / FLAME ORB: por ultimo, entao o status comeca a doer no turno
+  // seguinte, como nos jogos. Passa por `aplicarStatus`: tipo e habilidade
+  // imunes continuam imunes.
+  const entrou = item?.statusNoPortador && !entity.poke.status
+    ? aplicarStatus(rng, entity, item.statusNoPortador, 100, undefined, clima)?.tipo
+    : undefined
+
+  return { dano, expirados, drenoParaOrigem, pereceu, entrou }
 }
 
 export type ResultadoDaAcao =

@@ -278,6 +278,14 @@ const DESPACHO: Record<string, Despacho> = {
     chamar: rpc('ensinar_tm', a => ({ p_item_id: a.itemId, p_poke_id: a.pokeUid })),
     aoSucesso: async a => { await Promise.all([refetchItem(a.itemId as string), refetchPoke(a.pokeUid as string)]) },
   },
+  // `itemId` null = so tirar. `itemAnterior` e so pro refetch do que voltou.
+  segurarItem: {
+    chamar: rpc('segurar_item', a => ({ p_poke_id: a.pokeUid, p_item_id: a.itemId ?? null })),
+    aoSucesso: async a => {
+      const ids = [a.itemId, a.itemAnterior].filter((i): i is string => typeof i === 'string')
+      await Promise.all([...ids.map(refetchItem), refetchPoke(a.pokeUid as string)])
+    },
+  },
   comprarItem: {
     chamar: rpc('comprar_item', (a) => ({ p_item_id: a.itemId, p_qtd: a.qtd })),
     aoSucesso: async (a) => { await Promise.all([refetchGold(), refetchItem(a.itemId as string)]) },
