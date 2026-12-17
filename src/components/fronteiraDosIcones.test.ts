@@ -1,17 +1,7 @@
-// PH-127 — Lucide fica dentro dos primitivos gerados; o app usa Phosphor.
-//
-// O projeto tem duas bibliotecas de icone de proposito, e a razao esta em
-// `docs/12-decisoes-descartadas.md#unificar-as-duas-bibliotecas-de-icone`:
-// `src/components/ui/*` e GERADO pela CLI do shadcn, e Lucide e o que ela emite.
-// Editar aqueles arquivos a mao para "unificar" desfaz na proxima vez que
-// alguem rodar a CLI.
-//
-// Isto e um teste, e nao so a nota no doc, porque a nota nao segura nada: a
-// regra "Lucide nao sai de `ui/`" so vale enquanto alguem lembra dela, e o
-// README de `docs/` e explicito sobre o que acontece com documento assim. O
-// custo de errar e baixo e invisivel — mais uma biblioteca de icone no bundle,
-// dois estilos de traco na mesma tela — que e justamente o tipo de coisa que
-// ninguem nota numa revisao.
+// O app usa Phosphor e so Phosphor. O Lucide vinha com os primitivos do shadcn
+// que ninguem usava; eles e o pacote sairam em 17/12/2026. Este teste segura a
+// volta dele (rodar a CLI do shadcn de novo, por exemplo): mais uma biblioteca
+// de icone no bundle e dois estilos de traco na mesma tela.
 import { describe, expect, it } from 'vitest'
 
 // `import.meta.glob` com `?raw`: `src/` nao tem os types de node, mesma razao
@@ -27,28 +17,17 @@ const FONTES = import.meta.glob('/src/**/*.{ts,tsx}', {
 
 const ARQUIVOS = Object.keys(FONTES).map((k) => ({ caminho: k.replace(/\\/g, '/'), fonte: FONTES[k] }))
 
+const IMPORTA_PHOSPHOR = /from\s+['"]@phosphor-icons\/react/
 const IMPORTA_LUCIDE = /from\s+['"]lucide-react['"]/
-const PRIMITIVOS = '/src/components/ui/'
 
 describe('fronteira das bibliotecas de icone (PH-127)', () => {
-  // Guarda anti-teste-vacuo: sem arquivo lido, e sem NENHUM uso de Lucide
-  // conhecido, o teste abaixo passaria sem olhar nada.
-  it('o glob leu o codigo e achou os usos esperados de Lucide', () => {
+  // Guarda anti-teste-vacuo: sem arquivo lido, o teste abaixo nao olharia nada.
+  it('o glob leu o codigo e achou usos de Phosphor', () => {
     expect(ARQUIVOS.length).toBeGreaterThan(100)
-    const comLucide = ARQUIVOS.filter((a) => IMPORTA_LUCIDE.test(a.fonte))
-    expect(comLucide.length).toBeGreaterThan(0)
+    expect(ARQUIVOS.some((a) => IMPORTA_PHOSPHOR.test(a.fonte))).toBe(true)
   })
 
-  it('Lucide nao e importado fora de src/components/ui/', () => {
-    const foraDoLugar = ARQUIVOS
-      .filter((a) => IMPORTA_LUCIDE.test(a.fonte) && !a.caminho.startsWith(PRIMITIVOS))
-      .map((a) => a.caminho)
-
-    expect(
-      foraDoLugar,
-      'importe de @phosphor-icons/react — Lucide existe so para os primitivos gerados pela CLI ' +
-        'do shadcn (docs/12-decisoes-descartadas.md). Um primitivo copiado pra dentro de tela ' +
-        'aparece exatamente assim.',
-    ).toEqual([])
+  it('Lucide nao e importado em lugar nenhum', () => {
+    expect(ARQUIVOS.filter((a) => IMPORTA_LUCIDE.test(a.fonte)).map((a) => a.caminho)).toEqual([])
   })
 })
