@@ -3,6 +3,8 @@
 import type { Dicionario } from '../tradutor'
 
 const ES: Dicionario = {
+  "POKE surgem com mais estilo": "Los POKE aparecen con más estilo",
+  "Quando um POKE aparece no mapa, um círculo mágico na cor da raridade se abre no chão, feixes de luz sobem e ele se materializa com um clarão.": "Cuando un POKE aparece en el mapa, un círculo mágico del color de su rareza se abre en el suelo, suben haces de luz y se materializa con un destello.",
   "Mercado mostra o POKE de verdade": "El Mercado muestra el POKE real",
   "A raridade mítica agora é prismática, com as cores do arco-íris em todos os menus.": "La rareza mítica ahora es prismática, con los colores del arcoíris en todos los menús.",
   "No Mercado, cada grupo mostra as raridades à venda, e a bolha de cada anúncio traz raridade, IV, nível e os atributos do próprio POKE.": "En el Mercado, cada grupo muestra las rarezas a la venta, y la burbuja de cada anuncio trae rareza, IV, nivel y los atributos del propio POKE.",
