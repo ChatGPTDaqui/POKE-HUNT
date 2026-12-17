@@ -29,6 +29,7 @@ import { formatarPrazoEmTurnos, TEXTO_DE_RITMO_CONTINUO } from './textoDeEstagio
 import { ABATES_POR_SALA } from './biomas'
 import { SALAS_POR_ESTAGIO } from './estagios'
 import {
+  GOLPES_DO_BUFF_DE_ATAQUE,
   SEGUNDOS_DE_IMUNIDADE_APOS_CURA,
   ehVolatil,
   nomeDoStatus,
@@ -73,17 +74,17 @@ export const GLOSSARIO = {
       'HP nunca é afetado por natureza, em nenhuma das 25.',
       'Não muda nunca: é sorteada no nascimento e vale pro resto da vida daquele POKE.',
     ],
-    wiki: 'Pokedex',
+    wiki: 'Combate › Natureza',
   },
 
   habilidade: {
     titulo: 'Habilidade',
     corpo: [
       'Efeito passivo, sempre ligado — não gasta ação e não precisa ser usado. Cada espécie tem uma lista possível, e o POKE sorteia UMA no nascimento.',
-      `Toda espécie tem também uma habilidade OCULTA, com ${pct(CHANCE_DE_TRAIT_OCULTA)} de chance no nascimento.`,
+      `Muitas espécies têm também uma habilidade OCULTA, com ${pct(CHANCE_DE_TRAIT_OCULTA)} de chance no nascimento.`,
       'Dois POKE da mesma espécie podem ter habilidades diferentes.',
     ],
-    wiki: 'Habilidades',
+    wiki: 'Combate › Natureza',
   },
 
   caracteristica: {
@@ -92,7 +93,7 @@ export const GLOSSARIO = {
       'A frase é uma PISTA: aponta qual atributo tem o IV mais alto deste POKE.',
       'Sai só dos IVs — nada é sorteado por cima. Dois POKE com os mesmos IVs têm sempre a mesma frase.',
     ],
-    wiki: 'Pokedex',
+    wiki: 'Combate › Natureza',
   },
 
   iv: {
@@ -102,7 +103,7 @@ export const GLOSSARIO = {
       `${IV_MAX} é o teto — um IV nesse valor aparece em verde na ficha.`,
       'Não sobe com nível nem com item: o que nasceu é o que fica.',
     ],
-    wiki: 'Pokedex',
+    wiki: 'Combate › Natureza',
   },
 
   raridade: {
@@ -183,9 +184,9 @@ export const GLOSSARIO = {
     titulo: 'Alteração de atributo',
     corpo: [
       'Golpes como Dança das Espadas mexem um atributo em degraus, de -6 a +6, só durante a luta.',
-      'Zera ao sair da hunt ou ao trocar de POKE — diferente de status, que fica.',
+      `Seu próprio aumento de Ataque vale por ${GOLPES_DO_BUFF_DE_ATAQUE} golpes; os outros passam com o tempo. Tudo zera ao sair da hunt ou ao trocar de POKE — diferente de status, que fica.`,
     ],
-    wiki: 'Status',
+    wiki: 'Combate › Status',
   },
 
   // --- Mundo e economia (PH-165) --------------------------------------------
@@ -200,7 +201,7 @@ export const GLOSSARIO = {
       'A cada sala o cenário muda e os selvagens sobem de nível — a hunt afunda conforme você limpa.',
       `Limpar a última fecha o estágio: você enfrenta o Lord dele e o estágio seguinte abre.`,
     ],
-    wiki: 'Hunts',
+    wiki: 'Mundo',
   },
 
   subBioma: {
@@ -230,16 +231,16 @@ export const GLOSSARIO = {
       'Sala com Guardião ou Lord não avança só com as vitórias: enquanto ele estiver vivo, ela fica parada mesmo com a barra cheia.',
       'O Lord é o último do estágio, e derrotar ele é o que libera o estágio seguinte daquele bioma.',
     ],
-    wiki: 'Hunts',
+    wiki: 'Mundo',
   },
 
   carteira: {
     titulo: 'Ouro e diamante',
     corpo: [
-      'Ouro sai de vitória, de item vendido e do Mercado. É com ele que se compra na Loja e se paga o Hospital.',
-      'Diamante é a moeda rara: ele não cai de vitória.',
+      'Ouro sai de vitória, de POKE ou item vendido e do Mercado. É com ele que se compra na Loja.',
+      'Diamante é a moeda rara: ele não cai de vitória. Vem do Diário e do Mercado.',
     ],
-    wiki: 'Economia',
+    wiki: 'Progresso',
   },
 } satisfies Record<string, Verbete>
 
@@ -339,7 +340,7 @@ export function verbeteDoStatus(status: StatusAtivo | StatusCondition): Verbete 
       : `Sobrevive entre combates. Curar dá ${SEGUNDOS_DE_IMUNIDADE_APOS_CURA}s de imunidade a novo status.`,
   )
 
-  return { titulo: nomeDoStatus(tipo), corpo, wiki: 'Status' }
+  return { titulo: nomeDoStatus(tipo), corpo, wiki: 'Combate › Status' }
 }
 
 /** O que este atributo faz numa luta. Sem numero: quem quer numero le a ficha. */
@@ -382,7 +383,7 @@ export function verbeteDoTipoDoGolpe(tipo: ElementType): Verbete {
   const { immune } = typeMatchups(comoEspecie)
   if (immune.length) corpo.push(`Não afeta ${lista(immune)}.`)
   corpo.push(GLOSSARIO.stab.corpo[0])
-  return { titulo: tipo, corpo, wiki: 'Tipos' }
+  return { titulo: tipo, corpo, wiki: 'Combate › Tipos' }
 }
 
 /**
@@ -406,5 +407,5 @@ export function verbeteDosTiposDaEspecie(species: Species): Verbete {
   if (aguenta.length) corpo.push(`Em troca, ${aguenta.join(', ')}.`)
   if (!corpo.length) corpo.push('Sem fraqueza nem resistência a tipo nenhum.')
   const tipos = [species.type, species.type2].filter(Boolean).join(' / ')
-  return { titulo: tipos, corpo, wiki: 'Tipos' }
+  return { titulo: tipos, corpo, wiki: 'Combate › Tipos' }
 }

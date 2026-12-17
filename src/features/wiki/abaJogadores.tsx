@@ -16,10 +16,43 @@
 // PUBLICA — ela vai no bundle do cliente. O que entra aqui e a regra que o
 // jogador precisa pra jogar, nunca o numero que ele precisaria pra burlar.
 import { WikiCard } from './WikiCard'
+import { TOPICOS_DO_PVP } from '@/features/pvp/topicosDoPvp'
+import {
+  DESAFIOS_POR_DIA, FAIXAS_DE_GINASIO, MANDATO_EM_DIAS, MAXIMO_DA_MESMA_ESPECIE, REPASSE_DO_LIDER,
+  TAMANHO_DA_EQUIPE_DE_GINASIO, TIPOS_DE_GINASIO,
+} from '@/data/ginasios'
+
+const fmt = new Intl.NumberFormat('pt-BR')
+const TAXAS = FAIXAS_DE_GINASIO.map((f) => f.taxa)
 
 export function JogadoresTab() {
   return (
     <div className="space-y-2">
+      <WikiCard title="PvP: Arena e amistoso">
+        <ul className="flex flex-col gap-[.3em] pl-[1.1em]" style={{ listStyleType: 'disc' }}>
+          {TOPICOS_DO_PVP.map((t) => (
+            <li key={t.titulo}><b>{t.titulo}</b> — <span>{t.texto}</span></li>
+          ))}
+          <li>Itens seguráveis não valem no PvP.</li>
+        </ul>
+      </WikiCard>
+
+      <WikiCard title="Ginásios">
+        {`São ${TIPOS_DE_GINASIO.length} tipos em ${FAIXAS_DE_GINASIO.length} ligas, do nível ${FAIXAS_DE_GINASIO[0].nivel} ao ${FAIXAS_DE_GINASIO[FAIXAS_DE_GINASIO.length - 1].nivel}. Abra na aba Ginásios da tela Hunt.`}
+        <ul className="mt-[.4em] flex flex-col gap-[.3em] pl-[1.1em]" style={{ listStyleType: 'disc' }}>
+          <li>{`Você desafia com ${TAMANHO_DA_EQUIPE_DE_GINASIO} POKEs, no máximo ${MAXIMO_DA_MESMA_ESPECIE} da mesma espécie. A luta é automática.`}</li>
+          <li>{`São ${DESAFIOS_POR_DIA} desafios por dia. A taxa vai de ${fmt.format(TAXAS[0])} a ${fmt.format(TAXAS[TAXAS.length - 1])} de ouro e não volta.`}</li>
+          <li>
+            <b>Duelo pela insígnia</b> — vença a equipe do ginásio para ganhar a insígnia daquele tipo e liga.
+          </li>
+          <li>
+            <b>Duelo para destronar</b> — vença a equipe do líder atual para tomar o lugar dele.
+          </li>
+          <li>{`O mandato de líder dura até ${MANDATO_EM_DIAS} dias. Quem perde para um líder jogador deixa ${Math.round(REPASSE_DO_LIDER * 100)}% da taxa para ele.`}</li>
+          <li>Os POKEs da defesa ficam trancados enquanto defendem, e itens seguráveis não valem.</li>
+        </ul>
+      </WikiCard>
+
       <WikiCard title="O Mercado tem dois modelos, e a diferença é o que se negocia">
         Item e POKE não são a mesma coisa, então o Mercado trata os dois de formas diferentes:
         <ul className="mt-[.4em] flex flex-col gap-[.35em] pl-[1.1em]" style={{ listStyleType: 'disc' }}>
@@ -30,11 +63,14 @@ export function JogadoresTab() {
             barata e recebe o troco na hora.
           </li>
           <li>
-            <b>POKE — anúncio de preço fixo.</b> Cada POKE é único (IV, raridade, shiny, nível), e não existe
-            "melhor preço" entre coisas diferentes. Você anuncia por um valor, em ouro ou diamante, e quem
-            quiser paga aquilo.
+            <b>POKE — anúncio.</b> Cada POKE é único (IV, raridade, shiny, nível), e não existe
+            "melhor preço" entre coisas diferentes. Você escolhe entre três modos: preço fixo, Somente
+            Lance ou leilão, em ouro ou diamante.
           </li>
         </ul>
+        <div className="mt-[.5em]">
+          Venda em ouro paga uma taxa de 5%, descontada de quem vende. Venda em diamante não tem taxa.
+        </div>
       </WikiCard>
 
       <WikiCard title="Anunciar tira do seu inventário AGORA — e isso não é bug">
@@ -57,6 +93,12 @@ export function JogadoresTab() {
         de empilhar. Se você tentar e receber um aviso, é isso — não é falha.
       </WikiCard>
 
+      <WikiCard title="Leilão de POKE">
+        No leilão você define o lance inicial, o aumento mínimo e o prazo de 6, 12 ou 24 horas. No fim do prazo o
+        maior lance leva, sem precisar da sua confirmação, e não dá para retirar o POKE depois do primeiro lance. Quem
+        é superado recebe o valor de volta na hora.
+      </WikiCard>
+
       <WikiCard title="Troca — cara a cara, com confirmação dos dois lados">
         Além do Mercado existe a <b>Troca direta</b>: você convida outro jogador (pelo Ranking, pelo perfil ou
         pelo chat), os dois põem o que vão dar na mesa, e a troca só acontece quando <b>os dois confirmam</b>.
@@ -76,6 +118,10 @@ export function JogadoresTab() {
       </WikiCard>
 
       <WikiCard title="Chat Mundo">
+        O chat tem uma aba para a conversa e outra para as <b>Capturas</b>. Quando alguém captura um shiny, todos
+        os jogadores são avisados.
+        <br />
+        <br />
         Um canal só, para todos os jogadores, em tempo real. Dá pra <b>anexar um POKE seu</b> na mensagem, e o
         que vai é um <b>retrato</b> dele — os atributos do momento em que você postou. Se ele evoluir, subir de
         nível ou for vendido depois, a mensagem antiga continua mostrando como ele era, e isso é intencional:

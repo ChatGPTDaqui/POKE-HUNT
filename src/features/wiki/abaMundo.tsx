@@ -244,7 +244,8 @@ export function MundoTab() {
         Por padrão o jogo <b>repete</b> o estágio em que você está em vez de avançar sozinho ao vencer o Lord.
         Isso é escolha de desenho, não esquecimento: num jogo idle o normal é você deixar rodando no lugar que
         escolheu pela espécie que caça ali, e avançar sozinho te tiraria de lá. O interruptor{' '}
-        <b>"avançar de estágio"</b> fica no painel de Automações, junto do avanço manual de sala.
+        <b>"avançar de estágio"</b> fica na trilha do bioma, na tela Hunt, ao lado de
+        <b>"recuar se perder"</b>, que volta um estágio quando seu POKE é derrotado 3 vezes em 15 segundos.
       </WikiCard>
 
       <WikiCard title="O clima da sala">
@@ -283,14 +284,13 @@ export function MundoTab() {
 
       <WikiCard title="Modo Pesadelo — o espelho de nível alto">
         Toda caçada normal tem um espelho no <b>Modo Pesadelo</b>, liberado ao vencer o Campeão Lance e sem custo. Os
-        níveis são os da hunt original <b>+{LEVEL_OFFSET}</b> — cada um dos 10 estágios de bioma ganha sua
-        própria faixa de Lv {PRIMEIRO_ESTAGIO[0] + LEVEL_OFFSET} a {TETO_DO_MODO_NORMAL + LEVEL_OFFSET}. Seu progresso é independente do Mundo.
+        níveis são os da hunt original <b>+{LEVEL_OFFSET}</b> — cada um dos 10 estágios de bioma ganha seus
+        próprios níveis, de Lv {PRIMEIRO_ESTAGIO[0] + LEVEL_OFFSET} a {TETO_DO_MODO_NORMAL + LEVEL_OFFSET}. Seu progresso é independente do Mundo.
         <br />
         <br />
         O Pesadelo também é a única casa das <b>hunts BOSS</b>: os <b>{LEGENDARY_SPECIES_IDS.length} POKEs
         lendários</b> não aparecem em nenhuma caçada normal. Cada um é um confronto único de{' '}
-        <b>Lv {BOSS_LEVEL}</b>, sem respawn, e em campo eles são desenhados maiores que o normal pra refletir
-        o tamanho da luta. Morrer numa hunt BOSS é definitivo — você volta pro Hospital — e{' '}
+        <b>Lv {BOSS_LEVEL}</b>, sem respawn e sem captura. Morrer numa hunt BOSS é definitivo — você volta pro Hospital — e{' '}
         <b>as automações de poção e revive não agem lá</b>, qualquer que seja sua configuração.
       </WikiCard>
 

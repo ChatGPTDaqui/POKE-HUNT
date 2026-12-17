@@ -319,7 +319,7 @@ describe('o portao do Campeao Lance', () => {
     expect(biomasFaltandoParaOLance(p)).toEqual(['igneo'])
     // Com poucos faltando, a mensagem NOMEIA quais — "bloqueado" sem dizer o
     // que fazer e o defeito que o gate de estagio corrigiu.
-    expect(bloqueioDoLance(p)).toContain('Igneo')
+    expect(bloqueioDoLance(p)).toContain('Ígneo')
   })
 
   it('o 12o completar libera', () => {

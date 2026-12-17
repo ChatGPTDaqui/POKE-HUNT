@@ -15,13 +15,14 @@ const tipos = PROGRESSO.tiposEspecialidade
   lead="O que faz um POKE e a sua conta crescerem."
 >
   <nav class="frame toc" aria-label="Nesta página">
-    <a href="#nivel">Nível e equipe</a><a href="#captura">Captura</a><a href="#economia">Economia</a><a href="#evolucao">Evolução</a><a href="#especialidades">Especialidades</a><a href="#ovos">Contratos e ovos</a><a href="#telas">Pokédex e Calculadora</a>
+    <a href="#nivel">Nível e equipe</a><a href="#captura">Captura</a><a href="#economia">Economia</a><a href="#evolucao">Evolução</a><a href="#especialidades">Especialidades</a><a href="#ovos">Contratos e ovos</a><a href="#diario">Diário e conquistas</a><a href="#offline">Farm offline</a><a href="#telas">Pokédex e Calculadora</a>
   </nav>
 
   <section id="nivel">
     <h2>Nível, EXP e equipe</h2>
     <ul class="rules">
       <li>O POKE em campo ganha EXP por abate e sobe sozinho. A <b>Equipe</b> tem até <b>{MUNDO.equipe}</b> POKEs; só um fica em campo e ganha a EXP.</li>
+      <li>Selvagem de nível mais baixo rende a EXP cheia; de nível mais alto, rende um bônus.</li>
       <li>A curva do POKE é mais lenta que a do Treinador. Um nível pode não mover atributo nenhum: não é bug.</li>
       <li>Até <b>{COMBATE.golpesAtivos}</b> golpes ativos por POKE. Trocar quais estão ativos só fora de uma caçada.</li>
     </ul>
@@ -61,7 +62,7 @@ const tipos = PROGRESSO.tiposEspecialidade
     <ul class="rules">
       <li>A maioria evolui por nível: o botão aparece na Equipe. Com mais de um destino (Eevee tem cinco), <b>você escolhe</b>.</li>
       <li>Evoluções por troca ou item viraram <b>evolução especial</b>: nível {PROGRESSO.evolucaoEspecialNivel} + {PROGRESSO.evolucaoEspecialPedras} Pedras do tipo do caminho (Flareon cobra FIRE) ou do tipo primário da espécie.</li>
-      <li>Evoluir tarde não perde golpe, e um POKE evoluído nunca de-evolui.</li>
+      <li>O POKE evoluído mantém os golpes das formas anteriores. Evoluir tarde não perde golpe, e um POKE evoluído nunca de-evolui.</li>
     </ul>
   </section>
 
@@ -110,6 +111,25 @@ const tipos = PROGRESSO.tiposEspecialidade
         </tbody>
       </table>
     </div>
+  </section>
+
+  <section id="diario">
+    <h2>Diário, conquistas e títulos</h2>
+    <ul class="rules">
+      <li><b>Login do mês:</b> um prêmio por dia em que você coleta. Perder um dia não zera nada.</li>
+      <li><b>Metas do dia:</b> prêmios ao chegar a {PROGRESSO.metasDoDia.map((n) => fmt.format(n)).join(', ')} vitórias. Aqui e no login saem os diamantes do jogo.</li>
+      <li><b>Conquistas:</b> {PROGRESSO.conquistas} no total. Elas e as Especialidades liberam títulos para o seu nome.</li>
+    </ul>
+  </section>
+
+  <section id="offline">
+    <h2>Farm offline</h2>
+    <ul class="rules">
+      <li>Saiu do jogo com uma hunt aberta? Ela vira um <b>baú</b> que enche por até <b>12 horas</b>. Ao voltar, abra para receber EXP, ouro, itens e capturas.</li>
+      <li>Paga <b>metade</b> do que o POKE que estava em campo rende naquela hunt.</li>
+      <li>Usa suas poções e revives, e para de encher quando eles não bastam.</li>
+      <li>Se você sair da hunt antes de fechar o jogo, não há baú. Itens seguráveis não caem nele.</li>
+    </ul>
   </section>
 
   <section id="telas">

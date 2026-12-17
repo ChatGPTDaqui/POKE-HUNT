@@ -45642,7 +45642,7 @@ var BIOMAS = [
 			},
 			{
 				chave: "seabed",
-				nome: "Leito Oceanico",
+				nome: "Leito Oceânico",
 				peso: 3,
 				loot: "profundo"
 			},
@@ -45713,7 +45713,7 @@ var BIOMAS = [
 			},
 			{
 				chave: "swamp",
-				nome: "Pantano",
+				nome: "Pântano",
 				peso: 6,
 				loot: "remoto",
 				bg: {
@@ -45788,7 +45788,7 @@ var BIOMAS = [
 	},
 	{
 		chave: "aridos",
-		nome: "Aridos",
+		nome: "Áridos",
 		tipo: "GROUND",
 		bg: {
 			primary: "#5c4a30",
@@ -45863,7 +45863,7 @@ var BIOMAS = [
 	},
 	{
 		chave: "subterraneo",
-		nome: "Subterraneo",
+		nome: "Subterrâneo",
 		tipo: "ROCK",
 		bg: {
 			primary: "#3a3340",
@@ -45961,7 +45961,7 @@ var BIOMAS = [
 	},
 	{
 		chave: "gelido",
-		nome: "Gelido",
+		nome: "Gélido",
 		tipo: "ICE",
 		bg: {
 			primary: "#33505e",
@@ -46048,7 +46048,7 @@ var BIOMAS = [
 	},
 	{
 		chave: "igneo",
-		nome: "Igneo",
+		nome: "Ígneo",
 		tipo: "FIRE",
 		bg: {
 			primary: "#5a2a1e",
@@ -46058,7 +46058,7 @@ var BIOMAS = [
 		subBiomas: [
 			{
 				chave: "volcano",
-				nome: "Vulcao",
+				nome: "Vulcão",
 				peso: 10,
 				loot: "remoto"
 			},
@@ -46133,7 +46133,7 @@ var BIOMAS = [
 		subBiomas: [
 			{
 				chave: "metropolis",
-				nome: "Metropole",
+				nome: "Metrópole",
 				peso: 10,
 				loot: "civilizado",
 				bg: {
@@ -46144,7 +46144,7 @@ var BIOMAS = [
 			},
 			{
 				chave: "slum",
-				nome: "Cortico",
+				nome: "Cortiço",
 				peso: 6,
 				loot: "civilizado",
 				bg: {
@@ -46252,7 +46252,7 @@ var BIOMAS = [
 			},
 			{
 				chave: "factory",
-				nome: "Fabrica",
+				nome: "Fábrica",
 				peso: 6,
 				loot: "civilizado"
 			},
@@ -46306,7 +46306,7 @@ var BIOMAS = [
 		subBiomas: [
 			{
 				chave: "ruins",
-				nome: "Ruinas",
+				nome: "Ruínas",
 				peso: 10,
 				loot: "remoto",
 				bg: {
@@ -46323,7 +46323,7 @@ var BIOMAS = [
 			},
 			{
 				chave: "fairy-cave",
-				nome: "Gruta Feerica",
+				nome: "Gruta Feérica",
 				peso: 3,
 				loot: "profundo",
 				bg: {
@@ -46392,7 +46392,7 @@ var BIOMAS = [
 		subBiomas: [
 			{
 				chave: "graveyard",
-				nome: "Cemiterio",
+				nome: "Cemitério",
 				peso: 10,
 				loot: "remoto"
 			},
