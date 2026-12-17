@@ -3,6 +3,8 @@
 import type { Dicionario } from '../tradutor'
 
 const EN: Dicionario = {
+  "POKE surgem com mais estilo": "POKE spawn in style",
+  "Quando um POKE aparece no mapa, um círculo mágico na cor da raridade se abre no chão, feixes de luz sobem e ele se materializa com um clarão.": "When a POKE appears on the map, a magic circle in its rarity color opens on the ground, beams of light rise and it materializes with a flash.",
   "Mercado mostra o POKE de verdade": "The Market shows the real POKE",
   "A raridade mítica agora é prismática, com as cores do arco-íris em todos os menus.": "Mythic rarity is now prismatic, with rainbow colors in every menu.",
   "No Mercado, cada grupo mostra as raridades à venda, e a bolha de cada anúncio traz raridade, IV, nível e os atributos do próprio POKE.": "In the Market, each group shows the rarities for sale, and each listing's bubble shows rarity, IV, level and the POKE's own stats.",
