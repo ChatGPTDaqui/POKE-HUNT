@@ -3,6 +3,9 @@
 import type { Dicionario } from '../tradutor'
 
 const EN: Dicionario = {
+  "Auto-venda aparece no chat": "Auto-sell shows up in chat",
+  "Com a auto-venda ligada, cada captura vendida agora aparece no chat, com a raridade e o ouro que rendeu.": "With auto-sell on, every sold catch now shows up in chat, with its rarity and the gold it earned.",
+  "{0}{1} [{2}] capturado e vendido pela auto-venda: +# de ouro.": "{0}{1} [{2}] caught and sold by auto-sell: +# gold.",
   "e": "and",
   "desligar": "turn off",
   "nascem": "start",

@@ -1660,6 +1660,7 @@ export function handleEnemyDefeated(
     // que o jogador não tem.
     captured: Boolean(captureResult?.success && captureResult.location === 'bag'),
     capturedPoke: captureResult?.success && captureResult.location === 'bag' ? captureResult.poke : null,
+    vendidoPoke: captureResult?.success && captureResult.location === 'vendido' ? captureResult.poke : null,
     droppedItems: loot.droppedItems,
   }
 }

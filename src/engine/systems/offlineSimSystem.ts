@@ -18,6 +18,9 @@ import type { GameStateStore } from '@/stores/gameStateStore'
 import type { WorldState } from '../types'
 import { podeLevantarDoDesmaio } from './autoSystem'
 
+/** Teto da lista de vendidas por resumo: o farm offline junta horas de abates. */
+export const VENDIDAS_NO_RESUMO = 50
+
 export interface KillResult {
   /** Loot do abate MAIS o que a auto-venda rendeu neste evento, se rendeu. */
   gold: number
@@ -34,6 +37,8 @@ export interface KillResult {
   isShiny: boolean
   captured: boolean
   capturedPoke: PokeInstance | null
+  /** POKE capturado que a auto-venda vendeu na hora (nao foi para a mochila). */
+  vendidoPoke?: PokeInstance | null
   droppedItems: string[]
   /**
    * PH-169/PH-171: os 3 campos abaixo so vem preenchidos na entrada SINTETICA
@@ -93,6 +98,11 @@ export interface OfflineSimSummary {
   /** Quantas capturas a auto-venda vendeu na hora, e por quanto no total. */
   autoVendidos: number
   ouroDeAutoVenda: number
+  /**
+   * Quais capturas a auto-venda vendeu nesta janela, para o chat avisar o
+   * jogador (sugestão de 15/12/2026). Limitada a VENDIDAS_NO_RESUMO.
+   */
+  vendidos?: { uid: string; speciesId: string; level: number; isShiny: boolean; rarity: RarityKey; ouro: number }[]
   itemsGained: Record<string, number>
   itemsConsumed: Record<string, number>
   pokeLeveledUp: boolean
@@ -231,6 +241,10 @@ export function simulateWorldSeconds({
       if (result.ouroDeAutoVenda > 0) {
         summary.autoVendidos += 1
         summary.ouroDeAutoVenda += result.ouroDeAutoVenda
+        const v = result.vendidoPoke
+        if (v && (summary.vendidos ??= []).length < VENDIDAS_NO_RESUMO) {
+          summary.vendidos.push({ uid: v.uid, speciesId: v.speciesId, level: v.level, isShiny: Boolean(v.isShiny), rarity: v.rarity, ouro: result.ouroDeAutoVenda })
+        }
       }
       // POKE auto-vendido NAO entra em `captures`: essa lista alimenta o "o que
       // voce capturou" do relatorio, e listar um POKE que nao esta na mochila

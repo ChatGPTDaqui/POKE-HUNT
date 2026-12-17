@@ -13,6 +13,14 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.35',
+    date: '2026-12-17',
+    title: 'Auto-venda aparece no chat',
+    highlights: [
+      'Com a auto-venda ligada, cada captura vendida agora aparece no chat, com a raridade e o ouro que rendeu.',
+    ],
+  },
+  {
     version: '9.34',
     date: '2026-12-17',
     title: 'Wiki e textos do jogo atualizados',
