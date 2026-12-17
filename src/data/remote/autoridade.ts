@@ -673,17 +673,17 @@ function tratarEncerramento(motivo: string | null | undefined): void {
  */
 let liquidacaoEmVoo: Promise<void> | null = null
 
-export function liquidar(): Promise<void> {
+export function liquidar(chefe = false): Promise<void> {
   if (liquidacaoEmVoo) return liquidacaoEmVoo
-  liquidacaoEmVoo = liquidarAgora().finally(() => { liquidacaoEmVoo = null })
+  liquidacaoEmVoo = liquidarAgora(chefe).finally(() => { liquidacaoEmVoo = null })
   return liquidacaoEmVoo
 }
 
-async function liquidarAgora(): Promise<void> {
+async function liquidarAgora(chefe = false): Promise<void> {
   if (!servidorAtivo()) return
   try {
     const enviadoEm = performance.now()
-    const r = await servidor.flush()
+    const r = await servidor.flush(chefe)
     const itensAntes = useGameStateStore.getState().items
     aplicarEstadoDoServidor(r.estado, r.estadoParcial === true, r.resumo)
     if (r.estadoParcial === true) {
@@ -948,7 +948,7 @@ function observarQuotaDeSala(): void {
       pedidosDoChefe.n += 1
       pedidosDoChefe.ultimo = agoraChefe
       intervaloAtual = INTERVALO_FLUSH_MS
-      void liquidar()
+      void liquidar(true)
       return
     }
     if (sala.abates < ABATES_POR_SALA) return
