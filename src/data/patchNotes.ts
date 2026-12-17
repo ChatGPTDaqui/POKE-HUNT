@@ -13,6 +13,14 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.33',
+    date: '2026-12-16',
+    title: 'Guts ignora a queimadura',
+    highlights: [
+      'POKE com a habilidade Guts não perde mais dano físico quando está queimado, como na franquia. Com isso, a Flame Orb passa a ajudar esses POKEs.',
+    ],
+  },
+  {
     version: '9.32',
     date: '2026-12-16',
     title: 'Itens seguráveis',

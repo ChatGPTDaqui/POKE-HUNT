@@ -151655,7 +151655,7 @@ function computeDamage(rng, attackerEntity, defenderEntity, abilityBase, pessimi
 			atk,
 			def
 		});
-		if (isPhysical && ability.id !== "facade") dmg *= multiplicadorDeDanoFisico(attackerPoke.status?.tipo ?? null);
+		if (isPhysical && ability.id !== "facade" && attackerTrait !== "guts") dmg *= multiplicadorDeDanoFisico(attackerPoke.status?.tipo ?? null);
 		if (Boolean(ability.type) && (ability.type === attackerSpecies.type || ability.type === attackerSpecies.type2)) dmg *= stabPorTrait(attackerTrait, STAB_MULTIPLIER);
 		if (attackerTrait && LOW_HP_TRAIT_TYPE_MULTIPLIER[attackerTrait] === ability.type && attackerPoke.hp / attackerPoke.stats.hp < LOW_HP_TRAIT_HP_FRACTION) dmg *= LOW_HP_TRAIT_MULTIPLIER;
 		if (attackerEntity.flashFireAtivo && ability.type === "FIRE") dmg *= FLASH_FIRE_MULTIPLIER;
