@@ -3,6 +3,9 @@
 import type { Dicionario } from '../tradutor'
 
 const ES: Dicionario = {
+  "Auto-venda aparece no chat": "La autoventa aparece en el chat",
+  "Com a auto-venda ligada, cada captura vendida agora aparece no chat, com a raridade e o ouro que rendeu.": "Con la autoventa activada, cada captura vendida ahora aparece en el chat, con la rareza y el oro que rindió.",
+  "{0}{1} [{2}] capturado e vendido pela auto-venda: +# de ouro.": "{0}{1} [{2}] capturado y vendido por la autoventa: +# de oro.",
   "e": "y",
   "desligar": "desactivar",
   "nascem": "empiezan",
