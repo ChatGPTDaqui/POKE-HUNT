@@ -3,6 +3,10 @@
 import type { Dicionario } from '../tradutor'
 
 const EN: Dicionario = {
+  "Com um status alterado ativo, o Atk Fis sobe #%. Ignora o corte de dano da queimadura.": "With an active status condition, Phys Atk rises #%. Ignores the burn's damage cut.",
+  "Ataque Físico multiplicado por #x enquanto estiver com qualquer status. Ignora o corte de dano da queimadura.": "Physical Attack multiplied by #x while under any status. Ignores the burn's damage cut.",
+  "Guts ignora a queimadura": "Guts ignores burn",
+  "POKE com a habilidade Guts não perde mais dano físico quando está queimado, como na franquia. Com isso, a Flame Orb passa a ajudar esses POKEs.": "POKEs with the Guts ability no longer lose physical damage while burned, as in the franchise. This makes the Flame Orb helpful for them.",
   "Este POKE não é Venenoso: vai perder HP a cada turno.": "This POKE isn't Poison-type: it will lose HP every turn.",
   "Este POKE não ganha nada com o veneno: só vai perder HP.": "This POKE gains nothing from poison: it will only lose HP.",
   "Este POKE não ganha nada com a queimadura: só vai perder HP e dano físico.": "This POKE gains nothing from the burn: it will only lose HP and physical damage.",

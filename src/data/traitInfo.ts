@@ -138,7 +138,7 @@ export const DESCRICAO_DA_TRAIT: Record<string, string> = {
   friend_guard: 'Reduz o dano que os aliados recebem.',
   frisk: 'Revela o item do oponente.',
   gluttony: 'Come a Berry equipada mais cedo.',
-  guts: 'Com um status alterado ativo, o Atk Fis sobe 50%.',
+  guts: 'Com um status alterado ativo, o Atk Fis sobe 50%. Ignora o corte de dano da queimadura.',
   harvest: 'Pode recuperar a Berry usada.',
   healer: 'Pode curar o status dos aliados.',
   honey_gather: 'Pode achar Mel depois da batalha.',

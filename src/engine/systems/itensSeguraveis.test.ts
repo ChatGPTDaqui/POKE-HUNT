@@ -420,6 +420,18 @@ describe('combinacoes', () => {
     expect(80_000 - enemy.poke.hp).toBe(dano('body_slam'))
     expect(player.poke.hp).toBe(80_000)
   })
+  it('Guts ignora o corte fisico da queimadura e ainda ganha 50%; sem Guts, metade', () => {
+    const bate = (trait: string, queimado: boolean) => {
+      const { world, player, enemy } = cenario({ trait })
+      player.poke.status = queimado ? { tipo: 'burn', turnosRestantes: null } : null
+      enemy.poke.stats = { ...enemy.poke.stats, hp: 80_000 }
+      enemy.poke.hp = 80_000
+      bater(world, player, enemy, 'body_slam')
+      return 80_000 - enemy.poke.hp
+    }
+    expect(bate('guts', true) / bate('guts', false)).toBeCloseTo(1.5, 1)
+    expect(bate('pickup', true) / bate('pickup', false)).toBeCloseTo(0.5, 1)
+  })
   it('Toxic Orb liga Guts', () => {
     expect(dano('body_slam', { trait: 'guts', item: 'toxic_orb' })).toBe(dano('body_slam', { trait: 'guts' }))
     const { world, player, enemy } = cenario({ trait: 'guts', item: 'toxic_orb' })

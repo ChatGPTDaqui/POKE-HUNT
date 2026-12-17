@@ -1609,8 +1609,8 @@ function computeDamage(rng: Rng, attackerEntity: WorldEntity, defenderEntity: Wo
     // aqui, e nao na stat de Ataque, exatamente como nos jogos desde a Gen IV:
     // "a burn now technically halves the damage a burned Pokemon does with
     // physical moves" — a diferenca importa porque a stat crua continua sendo
-    // a exibida na ficha do POKE.
-    if (isPhysical && ability.id !== 'facade') dmg *= multiplicadorDeDanoFisico(attackerPoke.status?.tipo ?? null)
+    // a exibida na ficha do POKE. Facade e a habilidade Guts ignoram o corte.
+    if (isPhysical && ability.id !== 'facade' && attackerTrait !== 'guts') dmg *= multiplicadorDeDanoFisico(attackerPoke.status?.tipo ?? null)
 
     const isStab = Boolean(ability.type) && (ability.type === attackerSpecies.type || ability.type === attackerSpecies.type2)
     // ADAPTABILITY sobe o STAB de 1.5x pra 2x. Passa por `stabPorTrait` em vez
