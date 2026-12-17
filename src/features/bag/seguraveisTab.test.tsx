@@ -48,6 +48,16 @@ describe('Aba Seguráveis', () => {
     expect(screen.getByText('Nenhum POKE seu aproveita este item.')).toBeTruthy()
   })
 
+  it('avisa quando o item atrapalha o POKE escolhido, sem impedir', () => {
+    useGameStateStore.setState({ items: { black_sludge: 1 } })
+    render(<SeguraveisTab />)
+    escolher(/^Black Sludge/)
+    expect(screen.queryByText(/não é Venenoso/)).toBeNull()
+    fireEvent.change(screen.getByRole('combobox', { name: 'POKE que vai segurar o item' }), { target: { value: rattata.uid } })
+    expect(screen.getByText(/não é Venenoso/)).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Dar ao POKE' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
   it('cacando nao deixa mudar', () => {
     useGameStateStore.setState({ currentMapId: 'mata_e2' })
     render(<SeguraveisTab />)

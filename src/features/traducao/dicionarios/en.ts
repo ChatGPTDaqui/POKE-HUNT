@@ -3,6 +3,14 @@
 import type { Dicionario } from '../tradutor'
 
 const EN: Dicionario = {
+  "Este POKE não é Venenoso: vai perder HP a cada turno.": "This POKE isn't Poison-type: it will lose HP every turn.",
+  "Este POKE não ganha nada com o veneno: só vai perder HP.": "This POKE gains nothing from poison: it will only lose HP.",
+  "Este POKE não ganha nada com a queimadura: só vai perder HP e dano físico.": "This POKE gains nothing from the burn: it will only lose HP and physical damage.",
+  "Este POKE não tem golpe físico ativo: o item não aumenta o dano dele.": "This POKE has no active physical move: the item doesn't raise its damage.",
+  "Este POKE não tem golpe especial ativo: o item não aumenta o dano dele.": "This POKE has no active special move: the item doesn't raise its damage.",
+  "Com este item, o POKE só vai usar {0} de {1} golpes: {2}.": "With this item, the POKE will only use {0} of its {1} moves: {2}.",
+  "Com este item, o POKE deixa de usar: {0}.": "With this item, the POKE stops using: {0}.",
+  "Aviso na hora de entregar um item que atrapalha o POKE, dizendo o motivo.": "A warning when you give a POKE an item that holds it back, with the reason.",
   "· Nv.": "· Lv.",
   "{0} · Nv. {1}": "{0} · Lv. {1}",
   "O sol forte que o POKE provocar dura #% mais.": "Harsh sunlight caused by the POKE lasts #% longer.",

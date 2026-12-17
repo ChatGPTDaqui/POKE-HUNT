@@ -7,12 +7,14 @@ import { ITENS_SEGURAVEIS, NOME_DO_DEGRAU, ORDEM_DOS_DEGRAUS, type DegrauDoSegur
 import { RARITIES } from '@/data/rarity'
 import { SPECIES, type PokeInstance } from '@/data/pokes'
 import { pedirAcao } from '@/data/remote/autoridade'
+import { avisoDoItem } from '@/engine/systems/avisoDoItem'
 import { efeitoDoItemDoPoke } from '@/engine/systems/itemSegurado'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useAcaoPendente } from '@/hooks/useAcaoPendente'
 import { GameButton, GameCard, GameInput, GameSelect } from '@/components/game/controls'
 import { GradeDeInventario } from '@/components/game/GradeDeInventario'
 import { IconeDeItemNaGrade } from '@/components/shared/IconeDeItemNaGrade'
+import { AvisoDoItem } from '@/components/shared/AvisoDoItem'
 import { FichaDoItem } from './FichaDoItem'
 import { mudarItemDoPoke } from './segurarItem'
 import { useMochila } from './useMochila'
@@ -51,6 +53,7 @@ export function DarItemAoPoke({ itemId }: { itemId: string }) {
           {daMochila.length > 0 && <optgroup label="Mochila">{daMochila.map((p) => <option key={p.uid} value={p.uid}>{rotulo(p)}</option>)}</optgroup>}
         </GameSelect>
       </label>
+      {escolhido && <AvisoDoItem texto={avisoDoItem(escolhido, itemId)} />}
       {escolhido?.itemSegurado && <p className="text-[.75em] text-menu-muted">O item que ele segura volta para a Mochila.</p>}
       <GameButton block variant="primary" disabled={!escolhido || Boolean(mapa) || acao.pendingKey != null}
         carregando={acao.isPending('segurar')}
@@ -92,6 +95,7 @@ export function SeguraveisTab() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{it.name}</span>
                   <span className="block truncate text-menu-muted">{SPECIES[p.speciesId]?.name} · Nv. {p.level}</span>
+                  <AvisoDoItem texto={avisoDoItem(p, it.id)} />
                 </span>
                 <GameButton variant="ghost" disabled={Boolean(mapa) || acao.pendingKey != null}
                   title={mapa ? 'Volte ao Hospital para mudar o item do POKE.' : undefined}

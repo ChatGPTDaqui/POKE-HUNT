@@ -21,6 +21,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       'Eles caem dos POKEs derrotados, mas são raros. Quanto melhor o item, mais raro, e os mais fortes só caem em certos sub-biomas e salas especiais.',
       'Aba Seguráveis na Mochila para entregar, trocar e tirar no Hospital. Também dá para mudar pela ficha do POKE e negociar no Mercado.',
       'Vendeu, anunciou ou trocou o POKE? O item volta para a sua Mochila. Em PvP e ginásio os itens não valem por enquanto.',
+      'Aviso na hora de entregar um item que atrapalha o POKE, dizendo o motivo.',
     ],
   },
   {
