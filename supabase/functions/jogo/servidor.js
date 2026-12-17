@@ -68917,9 +68917,11 @@ var TRAIT_STATUS_IMUNIDADE = {
 	magma_armor: "freeze",
 	own_tempo: "confusion"
 };
-function traitBloqueiaStatus(alvo, tipo) {
-	const trait = traitDoPoke(alvo.poke);
+function traitImuneAoStatus(trait, tipo) {
 	return trait != null && TRAIT_STATUS_IMUNIDADE[trait] === tipo;
+}
+function traitBloqueiaStatus(alvo, tipo) {
+	return traitImuneAoStatus(traitDoPoke(alvo.poke), tipo);
 }
 function statusNaoVolatil(entity) {
 	return entity.poke.status ?? null;
