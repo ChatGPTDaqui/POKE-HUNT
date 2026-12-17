@@ -3,6 +3,8 @@
 import type { Dicionario } from '../tradutor'
 
 const ES: Dicionario = {
+  "· Nv.": "· Nv.",
+  "{0} · Nv. {1}": "{0} · Nv. {1}",
   "O sol forte que o POKE provocar dura #% mais.": "El sol intenso que provoque el POKE dura un #% más.",
   "A chuva que o POKE provocar dura #% mais.": "La lluvia que provoque el POKE dura un #% más.",
   "A tempestade de areia que o POKE provocar dura #% mais.": "La tormenta de arena que provoque el POKE dura un #% más.",
