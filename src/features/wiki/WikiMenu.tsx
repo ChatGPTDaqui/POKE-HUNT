@@ -693,7 +693,7 @@ const TRAITS_IMPLEMENTADAS: { id: TraitId; efeito: ReactNode }[] = [
   { id: 'huge_power', efeito: 'Ataque Físico multiplicado por 2x.' },
   { id: 'pure_power', efeito: 'Ataque Físico multiplicado por 2x.' },
   { id: 'hustle', efeito: 'Ataque Físico multiplicado por 1.5x, mas os próprios golpes FÍSICOS saem com 20% menos precisão.' },
-  { id: 'guts', efeito: 'Ataque Físico multiplicado por 1.5x enquanto estiver com qualquer status.' },
+  { id: 'guts', efeito: 'Ataque Físico multiplicado por 1.5x enquanto estiver com qualquer status. Ignora o corte de dano da queimadura.' },
   { id: 'marvel_scale', efeito: 'Defesa Física multiplicada por 1.5x enquanto estiver com qualquer status.' },
   { id: 'quick_feet', efeito: 'Enquanto estiver com qualquer status, Velocidade multiplicada por 1.5x — ignorando por completo a penalidade de velocidade que o próprio status daria (ex: Paralisia).' },
   { id: 'blaze', efeito: <>Abaixo de 1/3 do HP máximo, golpes de tipo <TypeChip type="FIRE" /> saem 1.5x mais fortes.</> },

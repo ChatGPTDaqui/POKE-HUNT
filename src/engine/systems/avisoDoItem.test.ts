@@ -39,6 +39,7 @@ describe('aviso de item que atrapalha', () => {
     expect(avisoDoItem(poke('rattata', ['tackle'], 'guts'), 'toxic_orb')).toBeNull()
     expect(avisoDoItem(poke('rattata', ['tackle'], 'immunity'), 'toxic_orb')).toBeNull()
     expect(avisoDoItem(poke('gengar', ['tackle']), 'toxic_orb')).toBeNull()
+    expect(avisoDoItem(poke('rattata', ['tackle'], 'guts'), 'flame_orb')).toBeNull()
     expect(avisoDoItem(poke('rattata', ['facade']), 'flame_orb')).toBeNull()
     expect(avisoDoItem(poke('charmeleon', ['tackle']), 'flame_orb')).toBeNull()
     expect(avisoDoItem(poke('rattata', ['tackle']), 'flame_orb')).toContain('queimadura')

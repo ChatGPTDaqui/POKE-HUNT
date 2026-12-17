@@ -11,11 +11,9 @@ import { traitDoPoke, type TraitId } from '@/data/traits'
 import { efeitoDoItemDoPoke } from './itemSegurado'
 import { traitImuneAoStatus } from './statusSystem'
 
-// Guts fica fora da queimadura: neste jogo ela corta o dano fisico pela metade
-// mesmo com a habilidade, entao o saldo da Flame Orb continua negativo.
 const APROVEITA_O_STATUS: Record<'poison' | 'burn', readonly TraitId[]> = {
   poison: ['guts', 'toxic_boost', 'poison_heal', 'marvel_scale', 'quick_feet', TRAIT_SO_DANO_DIRETO],
-  burn: ['marvel_scale', 'quick_feet'],
+  burn: ['guts', 'marvel_scale', 'quick_feet'],
 }
 
 /** O motivo de o item atrapalhar este POKE, ou null. `itemId` = item a testar. */
