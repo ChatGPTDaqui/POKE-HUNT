@@ -33,9 +33,11 @@ import { TypeChip } from './TypeChip'
 import { AbilityTooltip } from './AbilityTooltip'
 import { Palavra } from './Explicacao'
 import { ProximoGolpe } from './ProximoGolpe'
+import { AvisoDoItem } from './AvisoDoItem'
 import { IconeDeItemNaGrade } from './IconeDeItemNaGrade'
 import { GameSelect, Meter } from '@/components/game/controls'
 import { ITENS_SEGURAVEIS, itemSeguravel } from '@/data/itensSeguraveis'
+import { avisoDoItem } from '@/engine/systems/avisoDoItem'
 import { efeitoDoItemDoPoke } from '@/engine/systems/itemSegurado'
 import { mudarItemDoPoke } from '@/features/bag/segurarItem'
 import { useAcaoPendente } from '@/hooks/useAcaoPendente'
@@ -131,6 +133,7 @@ function ItemNaMao({ poke }: { poke: PokeInstance }) {
         </span>
       </div>
       {atual && <p className="text-[.85em] leading-tight text-menu-muted">{atual.description}</p>}
+      {atual && meu && <AvisoDoItem texto={avisoDoItem(meu, atual.id)} />}
       {meu && (atual || opcoes.length > 0) && (cacando
         ? <p className="text-[.8em] text-menu-muted">Volte ao Hospital para mudar o item do POKE.</p>
         : (
@@ -141,7 +144,7 @@ function ItemNaMao({ poke }: { poke: PokeInstance }) {
             }}>
             <option value="">Mudar item…</option>
             {atual && <option value="tirar">Tirar</option>}
-            {opcoes.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+            {opcoes.map((i) => <option key={i.id} value={i.id}>{avisoDoItem(meu!, i.id) ? `${i.name} ⚠` : i.name}</option>)}
           </GameSelect>
         ))}
     </div>

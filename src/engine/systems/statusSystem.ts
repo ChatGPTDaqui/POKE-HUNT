@@ -56,9 +56,12 @@ const TRAIT_STATUS_IMUNIDADE: Partial<Record<TraitId, StatusCondition>> = {
   own_tempo: 'confusion',
 }
 
-function traitBloqueiaStatus(alvo: WorldEntity, tipo: StatusCondition): boolean {
-  const trait = traitDoPoke(alvo.poke)
+export function traitImuneAoStatus(trait: TraitId | null, tipo: StatusCondition): boolean {
   return trait != null && TRAIT_STATUS_IMUNIDADE[trait] === tipo
+}
+
+function traitBloqueiaStatus(alvo: WorldEntity, tipo: StatusCondition): boolean {
+  return traitImuneAoStatus(traitDoPoke(alvo.poke), tipo)
 }
 
 export function statusNaoVolatil(entity: WorldEntity): StatusAtivo | null {
