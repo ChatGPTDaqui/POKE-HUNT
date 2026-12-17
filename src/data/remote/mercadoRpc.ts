@@ -5,6 +5,7 @@
 // so troca de onde o dado vem. RPC nunca devolve `estado` inteiro: cada
 // escrita carrega o refetch cirurgico do que ela pode ter mudado (mesma
 // decisao tomada com o usuario pro modulo de acoes, ver acoesRpc.ts).
+import { rarityRank } from '@/data/rarity'
 import { supabase } from '@/lib/supabase'
 import { ErroServidor } from './servidor'
 import { useGameStateStore } from '@/stores/gameStateStore'
@@ -633,6 +634,10 @@ export interface GrupoDaVitrine {
   anuncios: number
   aPartirDe: number | null
   maiorNivel: number
+  /** Raridades a venda no grupo, da mais rara pra mais comum. */
+  raridades: string[]
+  menorNivel: number
+  maiorIv: number | null
 }
 
 export type OrdemDaVitrine = 'preco' | 'anunciados' | 'recente' | 'nivel' | 'iv'
@@ -678,6 +683,9 @@ export async function vitrineDePokes(f: FiltroDosGrupos): Promise<{ grupos: Grup
       anuncios: Number(r.anuncios ?? 0),
       aPartirDe: r.a_partir_de == null ? null : Number(r.a_partir_de),
       maiorNivel: Number(r.maior_nivel ?? 0),
+      raridades: (Array.isArray(r.raridades) ? r.raridades.map(String) : []).sort((x: string, y: string) => rarityRank(y) - rarityRank(x)),
+      menorNivel: Number(r.menor_nivel ?? r.maior_nivel ?? 0),
+      maiorIv: r.maior_iv == null ? null : Number(r.maior_iv),
     })),
     total: Number(linhas[0]?.total ?? 0),
   }

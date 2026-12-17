@@ -12,7 +12,7 @@ import { Coin, Diamond, Gavel, MagnifyingGlass, Sliders } from '@phosphor-icons/
 import * as mercadoRpc from '@/data/remote/mercadoRpc'
 import { SPECIES } from '@/data/pokes'
 import { faceIconUrl } from '@/data/sprites'
-import { RARITIES, type RarityKey } from '@/data/rarity'
+import { RARITIES, type RarityKey, textoDaCor } from '@/data/rarity'
 import { EstadoVazio, GameButton, GameCheck, GameInput, GameSelect, Recolhivel } from '@/components/game/controls'
 import { fmt, STALE_MS } from '../utils'
 import { faixaDaPagina } from '../paginacao'
@@ -35,13 +35,17 @@ function CardDoGrupo({ grupo: g, onAbrir }: { grupo: mercadoRpc.GrupoDaVitrine; 
       speciesId={g.speciesId}
       isShiny={g.isShiny}
       ivFaixa={g.ivFaixa}
+      raridades={g.raridades}
+      nivelDe={g.menorNivel}
+      nivelAte={g.maiorNivel}
+      maiorIv={g.maiorIv}
       extras={<span className="text-[.9em] opacity-80">{`${fmt.format(g.anuncios)} à venda · clique para ver os anúncios`}</span>}
     >
     <button type="button" onClick={onAbrir} className="mc-cartao" style={{ '--mc-cor': corDaEspecie(g.speciesId) } as CSSProperties}>
       <span className="mc-cartao-canto">{fmt.format(g.anuncios)} à venda</span>
       <span className="mc-cartao-arte"><img src={faceIconUrl(g.speciesId, g.isShiny) ?? undefined} alt="" /></span>
       <span className="mc-cartao-nome" data-shiny={g.isShiny || undefined}>{SPECIES[g.speciesId]?.name ?? g.speciesId}</span>
-      <SelosDoGrupo isShiny={g.isShiny} ivFaixa={g.ivFaixa} />
+      <SelosDoGrupo isShiny={g.isShiny} ivFaixa={g.ivFaixa} raridades={g.raridades} />
       {g.aPartirDe != null ? (
         <>
           <span className="mc-cartao-de">a partir de</span>
@@ -206,7 +210,7 @@ export function ComprarPokes() {
               return next
             })}
           >
-            <span style={{ color: r.color }}>{r.label}</span>
+            <span style={textoDaCor(r.color)}>{r.label}</span>
           </GameCheck>
         ))}
       </div>

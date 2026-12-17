@@ -2,7 +2,7 @@
 // com os abates da cacada. Pronto (0 abates), o botao Chocar abre a revelacao.
 import { useState } from 'react'
 import { SPECIES } from '@/data/pokes'
-import { RARITIES } from '@/data/rarity'
+import { RARITIES, bordaDaCor, fundoDaCor } from '@/data/rarity'
 import { ABATES_PARA_CHOCAR, vagasOcupadas, type Ovo } from '@/data/ovos'
 import { MAX_TEAM_SIZE, useGameStateStore } from '@/stores/gameStateStore'
 import { useToastStore } from '@/stores/toastStore'
@@ -36,12 +36,12 @@ export function CartaoDoOvo({ ovo }: { ovo: Ovo }) {
 
   return (
     <div className={cn('flex items-center gap-[.6em] rounded-[.6em] border p-[.5em]', pronto && 'ovo-pronto')}
-      style={{ borderColor: RARITIES[ovo.raridade].color, background: 'var(--color-menu-paper)' }}>
+      style={{ background: 'var(--color-menu-paper)', ...bordaDaCor(RARITIES[ovo.raridade].color, 'var(--color-menu-paper)') }}>
       <OvoArte raridade={ovo.raridade} shiny={ovo.shiny} tamanho={3.2} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-[.35em]">
           <b className="truncate text-[.9em]">Ovo de {especie?.name ?? ovo.speciesId}</b>
-          <span className="rounded-full px-[.45em] text-[.65em] font-semibold text-[#0b0e18]" style={{ background: RARITIES[ovo.raridade].color }}>
+          <span className="rounded-full px-[.45em] text-[.65em] font-semibold text-[#0b0e18]" style={fundoDaCor(RARITIES[ovo.raridade].color)}>
             {RARITIES[ovo.raridade].label}
           </span>
           {ovo.shiny && <span className="text-[.7em] text-gold">✨ shiny 25%</span>}

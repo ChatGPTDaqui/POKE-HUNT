@@ -1,5 +1,6 @@
 // O que está pronto pra coletar em cada aba da janela Missões. Vira o selo do
 // atalho único e decide a aba em que a janela abre.
+import { useNovidades } from '@/features/novidades/novidades'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { usePassosStore } from '@/stores/passosStore'
 import { situacaoDosPassos } from '@/data/primeirosPassos'
@@ -27,5 +28,7 @@ export function usePendenciasDeMissoes(): PendenciasDeMissoes {
   const objetivos = useGameStateStore((s) => (carregado && situacaoDosPassos(s, reivindicados).pronto ? 1 : 0))
   const contratos = useMuralStore((s) => s.mural?.contratos)
   const tasks = useGameStateStore((s) => contratosProntos(s.pokedexKills as Kills, contratos ?? [], s.ovos))
-  return { diario, objetivos, tasks }
+  // Patente nova de Especialidade (17/12/2026): some ao abrir a aba.
+  const especialidades = useNovidades().especialidades.length
+  return { diario, objetivos, tasks, especialidades }
 }

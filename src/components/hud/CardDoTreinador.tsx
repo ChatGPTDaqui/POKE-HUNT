@@ -1,5 +1,7 @@
 // Treinador integrado ao StatusRail no PC: foto, nome, nível, carteira e EXP.
 // No mobile, TreinadorNoCabecalho reserva uma coluna menor na mesma superfície.
+import { useNovidades } from '@/features/novidades/novidades'
+import { NotificationBadge } from '@/components/game/NotificationBadge'
 import { trainerExpProgress } from '@/engine/systems/progressionSystem'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useUiStore } from '@/stores/uiStore'
@@ -12,6 +14,7 @@ export function CardDoTreinador() {
   const setPerfilOpen = useUiStore((s) => s.setPerfilOpen)
   const meuId = useAuthStore((s) => s.user?.id ?? null)
   const progress = trainerExpProgress(trainer)
+  const novidadesDoPerfil = useNovidades().perfil.length
   const expPct = Math.max(0, Math.min(100, (progress.into / progress.needed) * 100))
 
   return (
@@ -26,6 +29,7 @@ export function CardDoTreinador() {
       }
     >
       {/* PH-548: a foto escolhida no perfil; sem foto, o icone de sempre. */}
+      <NotificationBadge ponto count={novidadesDoPerfil} titulo="Título ou skin novo no perfil" />
       <AvatarDoTreinador userId={meuId} tamanho={2.5} nome={trainer.name} className="order-last border-2 border-menu-line"
         style={{ width: 'var(--journey-portrait-size, 2.5em)', height: 'var(--journey-portrait-size, 2.5em)' }} />
       <span className="flex flex-col items-start gap-[.2em] pr-[.2em]">

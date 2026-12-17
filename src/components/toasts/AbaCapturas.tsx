@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { carregarCapturasRecentes } from '@/data/remote/mochilaRemota'
 import type { PokeInstance, StatBlock } from '@/data/pokes'
 import { SPECIES } from '@/data/pokes'
-import { RARITIES } from '@/data/rarity'
+import { RARITIES, textoDaCor } from '@/data/rarity'
 import { NATURES } from '@/data/natures'
 import { Explicacao } from '@/components/shared/Explicacao'
 
@@ -31,7 +31,7 @@ function StatusDoPoke({ poke }: { poke: PokeInstance }) {
   return (
     <div className="flex min-w-[11em] flex-col gap-[.15em]">
       <b>{poke.isShiny ? '✨ ' : ''}{SPECIES[poke.speciesId]?.name ?? poke.speciesId} · Nv {poke.level}</b>
-      <span style={{ color: rar.color }}>{rar.label}{natureza ? ` · ${natureza}` : ''}</span>
+      <span style={textoDaCor(rar.color)}>{rar.label}{natureza ? ` · ${natureza}` : ''}</span>
       <table className="mt-[.2em] tabular-nums">
         <thead><tr className="text-n400"><th className="text-left font-normal">Status</th><th className="px-[.4em] text-right font-normal">Valor</th><th className="text-right font-normal">IV</th></tr></thead>
         <tbody>
@@ -85,7 +85,7 @@ export function AbaCapturas({ carregar = carregarCapturasRecentes }: { carregar?
           <div key={poke.uid} className="flex items-baseline gap-[.4em]">
             <span className="shrink-0 text-n500 tabular-nums">{quando(poke.capturedAt)}</span>
             <Explicacao envolve="bloco" conteudo={<StatusDoPoke poke={poke} />} side="right">
-              <span tabIndex={0} className="cursor-help font-bold" style={{ color: cor }}>
+              <span tabIndex={0} className="cursor-help font-bold" style={textoDaCor(cor)}>
                 {poke.isShiny ? '✨' : ''}{SPECIES[poke.speciesId]?.name ?? poke.speciesId} <span className="font-normal text-n300">Nv {poke.level}</span>
               </span>
             </Explicacao>

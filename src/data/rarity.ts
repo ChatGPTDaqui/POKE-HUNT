@@ -42,8 +42,48 @@ export const RARITIES: Record<RarityKey, RarityDef> = {
   },
   mythic: {
     key: 'mythic', label: 'MYTHIC', weight: 0.01,
-    statMultiplier: 3, sellMultiplier: 600, color: '#e0348c',
+    // Prismatica (17/12/2026): `color` e so a cor SOLIDA de reserva, pra
+    // misturas (color-mix) e pro que nao aceita gradiente. Quem pinta texto,
+    // borda ou fundo passa por `textoDaCor`/`bordaDaCor`/`fundoDaCor`, e o canvas
+    // por `corNoCanvas`.
+    statMultiplier: 3, sellMultiplier: 600, color: '#c77dff',
   },
+}
+
+/** O arco-iris da raridade mitica. */
+export const PRISMA = 'linear-gradient(100deg, #ff5d8f, #ffa94d, #ffe066, #69db7c, #4dabf7, #9775fa, #f783ac)'
+
+type Estilo = Record<string, string>
+
+const ehPrismatica = (cor: string | null | undefined) => cor === RARITIES.mythic.color
+
+/** Texto na cor da raridade; a mitica vira texto em arco-iris. */
+export function textoDaCor(cor: string | null | undefined): Estilo {
+  if (!cor) return {}
+  if (!ehPrismatica(cor)) return { color: cor }
+  return { backgroundImage: PRISMA, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }
+}
+
+/** Fundo (chip, barra, etiqueta) na cor da raridade. */
+export function fundoDaCor(cor: string | null | undefined): Estilo {
+  if (!cor) return {}
+  return { background: ehPrismatica(cor) ? PRISMA : cor }
+}
+
+/**
+ * Borda na cor da raridade. A mitica pinta o arco-iris por tras e cobre o miolo
+ * com `dentro` (o fundo que o elemento ja tinha), entao o canto arredondado
+ * continua valendo — `border-image` ignoraria o raio.
+ */
+export function bordaDaCor(cor: string | null | undefined, dentro = 'var(--color-n900)'): Estilo {
+  if (!cor) return {}
+  if (!ehPrismatica(cor)) return { borderColor: cor }
+  return { borderColor: 'transparent', background: `linear-gradient(${dentro}, ${dentro}) padding-box, ${PRISMA} border-box` }
+}
+
+/** No canvas a mitica gira pelo arco-iris com o tempo. */
+export function corNoCanvas(cor: string, agoraMs = performance.now()): string {
+  return ehPrismatica(cor) ? `hsl(${Math.round(agoraMs / 8) % 360} 95% 70%)` : cor
 }
 
 const RARITY_LIST = Object.values(RARITIES)

@@ -6,7 +6,7 @@
 // O roteiro mora em `roteiroDaCena.ts` (puro, testado); aqui so se desenha.
 import { useEffect, useRef, useState } from 'react'
 import { SPECIES } from '@/data/pokes'
-import { RARITIES } from '@/data/rarity'
+import { RARITIES, fundoDaCor } from '@/data/rarity'
 import { gen5SpriteUrl } from '@/data/gen5Sprites'
 import type { Nascimento } from '@/data/remote/muralRpc'
 import { useCenaStore, type Cena } from '@/stores/cenaStore'
@@ -196,7 +196,7 @@ function CenaDoOvo({ cena, t, tRevela, falhou, reduzido, nascimento, erro }: {
       <div className="cena-texto">
         {q.texto === 'oh' && <span>Hm?</span>}
         {q.texto === 'nasceu' && especie && nascimento && <>
-          <span className="cena-etiqueta" style={{ background: cor }}>{RARITIES[nascimento.rarity].label}{nascimento.isShiny ? ' ✨ SHINY' : ''}</span>
+          <span className="cena-etiqueta" style={fundoDaCor(cor)}>{RARITIES[nascimento.rarity].label}{nascimento.isShiny ? ' ✨ SHINY' : ''}</span>
           <span><b className="cena-destaque">{especie.name}</b> nasceu!</span>
           <span className="cena-detalhe">{nascimento.local === 'team' ? 'Ele já está na sua equipe.' : 'Ele foi para a Mochila.'}</span>
         </>}

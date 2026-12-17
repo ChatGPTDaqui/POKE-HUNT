@@ -11,6 +11,8 @@
 // pra ele sem ter pedido. HP, XP, carteira. Todo o resto (local, Pokedex,
 // taxas) mora atras de um toque, na gaveta de detalhes — nao porque importe
 // menos, mas porque ele NAO muda entre um olhar e outro.
+import { useNovidades } from '@/features/novidades/novidades'
+import { NotificationBadge } from '@/components/game/NotificationBadge'
 import { useState } from 'react'
 import { CaretDown, ChartLineUp } from '@phosphor-icons/react'
 import { AvatarDoTreinador } from '@/components/shared/AvatarDoTreinador'
@@ -18,7 +20,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { SPECIES, type PokeInstance } from '@/data/pokes'
 import { spriteUrl } from '@/data/sprites'
 import { faceEmocaoUrl } from '@/data/faceEmotions'
-import { rarityOf } from '@/data/rarity'
+import { rarityOf, bordaDaCor } from '@/data/rarity'
 import { stoneName } from '@/data/stones'
 import { EscolhaDeEvolucao } from '@/components/modals/EscolhaDeEvolucao'
 import {
@@ -157,7 +159,7 @@ function FacePoke() {
       // no trilho de uma linha nao ha largura pra "MYTHIC" escrito, e a cor
       // carrega a mesma informacao de relance.
       className="journey-poke-face shrink-0 cursor-pointer overflow-hidden rounded-[.6em] border-2 bg-n900"
-      style={{ borderColor: rarity.color, width: 'var(--journey-portrait-size, 2.5em)', height: 'var(--journey-portrait-size, 2.5em)' }}
+      style={{ ...bordaDaCor(rarity.color), width: 'var(--journey-portrait-size, 2.5em)', height: 'var(--journey-portrait-size, 2.5em)' }}
     >
       {url && <img src={url} alt="" className="h-full w-full object-cover [image-rendering:pixelated]" />}
     </button>
@@ -431,6 +433,7 @@ function GavetaDetalhes({ comTreinador }: { comTreinador: boolean }) {
   const stats = useTaxas()
   const abrirAnalyzer = useUiStore((s) => s.setAnalyzerOpen)
   const setPerfilOpen = useUiStore((s) => s.setPerfilOpen)
+  const novidadesDoPerfil = useNovidades().perfil.length
   const trainer = useGameStateStore((s) => s.trainer)
   const pokedexKills = useGameStateStore((s) => s.pokedexKills)
   const huntName = useWorldStore((s) => s.mapDef?.name ?? 'Hospital')
@@ -447,9 +450,10 @@ function GavetaDetalhes({ comTreinador }: { comTreinador: boolean }) {
           variant="secondary"
           data-keep-open
           block
-          className="justify-between"
+          className="relative justify-between"
           onClick={() => setPerfilOpen(true)}
         >
+          <NotificationBadge ponto count={novidadesDoPerfil} titulo="Título ou skin novo no perfil" />
           {/* PH-548: a foto de perfil tambem na gaveta (largura estreita). */}
           <span className="flex items-center gap-[.4em]"><AvatarDoTreinador userId={meuId} tamanho={1.4} /> {trainer.name}</span>
           <span className="text-n400">Lv {trainer.level}</span>

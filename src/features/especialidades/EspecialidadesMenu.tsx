@@ -5,6 +5,7 @@
 // último é a insígnia do ginásio) e a missão e o custo do próximo nível.
 // Master-detail como o Bestiário: grade e detalhe lado a lado; no celular o
 // detalhe abre num Sheet.
+import { useMarcarNovidadesVistas } from '@/features/novidades/novidades'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -54,6 +55,7 @@ function useMissoes() {
 }
 
 export function EspecialidadesMenu() {
+  useMarcarNovidadesVistas('especialidades')
   const especialidades = useGameStateStore((s) => s.especialidades)
   const { compacto } = useDeviceMode()
   const [selecionado, setSelecionado] = useState<ElementType | null>(null)

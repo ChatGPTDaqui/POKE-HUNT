@@ -31050,7 +31050,7 @@ var RARITIES = {
 		weight: .01,
 		statMultiplier: 3,
 		sellMultiplier: 600,
-		color: "#e0348c"
+		color: "#c77dff"
 	}
 };
 var RARITY_LIST = Object.values(RARITIES);

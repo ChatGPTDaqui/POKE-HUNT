@@ -13,6 +13,17 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.37',
+    date: '2026-12-17',
+    title: 'Mercado mostra o POKE de verdade',
+    highlights: [
+      'A raridade mítica agora é prismática, com as cores do arco-íris em todos os menus.',
+      'No Mercado, cada grupo mostra as raridades à venda, e a bolha de cada anúncio traz raridade, IV, nível e os atributos do próprio POKE.',
+      'Título, skin ou patente de Especialidade novos acendem uma bolinha vermelha no perfil ou em Missões, que some quando você abre a tela.',
+      'Agora dá para enviar até 30 sugestões por dia.',
+    ],
+  },
+  {
     version: '9.36',
     date: '2026-12-17',
     title: 'Troca de mapa mais rápida depois do chefe',

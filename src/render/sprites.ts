@@ -35,7 +35,7 @@ import { COR_DO_RASTRO_DE_DANO, tonsDaBarraDeHp } from '@/data/hpBar'
 import { RastrosDoHp } from './rastroDoHp'
 import { AURA_COLORS } from '@/data/auraColors'
 import { colorForType } from '@/data/typeColors'
-import { rarityOf } from '@/data/rarity'
+import { rarityOf, corNoCanvas } from '@/data/rarity'
 import { impactShapeForType, type ImpactShape } from '@/data/impactShapes'
 import {
   captureAnimFrameDuration,
@@ -1079,7 +1079,7 @@ const NOME_COR_PADRAO = '#f1f1f6'
 export function corDoNomeNaPlaca(poke: { rarity?: string | null; isShiny?: boolean }): string {
   if (poke.isShiny) return SHINY_NAME_COLOR
   const raridade = rarityOf(poke)
-  return raridade.key === 'comum' ? NOME_COR_PADRAO : raridade.color
+  return raridade.key === 'comum' ? NOME_COR_PADRAO : corNoCanvas(raridade.color)
 }
 
 // PH-228/236: cor propria pra distinguir do amarelo de shiny e do branco
