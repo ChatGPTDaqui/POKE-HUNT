@@ -461,7 +461,20 @@ export class Renderer {
     for (const enemy of world.enemies) {
       if (enemy.nascendo) continue
       this.luzDeSurgimento.desenhar(ctx, enemy, agoraDaLuz, this.movimentoReduzido)
-      desenharCorpo(enemy, () => drawEntity(ctx, enemy))
+      // Surgimento: o corpo cresce do chao (pe parado) e ganha opacidade.
+      const surge = this.luzDeSurgimento.corpo(enemy.id, agoraDaLuz, this.movimentoReduzido)
+      if (surge.alfa > 0) {
+        ctx.save()
+        ctx.globalAlpha *= surge.alfa
+        if (surge.escala !== 1) {
+          ctx.translate(enemy.x, enemy.y)
+          ctx.scale(surge.escala, surge.escala)
+          ctx.translate(-enemy.x, -enemy.y)
+        }
+        desenharCorpo(enemy, () => drawEntity(ctx, enemy))
+        ctx.restore()
+      }
+      this.luzDeSurgimento.desenharFrente(ctx, enemy, agoraDaLuz, this.movimentoReduzido)
       if (naBola.has(enemy.id) && naBola.get(enemy.id)!.f < 1) continue
       // Derrotado continua com a barra enquanto o corpo estiver em campo: ela
       // termina de escoar ate zero e mostra "KO" (ver drawHpBar).

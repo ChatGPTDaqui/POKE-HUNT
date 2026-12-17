@@ -13,6 +13,14 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.38',
+    date: '2026-12-17',
+    title: 'POKE surgem com mais estilo',
+    highlights: [
+      'Quando um POKE aparece no mapa, um círculo mágico na cor da raridade se abre no chão, feixes de luz sobem e ele se materializa com um clarão.',
+    ],
+  },
+  {
     version: '9.37',
     date: '2026-12-17',
     title: 'Mercado mostra o POKE de verdade',
