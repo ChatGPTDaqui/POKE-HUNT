@@ -5,6 +5,7 @@
 // o botao de comprar o mais barato logo ao lado. Embaixo, o grafico de 30 dias
 // do grupo e os anuncios do mais barato pro mais caro — os mesmos cartoes da
 // vitrine antiga, com os mesmos fluxos de compra, lance e oferta.
+import { RARITIES, type RarityKey, textoDaCor } from '@/data/rarity'
 import type { CSSProperties } from 'react'
 import { ArrowLeft, ShoppingCart, Sparkle, Tag } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
@@ -28,9 +29,17 @@ function chaveDoGrupo(g: GrupoAberto): string {
   return chaveDePoke(g.speciesId, g.isShiny, ivDaFaixa)
 }
 
-export function SelosDoGrupo({ isShiny, ivFaixa }: { isShiny: boolean; ivFaixa: GrupoAberto['ivFaixa'] }) {
+export function SelosDoGrupo({ isShiny, ivFaixa, raridades }: { isShiny: boolean; ivFaixa: GrupoAberto['ivFaixa']; raridades?: string[] }) {
+  // A raridade e o que o comprador procura primeiro: vem antes da faixa de IV.
+  // Mais de duas no grupo viram "+N" pra o cartao nao quebrar linha.
+  const mostradas = (raridades ?? []).slice(0, 2)
   return (
     <span className="mc-selos">
+      {mostradas.map((r) => {
+        const def = RARITIES[r as RarityKey]
+        return def && <span key={r} className="mc-selo" style={textoDaCor(def.color)}>{def.label}</span>
+      })}
+      {(raridades?.length ?? 0) > 2 && <span className="mc-selo">+{raridades!.length - 2}</span>}
       {isShiny && <span className="mc-selo" data-shiny><Sparkle weight="fill" aria-hidden /> shiny</span>}
       <span className="mc-selo" data-ouro={ivFaixa === 'f95' || undefined}>{ROTULO_DA_FAIXA[ivFaixa]}</span>
     </span>

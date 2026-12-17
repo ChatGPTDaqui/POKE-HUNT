@@ -12,7 +12,7 @@
 // config dessincronizada aqui e POKE vendido (ou nao vendido) contra a vontade
 // do jogador.
 import { CaretDown, CurrencyCircleDollar } from '@phosphor-icons/react'
-import { RARITIES, type RarityKey } from '@/data/rarity'
+import { RARITIES, type RarityKey, fundoDaCor } from '@/data/rarity'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { sincronizarAuto } from '@/data/remote/autoridade'
 import { useEnviarQuandoConteudoMudar } from '@/hooks/useEnviarQuandoConteudoMudar'
@@ -121,7 +121,7 @@ export function AutoVendaPanel() {
                 'jogo-botão flex cursor-pointer items-center rounded-[.35em] border px-[.5em] py-[.25em] text-[.72em] transition-colors',
                 marcada ? 'border-transparent font-semibold text-[#0b0e18]' : 'border-menu-line text-menu-muted',
               )}
-              style={marcada ? { backgroundColor: def.color } : undefined}
+              style={marcada ? fundoDaCor(def.color) : undefined}
             >
               {def.label}
             </button>

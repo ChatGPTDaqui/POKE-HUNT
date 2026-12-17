@@ -31,10 +31,14 @@ describe('corDoNomeNaPlaca (PH-373)', () => {
   })
 
   it('de INCOMUM pra cima o nome sai na cor da propria raridade', () => {
-    const acimaDeComum: RarityKey[] = ['incomum', 'raro', 'ultra', 'legendary', 'mythic']
+    const acimaDeComum: RarityKey[] = ['incomum', 'raro', 'ultra', 'legendary']
     for (const key of acimaDeComum) {
       expect(corDoNomeNaPlaca({ rarity: key })).toBe(RARITIES[key].color)
     }
+  })
+
+  it('MYTHIC e prismatica: no canvas o nome gira pelo arco-iris', () => {
+    expect(corDoNomeNaPlaca({ rarity: 'mythic' })).toMatch(/^hsl\(\d+ 95% 70%\)$/)
   })
 
   it('shiny ganha de toda raridade — inclusive de ULTRA, que e quase a mesma cor', () => {

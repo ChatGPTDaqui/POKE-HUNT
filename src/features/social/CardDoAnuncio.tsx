@@ -11,7 +11,7 @@
 // Detalhe completo no cabeçalho da migration `..._contexto_do_anuncio_na_mensagem_public.sql`.
 import { Coin, Diamond, Gavel, Storefront } from '@phosphor-icons/react'
 import { SPECIES } from '@/data/pokes'
-import { RARITIES, type RarityKey } from '@/data/rarity'
+import { RARITIES, type RarityKey, textoDaCor } from '@/data/rarity'
 import { faceIconUrl } from '@/data/sprites'
 import type { ContextoAnuncioSocial } from '@/data/remote/servidor'
 import { cn } from '@/lib/utils'
@@ -72,7 +72,7 @@ export function CardDoAnuncio({ ctx, meuId, pendente, aoDescartar }: Props) {
         </span>
         <span className="text-[.85em] text-menu-muted">
           IV {ctx.ivPercent}%
-          {cor && <> · <span style={{ color: cor }}>{RARITIES[ctx.rarity as RarityKey]?.label ?? ctx.rarity}</span></>}
+          {cor && <> · <span style={textoDaCor(cor)}>{RARITIES[ctx.rarity as RarityKey]?.label ?? ctx.rarity}</span></>}
         </span>
       </div>
 

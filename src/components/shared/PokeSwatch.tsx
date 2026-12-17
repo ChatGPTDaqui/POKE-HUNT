@@ -5,7 +5,7 @@
 // Dimensionado em `em` pra acompanhar a escala fluida da HUD — ver a nota de
 // topo em components/game/controls.tsx.
 import { faceIconUrl } from '@/data/sprites'
-import { rarityOf } from '@/data/rarity'
+import { rarityOf, bordaDaCor } from '@/data/rarity'
 import type { PokeInstance, Species } from '@/data/pokes'
 import { Explicacao } from './Explicacao'
 import { PokeTooltipContent } from './PokeTooltipContent'
@@ -32,12 +32,12 @@ export function PokeSwatch({ species, isShiny = false, poke = null, size = 2.8, 
           src={url}
           alt={species.name}
           className="h-full w-full rounded-[.5em] border-2 object-contain"
-          style={{ borderColor }}
+          style={poke ? bordaDaCor(borderColor) : { borderColor }}
         />
       ) : (
         <span
           className="block h-full w-full rounded-[.5em] border-2"
-          style={{ background: species.color, borderColor }}
+          style={{ background: species.color, ...(poke ? bordaDaCor(borderColor, species.color) : { borderColor }) }}
         />
       )}
       {isShiny && (
