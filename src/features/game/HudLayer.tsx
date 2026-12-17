@@ -37,7 +37,7 @@ import { useRef, useState, type CSSProperties } from 'react'
 import { PlacarDoDuelo } from '@/features/arena/PlacarDoDuelo'
 import { StatusRail, ContextoDaHunt } from '@/components/hud/StatusRail'
 import { ReservasRail } from '@/components/hud/ReservasRail'
-import { ContagemDoReset } from '@/features/reset/ContagemDoReset'
+import { BotaoDeSugestoes } from '@/features/sugestoes/BotaoDeSugestoes'
 import { ActionDock, SheetMais } from '@/components/hud/ActionDock'
 import { TaxasNoCanto } from '@/components/hud/TaxasNoCanto'
 import { ColunaDeAtalhos } from '@/components/hud/ColunaDeAtalhos'
@@ -137,9 +137,9 @@ export function HudLayer() {
           <div className={cn('journey-companions flex min-w-0 items-start gap-[4px]', mode !== 'amplo' ? 'flex-row pr-[120px]' : 'flex-col pr-[60px]')}>
             <div ref={reservasRef} className={mode === 'amplo' ? 'w-full' : 'shrink-0'}><ReservasRail /></div>
           </div>
-          {/* Reset do servidor (08/12/2026): sempre visível, abaixo das reservas. */}
+          {/* Sugestões: sempre visível, abaixo das reservas. */}
           <div className="flex min-w-0" style={{ paddingLeft: mode === 'amplo' ? 0 : 52 }}>
-            <ContagemDoReset />
+            <BotaoDeSugestoes />
           </div>
         </div>
       </div>

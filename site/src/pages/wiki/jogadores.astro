@@ -1,15 +1,40 @@
 ---
 import WikiLayout from '../../components/wiki/WikiLayout.astro'
+import { DISPUTAS, fmt } from '../../wiki/dados'
 ---
 
 <WikiLayout
   slug="jogadores"
-  title="Mercado, troca e social — Wiki do Poke Inspiration"
-  description="Como funcionam o Mercado (livro de ofertas e anúncios), a troca direta, o Social, o chat e o Ranking do Poke Inspiration."
+  title="PvP, ginásios, Mercado e social — Wiki do Poke Inspiration"
+  description="Como funcionam o PvP, os ginásios, o Mercado (livro de ofertas, anúncios e leilão), a troca direta, o Social, o chat e o Ranking do Poke Inspiration."
   h1="Jogadores"
   sprite="wingull"
-  lead="Tudo o que envolve outra pessoa: negociar, trocar, conversar e comparar."
+  lead="Tudo o que envolve outra pessoa: disputar, negociar, trocar, conversar e comparar."
 >
+  <section id="pvp">
+    <h2>PvP</h2>
+    <ul class="rules">
+      {DISPUTAS.pvp.map((t) => <li><b>{t.titulo}:</b> {t.texto}</li>)}
+      <li>Itens seguráveis não valem no PvP.</li>
+    </ul>
+  </section>
+
+  <section id="ginasios">
+    <h2>Ginásios</h2>
+    <ul class="rules">
+      <li>São <b>{DISPUTAS.tipos} tipos</b> em <b>{DISPUTAS.ligas.length} ligas</b>. Você desafia com {DISPUTAS.equipe} POKEs, no máximo {DISPUTAS.mesmaEspecie} da mesma espécie, e a luta é automática.</li>
+      <li><b>Duelo pela insígnia:</b> vença a equipe do ginásio. <b>Duelo para destronar:</b> vença a do líder e tome o lugar dele.</li>
+      <li>São {DISPUTAS.desafiosPorDia} desafios por dia. A taxa não volta; quem perde para um líder jogador deixa {DISPUTAS.repasse}% dela para ele.</li>
+      <li>O mandato de líder dura até {DISPUTAS.mandato} dias, e os POKEs da defesa ficam trancados enquanto isso.</li>
+    </ul>
+    <div class="tbl-wrap">
+      <table class="tbl num">
+        <thead><tr><th>Liga</th><th>Nível</th><th>Taxa</th></tr></thead>
+        <tbody>{DISPUTAS.ligas.map((l) => <tr><td><b>{l.liga}</b></td><td>Lv {l.nivel}</td><td>{fmt.format(l.taxa)}</td></tr>)}</tbody>
+      </table>
+    </div>
+  </section>
+
   <section>
     <h2>Mercado</h2>
     <div class="cards">
@@ -21,10 +46,12 @@ import WikiLayout from '../../components/wiki/WikiLayout.astro'
         </ul>
       </div>
       <div class="frame">
-        <h3>POKE: anúncio de preço fixo</h3>
+        <h3>POKE: preço fixo, lance ou leilão</h3>
         <ul>
           <li>Cada POKE é único (IV, raridade, shiny, nível). Você anuncia em ouro ou diamante.</li>
           <li><b>Somente lance:</b> anúncio sem preço que aceita ofertas. Uma oferta pendente por anúncio; mandar outra substitui.</li>
+          <li><b>Leilão:</b> lance inicial, aumento mínimo e prazo de 6, 12 ou 24 horas. O maior lance leva, e quem é superado recebe o valor de volta na hora.</li>
+          <li>Venda em ouro paga taxa de 5%. Em diamante, não.</li>
         </ul>
       </div>
       <div class="frame">
@@ -44,7 +71,7 @@ import WikiLayout from '../../components/wiki/WikiLayout.astro'
       <li><b>Troca direta:</b> convide pelo Ranking, perfil ou chat. Só acontece quando <b>os dois confirmam</b>; mexer na mesa derruba a confirmação.</li>
       <li><b>Social:</b> um fio de conversa por contato, quem está online e amigos. Pedido de amizade chega como mensagem com dois botões.</li>
       <li>Mensagem pode trazer <b>item anexado</b>: você clica para receber, e ela não pode ser apagada antes.</li>
-      <li><b>Chat Mundo:</b> um canal para todos. Dá para anexar um POKE, e vai um retrato dele naquele momento.</li>
+      <li><b>Chat Mundo:</b> um canal para todos, com uma aba só de capturas e aviso quando alguém pega um shiny. Dá para anexar um POKE, e vai um retrato dele naquele momento.</li>
     </ul>
   </section>
 

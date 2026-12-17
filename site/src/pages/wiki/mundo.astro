@@ -1,7 +1,7 @@
 ---
 import WikiLayout from '../../components/wiki/WikiLayout.astro'
 import Tipo from '../../components/wiki/Tipo.astro'
-import { MUNDO, ESTAGIOS, CLIMAS, COR_CLIMA, BIOMAS_DA_WIKI, TOTAL_LENDARIOS, pct, fmt } from '../../wiki/dados'
+import { MUNDO, ESTAGIOS, CLIMAS, COR_CLIMA, BIOMAS_DA_WIKI, TOTAL_LENDARIOS, SEGURAVEIS, pct, fmt } from '../../wiki/dados'
 ---
 
 <WikiLayout
@@ -13,7 +13,7 @@ import { MUNDO, ESTAGIOS, CLIMAS, COR_CLIMA, BIOMAS_DA_WIKI, TOTAL_LENDARIOS, pc
   lead="Para onde ir, o que avança a trilha e o que espera no fim dela."
 >
   <nav class="frame toc" aria-label="Nesta página">
-    <a href="#biomas">Biomas</a><a href="#estagios">Estágios</a><a href="#salas">Salas e chefes</a><a href="#especiais">Salas especiais</a><a href="#clima">Clima</a><a href="#hospital">Hospital</a><a href="#tms">TMs</a><a href="#lance">Lance</a><a href="#pesadelo">Pesadelo</a>
+    <a href="#biomas">Biomas</a><a href="#estagios">Estágios</a><a href="#salas">Salas e chefes</a><a href="#especiais">Salas especiais</a><a href="#clima">Clima</a><a href="#hospital">Hospital</a><a href="#tms">TMs</a><a href="#seguraveis">Itens seguráveis</a><a href="#lance">Lance</a><a href="#pesadelo">Pesadelo</a>
   </nav>
 
   <section id="biomas">
@@ -54,7 +54,7 @@ import { MUNDO, ESTAGIOS, CLIMAS, COR_CLIMA, BIOMAS_DA_WIKI, TOTAL_LENDARIOS, pc
       <li>A barra trava em {MUNDO.abatesComuns}/{MUNDO.abatesPorSala} e o campo para de repovoar: falta o chefe aparecer. Não é bug.</li>
       <li><b>Guardião</b> fecha as salas do meio do estágio. <b>Lord</b> fecha a última, e é sorteado de um grupo mais raro.</li>
       <li><b>Vencer o Lord libera o próximo estágio</b> daquele bioma. Não existe atalho por nível nem por ouro.</li>
-      <li>Por padrão o jogo <b>repete</b> o estágio atual. Para avançar sozinho, ligue “avançar de estágio” nas Automações.</li>
+      <li>Por padrão o jogo <b>repete</b> o estágio atual. Para avançar sozinho, ligue “avançar de estágio ao concluir” na trilha do bioma. “Recuar se perder” volta um estágio após 3 derrotas em 15 segundos.</li>
       <li>Nos estágios baixos o chefe pode ser um POKE comum: formas finais não cabem nos níveis do começo.</li>
     </ul>
   </section>
@@ -106,6 +106,21 @@ import { MUNDO, ESTAGIOS, CLIMAS, COR_CLIMA, BIOMAS_DA_WIKI, TOTAL_LENDARIOS, pc
     </ul>
   </section>
 
+  <section id="seguraveis">
+    <h2>Itens seguráveis</h2>
+    <ul class="rules">
+      <li>Cada POKE segura <b>um</b> item, que vale enquanto ele luta e nunca se gasta. Entregue ou troque no Hospital, pela aba Seguráveis da Mochila ou pela ficha do POKE.</li>
+      <li>Caem de POKEs derrotados nos biomas, nunca do farm offline. Guardião e Lord soltam <b>cinco vezes mais</b>.</li>
+      <li>Ao vender, anunciar ou trocar o POKE, o item volta para a Mochila. Não valem em PvP nem em ginásio.</li>
+    </ul>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Item</th><th>Raridade</th><th>Efeito</th><th>Onde cai</th></tr></thead>
+        <tbody>{SEGURAVEIS.map((i) => <tr><td><b>{i.nome}</b></td><td>{i.degrau}</td><td>{i.efeito}</td><td>{i.lugares.join(', ')}</td></tr>)}</tbody>
+      </table>
+    </div>
+  </section>
+
   <section id="lance">
     <h2>Campeão Lance</h2>
     <ul class="rules">
@@ -124,7 +139,7 @@ import { MUNDO, ESTAGIOS, CLIMAS, COR_CLIMA, BIOMAS_DA_WIKI, TOTAL_LENDARIOS, pc
     </div>
     <ul class="rules">
       <li>Toda caçada normal tem um espelho no Pesadelo, liberado ao vencer o Lance, sem custo e com progresso próprio.</li>
-      <li>Os lendários só aparecem nas <b>hunts BOSS</b>: confronto único, sem respawn.</li>
+      <li>Os lendários só aparecem nas <b>hunts BOSS</b>: confronto único, sem respawn e sem captura.</li>
       <li>Morrer numa hunt BOSS é definitivo (volta ao Hospital), e <b>auto-poção e auto-revive não agem lá</b>.</li>
     </ul>
   </section>

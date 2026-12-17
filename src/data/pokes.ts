@@ -139,7 +139,7 @@ const formulaEngine = createFormulaEngine(FORMULAS)
 // diante): 1/4096, igual para todas as especies. Sairam o multiplicador de 100x
 // e o fator de catchRate. Multiplicadores de bioma continuam somando por cima.
 // O sorteio continua sendo UM so, entao a sequencia do RNG nao muda.
-const SHINY_CHANCE_BASE = 1 / 4096
+export const SHINY_CHANCE_BASE = 1 / 4096
 const SHAPES = ['triangle', 'circle', 'square', 'diamond']
 
 // Os 6 grupos de experiencia reais dos jogos. ERRATIC e FLUCTUATING sao
