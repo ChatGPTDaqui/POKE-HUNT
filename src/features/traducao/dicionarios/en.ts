@@ -3,6 +3,8 @@
 import type { Dicionario } from '../tradutor'
 
 const EN: Dicionario = {
+  "· Nv.": "· Lv.",
+  "{0} · Nv. {1}": "{0} · Lv. {1}",
   "O sol forte que o POKE provocar dura #% mais.": "Harsh sunlight caused by the POKE lasts #% longer.",
   "A chuva que o POKE provocar dura #% mais.": "Rain caused by the POKE lasts #% longer.",
   "A tempestade de areia que o POKE provocar dura #% mais.": "A sandstorm caused by the POKE lasts #% longer.",
