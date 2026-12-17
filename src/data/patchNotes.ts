@@ -13,6 +13,14 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.36',
+    date: '2026-12-17',
+    title: 'Troca de mapa mais rápida depois do chefe',
+    highlights: [
+      'Depois de derrotar o chefe, a próxima área abre bem mais rápido: o servidor adianta a luta em vez de esperar.',
+    ],
+  },
+  {
     version: '9.35',
     date: '2026-12-17',
     title: 'Auto-venda aparece no chat',

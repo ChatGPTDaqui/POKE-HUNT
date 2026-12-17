@@ -3,6 +3,8 @@
 import type { Dicionario } from '../tradutor'
 
 const EN: Dicionario = {
+  "Troca de mapa mais rápida depois do chefe": "Faster map change after the boss",
+  "Depois de derrotar o chefe, a próxima área abre bem mais rápido: o servidor adianta a luta em vez de esperar.": "After defeating the boss, the next area opens much faster: the server moves the fight ahead instead of waiting.",
   "Auto-venda aparece no chat": "Auto-sell shows up in chat",
   "Com a auto-venda ligada, cada captura vendida agora aparece no chat, com a raridade e o ouro que rendeu.": "With auto-sell on, every sold catch now shows up in chat, with its rarity and the gold it earned.",
   "{0}{1} [{2}] capturado e vendido pela auto-venda: +# de ouro.": "{0}{1} [{2}] caught and sold by auto-sell: +# gold.",

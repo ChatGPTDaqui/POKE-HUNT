@@ -86,9 +86,12 @@ export function criarApp(cfg: OpcoesApp) {
  * Custo de ler o corpo: nenhum — as duas rotas que usam isto nao tinham corpo.
  * Corpo ausente/invalido cai em `false`, o lado seguro.
  */
+async function lerCorpoDoFlush(req: Request): Promise<{ parcial: boolean; chefe: boolean }> {
+  const corpo = (await req.json().catch(() => null)) as { parcial?: unknown; chefe?: unknown } | null
+  return { parcial: corpo?.parcial === true, chefe: corpo?.chefe === true }
+}
 async function aceitaEstadoParcial(req: Request): Promise<boolean> {
-  const corpo = (await req.json().catch(() => null)) as { parcial?: unknown } | null
-  return corpo?.parcial === true
+  return (await lerCorpoDoFlush(req)).parcial
 }
 
 async function rotear(cfg: OpcoesApp, req: Request, url: URL): Promise<Response> {
@@ -105,7 +108,8 @@ async function rotear(cfg: OpcoesApp, req: Request, url: URL): Promise<Response>
     return abrirSessao(cfg, jogador.id, req)
   }
   if (url.pathname === '/sessao/flush' && req.method === 'POST') {
-    return flush(cfg, jogador.id, await aceitaEstadoParcial(req))
+    const corpo = await lerCorpoDoFlush(req)
+    return flush(cfg, jogador.id, corpo.parcial, corpo.chefe)
   }
   if (url.pathname === '/sessao/fechar' && req.method === 'POST') {
     return fechar(cfg, jogador.id, await aceitaEstadoParcial(req))
@@ -527,10 +531,10 @@ async function abrirSessao(cfg: Config, userId: string, req: Request): Promise<R
   })
 }
 
-async function flush(cfg: Config, userId: string, parcial: boolean): Promise<Response> {
+async function flush(cfg: Config, userId: string, parcial: boolean, adiantarChefe = false): Promise<Response> {
   const sessao = await sessaoAberta(cfg, userId)
   if (!sessao) throw new ErroHttp(409, 'nenhuma sessao aberta')
-  const resultado = await aplicarFlush(cfg, userId, sessao, { comBag: !parcial })
+  const resultado = await aplicarFlush(cfg, userId, sessao, { comBag: !parcial, adiantarChefe })
   if (resultado === FLUSH_OCUPADO) {
     return json({
       segundosCreditados: 0,

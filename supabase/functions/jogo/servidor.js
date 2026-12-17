@@ -158611,11 +158611,12 @@ function registrarCustoDaAmostra(perf, resumo, agora) {
 async function aplicarFlush(cfg, userId, sessao, opcoes = {}) {
 	const agora = Date.now();
 	const bruto = (agora - new Date(sessao.last_flush_at).getTime()) / 1e3;
-	const represado = !opcoes.ignorarPiso && bruto >= 0 && bruto < 10;
-	const segundos = represado ? 0 : Math.max(0, Math.min(bruto, MAX_SEGUNDOS_POR_FLUSH));
+	const adiantamento = opcoes.adiantarChefe && !opcoes.ignorarPiso && bruto >= 0 ? 15 : 0;
+	const represado = !opcoes.ignorarPiso && adiantamento === 0 && bruto > -16 && bruto < 10;
+	const segundos = represado ? 0 : Math.max(0, Math.min(bruto, MAX_SEGUNDOS_POR_FLUSH)) + adiantamento;
 	const truncado = bruto > MAX_SEGUNDOS_POR_FLUSH;
 	const [reivindicada] = await atualizarRetornando(cfg, `game_sessions?id=eq.${sessao.id}&closed_at=is.null&last_flush_at=eq.${encodeURIComponent(sessao.last_flush_at)}&select=id`, {
-		last_flush_at: represado ? sessao.last_flush_at : new Date(agora).toISOString(),
+		last_flush_at: represado ? sessao.last_flush_at : new Date(agora + adiantamento * 1e3).toISOString(),
 		flushing_since: new Date(agora).toISOString()
 	});
 	if (!reivindicada) return FLUSH_OCUPADO;
@@ -158812,8 +158813,15 @@ function criarApp(cfg) {
 * Custo de ler o corpo: nenhum — as duas rotas que usam isto nao tinham corpo.
 * Corpo ausente/invalido cai em `false`, o lado seguro.
 */
+async function lerCorpoDoFlush(req) {
+	const corpo = await req.json().catch(() => null);
+	return {
+		parcial: corpo?.parcial === true,
+		chefe: corpo?.chefe === true
+	};
+}
 async function aceitaEstadoParcial(req) {
-	return (await req.json().catch(() => null))?.parcial === true;
+	return (await lerCorpoDoFlush(req)).parcial;
 }
 async function rotear(cfg, req, url) {
 	if (url.pathname === "/saude") return json({
@@ -158822,7 +158830,10 @@ async function rotear(cfg, req, url) {
 	});
 	const jogador = await autenticar(cfg, req);
 	if (url.pathname === "/sessao/abrir" && req.method === "POST") return abrirSessao(cfg, jogador.id, req);
-	if (url.pathname === "/sessao/flush" && req.method === "POST") return flush(cfg, jogador.id, await aceitaEstadoParcial(req));
+	if (url.pathname === "/sessao/flush" && req.method === "POST") {
+		const corpo = await lerCorpoDoFlush(req);
+		return flush(cfg, jogador.id, corpo.parcial, corpo.chefe);
+	}
 	if (url.pathname === "/sessao/fechar" && req.method === "POST") return fechar(cfg, jogador.id, await aceitaEstadoParcial(req));
 	if (url.pathname === "/farm-offline/coletar" && req.method === "POST") return coletarFarmOffline(cfg, jogador.id);
 	if (url.pathname === "/sessao/avancar-sala" && req.method === "POST") return avancarSala(cfg, jogador.id, await aceitaEstadoParcial(req));
@@ -159080,10 +159091,13 @@ async function abrirSessao(cfg, userId, req) {
 		clima: climaInicial
 	});
 }
-async function flush(cfg, userId, parcial) {
+async function flush(cfg, userId, parcial, adiantarChefe = false) {
 	const sessao = await sessaoAberta(cfg, userId);
 	if (!sessao) throw new ErroHttp(409, "nenhuma sessao aberta");
-	const resultado = await aplicarFlush(cfg, userId, sessao, { comBag: !parcial });
+	const resultado = await aplicarFlush(cfg, userId, sessao, {
+		comBag: !parcial,
+		adiantarChefe
+	});
 	if (resultado === "ocupado") return json({
 		segundosCreditados: 0,
 		truncado: false,
