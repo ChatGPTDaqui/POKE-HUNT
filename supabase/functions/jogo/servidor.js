@@ -156385,6 +156385,7 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 		isShiny: Boolean(enemy.poke.isShiny),
 		captured: Boolean(captureResult?.success && captureResult.location === "bag"),
 		capturedPoke: captureResult?.success && captureResult.location === "bag" ? captureResult.poke : null,
+		vendidoPoke: captureResult?.success && captureResult.location === "vendido" ? captureResult.poke : null,
 		droppedItems: loot.droppedItems
 	};
 }
@@ -156717,8 +156718,6 @@ function pokeDoGinasio(p, teto, uid) {
 function equipeDoGinasio(equipe, teto, prefixo) {
 	return equipe.map((p, i) => pokeDoGinasio(p, teto, `${prefixo}-${i}`)).filter((p) => p != null);
 }
-//#endregion
-//#region src/engine/systems/offlineSimSystem.ts
 var DEFAULT_MAX_STEPS = 25e4;
 var DEFAULT_MAX_WALL_CLOCK_MS = 2500;
 var CLOCK_CHECK_EVERY = 512;
@@ -156787,6 +156786,15 @@ function simulateWorldSeconds({ world, gameState, seconds, stepSeconds, stepFn, 
 			if (result.ouroDeAutoVenda > 0) {
 				summary.autoVendidos += 1;
 				summary.ouroDeAutoVenda += result.ouroDeAutoVenda;
+				const v = result.vendidoPoke;
+				if (v && (summary.vendidos ??= []).length < 50) summary.vendidos.push({
+					uid: v.uid,
+					speciesId: v.speciesId,
+					level: v.level,
+					isShiny: Boolean(v.isShiny),
+					rarity: v.rarity,
+					ouro: result.ouroDeAutoVenda
+				});
 			}
 			if (result.captured && result.capturedPoke) {
 				summary.captures.push({

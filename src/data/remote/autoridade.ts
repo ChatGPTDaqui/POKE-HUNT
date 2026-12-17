@@ -21,7 +21,7 @@ import {
 import { mochilaCarregada } from '@/stores/mochilaStore'
 import { ABATES_POR_SALA } from '@/data/biomas'
 import { SPECIES, type PokeInstance } from '@/data/pokes'
-import { rarityOf, realceDaRaridade } from '@/data/rarity'
+import { RARITIES, rarityOf, realceDaRaridade } from '@/data/rarity'
 import { useCelebracaoStore } from '@/stores/celebracaoStore'
 import { preloadEspecies } from '@/data/preload'
 import { solicitarAvancoDeSala } from '@/engine/systems/salaSystem'
@@ -317,6 +317,24 @@ export function anunciarCapturasConfirmadas(capturas: readonly PokeInstance[]): 
 }
 
 /**
+ * Capturas que a auto-venda vendeu no servidor nesta janela (sugestão de jogador,
+ * 15/12/2026: sem isto, o que era vendido não aparecia em lugar nenhum).
+ */
+const jaAnunciadasVendidas = new Set<string>()
+export function anunciarVendasAutomaticas(vendidos: RespostaFlush['resumo']['vendidos']): void {
+  for (const v of vendidos ?? []) {
+    if (!v?.uid || jaAnunciadasVendidas.has(v.uid)) continue
+    jaAnunciadasVendidas.add(v.uid)
+    const nome = SPECIES[v.speciesId]?.name ?? v.speciesId
+    const raridade = RARITIES[v.rarity]?.label ?? v.rarity
+    useToastStore.getState().pushToast(
+      `${shinyPrefix(v.isShiny)}${nome} [${raridade}] capturado e vendido pela auto-venda: +${v.ouro} de ouro.`,
+      'success', 'world',
+    )
+  }
+}
+
+/**
  * Drop so existe depois de gravado (ver `soPredicao` em awardKillLoot):
  * anuncia o que o flush da hunt trouxe A MAIS que a Mochila local. Chamado so
  * nos flushes da hunt — compra/venda ja aplicam o proprio estado antes, entao
@@ -354,6 +372,7 @@ export function aplicarEstadoDoServidor(estado: unknown, parcial = false, resumo
   }
   const novos = Array.isArray(doServidor.bagPokes) ? doServidor.bagPokes : []
   anunciarCapturasConfirmadas(novos)
+  anunciarVendasAutomaticas(resumo?.vendidos)
   // Mochila nao carregada nesta sessao (ver mochilaStore): nao ha lista local
   // pra reconciliar, e guardar SO as capturas desta janela faria a tela mostrar
   // "2 POKEs" numa conta de milhares. A mochila fica vazia de proposito — quem
