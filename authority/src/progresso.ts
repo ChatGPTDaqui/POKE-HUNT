@@ -145,6 +145,20 @@ export const MAX_SEGUNDOS_POR_FLUSH = 6 * 3600
 export const PISO_DE_JANELA_SEGUNDOS = 10
 
 /**
+ * CHEFE CAIU NA TELA, O SERVIDOR ADIANTA (sugestão de jogador, 17/12/2026: a
+ * troca de mapa depois do chefe levava ~26 s com "Chefe derrotado" na tela).
+ *
+ * O cliente derruba o chefe antes do servidor e pede flush; o servidor só
+ * simulava o tempo de parede (e represava abaixo do piso de 10 s), então a sala
+ * esperava o servidor alcançar. Com `adiantarChefe`, o flush simula ATÉ este
+ * tanto à frente e empurra `last_flush_at` para o futuro na mesma medida: é
+ * tempo ADIANTADO, não dado — o próximo flush desconta (intervalo negativo
+ * pequeno fica represado em vez de reancorar). Só adianta sem dívida aberta,
+ * então repetir o pedido não acumula.
+ */
+export const ADIANTAMENTO_DO_CHEFE_SEGUNDOS = 15
+
+/**
  * FARM OFFLINE PAUSADO — chave temporaria, ligada a pedido do usuario.
  *
  * Com `true`, o intervalo que caracteriza AUSENCIA (acima de
@@ -1307,7 +1321,7 @@ export async function aplicarFlush(
   // `ignorarPiso` (PH-278): quem esta FECHANDO a sessao passa isto. Ver
   // PISO_DE_JANELA_SEGUNDOS — represar tempo so faz sentido quando existe um
   // proximo flush pra herda-lo.
-  opcoes: OpcoesDeLeitura & { forcarAvancoDeSala?: boolean; ignorarPiso?: boolean } = {},
+  opcoes: OpcoesDeLeitura & { forcarAvancoDeSala?: boolean; ignorarPiso?: boolean; adiantarChefe?: boolean } = {},
 ): Promise<ResultadoFlushOuOcupado> {
   const agora = Date.now()
   const desde = new Date(sessao.last_flush_at).getTime()
@@ -1321,12 +1335,19 @@ export async function aplicarFlush(
   // que continuar re-ancorando como sempre fez. Sem essa guarda, uma ancora no
   // futuro tornaria todo flush seguinte "abaixo do piso" e a hunt congelaria ate
   // o relogio alcancar a ancora.
-  const represado = !opcoes.ignorarPiso && bruto >= 0 && bruto < PISO_DE_JANELA_SEGUNDOS
+  // Adiantamento do chefe: só quando não há adiantamento anterior em aberto
+  // (`bruto >= 0`). Ignora o piso — o pedido existe justamente para não esperar.
+  const adiantamento = opcoes.adiantarChefe && !opcoes.ignorarPiso && bruto >= 0 ? ADIANTAMENTO_DO_CHEFE_SEGUNDOS : 0
+  // Intervalo negativo PEQUENO é dívida de um adiantamento: fica represado (a
+  // âncora no futuro se mantém) em vez de reancorar, que daria o tempo de graça.
+  // Relógio para trás de verdade (mais negativo que isso) segue reancorando.
+  const represado = !opcoes.ignorarPiso && adiantamento === 0
+    && bruto > -(ADIANTAMENTO_DO_CHEFE_SEGUNDOS + 1) && bruto < PISO_DE_JANELA_SEGUNDOS
 
   // Relogio pra tras (resync de NTP, maquina com hora errada) daria intervalo
   // negativo. Nao creditar e so re-ancorar — creditar seria pagar por tempo que
   // nao passou, e um `while` com segundos negativos nao termina.
-  const segundos = represado ? 0 : Math.max(0, Math.min(bruto, MAX_SEGUNDOS_POR_FLUSH))
+  const segundos = represado ? 0 : Math.max(0, Math.min(bruto, MAX_SEGUNDOS_POR_FLUSH)) + adiantamento
   const truncado = bruto > MAX_SEGUNDOS_POR_FLUSH
 
   // ---------------------------------------------------------------------
@@ -1376,7 +1397,7 @@ export async function aplicarFlush(
       // filtro `last_flush_at=eq.<lido>` valido pro proximo flush; o claim perde
       // a exclusividade nesses casos de proposito (com `segundos = 0` nao ha
       // sorteio nem captura pra duplicar), e `flushing_since` continua entrando.
-      last_flush_at: represado ? sessao.last_flush_at : new Date(agora).toISOString(),
+      last_flush_at: represado ? sessao.last_flush_at : new Date(agora + adiantamento * 1000).toISOString(),
       flushing_since: new Date(agora).toISOString(),
     },
   )

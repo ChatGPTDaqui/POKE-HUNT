@@ -644,8 +644,11 @@ export const servidor = {
       body: JSON.stringify({ mapId, pokeUid, retomando }),
     }),
 
-  flush: () => pedir<RespostaFlush>('/sessao/flush', {
-    method: 'POST', retentavel: true, timeoutMs: TIMEOUT_FLUSH_MS, body: CORPO_PARCIAL,
+  // `chefe`: o chefe caiu na tela e o servidor pode adiantar a luta dele
+  // (ADIANTAMENTO_DO_CHEFE_SEGUNDOS em authority/src/progresso.ts).
+  flush: (chefe = false) => pedir<RespostaFlush>('/sessao/flush', {
+    method: 'POST', retentavel: true, timeoutMs: TIMEOUT_FLUSH_MS,
+    body: chefe ? JSON.stringify({ parcial: true, chefe: true }) : CORPO_PARCIAL,
   }),
 
   fecharSessao: () => pedir<
