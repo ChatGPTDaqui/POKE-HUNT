@@ -12,8 +12,8 @@ VERMELHO = (226, 62, 62, 255)
 BRANCO = (245, 236, 213, 255)
 CINZA_A = (120, 126, 136, 255)
 CINZA_B = (190, 190, 190, 255)
-# Corpo da seta 5x8 (X = preenchido). Linhas 0-3 vermelho, 4-7 creme; sem faixa: o contorno ja separa.
-CORPO = ["X....", "XX...", "XXX..", "XXXX.", "XXXXX", "XXX..", "X.XX.", "..XX."]
+# Corpo da seta 5x11, ponta fina (1 pixel de largura nas 2 primeiras linhas) (X = preenchido). Linhas 0-5 vermelho, 6-10 creme; sem faixa: o contorno ja separa.
+CORPO = ["X....", "X....", "XX...", "XX...", "XXX..", "XXX..", "XXXX.", "XXXXX", "XXX..", "X.XX.", "..XX."]
 # Poke Bola 7x7 ja com contorno: '.' vazio, 'o' contorno, 'r' vermelho, 'w' creme
 BOLA = ["..ooo..", ".orrro.", "orrrrro", "ooowooo", "owwwwwo", ".owwwo.", "..ooo.."]
 VIZ8 = ((-1,0),(1,0),(0,-1),(0,1),(-1,-1),(1,1),(-1,1),(1,-1))
@@ -36,10 +36,10 @@ def seta(topo, base, com_bola=False):
     for j, linha in enumerate(CORPO):
         for i, c in enumerate(linha):
             if c == 'X':
-                o[OFF+i, OFF+j] = topo if j < 4 else base
-    ao_redor(img, VIZ8, CONTORNO)
+                o[OFF+i, OFF+j] = topo if j < 6 else base
+    ao_redor(img, VIZ4, CONTORNO)  # 4 vizinhos: nao quadra a ponta
     if com_bola:
-        bx, by = OFF + 6, OFF + 4
+        bx, by = OFF + 6, OFF + 6
         for j, linha in enumerate(BOLA):
             for i, c in enumerate(linha):
                 cor = {'o': CONTORNO, 'r': VERMELHO, 'w': BRANCO}.get(c)
