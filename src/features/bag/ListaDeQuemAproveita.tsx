@@ -20,7 +20,7 @@ export function QuemAproveita({ itemId, comNome = false }: { itemId: string; com
               <img src={faceIconUrl(poke.speciesId, poke.isShiny) ?? undefined} alt="" className="h-[1.8em] w-[1.8em] shrink-0 object-contain" />
               <span className="min-w-0">
                 <span className="font-medium">{SPECIES[poke.speciesId]?.name}</span>{' '}
-                <span className="opacity-70">Nv. {poke.level}</span>
+                <span className="opacity-70">{`Nv. ${poke.level}`}</span>
               </span>
               <span className="ml-auto pl-[.8em] text-right opacity-80">{motivo}</span>
             </li>
