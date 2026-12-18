@@ -21,8 +21,35 @@ export function stoneItemId(type: ElementType): string {
   return `stone_${type.toLowerCase()}`
 }
 
+/**
+ * Cada tipo usa o item de evolucao da franquia que combina com ele. Os onze
+ * primeiros sao as pedras dos jogos; onde nao existe pedra, entra o item de
+ * evolucao daquele tipo (Dragon Scale, Reaper Cloth, Protector, Metal Alloy,
+ * Black Augurite, Peat Block, Galarica Cuff). O `id` continua `stone_<tipo>`.
+ */
+export const NOME_DA_PEDRA: Record<ElementType, string> = {
+  FIRE: 'Pedra do Fogo',
+  WATER: 'Pedra da Água',
+  ELECTRIC: 'Pedra do Trovão',
+  GRASS: 'Pedra da Folha',
+  ICE: 'Pedra do Gelo',
+  FAIRY: 'Pedra da Lua',
+  PSYCHIC: 'Pedra do Sol',
+  DARK: 'Pedra do Crepúsculo',
+  FLYING: 'Pedra Brilhante',
+  FIGHTING: 'Pedra da Alvorada',
+  NORMAL: 'Pedra Oval',
+  GHOST: 'Manto do Ceifador',
+  ROCK: 'Protetor de Rocha',
+  DRAGON: 'Escama do Dragão',
+  STEEL: 'Liga Metálica',
+  BUG: 'Augita Negra',
+  GROUND: 'Bloco de Turfa',
+  POISON: 'Bracelete de Galar',
+}
+
 export function stoneName(type: ElementType): string {
-  return `Pedra de ${nomeDoTipo(type)}`
+  return NOME_DA_PEDRA[type]
 }
 
 export interface StoneItem {
@@ -42,7 +69,7 @@ export const STONE_ITEMS: Record<string, StoneItem> = Object.fromEntries(
       name: stoneName(type),
       kind: 'stone' as const,
       stoneType: type,
-      description: `Usada para evoluir POKEs do tipo ${nomeDoTipo(type)} ao atingir o Nível 80 e para subir a Especialidade de ${nomeDoTipo(type)}.`,
+      description: `Item de evolução do tipo ${nomeDoTipo(type)}. Usado na evolução especial, no Nível 80, e para subir a Especialidade de ${nomeDoTipo(type)}.`,
       sellPrice: 500,
     }]
   })

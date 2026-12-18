@@ -34,11 +34,11 @@ describe('jornada na interface', () => {
     fireEvent.click(screen.getAllByRole('button', { name: `${BIOMAS[0].nome} · estágio 1` })[0])
     expect(onBioma).toHaveBeenCalledWith(BIOMAS[0].chave, false)
     fireEvent.click(screen.getByRole('button', { name: 'Ver contratos' }))
-    expect(useUiStore.getState()).toMatchObject({ currentScreen: 'missoes', abaDeMissoes: 'tasks' })
+    expect(useUiStore.getState()).toMatchObject({ currentScreen: 'tasks' })
     fireEvent.click(screen.getByRole('button', { name: 'Ver Bestiário' }))
     expect(useUiStore.getState()).toMatchObject({ currentScreen: 'missoes', abaDeMissoes: 'bestiario' })
     fireEvent.click(screen.getByRole('button', { name: 'Ver especialidades' }))
-    expect(useUiStore.getState()).toMatchObject({ currentScreen: 'missoes', abaDeMissoes: 'especialidades' })
+    expect(useUiStore.getState()).toMatchObject({ currentScreen: 'especialidades' })
   })
   it('começa recolhida: o objetivo imediato é o cartão de Primeiros Passos', () => {
     const { container } = render(<JornadaDoTreinador onBioma={vi.fn()} onLance={vi.fn()} />)

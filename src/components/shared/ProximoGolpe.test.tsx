@@ -24,7 +24,7 @@ describe('próximo aprendizado', () => {
     expect(screen.getByText('Lv 20')).toBeTruthy()
     expect(screen.queryByText('+1')).toBeNull()
     rerender(<ProximoGolpe poke={{ ...poke, level: 100 }} species={species} />)
-    expect(screen.getByText('Sem novos golpes por nível')).toBeTruthy()
+    expect(screen.getByText('Todos os golpes aprendidos')).toBeTruthy()
     expect(screen.queryByText('Lv 20')).toBeNull()
   })
   it('agrupa todos os golpes do próximo nível e avança depois dele', () => {
@@ -57,6 +57,6 @@ describe('próximo aprendizado', () => {
     rerender(<ProximoGolpe poke={{ ...poke, level: 25, speciesId: 'charmeleon' }} species={evoluida}>Lv 25</ProximoGolpe>)
     expect(await screen.findByText(/No nível 30/)).toBeTruthy()
     rerender(<ProximoGolpe poke={{ ...poke, level: 100 }} species={evoluida}>Lv 100</ProximoGolpe>)
-    expect(await screen.findByText(/não tem mais golpes/)).toBeTruthy()
+    expect(await screen.findByText(/foram aprendidos/)).toBeTruthy()
   })
 })

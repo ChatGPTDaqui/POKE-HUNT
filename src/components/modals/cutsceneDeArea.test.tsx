@@ -11,8 +11,8 @@
 //     carregamento que nao carrega nada — e ela engole o clique de proposito,
 //     entao nao haveria saida. Desde a PH-483 a arte segura o LETREIRO, e nada
 //     mais; a saida continua sendo o carregamento da hunt, com o teto por baixo.
-//   - a cutscene VOLTAR A SER TELA CHEIA. O sintoma (nao dar pra abrir a mochila
-//     durante o carregamento) nao quebra nada sozinho.
+//   - a cutscene COBRIR A HUD. O sintoma (nao dar pra abrir a mochila durante o
+//     carregamento) nao quebra nada sozinho.
 //   - o teto da cutscene DIVERGIR do teto do preload. Ver
 //     `data/tetoDeCarregamento.ts`.
 //   - a cutscene FICAR PRESA quando a entrada e recusada. `enterMap` recusa por
@@ -27,6 +27,8 @@ import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import { act, render, screen, cleanup, fireEvent } from '@testing-library/react'
 
 import fonteDoController from '@/engine/controller.ts?raw'
+import fonteDoJogo from '@/features/game/components/JogoCarregado.tsx?raw'
+import { readFileSync } from 'node:fs'
 import { SUB_BIOMA_POR_CHAVE } from '@/data/biomas'
 import { MAPS, backgroundParaSala } from '@/data/maps'
 import { useWorldStore } from '@/stores/worldStore'
@@ -39,6 +41,7 @@ import { CutsceneDeEntrada } from './CutsceneDeEntrada'
 import { SalaCountdownModal } from './SalaCountdownModal'
 
 const HUNT = 'marinho_e3'
+const estilo = readFileSync('src/components/modals/cenaDeViagem.css', 'utf8')
 
 afterEach(() => {
   cleanup()
@@ -58,15 +61,17 @@ describe('a cena em si', () => {
     expect(document.querySelector('img')).toBeNull()
   })
 
-  it('PH-560: nao desenha nada com uma janela de menu aberta (Mochila, Loja, ...)', () => {
-    // Pedido repetido do dono do projeto: a cutscene nao pode sobrepor janela
-    // aberta. `useFaixaDoCampo` so sabe a GEOMETRIA da faixa, nao se ha uma
-    // GameWindow flutuando ali — o gate e o `useJanelaSobreOCampo`
-    // (`currentScreen` cobre Mochila/Loja/Equipe/Pokedex).
-    useUiStore.setState({ currentScreen: 'mochila' }, false)
-    render(<CutsceneDeArea arte={null} corDeFundo="#123456" titulo="Praia" subtitulo="Lv 21-30" />)
-    expect(screen.queryByText('Praia')).toBeNull()
-    expect(document.querySelector('[role="status"]')).toBeNull()
+  it('fica atras da HUD: nenhuma janela aberta e coberta (PH-560, PH-482)', () => {
+    // A cena nova sangra ate as bordas da tela. O que garante que ela nao cubra
+    // Mochila, trilho nem doca e a CAMADA: sem z-index e montada antes da HUD.
+    render(<CutsceneDeArea arte={null} corDeFundo="#123456" titulo="Praia" subtitulo={null} />)
+    const cena = screen.getByRole('status')
+    expect(cena.className).toContain('inset-0')
+    expect(cena.className).not.toMatch(/\bz-/)
+    expect(cena.className, '`fixed` escaparia da camada do jogo').not.toContain('fixed')
+    const monta = fonteDoJogo.indexOf('<CutsceneDeEntrada')
+    expect(monta).toBeGreaterThan(fonteDoJogo.indexOf('<CamadaDeCena'))
+    expect(monta).toBeLessThan(fonteDoJogo.indexOf('<HudLayer'))
   })
 
   it('a arte entra como <img> com `onLoad`, e nao como background-image', () => {
@@ -128,26 +133,9 @@ describe('a cena em si', () => {
     }
   })
 
-  it('fica dentro da faixa do campo, e nao em tela cheia (PH-482)', () => {
-    // Pedido do dono: "ela ficara apenas no campo proprio do campo de batalha,
-    // sem sobressair sobre outros menus". `inset-0` de volta cobriria o trilho e
-    // a doca outra vez, e o sintoma (nao dar pra abrir a mochila durante o
-    // carregamento) nao quebra teste nenhum sozinho.
-    render(<CutsceneDeArea arte={null} corDeFundo="#000" titulo="X" subtitulo={null} />)
-    const cena = screen.getByRole('status')
-    expect(cena.className, 'tela cheia de novo').not.toContain('inset-0')
-    // A faixa e a MESMA de `CampoOverlay` — `top`/`bottom` calculados, e nao
-    // zerados.
-    expect(cena.style.top).toBeTruthy()
-    expect(cena.style.bottom).toBeTruthy()
-  })
-
   it('respeita `prefers-reduced-motion`', () => {
-    render(<CutsceneDeArea arte={null} corDeFundo="#000" titulo="X" subtitulo={null} />)
-    const css = document.querySelector('style')?.textContent ?? ''
-    // Guarda anti-vacuo: o bloco de keyframes existe de verdade.
-    expect(css).toContain('@keyframes cutscene-titulo')
-    expect(css).toContain('prefers-reduced-motion')
+    expect(estilo).toContain('@keyframes viagem-abre')
+    expect(estilo).toContain('prefers-reduced-motion')
   })
 
   it('engole o clique enquanto esta na tela', () => {

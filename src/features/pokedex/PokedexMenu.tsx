@@ -13,6 +13,7 @@ import {
   type Species,
 } from '@/data/pokes'
 import { stoneName } from '@/data/stones'
+import { evolutionStoneRequirement } from '@/engine/systems/progressionSystem'
 import { traitsDaEspecie, nomeDaTrait } from '@/data/traits'
 import { descricaoDaTrait, motivoSemEfeito } from '@/data/traitInfo'
 import { GROWTH_LABEL } from '@/data/statLabels'
@@ -97,7 +98,7 @@ function evoluiDe(speciesId: string): Species | null {
 function condicaoDeEvolucao(species: Species): string | null {
   if (!species.evolvesTo || species.evolvesAtLevel == null) return null
   if (species.isSpecialEvolution) {
-    return `Nível ${SPECIAL_EVOLUTION_LEVEL} + ${SPECIAL_EVOLUTION_STONE_COUNT} ${stoneName(species.type)}`
+    return `Nível ${SPECIAL_EVOLUTION_LEVEL} + ${SPECIAL_EVOLUTION_STONE_COUNT} ${stoneName(evolutionStoneRequirement(species)?.type ?? species.type)}`
   }
   return `Nível ${species.evolvesAtLevel}`
 }

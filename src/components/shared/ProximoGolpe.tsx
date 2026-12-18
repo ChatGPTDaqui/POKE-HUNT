@@ -23,7 +23,7 @@ export function ProximoGolpe({ poke, species, children }: {
   const resumo = children === undefined
   const descricao = proximo
     ? `Próximo golpe de ${species.name}: ${proximo.golpes.map(g => g.name).join(', ')} no nível ${proximo.nivel}`
-    : `${species.name}: sem novos golpes por nível nesta forma`
+    : `${species.name}: todos os golpes foram aprendidos`
   return (
     <Explicacao
       tabIndex={0}
@@ -40,7 +40,7 @@ export function ProximoGolpe({ poke, species, children }: {
               {proximo.golpes.map((golpe) => <span key={golpe.id}>{golpe.name}</span>)}
               <span className="text-menu-muted">Previsão da forma atual. Com quatro golpes ativos, escolha o novo na Equipe.</span>
             </>
-          ) : <span>Esta forma não tem mais golpes para aprender por nível.</span>}
+          ) : <span>Todos os golpes desta forma foram aprendidos.</span>}
         </div>
       )}
     >
@@ -51,7 +51,7 @@ export function ProximoGolpe({ poke, species, children }: {
           {proximo.golpes.length > 1 && <span className="shrink-0">+{proximo.golpes.length - 1}</span>}
           <span className="shrink-0 tabular-nums">Lv {proximo.nivel}</span>
         </>
-      ) : <span className="truncate">Sem novos golpes por nível</span> : children}
+      ) : <span className="truncate">Todos os golpes aprendidos</span> : children}
     </Explicacao>
   )
 }

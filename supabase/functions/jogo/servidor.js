@@ -64554,7 +64554,8 @@ function buildBossHunts() {
 			wanderRadius: 60,
 			weight: 1,
 			rarity: BOSS_RARITY,
-			ivs: BOSS_IVS
+			ivs: BOSS_IVS,
+			chefe: true
 		};
 		maps[mapId] = {
 			id: mapId,
@@ -65569,7 +65570,7 @@ function montarHunt(bioma, estagio) {
 	maps[STARTER_HUNT_ID] = {
 		id: STARTER_HUNT_ID,
 		name: "Rota 46 (INICIAL)",
-		description: "A primeira caçada. Só POKEs de tipo Normal, nível 1 a 2.",
+		description: "A primeira caçada: POKEs de primeira rota, nível 1 a 3.",
 		levelRange: [lo, hi],
 		unlockCost: null,
 		continent: GRUPOS_INICIAIS[0],
@@ -66035,8 +66036,34 @@ var STONE_TYPES = Object.keys(TYPE_COLORS);
 function stoneItemId(type) {
 	return `stone_${type.toLowerCase()}`;
 }
+/**
+* Cada tipo usa o item de evolucao da franquia que combina com ele. Os onze
+* primeiros sao as pedras dos jogos; onde nao existe pedra, entra o item de
+* evolucao daquele tipo (Dragon Scale, Reaper Cloth, Protector, Metal Alloy,
+* Black Augurite, Peat Block, Galarica Cuff). O `id` continua `stone_<tipo>`.
+*/
+var NOME_DA_PEDRA = {
+	FIRE: "Pedra do Fogo",
+	WATER: "Pedra da Água",
+	ELECTRIC: "Pedra do Trovão",
+	GRASS: "Pedra da Folha",
+	ICE: "Pedra do Gelo",
+	FAIRY: "Pedra da Lua",
+	PSYCHIC: "Pedra do Sol",
+	DARK: "Pedra do Crepúsculo",
+	FLYING: "Pedra Brilhante",
+	FIGHTING: "Pedra da Alvorada",
+	NORMAL: "Pedra Oval",
+	GHOST: "Manto do Ceifador",
+	ROCK: "Protetor de Rocha",
+	DRAGON: "Escama do Dragão",
+	STEEL: "Liga Metálica",
+	BUG: "Augita Negra",
+	GROUND: "Bloco de Turfa",
+	POISON: "Bracelete de Galar"
+};
 function stoneName(type) {
-	return `Pedra de ${nomeDoTipo(type)}`;
+	return NOME_DA_PEDRA[type];
 }
 var STONE_ITEMS = Object.fromEntries(STONE_TYPES.map((type) => {
 	const id = stoneItemId(type);
@@ -66045,7 +66072,7 @@ var STONE_ITEMS = Object.fromEntries(STONE_TYPES.map((type) => {
 		name: stoneName(type),
 		kind: "stone",
 		stoneType: type,
-		description: `Usada para evoluir POKEs do tipo ${nomeDoTipo(type)} ao atingir o Nível 80 e para subir a Especialidade de ${nomeDoTipo(type)}.`,
+		description: `Item de evolução do tipo ${nomeDoTipo(type)}. Usado na evolução especial, no Nível 80, e para subir a Especialidade de ${nomeDoTipo(type)}.`,
 		sellPrice: 500
 	}];
 }));
@@ -67864,9 +67891,6 @@ function footOffsetFraction(speciesId) {
 	const fraction = FOOT_OFFSET_FRACTION[speciesId];
 	return fraction == null ? DEFAULT_FRACTION : fraction;
 }
-//#endregion
-//#region src/engine/entity.ts
-var PLAYER_MOVE_SPEED = 91;
 var ENEMY_MOVE_SPEED = 58.5;
 var AGGRO_RADIUS_MULTIPLIER = 1;
 var ENEMY_LEASH_MULTIPLIER = 2.2;
@@ -67914,7 +67938,7 @@ function createPlayerEntity(counters, { poke, x, y }) {
 		pathTargetX: null,
 		pathTargetY: null,
 		pathStuckSeconds: 0,
-		moveSpeed: PLAYER_MOVE_SPEED,
+		moveSpeed: 91,
 		wanderTarget: null,
 		wanderPause: 0,
 		fainted: false
@@ -149486,6 +149510,13 @@ function findPath(mapDef, startX, startY, goalX, goalY) {
 	return null;
 }
 //#endregion
+//#region src/engine/systems/passoDoPoke.ts
+var GANHO_MAXIMO_DE_PASSO = .6;
+function fatorDePasso(velocidade) {
+	const v = Math.max(0, velocidade);
+	return 1 + GANHO_MAXIMO_DE_PASSO * v / (v + 200);
+}
+//#endregion
 //#region src/engine/systems/corpoNoMapa.ts
 function canOccupy(mapDef, x, y) {
 	return !isCellBlocked(mapDef, x, y);
@@ -150237,6 +150268,7 @@ function updateMovement(world, dt) {
 	const mapCy = mapDef.bounds.height / 2;
 	const mapRadius = mapWalkRadius(mapDef) - WANDER_MARGIN;
 	const casas = casasDoDuelo(world);
+	player.moveSpeed = mapDef.encarada ? 91 : 91 * fatorDePasso(velocidadeEfetiva(player, world.clima?.tipo ?? null));
 	if (player.fainted) player.state = "dead";
 	else if (player.attackAnimTimer > 0) player.state = "engaged";
 	else if (world.lure?.fase === "reunindo") {
@@ -154373,6 +154405,22 @@ function maybeAutoCatch(rng, gameState, defeatedPoke, ehProtetor = false) {
 	if (!ballId || !gameState.hasItem(ballId, 1)) return null;
 	return attemptCapture(rng, gameState, defeatedPoke, ballId, ehProtetor);
 }
+function comForcaDeChefe(poke) {
+	const s = poke.stats;
+	const stats = {
+		hp: s.hp * 2,
+		atkFis: s.atkFis * 2,
+		atkEsp: s.atkEsp * 2,
+		def: s.def * 2,
+		defEsp: s.defEsp * 2,
+		speed: s.speed * 2
+	};
+	return {
+		...poke,
+		stats,
+		hp: stats.hp
+	};
+}
 //#endregion
 //#region src/engine/systems/progressionSystem.ts
 var formulaEngine$1 = createFormulaEngine(FORMULAS);
@@ -154779,6 +154827,19 @@ function poolAtivo(mapId, sala, fallback) {
 }
 var cacheDePesos = /* @__PURE__ */ new Map();
 /**
+* Quanto a raridade da FORMA desconta da fatia da LINHA (18/12/2026).
+*
+* A tabela guarda a fatia da linha evolutiva. Quando so a forma final cabe no
+* nivel da sala, ela herdava a fatia inteira: Golem aparecia tanto quanto
+* Geodude. Medido antes, do estagio 4 em diante raros e muito raros somavam de
+* 42% a 67% das aparicoes. A raiz do peso real (30, 20, 10, 5, 1) da ate 5,5:1:
+* ordena sem apagar ninguem. Ver docs/planos/2026-12-18-auditoria-de-spawn.md.
+*/
+var EXPOENTE_DE_RARIDADE = .5;
+function fatorDeRaridade(speciesId) {
+	return Math.pow((SPAWN_WEIGHT_BY_SPECIES[speciesId] ?? 10) / 30, EXPOENTE_DE_RARIDADE);
+}
+/**
 * Pesos do pool ativo: a fatia da LINHA sai da tabela de elenco
 * (`ELENCO_POR_ESTAGIO`, PH-502), repartida entre as FORMAS que a janela de
 * nivel da sala alcanca.
@@ -154827,6 +154888,7 @@ function pesosDaSala(chave, subBioma, estagio, pool, janela) {
 		if (lista) lista.push(id);
 		else porLinha.set(raiz, [id]);
 	}
+	const especial = subBioma in SALA_ESPECIAL_POR_CHAVE;
 	const pesos = /* @__PURE__ */ new Map();
 	for (const [raiz, ids] of porLinha) {
 		const fatia = fatiaDaLinha.get(raiz) ?? 0;
@@ -154838,7 +154900,8 @@ function pesosDaSala(chave, subBioma, estagio, pool, janela) {
 		});
 		const soma = sobreposicao?.reduce((a, b) => a + b, 0) ?? 0;
 		ids.forEach((id, i) => {
-			pesos.set(id, fatia * (sobreposicao && soma > 0 ? sobreposicao[i] / soma : 1 / ids.length));
+			const daForma = sobreposicao && soma > 0 ? sobreposicao[i] / soma : 1 / ids.length;
+			pesos.set(id, fatia * daForma * (especial ? 1 : fatorDeRaridade(getEncounter(id).speciesId)));
 		});
 	}
 	if (pesos.size === 0) for (const id of pool) pesos.set(id, 1 / pool.length);
@@ -155854,14 +155917,14 @@ function criarEntidadeDoProtetor(world, mapDef, ctx, tipo, protetorSalvo, player
 	const { rng, counters } = world;
 	const point = entrada ?? randomSpawnPoint(rng, mapDef, player ?? null, []);
 	if (protetorSalvo) {
-		const poke = createPokeInstance(rng, protetorSalvo.speciesId, protetorSalvo.level, {
+		const poke = comForcaDeChefe(createPokeInstance(rng, protetorSalvo.speciesId, protetorSalvo.level, {
 			ivs: protetorSalvo.ivs,
 			rarity: protetorSalvo.rarity,
 			nature: protetorSalvo.nature,
 			isShiny: protetorSalvo.isShiny,
 			trait: protetorSalvo.trait,
 			uid: protetorSalvo.uid
-		});
+		}));
 		poke.hp = protetorSalvo.hpAtual;
 		const pontoDeRetomada = atacante ? pontoEmAlcanceDeCombate(mapDef, atacante) : point;
 		const enemy = createEnemyEntity(counters, {
@@ -155886,11 +155949,11 @@ function criarEntidadeDoProtetor(world, mapDef, ctx, tipo, protetorSalvo, player
 		const level = tipo === "lord" ? mapDef.levelRange[1] : ctx.janela?.[1] ?? encounter.maxLevel;
 		const ivs = rollIvsDoProtetor(rngDoChefe);
 		const multiplicadorDeShiny = ctx.multiplicadorDeShiny?.(encounter.speciesId);
-		const poke = createPokeInstance(rngDoChefe, encounter.speciesId, level, {
+		const poke = comForcaDeChefe(createPokeInstance(rngDoChefe, encounter.speciesId, level, {
 			ivs,
 			uid: uidDoChefe(semente, encounterId),
 			...multiplicadorDeShiny ? { multiplicadorDeShiny } : {}
-		});
+		}));
 		escolhido = {
 			encounterId,
 			level,
@@ -156004,8 +156067,9 @@ function spawnEnemyAt(world, mapDef, ctx, player, entrada, ocupados = []) {
 	const hi = Math.min(encounter.maxLevel, Math.max(jmax, encounter.minLevel));
 	const level = encounter.levelWeights?.length ? weightedPick(rng, encounter.levelWeights, (entry) => entry.weight).level : randInt(rng, Math.min(lo, hi), Math.max(lo, hi));
 	const multiplicadorDeShiny = ctx.multiplicadorDeShiny?.(encounter.speciesId);
+	const sorteado = createPokeInstance(rng, encounter.speciesId, level, multiplicadorDeShiny ? { multiplicadorDeShiny } : {});
 	return createEnemyEntity(counters, {
-		poke: createPokeInstance(rng, encounter.speciesId, level, multiplicadorDeShiny ? { multiplicadorDeShiny } : {}),
+		poke: encounter.chefe ? comForcaDeChefe(sorteado) : sorteado,
 		x: point.x,
 		y: point.y,
 		encounterId

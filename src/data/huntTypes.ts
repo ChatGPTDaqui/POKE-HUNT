@@ -105,6 +105,8 @@ export interface HuntMapDef extends MapDataEntry {
 export interface HuntEncounter extends EncounterDataEntry {
   rarity?: RarityKey
   ivs?: StatBlock
+  /** Lendario de hunt BOSS: luta com a forca de chefe (engine/systems/forcaDoChefe). */
+  chefe?: boolean
   // Distribuicao de nivel ponderada, quando o sorteio uniforme entre
   // minLevel/maxLevel nao serve. Usado hoje so pela hunt inicial, que por
   // pedido explicito sai 80% nivel 1 e 20% nivel 2 (uniforme daria 50/50).

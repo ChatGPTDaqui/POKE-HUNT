@@ -15,13 +15,13 @@
 // forma do arquivo gerado.
 import { describe, expect, it } from 'vitest'
 import { ELENCO_DO_SUB_BIOMA, ELENCO_POR_ESTAGIO } from '@/data/generated/elencoPorEstagio.generated'
-import { BIOMAS, SUB_BIOMA_POR_CHAVE } from '@/data/biomas'
+import { BIOMAS, SALA_ESPECIAL_POR_CHAVE, SUB_BIOMA_POR_CHAVE } from '@/data/biomas'
 import {
   ESTAGIOS_POR_BIOMA, estagioId, niveisDoEstagio, pesosDoEstagio, salasDoEstagio,
 } from '@/data/estagios'
 import { MAPS } from '@/data/maps'
 import { POOL_POR_SALA, raizDaLinha, TETO_DE_FATIA } from '@/data/huntSpawnOverrides'
-import { contextoDeSpawn, MINIMO_DE_ESPECIES_NA_SALA } from '@/engine/systems/salaSystem'
+import { contextoDeSpawn, fatorDeRaridade, MINIMO_DE_ESPECIES_NA_SALA } from '@/engine/systems/salaSystem'
 import { getEncounter } from '@/data/enemies'
 import { SPECIES } from '@/data/pokes'
 import { LEGENDARY_SPECIES_IDS } from '@/data/legendaries'
@@ -242,7 +242,7 @@ describe('o resultado nas 1.815 salas', () => {
   // sala tem, renormalizada — que e exatamente o que `pesosDaSala` deve
   // produzir. Salas em que o teto morde ficam de fora: la o numero e o teto de
   // proposito, e a comparacao nao diria nada.
-  it('a chance por linha na sala e a da tabela, renormalizada', () => {
+  it('a chance por linha na sala e a da tabela vezes a raridade da forma, renormalizada', () => {
     const erros: string[] = []
     let conferidas = 0
     for (const bioma of BIOMAS) {
@@ -268,11 +268,29 @@ describe('o resultado nas 1.815 salas', () => {
             // comparavel (entra encontro de sub-bioma vizinho).
             if ([...porLinha.keys()].some((l) => !tabela.has(l))) continue
 
-            const somaEsperada = [...porLinha.keys()].reduce((s, l) => s + (tabela.get(l) ?? 0), 0)
+            // Desconto medio da linha: cada forma entra com a fatia de niveis que
+            // ocupa na janela (ou igual, no recuo) vezes o fator dela.
+            const janela = ctx.janela!
+            const recuo = !ctx.pool.every((id) => {
+              const e = getEncounter(id)!
+              return e.minLevel <= janela[1] && e.maxLevel >= janela[0]
+            })
+            const niveis = new Map<string, number>()
+            const pesada = new Map<string, number>()
+            for (const id of ctx.pool) {
+              const e = getEncounter(id)!
+              const raiz = raizDaLinha(e.speciesId)
+              const n = recuo ? 1 : Math.min(e.maxLevel, janela[1]) - Math.max(e.minLevel, janela[0]) + 1
+              const fator = chave in SALA_ESPECIAL_POR_CHAVE ? 1 : fatorDeRaridade(e.speciesId)
+              niveis.set(raiz, (niveis.get(raiz) ?? 0) + n)
+              pesada.set(raiz, (pesada.get(raiz) ?? 0) + n * fator)
+            }
+            const bruto = (l: string) => (tabela.get(l) ?? 0) * pesada.get(l)! / niveis.get(l)!
+            const somaEsperada = [...porLinha.keys()].reduce((s, l) => s + bruto(l), 0)
             if (!(somaEsperada > 0)) continue
             conferidas++
             for (const [linha, medido] of porLinha) {
-              const esperado = tabela.get(linha)! / somaEsperada
+              const esperado = bruto(linha) / somaEsperada
               if (Math.abs(medido - esperado) > 1e-6) {
                 erros.push(
                   `${mapId}/${chave}#${indice} ${linha}: sala ${(medido * 100).toFixed(2)}% x ` +

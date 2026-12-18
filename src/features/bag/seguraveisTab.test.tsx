@@ -58,9 +58,9 @@ describe('Aba Seguráveis', () => {
     expect((screen.getByRole('button', { name: 'Dar ao POKE' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
-  it('cacando nao deixa mudar', () => {
+  it('cacando tambem deixa mudar', () => {
     useGameStateStore.setState({ currentMapId: 'mata_e2' })
     render(<SeguraveisTab />)
-    expect((screen.getByRole('button', { name: 'Tirar' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Tirar' }) as HTMLButtonElement).disabled).toBe(false)
   })
 })

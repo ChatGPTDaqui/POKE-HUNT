@@ -11,8 +11,6 @@ import {
   ABAS_DE_MISSOES, GRUPOS_DE_MISSOES, grupoDaAba, grupoTemSubmenu, type AbaDeMissoes, type GrupoDeMissoes,
 } from '@/data/abasDeMissoes'
 import { ConteudoDoDiario } from '@/features/primeirosPassos/Diario'
-import { ContratosMenu } from '@/features/contratos/ContratosMenu'
-import { EspecialidadesMenu } from '@/features/especialidades/EspecialidadesMenu'
 import { ConquistasMenu } from '@/features/conquistas/ConquistasMenu'
 import { BestiarioMenu } from '@/features/bestiario/BestiarioMenu'
 import { useTrancas } from '@/features/primeirosPassos/useDesbloqueio'
@@ -23,8 +21,6 @@ import { AbaObjetivos } from './AbaObjetivos'
 const CONTEUDO: Record<AbaDeMissoes, () => React.ReactElement | null> = {
   diario: ConteudoDoDiario,
   objetivos: AbaObjetivos,
-  tasks: ContratosMenu,
-  especialidades: EspecialidadesMenu,
   conquistas: ConquistasMenu,
   bestiario: BestiarioMenu,
 }

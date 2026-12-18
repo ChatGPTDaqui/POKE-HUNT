@@ -45,7 +45,7 @@ describe('destinos da barra e da grade', () => {
     expect(telas).toEqual(
       // Conquistas e Bestiario viraram abas da janela Missoes (18/10/2026).
       // Ginasios viraram aba da Hunt (23/10/2026).
-      ['troca', 'ranking', 'wiki', 'tutoriais', 'config'],
+      ['troca', 'ranking', 'wiki', 'tutoriais', 'patch', 'config'],
     )
   })
 })

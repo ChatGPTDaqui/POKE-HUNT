@@ -551,7 +551,7 @@ function montarHunt(bioma: BiomaDef, estagio: number): void {
   maps[STARTER_HUNT_ID] = {
     id: STARTER_HUNT_ID,
     name: 'Rota 46 (INICIAL)',
-    description: 'A primeira caçada. Só POKEs de tipo Normal, nível 1 a 2.',
+    description: 'A primeira caçada: POKEs de primeira rota, nível 1 a 3.',
     levelRange: [lo, hi],
     unlockCost: null,
     continent: GRUPOS_INICIAIS[0],

@@ -374,6 +374,21 @@ export interface ContextoDeSpawn {
 const cacheDePesos = new Map<string, Map<string, number>>()
 
 /**
+ * Quanto a raridade da FORMA desconta da fatia da LINHA (18/12/2026).
+ *
+ * A tabela guarda a fatia da linha evolutiva. Quando so a forma final cabe no
+ * nivel da sala, ela herdava a fatia inteira: Golem aparecia tanto quanto
+ * Geodude. Medido antes, do estagio 4 em diante raros e muito raros somavam de
+ * 42% a 67% das aparicoes. A raiz do peso real (30, 20, 10, 5, 1) da ate 5,5:1:
+ * ordena sem apagar ninguem. Ver docs/planos/2026-12-18-auditoria-de-spawn.md.
+ */
+export const EXPOENTE_DE_RARIDADE = 0.5
+
+export function fatorDeRaridade(speciesId: string): number {
+  return Math.pow((SPAWN_WEIGHT_BY_SPECIES[speciesId] ?? 10) / 30, EXPOENTE_DE_RARIDADE)
+}
+
+/**
  * Pesos do pool ativo: a fatia da LINHA sai da tabela de elenco
  * (`ELENCO_POR_ESTAGIO`, PH-502), repartida entre as FORMAS que a janela de
  * nivel da sala alcanca.
@@ -429,6 +444,8 @@ function pesosDaSala(
     else porLinha.set(raiz, [id])
   }
 
+  // Sala especial ja e a raridade: la o elenco sai inteiro, sem este desconto.
+  const especial = subBioma in SALA_ESPECIAL_POR_CHAVE
   const pesos = new Map<string, number>()
   for (const [raiz, ids] of porLinha) {
     const fatia = fatiaDaLinha.get(raiz) ?? 0
@@ -456,7 +473,8 @@ function pesosDaSala(
     })
     const soma = sobreposicao?.reduce((a, b) => a + b, 0) ?? 0
     ids.forEach((id, i) => {
-      pesos.set(id, fatia * (sobreposicao && soma > 0 ? sobreposicao[i] / soma : 1 / ids.length))
+      const daForma = sobreposicao && soma > 0 ? sobreposicao[i] / soma : 1 / ids.length
+      pesos.set(id, fatia * daForma * (especial ? 1 : fatorDeRaridade(getEncounter(id)!.speciesId)))
     })
   }
 

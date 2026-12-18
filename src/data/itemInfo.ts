@@ -94,10 +94,9 @@ export function infoDoItem(item: AnyItem): InfoDeItem {
     // exatamente o lugar onde essa divergencia nao aparece como bug — aparece
     // como o jogo mentindo.
     efeitos.push(
-      `Evolução especial: ${SPECIAL_EVOLUTION_STONE_COUNT} unidades no Nível ${SPECIAL_EVOLUTION_LEVEL}`
-      + ` evoluem um POKE de tipo ${item.stoneType}.`,
+      `Evolução especial: ${SPECIAL_EVOLUTION_STONE_COUNT} unidades no Nível ${SPECIAL_EVOLUTION_LEVEL}.`,
     )
-    efeitos.push('Não e vendida na Loja: só cai de POKEs derrotados do mesmo tipo.')
+    efeitos.push('Não é vendida na Loja: só cai de POKEs derrotados do tipo dela.')
   }
 
   const precos: string[] = []

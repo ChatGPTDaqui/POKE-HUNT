@@ -29,6 +29,7 @@
 // reservas ja tem o seu), e misturar arrasto com selecao no mesmo toque e como
 // se ganha o bug de "toquei pra escolher e ele reordenou".
 import { forwardRef, type MouseEvent, type UIEvent, type ReactNode } from 'react'
+import { Explicacao } from '@/components/shared/Explicacao'
 import { cn } from '@/lib/utils'
 
 export interface SlotDeInventario {
@@ -139,9 +140,11 @@ export const GradeDeInventario = forwardRef<HTMLDivElement, {
    * Ausente = comportamento identico ao de antes.
    */
   onScroll?: (evento: UIEvent<HTMLDivElement>) => void
+  /** Conteudo da bolha ao passar o mouse. Substitui o `title` nativo do slot. */
+  dica?: (id: string) => ReactNode
 }>(function GradeDeInventario({
   slots, selecionado, onSelecionar, alturaMaxEm = 13, ladoMaxEm, className, rotuloDoGrupo,
-  modo = 'unico', selecionados, onScroll,
+  modo = 'unico', selecionados, onScroll, dica,
 }, ref) {
   const multiplo = modo === 'multiplo'
   return (
@@ -170,14 +173,14 @@ export const GradeDeInventario = forwardRef<HTMLDivElement, {
     >
       {slots.map((slot) => {
         const ativo = multiplo ? Boolean(selecionados?.has(slot.id)) : slot.id === selecionado
-        return (
+        const botao = (
           <button
             key={slot.id}
             type="button"
             role={multiplo ? 'checkbox' : 'radio'}
             aria-checked={ativo}
             aria-label={slot.rotulo}
-            title={slot.rotulo}
+            title={dica ? undefined : slot.rotulo}
             disabled={slot.desabilitado}
             onClick={(evento) => onSelecionar(slot.id, evento)}
             className={cn(
@@ -207,6 +210,9 @@ export const GradeDeInventario = forwardRef<HTMLDivElement, {
             )}
           </button>
         )
+        return dica
+          ? <Explicacao key={slot.id} envolve="bloco" apenasHover conteudo={dica(slot.id)}>{botao}</Explicacao>
+          : botao
       })}
     </div>
   )

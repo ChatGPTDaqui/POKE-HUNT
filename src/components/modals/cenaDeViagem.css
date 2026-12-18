@@ -1,0 +1,64 @@
+/* Cena de viagem (entrada na hunt, troca de sala, Hospital). Fica atrás da HUD. */
+.viagem {
+  background:
+    repeating-linear-gradient(135deg, rgb(255 255 255 / .05) 0 18px, transparent 18px 36px),
+    var(--viagem-cor);
+  animation: viagem-abre 460ms cubic-bezier(.3, .8, .3, 1) both;
+}
+.viagem-saindo { animation: viagem-some 300ms ease-out both; }
+.viagem-arte {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; transition: opacity 260ms ease-out;
+}
+.viagem-faixa { position: absolute; inset-inline: 0; display: grid; place-items: center; }
+
+/* Placa de localização, com a mesma moldura das janelas do jogo. */
+.viagem-placa {
+  --viagem-acento: var(--journey-primary);
+  display: flex; flex-direction: column; align-items: center; gap: .7em;
+  width: min(23em, calc(100vw - 2.5em)); padding: 1em 1.3em 1.05em;
+  background: var(--journey-paper); color: var(--journey-ink);
+  border-top: .4em solid var(--viagem-acento);
+  box-shadow: var(--moldura-anel), 6px 6px 0 0 rgb(0 0 0 / .28);
+  animation: viagem-placa 380ms 120ms cubic-bezier(.2, .9, .3, 1.15) both;
+}
+.viagem[data-destaque='especial'] .viagem-placa { --viagem-acento: var(--color-gold); }
+.viagem-letreiro { display: flex; flex-direction: column; align-items: center; gap: .15em; text-align: center; animation: viagem-aparece 240ms ease-out both; }
+.viagem-chamada { margin: 0; font-size: .82em; font-weight: 700; color: var(--journey-muted); }
+.viagem-titulo { margin: 0; font-family: var(--font-heading); font-size: 2em; font-weight: 700; line-height: 1.05; text-wrap: balance; }
+.viagem-subtitulo { margin: 0; font-size: .9em; color: var(--journey-muted); font-variant-numeric: tabular-nums; }
+
+/* Rota pontilhada com a Poké Bola rolando até o destino. O trilho interno tem a
+   largura útil (sem meia bola de cada lado), então 0% e 100% são as pontas. */
+.viagem-rota { position: relative; width: calc(100% - 1.4em); height: 1.4em; }
+.viagem-rota::before, .viagem-rota-feita { content: ''; position: absolute; inset: calc(50% - .1em) 0 auto; height: .2em; }
+.viagem-rota::before { background: repeating-linear-gradient(90deg, var(--journey-line) 0 .45em, transparent .45em .8em); }
+.viagem-rota-feita { right: auto; width: var(--viagem-pct, 0%); background: var(--viagem-acento); transition: width var(--viagem-passo) linear; }
+.viagem-destino {
+  position: absolute; left: calc(100% - .45em); top: calc(50% - .45em); width: .9em; height: .9em;
+  border: 2px solid var(--viagem-acento); border-radius: 50%; background: var(--journey-card);
+}
+.viagem-bola {
+  position: absolute; z-index: 1; top: calc(50% - .65em); left: calc(var(--viagem-pct, 0%) - .65em);
+  width: 1.3em; height: 1.3em; border-radius: 50%; border: 2px solid var(--journey-ink);
+  background:
+    radial-gradient(circle, #fff 0 .13em, #1d1a16 .15em .25em, transparent .27em),
+    linear-gradient(#e3402f 0 44%, #1d1a16 44% 56%, #fff 56%);
+  transition: left var(--viagem-passo) linear;
+  animation: viagem-rola 900ms linear infinite;
+}
+.viagem-rota[data-sem-prazo] .viagem-bola { animation: viagem-vai-e-volta 1.8s ease-in-out infinite alternate; }
+.viagem-contagem { font-family: var(--font-heading); font-size: 1.5em; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.viagem-aviso { display: flex; align-items: center; gap: .45em; font-size: .85em; color: var(--journey-muted); }
+
+@keyframes viagem-abre { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(75% at 50% 50%); } }
+@keyframes viagem-some { from { opacity: 1; } to { opacity: 0; } }
+@keyframes viagem-aparece { from { opacity: 0; } to { opacity: 1; } }
+@keyframes viagem-placa { from { opacity: 0; transform: translateY(.8em); } to { opacity: 1; transform: none; } }
+@keyframes viagem-rola { to { transform: rotate(360deg); } }
+@keyframes viagem-vai-e-volta { from { left: -.65em; transform: rotate(0); } to { left: calc(100% - .65em); transform: rotate(720deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .viagem { animation: viagem-aparece 200ms ease-out both; }
+  .viagem-saindo { animation: viagem-some 200ms ease-out both; }
+  .viagem-placa, .viagem-rota .viagem-bola { animation: none; }
+}

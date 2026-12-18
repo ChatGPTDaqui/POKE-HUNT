@@ -212,7 +212,7 @@ export function ReservasRail() {
                 }}
                 className={cn(
                   'journey-reserve relative flex min-h-[44px] w-full min-w-[44px] cursor-pointer select-none flex-col items-center justify-center gap-[.15em] rounded-[.5em] border p-[.2em]',
-                  'backdrop-blur-[2px] transition-colors',
+                  'transition-colors',
                   arrastando ? 'z-10 border-primary opacity-90 shadow-lg' : 'border-n800 hover:border-n600',
                   menuAberto === poke.uid && 'border-primary',
                   desmaiado && 'grayscale',
@@ -348,11 +348,11 @@ function OvoNoTrilho({ ovo, compacto, tamanho }: { ovo: Ovo; compacto: boolean; 
       <button type="button" aria-label={rotulo}
         onClick={() => useUiStore.getState().openScreen('equipe')}
         className={cn(
-          'journey-reserve relative flex min-h-[44px] w-full min-w-[44px] cursor-pointer select-none flex-col items-center justify-center gap-[.15em] rounded-[.5em] border p-[.2em] backdrop-blur-[2px]',
+          'journey-reserve relative flex min-h-[44px] w-full min-w-[44px] cursor-pointer select-none flex-col items-center justify-center gap-[.15em] rounded-[.5em] border p-[.2em]',
           pronto ? 'ovo-pronto border-gold' : 'border-n800 hover:border-n600',
         )}>
         <span className="relative grid shrink-0 place-items-center rounded-[.4em] border-2"
-          style={{ width: lado, height: lado, background: 'rgba(0,0,0,.25)', ...bordaDaCor(RARITIES[ovo.raridade].color) }}>
+          style={{ width: lado, height: lado, background: 'var(--journey-wash)', ...bordaDaCor(RARITIES[ovo.raridade].color) }}>
           <OvoArte raridade={ovo.raridade} shiny={ovo.shiny} tamanho={tamanho * 0.8} />
         </span>
         {pronto && <span className="absolute right-0 top-0 rounded-[.25em] bg-gold px-[.25em] text-[.55em] font-bold text-[#1a1206]">!</span>}

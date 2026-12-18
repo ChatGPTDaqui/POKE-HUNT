@@ -121,20 +121,19 @@ describe('as cinco Eeveelutions cobram pedras de tipos diferentes (PH-145)', () 
   })
 })
 
-describe('espécie de destino único NÃO mudou de pedra (PH-145)', () => {
-  // A regressão que `stoneType` nullable existe para evitar: aplicar "tipo do
-  // destino" a todo mundo trocaria a pedra de Onix->Steelix de ROCHA para AÇO e
-  // encareceria, no meio do caminho, quem já estava juntando.
+describe('espécie de destino único cobra o tipo da ORIGEM, salvo caminho da franquia', () => {
   it.each([
-    ['onix', 'stone_rock'],
-    ['scyther', 'stone_bug'],
-    ['seadra', 'stone_water'],
     ['graveler', 'stone_rock'],
     ['growlithe', 'stone_fire'],
-  ])('%s cobra %s (tipo da ORIGEM)', (id, itemId) => {
+    ['haunter', 'stone_ghost'],
+    ['onix', 'stone_steel'],
+    ['scyther', 'stone_steel'],
+    ['seadra', 'stone_dragon'],
+    ['nidorina', 'stone_fairy'],
+    ['sunkern', 'stone_psychic'],
+  ])('%s cobra %s', (id, itemId) => {
     const opcao = opcoesDeEvolucao(SPECIES[id])[0]
     expect(opcao.isSpecial).toBe(true)
-    expect(opcao.stoneType).toBeUndefined()
     expect(evolutionStoneRequirement(SPECIES[id], opcao)?.itemId).toBe(itemId)
   })
 })

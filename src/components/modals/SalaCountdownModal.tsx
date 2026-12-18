@@ -26,49 +26,41 @@
 // sobre o jogo ja rodando, e diz `Sala N/M` e a faixa de nivel — o dado de
 // progresso. Este aqui e a apresentacao do lugar, com o jogo parado.
 import { backgroundParaSala } from '@/data/maps'
-import { ehSalaEspecial, nomeDaSala } from '@/engine/systems/salaSystem'
+import { quantidadeDeSalas } from '@/data/estagios'
+import { ehSalaEspecial, janelaDaSala, nomeDaSala, SALA_TRANSITION_COUNTDOWN } from '@/engine/systems/salaSystem'
 import { useWorldStore } from '@/stores/worldStore'
-import { CutsceneDeArea } from './CutsceneDeArea'
+import { CenaDeViagem } from './CutsceneDeArea'
 
 export function SalaCountdownModal() {
   const remaining = useWorldStore((s) => s.salaCountdownRemaining)
   const pendente = useWorldStore((s) => s.salaPendente)
   const mapDef = useWorldStore((s) => s.mapDef)
-  // CHEFE CAIU, A SALA TROCA (21/10/2026): sob autoridade a sala nova vem do
-  // servidor, que ainda esta terminando a luta dele. A cutscene entra JA, em vez
-  // de deixar a sala vazia esperando; quando a sala do servidor chega, a
-  // contagem normal assume (o `return` de baixo).
   const esperandoSala = useWorldStore((s) => Boolean(
     s.salaSobAutoridade && s.sala && s.protetorResolvido && !s.salaPendente && s.salaCountdownRemaining == null,
   ))
-  if (esperandoSala && (remaining == null || remaining <= 0)) return <VitoriaSobreOChefe />
-  if (remaining == null || remaining <= 0) return null
-
-  // `salaPendente` ausente com a contagem armada e estado que o motor nao
-  // produz (`armarTransicaoDeSala` escreve os dois no mesmo passo), mas a
-  // cutscene nao pode depender disso: sem a sala nao ha arte nem nome, e cair
-  // num texto genérico e melhor que renderizar uma cena vazia.
+  const contando = remaining != null && remaining > 0
   const fundo = pendente && mapDef ? backgroundParaSala(mapDef, pendente) : mapDef?.bg
-  // `indice === 0` na sala que ENTRA significa que o ciclo reiniciou — ou seja,
-  // a ultima sala do estagio foi limpa. Mesmo criterio de `fechouEstagio` em
-  // `armarTransicaoDeSala` e do texto do `SplashDeSala`.
-  const fechouEstagio = pendente?.indice === 0
+  const especial = ehSalaEspecial(pendente)
+  const salas = quantidadeDeSalas(mapDef?.id ?? '')
+  const niveis = pendente && mapDef?.levelRange ? janelaDaSala(mapDef.levelRange, pendente.indice, salas) : null
 
   return (
-    <CutsceneDeArea
-      arte={fundo?.image ?? null}
-      corDeFundo={fundo?.primary ?? '#0b0b12'}
-      titulo={nomeDaSala(pendente ?? null) ?? 'Nova área'}
-      subtitulo={fechouEstagio ? 'Estágio concluído' : ehSalaEspecial(pendente) ? '✨ Sala especial!' : 'Nova área'}
-      rodape={
-        <div
-          className="font-mono text-[3.2em] leading-none font-black text-sky-300"
-          style={{ textShadow: '0 .08em .25em rgba(0,0,0,.9)' }}
-        >
-          {Math.ceil(remaining)}
-        </div>
-      }
-    />
+    <>
+      {esperandoSala && !contando && <VitoriaSobreOChefe />}
+      <CenaDeViagem
+        id={pendente ? `${pendente.chave}-${pendente.indice}` : 'sala'}
+        cena={!contando ? null : {
+          arte: fundo?.image ?? null,
+          corDeFundo: fundo?.primary ?? '#0b0b12',
+          chamada: pendente?.indice === 0 ? 'Estágio concluído' : especial ? 'Sala especial!' : 'Nova área',
+          titulo: nomeDaSala(pendente ?? null) ?? 'Nova área',
+          subtitulo: niveis ? `Lv ${niveis[0]}-${niveis[1]}` : null,
+          destaque: especial ? 'especial' : undefined,
+          progresso: 1 - remaining / SALA_TRANSITION_COUNTDOWN,
+          rodape: <div className="viagem-contagem">{Math.ceil(remaining)}</div>,
+        }}
+      />
+    </>
   )
 }
 
