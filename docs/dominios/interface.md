@@ -94,8 +94,9 @@ com espaços colapsados, números trocados por `#` e trechos de template como `{
 - Texto sem entrada aparece em português: frase nova nunca quebra a tela, só fica sem tradução.
 - Padrão: inglês (`IDIOMA_PADRAO`). A escolha em Ajustes > Geral (`IdiomaSelector`) ou na tela
   inicial fica salva em `poke.idioma` e vale dali em diante.
-- O site (`site/`) também abre em inglês: página em português com par em inglês redireciona quem
-  nunca escolheu (buscadores não). O seletor do site salva a escolha e o link Jogar a leva ao jogo
+- O site (`site/`) segue o idioma do navegador: página em português leva quem nunca escolheu para
+  a versão dele (inglês se não for pt, en ou es). Buscadores não são redirecionados, e Wiki, Dicas
+  e a página do gênero só trocam com escolha salva. O seletor do site salva a escolha e o link Jogar a leva ao jogo
   por `?lang=`, que o jogo salva como escolha.
 - `translate="no"` ou `data-sem-traducao` protege um trecho (nomes, chat).
 - Os dicionários `dicionarios/en.ts` e `es.ts` carregam sob demanda e ficam fora dos testes de copy.
