@@ -1,0 +1,12 @@
+/* GERADO por scripts/arte/gerar-cursores.py: nao editar a mao.
+   Seta pixel art de Poke Bola. Ponta no pixel 1,1 da grade 16 (hotspot 2 2 em 32px).
+   `cursor` aceita so 1 imagem por estado; o fallback cobre navegador sem suporte. */
+:root {
+  --cursor-normal: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAw0lEQVR42t2VMQqAMAxFU/EKQhdBFyc3L+GRvYRbJxcFF8FD6FQpoiRqNal/bRH/6/+JSnS6wIHmaVTwgSJg1vYDbZFDW+TbQaLT5YzOPwlwkWAnoKw717WrquvhzZbIJ4AReUpCXgsw+W5JeAR8k5DTgreEtUQOgcE0Xj+clTWJRLgtwDSYhkSVnUDs+62DmwMx1SG1JVe3o1wC1Le1ZO5mQR6BMyfULNjJSs2CHALY7Ma25t0s8G9D6sU9AcxxMBlYAZLOVQyozYPeAAAAAElFTkSuQmCC") 2 2, default;
+  --cursor-clicavel: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA10lEQVR42mMUlZD9z4AFvH7xmJGBDoCJYYAB3AFn1RQZzqopwiVEJWT/4wqd4RkCAxUSAx4CjDDfIfsaGRjfus9Ay1wy+EOAUIhQGhKDLxcQAtTOJUMvBKgdEoMnF9AKEMolgycEHlzZQVWDFXQ8iAqJoZsLSAW4csmAhwALteMauZzAWpcwMPxHThODPwRgPiQ2lxCqVWHysJAYvCGAK27RASxkYOpxtaAGbUnIQqzPiU0LxKYVmHmDtzZEL7uJrTMIhRRMftCUA4yklOX4Uj+57YMBDwEAvaBfu8PsYx8AAAAASUVORK5CYII=") 2 2, pointer;
+  --cursor-bloqueado: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAw0lEQVR42mMUlZD9z4AFvH7xmJGBDoCJYYAB3AHJadkMyWnZcAlRCdn/uEJneIbAQIXEgIcAI8x3yL5GBnNnTWWgZS4Z/CFAKEQoDYnBlwsIAWrnkqEXAtQOicGTC2gFCOWSwRMCK5ctpKrB4VHxRIXE0M0FhMDKZQuJCtUBDwEWasf1kCsHWIj1IbG5hNTacfCGALFxCwsZctPC4AsBXD4hNi3ASlZi08LgrQ3RfUBsnQELqaETAsQqRA8pQql/yIQAAKLIWfEG2lEHAAAAAElFTkSuQmCC") 2 2, not-allowed;
+}
+html, body { cursor: var(--cursor-normal); }
+button, a, summary, select, label, [role='button'], [role='tab'], [role='menuitem'], .cursor-pointer { cursor: var(--cursor-clicavel); }
+button:disabled, [aria-disabled='true'], .cursor-not-allowed { cursor: var(--cursor-bloqueado); }
+.cursor-default { cursor: var(--cursor-normal); }

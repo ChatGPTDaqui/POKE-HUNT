@@ -1,6 +1,6 @@
 /* Palco das cenas de evolucao e de ovo. Tudo que se mexe vem do roteiro em JS
    (roteiroDaCena.ts); aqui so ha forma, cor e uma animacao decorativa (raios). */
-.cena { cursor: pointer; user-select: none; }
+.cena { cursor: var(--cursor-clicavel); user-select: none; }
 
 .cena-fundo {
   position: absolute; inset: 0;

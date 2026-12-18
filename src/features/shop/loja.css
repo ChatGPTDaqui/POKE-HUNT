@@ -35,7 +35,7 @@
     var(--color-menu-card);
   color: var(--color-menu-ink);
   font: inherit; text-align: center;
-  cursor: pointer;
+  cursor: var(--cursor-clicavel);
   transition: border-color .15s, transform .15s, box-shadow .15s;
 }
 .loja-produto:hover { border-color: var(--prateleira); transform: translateY(-1px); }

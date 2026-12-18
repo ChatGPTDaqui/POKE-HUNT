@@ -138,18 +138,18 @@ export function GameCanvas() {
 
     function handleMouseMove(event: MouseEvent) {
       if (useWorldStore.getState().mapDef) {
-        canvas!.style.cursor = 'default'
+        canvas!.style.cursor = 'var(--cursor-normal)'
         enfermeiraEmFoco = false
         return
       }
       const { x, y } = canvasPointFromEvent(event)
       enfermeiraEmFoco = renderer.hospitalClickOnNurse(x, y)
-      canvas!.style.cursor = enfermeiraEmFoco ? 'pointer' : 'default'
+      canvas!.style.cursor = enfermeiraEmFoco ? 'var(--cursor-clicavel)' : 'var(--cursor-normal)'
     }
 
     function handleMouseLeave() {
       enfermeiraEmFoco = false
-      canvas!.style.cursor = 'default'
+      canvas!.style.cursor = 'var(--cursor-normal)'
     }
 
     function handleWheel(event: WheelEvent) {

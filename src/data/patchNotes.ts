@@ -13,6 +13,14 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.39',
+    date: '2026-12-18',
+    title: 'Novo cursor de Poké Bola',
+    highlights: [
+      'O mouse agora é uma seta pixel art de Poké Bola, que ganha uma bolinha ao passar sobre o que dá para clicar e fica cinza no que está bloqueado.',
+    ],
+  },
+  {
     version: '9.38',
     date: '2026-12-17',
     title: 'POKE surgem com mais estilo',

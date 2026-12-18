@@ -64,11 +64,11 @@
   background: transparent;
   color: var(--color-menu-ink);
   font-size: .78em;
-  cursor: pointer;
+  cursor: var(--cursor-clicavel);
 }
 
 .pvp-moldura-opcao[aria-pressed='true'] { border-color: var(--color-gold); background: color-mix(in srgb, var(--color-gold) 14%, transparent); }
-.pvp-moldura-opcao:disabled { cursor: default; color: var(--color-menu-muted); }
+.pvp-moldura-opcao:disabled { cursor: var(--cursor-normal); color: var(--color-menu-muted); }
 .pvp-moldura-opcao:disabled .pvp-moldura-amostra { filter: grayscale(.8); opacity: .45; }
 .pvp-moldura-opcao:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
 

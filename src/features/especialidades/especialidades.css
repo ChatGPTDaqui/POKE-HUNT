@@ -77,7 +77,7 @@
   border-radius: 0;
   background: var(--color-menu-card);
   font: inherit; color: var(--color-menu-ink);
-  cursor: pointer;
+  cursor: var(--cursor-clicavel);
   transition: border-color .15s, transform .15s, box-shadow .15s;
 }
 .esp-celula:hover { border-color: var(--elemento); transform: translateY(-1px); }
