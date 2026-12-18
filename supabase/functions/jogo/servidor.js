@@ -39904,6 +39904,7 @@ var DANO_SEM_PODER_BASE = /* @__PURE__ */ new Set([
 	"psywave",
 	"counter",
 	"mirror_coat",
+	"bide",
 	"gyro_ball",
 	"electro_ball",
 	"wring_out",
@@ -68064,6 +68065,7 @@ function startGlobalCooldown(entity, seconds) {
 }
 function takeDamage(entity, amount, category) {
 	entity.poke.hp = Math.max(0, entity.poke.hp - amount);
+	if (entity.preparando && amount > 0) entity.preparando.dano += amount;
 	entity.flashTimer = .15;
 	if (category === "physical" || category === "special") entity.lastDamageTaken[category] = {
 		amount,
@@ -68320,7 +68322,7 @@ function sortearDuracao(rng, tipo) {
 	const [min, max] = regra.duracaoEmTurnos;
 	return min + Math.floor(nextFloat(rng) * (max - min + 1));
 }
-function danoPorTurno(tipo, hpMaximo) {
+function danoPorTurno$1(tipo, hpMaximo) {
 	const fracao = regraDoStatus(tipo)?.danoPorTurnoFracaoDoMaximo;
 	if (!fracao) return 0;
 	return Math.max(1, Math.floor(hpMaximo * fracao));
@@ -69309,6 +69311,9 @@ function limparEstadoVolatil(entity) {
 	entity.forcedAbilityUntil = 0;
 	entity.tormentedUntil = 0;
 	entity.truantDeFolga = void 0;
+	entity.preparando = void 0;
+	entity.perdeVez = void 0;
+	entity.danoDoBide = void 0;
 	if (entity.estagiosFonte) for (const chave of Object.keys(entity.estagiosFonte)) {
 		const fontes = entity.estagiosFonte[chave];
 		if (!fontes?.length) continue;
@@ -69404,8 +69409,8 @@ function tickStatus(rng, entity, dt, clima = null) {
 	let dano = 0;
 	const nv = statusNaoVolatil(entity);
 	if (nv) {
-		if (nv.tipo === "poison" && traitDoPoke(entity.poke) === "poison_heal") heal(entity, danoPorTurno(nv.tipo, entity.poke.stats.hp));
-		else dano += danoPorTurno(nv.tipo, entity.poke.stats.hp);
+		if (nv.tipo === "poison" && traitDoPoke(entity.poke) === "poison_heal") heal(entity, danoPorTurno$1(nv.tipo, entity.poke.stats.hp));
+		else dano += danoPorTurno$1(nv.tipo, entity.poke.stats.hp);
 		const chanceDeSair = chanceDeDescongelar(nv.tipo);
 		if (chanceDeSair > 0) {
 			if (nextFloat(rng) < chanceDeSair) {
@@ -145272,6 +145277,7 @@ function tickAttackAnimTimers(world, dt) {
 				reiniciarQuadros(entity);
 			}
 		}
+		if (entity.preparando) entity.preparando.idade += dt;
 		if (entity.travaDoGolpe) {
 			const resta = entity.travaDoGolpe - dt;
 			if (resta > 0) entity.travaDoGolpe = resta;
@@ -145397,6 +145403,84 @@ function registrarImpactoVisual(alvo, origem, grau, opcoes = {}) {
 		hitstop: opcoes.hitstop ?? 0,
 		danos: opcoes.danos && opcoes.danos.length > 1 ? opcoes.danos : void 0
 	};
+}
+//#endregion
+//#region src/data/golpesDeDoisTurnos.ts
+var GOLPES_COM_PREPARO = {
+	solar_beam: {
+		turnos: 1,
+		diretoNoClima: "sol"
+	},
+	razor_wind: { turnos: 1 },
+	sky_attack: { turnos: 1 },
+	skull_bash: {
+		turnos: 1,
+		sobe: "def"
+	},
+	fly: {
+		turnos: 1,
+		escondido: "ar"
+	},
+	bounce: {
+		turnos: 1,
+		escondido: "ar"
+	},
+	sky_drop: {
+		turnos: 1,
+		escondido: "ar",
+		levaOAlvo: true
+	},
+	dig: {
+		turnos: 1,
+		escondido: "chao"
+	},
+	dive: {
+		turnos: 1,
+		escondido: "agua"
+	},
+	phantom_force: {
+		turnos: 1,
+		escondido: "sombra"
+	},
+	focus_punch: {
+		turnos: 1,
+		perdeSeApanhar: true
+	},
+	bide: { turnos: 2 }
+};
+/** Turnos entre o uso e o dano. */
+var GOLPES_COM_ATRASO = {
+	future_sight: 2,
+	doom_desire: 1
+};
+var GOLPES_COM_RECARGA = /* @__PURE__ */ new Set(["hyper_beam", "giga_impact"]);
+/** Golpes que alcancam quem esta escondido, como nos jogos. */
+var ALCANCA = {
+	ar: /* @__PURE__ */ new Set([
+		"gust",
+		"twister",
+		"thunder",
+		"hurricane",
+		"sky_uppercut",
+		"smack_down"
+	]),
+	chao: /* @__PURE__ */ new Set([
+		"earthquake",
+		"magnitude",
+		"fissure"
+	]),
+	agua: /* @__PURE__ */ new Set(["surf", "whirlpool"]),
+	sombra: /* @__PURE__ */ new Set()
+};
+function alcancaEscondido(abilityId, onde) {
+	return ALCANCA[onde].has(abilityId);
+}
+/** Quantos turnos este uso custa de verdade a quem ataca. */
+function turnosDoGolpe(abilityId, clima = null) {
+	if (GOLPES_COM_RECARGA.has(abilityId)) return 2;
+	const preparo = GOLPES_COM_PREPARO[abilityId];
+	if (!preparo || preparo.diretoNoClima && preparo.diretoNoClima === clima) return 1;
+	return 1 + preparo.turnos;
 }
 //#endregion
 //#region src/engine/ppDeCura.ts
@@ -148840,6 +148924,7 @@ var IMPACTOS_DOS_GOLPES = {
 	avalanche: [260, 260],
 	barrage: [160, 160],
 	belch: [260, 260],
+	bide: [240, 240],
 	bind: [220, 220],
 	bite: [170, 170],
 	blaze_kick: [160, 160],
@@ -151334,6 +151419,7 @@ var FIXED_DAMAGE_ABILITIES = {
 	counter: (_a, _d, attackerEntity) => counterDamage(attackerEntity, "physical"),
 	mirror_coat: (_a, _d, attackerEntity) => counterDamage(attackerEntity, "special"),
 	sonic_boom: () => 20,
+	bide: (_a, _d, attackerEntity) => (attackerEntity.danoDoBide ?? 0) * 2,
 	endeavor: (attackerPoke, defenderPoke) => Math.max(0, defenderPoke.hp - attackerPoke.hp),
 	final_gambit: (attackerPoke) => Math.max(1, attackerPoke.hp)
 };
@@ -151646,6 +151732,19 @@ function golpeDeApoioUtil(world, entity, defenderEntity, ability, golpesDeDanoPr
 function danoEsperado(rng, atacante, defensor, ability) {
 	return estimateDamage(rng, atacante, defensor, ability) * ((ability.accuracy ?? 100) / 100);
 }
+/**
+* Dano esperado POR TURNO gasto: e o que a IA compara. Golpe de dois turnos tem
+* o dano limitado ao HP do alvo antes de dividir — senao ele venceria um golpe
+* que ja derruba o alvo na hora.
+*/
+function danoPorTurno(rng, atacante, defensor, ability, clima) {
+	const dano = danoEsperado(rng, atacante, defensor, ability);
+	const turnos = turnosDoGolpe(ability.id, clima);
+	if (turnos <= 1) return dano;
+	const valor = Math.min(dano, defensor.poke.hp) / turnos;
+	const seguro = imobilizadoPorStatus(defensor) || (atacante.substitutoHp ?? 0) > 0;
+	return GOLPES_COM_PREPARO[ability.id]?.perdeSeApanhar && !seguro ? valor * .2 : valor;
+}
 var DANO_VARIACAO_MINIMA = .85;
 function computeDamage(rng, attackerEntity, defenderEntity, abilityBase, pessimista = false, clima = null, especialidadeNiveis = null) {
 	const attackerPoke = attackerEntity.poke;
@@ -151810,7 +151909,7 @@ function pickAbilityGreedy(world, entity, defenderEntity, prontos, estaSilenciad
 	}
 	if (ready.length === 0) return null;
 	const aoeReady = ready.filter((a) => a.target === "aoe" && aoeTargetCounter(a) >= 2);
-	return (aoeReady.length > 0 ? aoeReady : ready).reduce((best, a) => danoEsperado(rng, entity, defenderEntity, a) > danoEsperado(rng, entity, defenderEntity, best) ? a : best);
+	return (aoeReady.length > 0 ? aoeReady : ready).reduce((best, a) => danoPorTurno(rng, entity, defenderEntity, a, clima) > danoPorTurno(rng, entity, defenderEntity, best, clima) ? a : best);
 }
 function pickAbilityDaFila(world, entity, defenderEntity, candidatos, estaSilenciado, clima) {
 	const rng = world.rng;
@@ -151845,6 +151944,8 @@ function semGolpeDeDano(entity) {
 	return especie ? semGolpeDeDano$1(entity.poke, especie, usaKitDeSelvagem(entity)) : false;
 }
 function pickAbility(world, entity, defenderEntity, aoeTargetCounter) {
+	const emPreparo = golpeEmPreparo(entity);
+	if (emPreparo) return emPreparo;
 	const clima = world.clima?.tipo ?? null;
 	const attackerSpecies = SPECIES[entity.poke.speciesId];
 	const disabled = entity.poke.disabledAbilities || {};
@@ -151947,6 +152048,22 @@ function anelDoGolpeEmArea(attacker, ability, delay) {
 function queueHit(world, attacker, target, ability, tempo, silent) {
 	const unico = ability.target !== "aoe";
 	const acertos = unico ? quantidadeDeAcertos(world.rng, ability) : void 0;
+	const atraso = (GOLPES_COM_ATRASO[ability.id] ?? 0) * TURNO_SEGUNDOS;
+	if (atraso > 0) {
+		armarCooldown(attacker, ability, world);
+		attacker.cooldowns[ability.id] = Math.max(attacker.cooldowns[ability.id] ?? 0, atraso + tempo.impacto);
+		world.pendingHits.push({
+			id: `hit-${world.counters.pendingHit++}`,
+			timer: tempo.impacto + atraso,
+			attackerId: attacker.id,
+			targetId: target.id,
+			ability,
+			acertos,
+			atrasadoDe: attacker.poke.uid,
+			uso: attacker.usosDeGolpe
+		});
+		return;
+	}
 	let efeitoId;
 	if (unico && ability.power > 0 && !silent) {
 		const efeito = createWorldEffect(world.counters, efeitoDoGolpeUnico(attacker, target, ability, {
@@ -152110,6 +152227,7 @@ function golpeErrou(rng, ability, atacante, defensor, clima = null) {
 	if (ability.id === "smart_strike") return false;
 	const { atacante: traitAtk, defensor: traitDef } = traitsDoConfronto(atacante, defensor);
 	if (traitAtk === "no_guard" || traitDef === "no_guard") return false;
+	if (ability.target !== "aoe" && foraDeAlcance(defensor, ability)) return true;
 	const climaAtivo = climaEfetivo(clima, {
 		atacante: traitAtk,
 		defensor: traitDef
@@ -152262,10 +152380,117 @@ function truantImpedeAcao(world, entity, silent) {
 	}));
 	return true;
 }
+/** O golpe de dois turnos que esta entidade ja comecou, se ainda vale. */
+function golpeEmPreparo(entity) {
+	const p = entity.preparando;
+	if (!p || p.uid !== entity.poke.uid) return null;
+	if (p.dano > 0 && GOLPES_COM_PREPARO[p.abilityId]?.perdeSeApanhar) return null;
+	return getAbility(p.abilityId) ?? null;
+}
+/** Escondido pela preparacao (no ar, no chao...) e fora do alcance deste golpe. */
+function foraDeAlcance(alvo, ability) {
+	const onde = golpeEmPreparo(alvo) && GOLPES_COM_PREPARO[alvo.preparando.abilityId]?.escondido;
+	if (!onde || !golpeAtingeOAlvo(ability)) return false;
+	return (isDamagingAbility(ability) || ability.status != null || (ability.statChanges?.length ?? 0) > 0) && !alcancaEscondido(ability.id, onde);
+}
+function anunciarTexto(world, entity, text, color, delay = 0) {
+	world.effects.push(createWorldEffect(world.counters, {
+		type: "abilityName",
+		x: entity.x,
+		y: entity.y,
+		targetX: entity.x,
+		targetY: entity.y + getGroundOffset(entity) + 14,
+		text,
+		color,
+		delay,
+		duration: 1,
+		owner: entity
+	}));
+}
+/** Tira a proxima vez: no duelo e uma vez da fila, no campo livre e tempo. */
+function tirarProximaVez(world, entity, motivo, segundos) {
+	if (world.mapDef?.encarada) entity.perdeVez = {
+		motivo,
+		uid: entity.poke.uid
+	};
+	else startGlobalCooldown(entity, Math.max(entity.globalCooldown, segundos));
+}
+function perdeuAVez(world, entity, silent) {
+	const p = entity.perdeVez;
+	if (!p) return false;
+	entity.perdeVez = void 0;
+	if (p.uid !== entity.poke.uid) return false;
+	startGlobalCooldown(entity, MIN_ACTION_GAP);
+	if (!silent && p.motivo === "recarga") anunciarTexto(world, entity, "Recarregando", "#a3a3a3");
+	return true;
+}
+/**
+* Turno de preparacao do golpe de dois turnos. `true` = a vez foi gasta se
+* preparando; `false` = o golpe sai agora (terminou, ou nao tem preparo).
+*/
+function gastarVezPreparando(world, entity, alvo, ability, silent) {
+	const preparo = GOLPES_COM_PREPARO[ability.id];
+	if (!preparo) return false;
+	const atual = golpeEmPreparo(entity) ? entity.preparando : null;
+	if (atual) {
+		atual.turnos--;
+		if (atual.turnos <= 0) {
+			if (ability.id === "bide") entity.danoDoBide = atual.dano;
+			entity.preparando = void 0;
+			return false;
+		}
+	} else {
+		if (preparo.diretoNoClima && preparo.diretoNoClima === (world.clima?.tipo ?? null)) return false;
+		entity.preparando = {
+			abilityId: ability.id,
+			uid: entity.poke.uid,
+			turnos: preparo.turnos,
+			dano: 0,
+			idade: 0
+		};
+		if (preparo.sobe) {
+			const mudanca = aplicarEstagioUnico(entity, preparo.sobe, 1, {
+				id: ability.id,
+				tipo: "golpe",
+				proprio: true,
+				deQuem: SPECIES[entity.poke.speciesId]?.name ?? entity.poke.speciesId
+			});
+			if (mudanca && !silent) anunciarEstagios(world, entity, [mudanca]);
+		}
+		if (preparo.levaOAlvo && alvo && !foraDeAlcance(alvo, ability)) {
+			entity.preparando.alvoId = alvo.id;
+			tirarProximaVez(world, alvo, "erguido", MIN_ACTION_GAP);
+		}
+		if (!silent) announceAbility(world, entity, ability);
+	}
+	startGlobalCooldown(entity, MIN_ACTION_GAP);
+	triggerAttackAnim(entity, false, alvo, world.mapDef?.encarada === true, .6, "Charge");
+	entity.travaDoGolpe = Math.max(entity.travaDoGolpe ?? 0, MIN_ACTION_GAP);
+	return true;
+}
+/** Focus Punch cancelado por apanhar: avisa e libera o POKE pra escolher outro golpe. */
+function perdeuOFoco(world, entity, silent) {
+	if (!entity.preparando || golpeEmPreparo(entity)) return false;
+	const doMesmoPoke = entity.preparando.uid === entity.poke.uid;
+	entity.preparando = void 0;
+	if (doMesmoPoke && !silent) anunciarTexto(world, entity, "Perdeu o foco!", "#fca5a5");
+	return true;
+}
+/** Hyper Beam/Giga Impact: depois de bater, a vez seguinte e de recarga. */
+function cobrarRecarga(world, entity, ability, silent) {
+	if (!GOLPES_COM_RECARGA.has(ability.id)) return;
+	tirarProximaVez(world, entity, "recarga", 2 * MIN_ACTION_GAP);
+	if (!silent && !world.mapDef?.encarada) anunciarTexto(world, entity, "Recarregando", "#a3a3a3", MIN_ACTION_GAP * .6);
+}
 function executePlayerAction(world, player, engagedEnemies, silent, golpeEscolhido = null) {
 	if (!canAct(player)) return;
-	if (statusImpedeAcao(world, player, silent)) return;
+	if (perdeuAVez(world, player, silent)) return;
+	if (statusImpedeAcao(world, player, silent)) {
+		player.preparando = void 0;
+		return;
+	}
 	if (truantImpedeAcao(world, player, silent)) return;
+	if (perdeuOFoco(world, player, silent)) golpeEscolhido = null;
 	const primaryTarget = engagedEnemies[0];
 	const allEnemies = nearbyAliveEnemies(world);
 	sincronizarAlvoDaCura(player, primaryTarget?.id);
@@ -152273,6 +152498,7 @@ function executePlayerAction(world, player, engagedEnemies, silent, golpeEscolhi
 	const ability = golpeEscolhido ?? pickAbility(world, player, primaryTarget, (a) => allEnemies.filter((e) => Math.hypot(e.x - player.x, e.y - player.y) <= (a.radius ?? 0)).length);
 	if (!ability) return;
 	if (ability.id !== STRUGGLE.id) player.lastUsedAbilityId = ability.id;
+	if (gastarVezPreparando(world, player, primaryTarget, ability, silent)) return;
 	registrarUsoParaProtecao(player, ability);
 	sincronizarAlvoDaCura(player, primaryTarget?.id);
 	gastarPpDeCura(player, ability, semGolpeDeDano(player));
@@ -152295,15 +152521,22 @@ function executePlayerAction(world, player, engagedEnemies, silent, golpeEscolhi
 	travarAteOGolpeAcabar(player, ability, tempo);
 	for (const target of targets) queueHit(world, player, target, ability, tempo, silent);
 	if (ability.target === "aoe") queueAoeVisual(world, player, ability, tempo, silent);
+	cobrarRecarga(world, player, ability, silent);
 }
 function executeEnemyAction(world, enemy, player, silent, golpeEscolhido = null) {
 	if (world.mapDef?.passiveEnemies) return;
 	if (!canAct(enemy)) return;
-	if (statusImpedeAcao(world, enemy, silent)) return;
+	if (perdeuAVez(world, enemy, silent)) return;
+	if (statusImpedeAcao(world, enemy, silent)) {
+		enemy.preparando = void 0;
+		return;
+	}
 	if (truantImpedeAcao(world, enemy, silent)) return;
+	if (perdeuOFoco(world, enemy, silent)) golpeEscolhido = null;
 	const ability = golpeEscolhido ?? pickAbility(world, enemy, player, () => 1);
 	if (!ability) return;
 	if (ability.id !== STRUGGLE.id) enemy.lastUsedAbilityId = ability.id;
+	if (gastarVezPreparando(world, enemy, player, ability, silent)) return;
 	registrarUsoParaProtecao(enemy, ability);
 	sincronizarAlvoDaCura(enemy, player.id);
 	gastarPpDeCura(enemy, ability, semGolpeDeDano(enemy));
@@ -152321,6 +152554,7 @@ function executeEnemyAction(world, enemy, player, silent, golpeEscolhido = null)
 	travarAteOGolpeAcabar(enemy, ability, tempo);
 	queueHit(world, enemy, player, ability, tempo, silent);
 	if (ability.target === "aoe") queueAoeVisual(world, enemy, ability, tempo, silent);
+	cobrarRecarga(world, enemy, ability, silent);
 }
 function creditarMorteSeNecessario(entity, defeatedEnemyIds, onPlayerFainted) {
 	if (!isDead(entity)) return;
@@ -152554,7 +152788,12 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 		removerEfeitoDoGolpe(world, hit.efeitoId);
 		return;
 	}
-	if (isAbilityReady(attacker, ability.id)) armarCooldown(attacker, ability, world);
+	if (!hit.atrasadoDe && isAbilityReady(attacker, ability.id)) armarCooldown(attacker, ability, world);
+	if (hit.atrasadoDe) {
+		if (attacker.poke.uid !== hit.atrasadoDe) return;
+		const previsto = findEntityById(world.player, world.enemies, hit.targetId);
+		if ((!previsto || isDead(previsto)) && attacker.kind === "player") hit.targetId = attacker.targetId;
+	}
 	if (ability.id === "fling") ability = {
 		...ability,
 		power: 30
@@ -152593,6 +152832,7 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 		return;
 	}
 	const alvoDoHit = findEntityById(world.player, world.enemies, hit.targetId);
+	if (alvoDoHit && ability.target === "aoe" && foraDeAlcance(alvoDoHit, ability)) return;
 	if (!alvoDoHit || isDead(alvoDoHit)) return;
 	if (traitDoPoke(alvoDoHit.poke) === "soundproof" && ehGolpeDeSom(ability.id)) return;
 	if (ehGolpeDePo(ability.id) && golpeAtingeOAlvo(ability) && efeitoDoItem(alvoDoHit)?.imuneAClimaEPo) return;
@@ -153470,7 +153710,10 @@ function updateCombat(world, dt, opts = {}) {
 		defeatedEnemyIds,
 		playerJustFainted
 	};
-	for (const enemy of enemies) if (enemy.state !== "engaged" && enemy.entradaProcessada) enemy.entradaProcessada = false;
+	for (const enemy of enemies) {
+		if (enemy.state !== "engaged" && enemy.entradaProcessada) enemy.entradaProcessada = false;
+		if (enemy.state !== "engaged" && enemy.preparando) enemy.preparando = void 0;
+	}
 	const engagedEnemies = ordenarPorPrioridade(player, enemies.filter((e) => !isDead(e) && e.state === "engaged" && e.targetId === player.id));
 	if (engagedEnemies.length === 0 && player.entradaProcessada) player.entradaProcessada = false;
 	player.targetId = engagedEnemies[0]?.id ?? null;
@@ -156354,7 +156597,7 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 		}
 		for (const itemId of loot.droppedItems) {
 			const item = getItem(itemId);
-			if (item) toastStore.getState().pushToast(`Item encontrado: ${item.name}`, "success", "world");
+			if (item) toastStore.getState().pushToast(`Item encontrado: ${item.name}`, "loot", "world");
 			world.effects.push(createWorldEffect(world.counters, {
 				type: "rewardText",
 				x: enemy.x,

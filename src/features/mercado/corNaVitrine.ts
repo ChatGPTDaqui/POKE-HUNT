@@ -2,7 +2,6 @@
 // retrato, barra de progresso).
 import { itemIconBorderColor } from '@/data/sprites'
 import { getItem, type GeneratedItem } from '@/data/items'
-import { SPECIES } from '@/data/pokes'
 import { PRATELEIRAS, prateleiraDe } from '@/features/shop/vitrine'
 
 /**
@@ -16,9 +15,4 @@ export function corDoItem(itemId: string): string {
   if (getItem(itemId)?.kind === 'held') return '#ec407a' // a da gaveta Seguráveis
   const p = item ? prateleiraDe(item) : null
   return PRATELEIRAS.find((x) => x.id === p)?.cor ?? 'var(--color-menu-brand)'
-}
-
-/** Cor do POKE na vitrine: a do tipo da espécie. */
-export function corDaEspecie(speciesId: string): string | undefined {
-  return SPECIES[speciesId]?.color
 }

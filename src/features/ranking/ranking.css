@@ -133,3 +133,6 @@
 @media (prefers-reduced-motion: reduce) {
   .rk-btn, .rk-duelo { transition: none; }
 }
+
+.rk-rosto-raridade { display: inline-block; flex-shrink: 0; border-radius: 50%; --mr-largura: 3px; }
+.rk-rosto-raridade > img { object-fit: cover; border-radius: 50%; box-shadow: none; }

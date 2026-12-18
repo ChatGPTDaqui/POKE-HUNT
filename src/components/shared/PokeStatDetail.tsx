@@ -13,7 +13,7 @@ import { useGameStateStore } from '@/stores/gameStateStore'
 import { useToastStore } from '@/stores/toastStore'
 import { cn } from '@/lib/utils'
 import { gen5SpriteUrl } from '@/data/gen5Sprites'
-import { rarityOf, bordaDaCor } from '@/data/rarity'
+import { rarityOf, molduraDaRaridade } from '@/data/rarity'
 import { descricaoDaNatureza } from '@/data/natures'
 import { STAT_LABEL } from '@/data/statLabels'
 import { traitDoPoke, nomeDaTrait, traitEhOculta } from '@/data/traits'
@@ -64,9 +64,11 @@ export function ProfileHero({ poke, species }: { poke: PokeInstance; species: Sp
         // `object-contain` num box fixo: o GIF nativo varia muito de tamanho
         // (Charmander 41x42, Gyarados 102x84) e sem o box a arte "pula" de
         // tamanho a cada POKE aberto.
-        className="flex h-[7em] w-[7em] shrink-0 items-center justify-center rounded-[.7em] border-2 bg-menu-card"
-        style={bordaDaCor(rarityOf(poke).color, 'var(--color-menu-card)')}
+        // O aro e o fundo contam a raridade (src/raridade.css).
+        {...molduraDaRaridade(poke, 'var(--color-menu-card)')}
+        className="moldura-raridade h-[7em] w-[7em] shrink-0 rounded-[.7em] [--mr-largura:3px]"
       >
+        <span data-raridade={rarityOf(poke).key} className="fundo-raridade flex h-full w-full items-center justify-center overflow-hidden rounded-[.5em]">
         {/* `h-full w-full` (e nao `max-h/max-w`): os GIFs nativos variam muito
             de tamanho — Charmander e 41x42, Gyarados e 102x84 — e com `max-*` os
             pequenos ficavam perdidos no meio de um box de 7em. Assim toda
@@ -77,6 +79,7 @@ export function ProfileHero({ poke, species }: { poke: PokeInstance; species: Sp
           className="h-full w-full object-contain [image-rendering:pixelated]"
           onError={(e) => e.currentTarget.remove()}
         />
+        </span>
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-[.35em]">

@@ -5,7 +5,7 @@
 // Dimensionado em `em` pra acompanhar a escala fluida da HUD — ver a nota de
 // topo em components/game/controls.tsx.
 import { faceIconUrl } from '@/data/sprites'
-import { rarityOf, bordaDaCor } from '@/data/rarity'
+import { molduraDaRaridade } from '@/data/rarity'
 import type { PokeInstance, Species } from '@/data/pokes'
 import { Explicacao } from './Explicacao'
 import { PokeTooltipContent } from './PokeTooltipContent'
@@ -22,22 +22,27 @@ export interface PokeSwatchProps {
 
 export function PokeSwatch({ species, isShiny = false, poke = null, size = 2.8, className }: PokeSwatchProps) {
   const url = faceIconUrl(species.id, isShiny)
-  const borderColor = poke ? rarityOf(poke).color : 'var(--color-n700)'
   const box = { width: `${size}em`, height: `${size}em` }
+
+  const moldura = poke ? molduraDaRaridade(poke, url ? undefined : species.color) : null
 
   const icon = (
     <span className={cn('relative inline-block shrink-0', className)} style={box}>
-      {url ? (
+      {moldura ? (
+        <span {...moldura} className="moldura-raridade block h-full w-full rounded-[.5em]">
+          {url && <img src={url} alt={species.name} className="object-contain" />}
+        </span>
+      ) : url ? (
         <img
           src={url}
           alt={species.name}
           className="h-full w-full rounded-[.5em] border-2 object-contain"
-          style={poke ? bordaDaCor(borderColor) : { borderColor }}
+          style={{ borderColor: 'var(--color-n700)' }}
         />
       ) : (
         <span
           className="block h-full w-full rounded-[.5em] border-2"
-          style={{ background: species.color, ...(poke ? bordaDaCor(borderColor, species.color) : { borderColor }) }}
+          style={{ background: species.color, borderColor: 'var(--color-n700)' }}
         />
       )}
       {isShiny && (

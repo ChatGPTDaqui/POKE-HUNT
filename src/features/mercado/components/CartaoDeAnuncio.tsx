@@ -10,7 +10,7 @@ import * as mercadoRpc from '@/data/remote/mercadoRpc'
 import { type AnuncioMercado } from '@/data/remote/servidor'
 import { SPECIES } from '@/data/pokes'
 import { faceIconUrl } from '@/data/sprites'
-import { RARITIES, type RarityKey, textoDaCor } from '@/data/rarity'
+import { RARITIES, type RarityKey, textoDaCor, rarityOf } from '@/data/rarity'
 import { useUiStore } from '@/stores/uiStore'
 import { useAuthStore } from '@/stores/authStore'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
@@ -125,9 +125,9 @@ export function CartaoDeAnuncio({ anuncio: a }: { anuncio: AnuncioMercado }) {
   const cor = RARITIES[a.rarity as RarityKey]?.color
   const reservadoPraMim = !!a.reservado_para && a.reservado_para === meuId
   return (
-    <article className="mc-anuncio" data-reservado={reservadoPraMim || undefined} style={{ '--mc-cor': cor } as CSSProperties}>
+    <article className="mc-anuncio fundo-raridade" data-raridade={rarityOf({ rarity: a.rarity }).key} data-reservado={reservadoPraMim || undefined} style={{ '--mc-cor': cor } as CSSProperties}>
       <ComBolhaDePoke speciesId={a.species_id} isShiny={a.is_shiny} level={a.level} rarity={a.rarity} ivPercent={a.iv_percent} ivs={ivsDoAnuncio(a)} nature={a.nature}>
-        <span className="mc-anuncio-rosto">
+        <span className="mc-anuncio-rosto moldura-raridade" data-raridade={rarityOf({ rarity: a.rarity }).key}>
           <img src={faceIconUrl(a.species_id, a.is_shiny) ?? undefined} alt="" />
         </span>
       </ComBolhaDePoke>

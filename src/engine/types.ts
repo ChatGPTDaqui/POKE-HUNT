@@ -94,6 +94,24 @@ export interface BaseEntity {
    * travar igual ao cliente. Ausente = 0.
    */
   travaDoGolpe?: number
+  /**
+   * Golpe de dois turnos em curso (data/golpesDeDoisTurnos.ts). `uid` amarra ao
+   * POKE que comecou: a entidade do jogador e a mesma depois de uma troca.
+   */
+  preparando?: {
+    abilityId: string
+    uid: string
+    turnos: number
+    /** Dano levado desde o comeco (Bide devolve, Focus Punch cancela). */
+    dano: number
+    idade: number
+    /** Sky Drop: quem foi levado junto. So o desenho usa. */
+    alvoId?: string
+  }
+  /** Duelo: perde a proxima vez (recarga, ou levado pelo Sky Drop). */
+  perdeVez?: { motivo: 'recarga' | 'erguido'; uid: string }
+  /** Dano guardado pelo Bide, lido quando ele solta. */
+  danoDoBide?: number
   effectLanes: EffectLaneClaim[]
   pathWaypoints: Point[] | null
   pathIndex: number
@@ -738,6 +756,8 @@ export interface PendingHit {
   acertos?: number
   /** VFX do golpe criado no disparo; some junto se o golpe for cancelado. */
   efeitoId?: string
+  /** Golpe atrasado (Future Sight): `uid` de quem usou; acerta quem estiver na frente. */
+  atrasadoDe?: string
   /**
    * Segundos do disparo ate o pouso (`timer` inicial). `pouso - timer` e o
    * tempo desde o disparo — igual pra dois golpes disparados no mesmo tick.

@@ -51,10 +51,16 @@ describe('retratos e âncora permanente da equipe', () => {
     view.rerender(<HudLayer />)
     conferir()
   })
+  it('tocar no POKE em campo oferece perfil e retirar da equipe', () => {
+    render(<HudLayer />)
+    fireEvent.click(screen.getByRole('button', { name: 'Opções de Bulbasaur' }))
+    expect(screen.getByRole('menuitem', { name: 'Perfil' })).toBeTruthy()
+    expect((screen.getByRole('menuitem', { name: 'Retirar da equipe' }) as HTMLButtonElement).disabled).toBe(useGameStateStore.getState().team.length <= 1)
+  })
   it.each([390, 844, 1366, 2560])('usa uma medida única para as duas fotos em %ipx', width => {
     useUiStore.setState({ viewportWidth: width, viewportHeight: width === 844 ? 390 : 844 })
     render(<HudLayer />)
-    const poke = screen.getByRole('button', { name: 'Perfil de Bulbasaur' })
+    const poke = screen.getByRole('button', { name: 'Opções de Bulbasaur' })
     const treinador = screen.getByRole('img', { name: /^Foto de / })
     expect(poke.style.width).toBe('var(--journey-portrait-size, 2.5em)')
     expect(treinador.style.width).toBe(poke.style.width)
