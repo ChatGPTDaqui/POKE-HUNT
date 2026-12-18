@@ -271,7 +271,7 @@ export class Renderer {
     const texto = 'Curar'
 
     ctx.save()
-    ctx.font = 'bold 26px "Pixelify Sans", monospace'
+    ctx.font = 'bold 26px "Poke Digitos", "Pixelify Sans", monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     const w = ctx.measureText(texto).width + 34

@@ -21,7 +21,7 @@
   --gold: #f0bd45;
   --night-2: #222830;
   --px: 4px; /* tamanho do "pixel" das molduras, como no site */
-  --font-pixel: 'Pixelify Sans Variable', 'Atkinson Hyperlegible', monospace;
+  --font-pixel: 'Poke Digitos', 'Pixelify Sans Variable', 'Atkinson Hyperlegible', monospace;
   --font-text: 'Atkinson Hyperlegible', system-ui, sans-serif;
   --frame-ring:
     0 calc(var(--px) * -1) 0 0 var(--ink),

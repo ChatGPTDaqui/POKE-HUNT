@@ -1,3 +1,6 @@
+/* Digitos 0-9 legiveis (gerados por scripts/fonte/gerar-digitos.py); o resto cai na Pixelify. */
+@font-face { font-family: 'Poke Digitos'; font-weight: 400 600; font-display: swap; src: url('./fonts/poke-digitos-400.woff2') format('woff2'); unicode-range: U+0030-0039; }
+@font-face { font-family: 'Poke Digitos'; font-weight: 700 900; font-display: swap; src: url('./fonts/poke-digitos-700.woff2') format('woff2'); unicode-range: U+0030-0039; }
 /*
  * Identidade do site: papel quente + tinta escura, molduras "pixeladas" como a
  * interface do jogo, e a arte real do jogo (cenários vistos de cima, biomas,
@@ -24,7 +27,7 @@
   --hp-mid: #f0bd45;
   --hp-lo: #e0473a;
   --px: 4px; /* tamanho do "pixel" das molduras */
-  --font-pixel: 'Pixelify Sans Variable', 'Atkinson Hyperlegible', monospace;
+  --font-pixel: 'Poke Digitos', 'Pixelify Sans Variable', 'Atkinson Hyperlegible', monospace;
   --font-text: 'Atkinson Hyperlegible', system-ui, sans-serif;
   color-scheme: light;
 }

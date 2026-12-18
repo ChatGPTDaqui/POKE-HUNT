@@ -34,15 +34,15 @@ import type { WorldEffect } from '@/engine/types'
  * "resolve" colisao que nao existe e deixa passar a que existe.
  */
 export const FONTE = {
-  dano: 'bold 12px "Pixelify Sans", monospace',
-  danoCritico: 'bold 17px "Pixelify Sans", monospace',
-  marcaDeCritico: 'bold 9px "Pixelify Sans", monospace',
-  efetividadeSuper: 'bold 13px "Pixelify Sans", monospace',
-  efetividade: '9px "Pixelify Sans", monospace',
-  nomeDeGolpe: 'bold 8px "Pixelify Sans", monospace',
-  nomeDaEspecie: '9px "Pixelify Sans", monospace',
-  selo: 'bold 9px "Pixelify Sans", monospace',
-  porcentagemDeHp: 'bold 8px "Pixelify Sans", monospace',
+  dano: 'bold 12px "Poke Digitos", "Pixelify Sans", monospace',
+  danoCritico: 'bold 17px "Poke Digitos", "Pixelify Sans", monospace',
+  marcaDeCritico: 'bold 9px "Poke Digitos", "Pixelify Sans", monospace',
+  efetividadeSuper: 'bold 13px "Poke Digitos", "Pixelify Sans", monospace',
+  efetividade: '9px "Poke Digitos", "Pixelify Sans", monospace',
+  nomeDeGolpe: 'bold 8px "Poke Digitos", "Pixelify Sans", monospace',
+  nomeDaEspecie: '9px "Poke Digitos", "Pixelify Sans", monospace',
+  selo: 'bold 9px "Poke Digitos", "Pixelify Sans", monospace',
+  porcentagemDeHp: 'bold 8px "Poke Digitos", "Pixelify Sans", monospace',
 } as const
 
 /**
