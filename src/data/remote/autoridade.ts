@@ -1,4 +1,5 @@
 import { resolverBolas } from '@/engine/bolasPendentes'
+import { enfileirarDrop } from '@/data/dropsConfirmados'
 import { getItem } from '@/data/items'
 // A ponte entre a UI e o servidor de autoridade.
 //
@@ -329,7 +330,7 @@ export function anunciarVendasAutomaticas(vendidos: RespostaFlush['resumo']['ven
     const raridade = RARITIES[v.rarity]?.label ?? v.rarity
     useToastStore.getState().pushToast(
       `${shinyPrefix(v.isShiny)}${nome} [${raridade}] capturado e vendido pela auto-venda: +${v.ouro} de ouro.`,
-      'success', 'world',
+      'loot', 'world',
     )
   }
 }
@@ -347,7 +348,9 @@ export function anunciarItensConfirmados(local: Record<string, number> | undefin
     const ganho = (Number(qtd) || 0) - (Number(local?.[itemId]) || 0)
     if (ganho <= 0) continue
     const item = getItem(itemId)
-    if (item) useToastStore.getState().pushToast(`Item encontrado: ${item.name}${ganho > 1 ? ` x${ganho}` : ''}`, 'success', 'world')
+    if (!item) continue
+    useToastStore.getState().pushToast(`Item encontrado: ${item.name}${ganho > 1 ? ` x${ganho}` : ''}`, 'loot', 'world')
+    enfileirarDrop(itemId)
   }
 }
 

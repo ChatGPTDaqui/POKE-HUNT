@@ -15,7 +15,7 @@ import { useEffect, useRef } from 'react'
 import { Renderer } from '@/render/renderer'
 import { desenharVfx, registrarPintor } from '@/render/camadaVfx'
 import { converterRecompensasNovas, pintorDeRecompensa } from '@/render/vooDeRecompensa'
-import { converterItensNovos, pintorDeItemNoChao } from '@/render/itemNoChao'
+import { converterItensNovos, pintorDeItemNoChao, soltarDropsConfirmados } from '@/render/itemNoChao'
 import { converterDanoNovo, pintorDeDano } from '@/render/pulsoDeDanoRecebido'
 import { useGameLoop } from '@/engine/useGameLoop'
 import { useWorldStore } from '@/stores/worldStore'
@@ -210,6 +210,7 @@ export function GameCanvas() {
         renderer.mundoParaTela(world.mapDef, world.player, p))
       converterItensNovos(world.effects, (p) =>
         renderer.mundoParaTela(world.mapDef, world.player, p))
+      if (world.mapDef) soltarDropsConfirmados(world.effects, world.player)
       // Dano recebido -> borda vermelha na moldura da tela (PH-189). Le os
       // mesmos `damageNumber` que a placa do PH-131 le; sao canais separados
       // pro mesmo fato, e por isso nunca discordam.

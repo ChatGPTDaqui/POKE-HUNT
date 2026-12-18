@@ -80,6 +80,27 @@ function bloqueioDeBiomaClient(mapId: string, progresso: ProgressoPorBioma): str
   return bloqueioDoEstagio(progresso, doMapa.bioma, doMapa.estagio, doMapa.pesadelo)
 }
 
+/**
+ * Entra na hunt. De dentro de outra cacada, conta os mesmos 3 s do Hospital:
+ * trocar de hunt na hora tirava o POKE de uma luta perdida sem custo.
+ */
+async function entrarNaHunt(map: HuntMapDef): Promise<void> {
+  const atual = useWorldStore.getState().mapDef
+  if (atual && !atual.encarada) {
+    useUiStore.getState().closeScreen()
+    useUiStore.getState().iniciarViagemPara({
+      chamada: 'Viajando para',
+      titulo: map.name,
+      subtitulo: `Lv ${map.levelRange[0]}-${map.levelRange[1]}`,
+      arte: map.bg?.image ?? null,
+      corDeFundo: map.bg?.primary ?? '#0b0b12',
+      aoChegar: () => { void controller.enterMap(map.id) },
+    })
+    return
+  }
+  if (await controller.enterMap(map.id)) useUiStore.getState().closeScreen()
+}
+
 async function acionarHunt(
   map: HuntMapDef, unlocked: boolean, continentGated: boolean, bloqueioDeBioma: string | null,
 ) {
@@ -87,7 +108,7 @@ async function acionarHunt(
     // A tela so fecha se o jogador REALMENTE entrou. Fechar antes
     // esconderia a recusa do servidor e deixaria o jogador olhando um
     // combate que nao rende nada.
-    if (await controller.enterMap(map.id)) useUiStore.getState().closeScreen()
+    await entrarNaHunt(map)
     return
   }
   if (continentGated) {
@@ -125,7 +146,7 @@ async function acionarHunt(
     )
     return
   }
-  if (await controller.enterMap(map.id)) useUiStore.getState().closeScreen()
+  await entrarNaHunt(map)
 }
 
 // Chamado pela Pokedex antes de trocar de tela — pre-preenche a aba de

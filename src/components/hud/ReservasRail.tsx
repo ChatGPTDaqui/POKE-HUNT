@@ -19,7 +19,7 @@
 // Entrando no mesmo container, o trilho EMPURRA em vez de sobrepor, que e a
 // regra que aquele arquivo estabelece.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowFatUp, IdentificationCard } from '@phosphor-icons/react'
+import { ArrowFatUp, IdentificationCard, UserMinus } from '@phosphor-icons/react'
 import { SPECIES, type PokeInstance } from '@/data/pokes'
 import { faceIconUrl } from '@/data/sprites'
 import { escolherFace, faceEmocaoUrl } from '@/data/faceEmotions'
@@ -320,6 +320,13 @@ export function ReservasRail() {
                     onClick={() => { setMenuAberto(null); controller.setActiveTeamIndex(indiceNaEquipe) }}
                   >
                     <ArrowFatUp /> Colocar em campo
+                  </button>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-[.4em] rounded-[.35em] px-[.5em] py-[.3em] text-left text-[.78em] text-bad hover:bg-n800"
+                    onClick={() => { setMenuAberto(null); controller.removeFromTeam(poke.uid) }}
+                  >
+                    <UserMinus /> Retirar da equipe
                   </button>
                 </div>
               )}
