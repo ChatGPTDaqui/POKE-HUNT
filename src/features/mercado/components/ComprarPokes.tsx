@@ -12,14 +12,14 @@ import { Coin, Diamond, Gavel, MagnifyingGlass, Sliders } from '@phosphor-icons/
 import * as mercadoRpc from '@/data/remote/mercadoRpc'
 import { SPECIES } from '@/data/pokes'
 import { faceIconUrl } from '@/data/sprites'
-import { RARITIES, type RarityKey, textoDaCor } from '@/data/rarity'
+import { RARITIES, raridadeMaisAlta, type RarityKey, textoDaCor } from '@/data/rarity'
 import { EstadoVazio, GameButton, GameCheck, GameInput, GameSelect, Recolhivel } from '@/components/game/controls'
 import { fmt, STALE_MS } from '../utils'
+import { cn } from '@/lib/utils'
 import { faixaDaPagina } from '../paginacao'
 import { precoNaMoeda, usePrecoDeReferencia } from '../precoDeReferencia'
 import { useMercadoStore } from '../mercadoStore'
 import { Carregando, IconeMoeda } from './shared'
-import { corDaEspecie } from '../corNaVitrine'
 import { FiltroToggle } from './FiltroToggle'
 import { PaginaDoGrupo, SelosDoGrupo } from './PaginaDoGrupo'
 import { ComBolhaDePoke } from './BolhasDoMercado'
@@ -30,6 +30,8 @@ const POR_PAGINA = 24
 function CardDoGrupo({ grupo: g, onAbrir }: { grupo: mercadoRpc.GrupoDaVitrine; onAbrir: () => void }) {
   const { data } = usePrecoDeReferencia(`poke:${g.speciesId}:${g.isShiny ? 1 : 0}:${g.ivFaixa}`)
   const preco = precoNaMoeda(data, g.currency)
+  // O grupo mistura raridades: o cartao veste a melhor que esta a venda.
+  const raridade = raridadeMaisAlta(g.raridades)
   return (
     <ComBolhaDePoke
       speciesId={g.speciesId}
@@ -41,9 +43,9 @@ function CardDoGrupo({ grupo: g, onAbrir }: { grupo: mercadoRpc.GrupoDaVitrine; 
       maiorIv={g.maiorIv}
       extras={<span className="text-[.9em] opacity-80">{`${fmt.format(g.anuncios)} à venda · clique para ver os anúncios`}</span>}
     >
-    <button type="button" onClick={onAbrir} className="mc-cartao" style={{ '--mc-cor': corDaEspecie(g.speciesId) } as CSSProperties}>
+    <button type="button" onClick={onAbrir} className={cn('mc-cartao', 'fundo-raridade')} data-raridade={raridade} style={{ '--mc-cor': RARITIES[raridade].color } as CSSProperties}>
       <span className="mc-cartao-canto">{fmt.format(g.anuncios)} à venda</span>
-      <span className="mc-cartao-arte"><img src={faceIconUrl(g.speciesId, g.isShiny) ?? undefined} alt="" /></span>
+      <span className="mc-cartao-arte" data-raridade={raridade}><img src={faceIconUrl(g.speciesId, g.isShiny) ?? undefined} alt="" /></span>
       <span className="mc-cartao-nome" data-shiny={g.isShiny || undefined}>{SPECIES[g.speciesId]?.name ?? g.speciesId}</span>
       <SelosDoGrupo isShiny={g.isShiny} ivFaixa={g.ivFaixa} raridades={g.raridades} />
       {g.aPartirDe != null ? (

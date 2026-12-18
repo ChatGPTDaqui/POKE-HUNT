@@ -19,7 +19,8 @@
 //
 // POR QUE SO O BOTAO DA DOCA
 // ---------------------------------------------------------------------------
-// Os outros caminhos que chamam `returnToHospital` (derrota, fim de sessao) NAO
+// Duelos e troca de hunt tambem esperam (18/12/2026), com destino proprio em
+// `iniciarViagemPara`. Os outros caminhos que chamam `returnToHospital` (derrota, fim de sessao) NAO
 // passam por aqui, de proposito: nos dois o jogador ja perdeu a hunt: adiar a
 // volta so o prenderia numa tela olhando um POKE caido, e nao ha exploit nenhum
 // a fechar — a coisa ruim ja aconteceu.
@@ -38,6 +39,8 @@ export function ViagemAoHospitalOverlay() {
   const restante = useUiStore((s) => s.viagemAoHospital)
   const definir = useUiStore((s) => s.definirViagemAoHospital)
   const cancelar = useUiStore((s) => s.cancelarViagemAoHospital)
+  const encerrar = useUiStore((s) => s.encerrarViagem)
+  const destino = useUiStore((s) => s.destinoDaViagem)
   const emHunt = useWorldStore((s) => s.mapDef != null)
 
   // Sair da hunt por outro caminho (derrota, sessao encerrada pelo servidor)
@@ -45,11 +48,14 @@ export function ViagemAoHospitalOverlay() {
   // relogio correr chamaria `returnToHospital` de dentro do Hospital,
   // remontando o mundo por nada.
   useEffect(() => {
-    if (!emHunt && restante != null) cancelar()
-  }, [emHunt, restante, cancelar])
+    if (emHunt || restante == null) return
+    if (!destino?.segueSemCacada) { cancelar(); return }
+    encerrar()
+    destino.aoChegar()
+  }, [emHunt, restante, destino, cancelar, encerrar])
 
   useEffect(() => {
-    if (restante == null) return
+    if (restante == null || !emHunt) return
     const id = setTimeout(() => {
       const proximo = restante - 1
       if (proximo > 0) {
@@ -59,24 +65,25 @@ export function ViagemAoHospitalOverlay() {
       // Zera ANTES de trocar a cena. `returnToHospital` remonta o mundo, o que
       // re-renderiza meio HUD; com o estado ainda preenchido este efeito
       // poderia rodar de novo no meio da troca e disparar a viagem duas vezes.
-      cancelar()
-      controller.returnToHospital({ x: 0, y: 0 })
+      encerrar()
+      if (destino) destino.aoChegar()
+      else controller.returnToHospital({ x: 0, y: 0 })
     }, PASSO_MS)
     return () => clearTimeout(id)
-  }, [restante, definir, cancelar])
+  }, [restante, emHunt, destino, definir, encerrar])
 
   // O relogio anda de segundo em segundo: a rota ja parte pro segundo seguinte,
   // e a Poké Bola chega ao Hospital junto com o jogador.
   return (
     <CenaDeViagem
-      id="hospital"
+      id={destino?.titulo ?? 'hospital'}
       cena={restante == null || !emHunt ? null : {
-        arte: CENA_HOSPITAL.imagem,
-        corDeFundo: '#b5443a',
-        chamada: 'Voltando para',
-        titulo: 'Hospital',
-        subtitulo: 'Cure a equipe e prepare a próxima caçada',
-        destaque: 'hospital',
+        arte: destino ? destino.arte : CENA_HOSPITAL.imagem,
+        corDeFundo: destino?.corDeFundo ?? '#b5443a',
+        chamada: destino?.chamada ?? 'Voltando para',
+        titulo: destino?.titulo ?? 'Hospital',
+        subtitulo: destino ? destino.subtitulo : 'Cure a equipe e prepare a próxima caçada',
+        destaque: destino ? undefined : 'hospital',
         progresso: (SEGUNDOS_ATE_O_HOSPITAL - restante + 1) / SEGUNDOS_ATE_O_HOSPITAL,
         passoMs: PASSO_MS,
         rodape: (

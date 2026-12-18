@@ -1,0 +1,95 @@
+/* Moldura e fundo por raridade (18/12/2026). Um lugar so: quem mostra um POKE
+   usa `.moldura-raridade` (aro) ou `.fundo-raridade` (caixa/cartao) com
+   `data-raridade`. O brilho cresce com a raridade; so ultra pra cima se move,
+   porque a Mochila mostra centenas de uma vez. */
+@property --mr-giro { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+@keyframes mr-girar { to { --mr-giro: 360deg } }
+@keyframes mr-brilho { from { background-position: 160% 0 } 45%, to { background-position: -60% 0 } }
+@keyframes mr-matiz { to { filter: hue-rotate(360deg) } }
+@keyframes mr-pulsar { 50% { opacity: .45 } }
+@keyframes prisma-corre { to { background-position: 200% 0 } }
+@keyframes prisma-borda { to { background-position: 0 0, 200% 0 } }
+
+[data-raridade='comum'] { --mr-cor: #9aa0a6; --mr-claro: #d3d8dc; --mr-escuro: #62686e; }
+[data-raridade='incomum'] { --mr-cor: #35c46b; --mr-claro: #a7f5c1; --mr-escuro: #14793a; }
+[data-raridade='raro'] { --mr-cor: #3f8ff5; --mr-claro: #b5dcff; --mr-escuro: #1a4fae; }
+[data-raridade='ultra'] { --mr-cor: #9a6bff; --mr-claro: #e6d8ff; --mr-escuro: #5427b8; }
+[data-raridade='legendary'] { --mr-cor: #eeb021; --mr-claro: #fff3b8; --mr-escuro: #9a5a00; }
+[data-raridade='mythic'] { --mr-cor: #d65cff; --mr-claro: #ffffff; --mr-escuro: #6d2bd9; }
+
+/* ---------- Aro ---------- */
+.moldura-raridade {
+  --mr-aro: linear-gradient(145deg, var(--mr-claro), var(--mr-cor) 38%, var(--mr-escuro) 62%, var(--mr-cor));
+  position: relative;
+  border: var(--mr-largura, 2px) solid transparent;
+  background:
+    linear-gradient(var(--mr-dentro, var(--color-n900)), var(--mr-dentro, var(--color-n900))) padding-box,
+    var(--mr-aro) border-box;
+}
+.moldura-raridade[data-raridade='incomum'] { box-shadow: 0 0 .25em color-mix(in srgb, var(--mr-cor) 45%, transparent); }
+.moldura-raridade[data-raridade='raro'] { box-shadow: 0 0 .4em color-mix(in srgb, var(--mr-cor) 65%, transparent); }
+.moldura-raridade[data-raridade='ultra'] {
+  --mr-aro: conic-gradient(from var(--mr-giro), var(--mr-escuro), var(--mr-cor) 30%, var(--mr-claro) 46%, var(--mr-cor) 60%, var(--mr-escuro));
+  box-shadow: 0 0 .5em color-mix(in srgb, var(--mr-cor) 75%, transparent);
+  animation: mr-girar 4.5s linear infinite;
+}
+.moldura-raridade[data-raridade='legendary'] {
+  --mr-aro: conic-gradient(from var(--mr-giro), var(--mr-escuro), var(--mr-cor) 14%, var(--mr-claro) 25%, var(--mr-cor) 36%, var(--mr-escuro) 50%, var(--mr-cor) 64%, var(--mr-claro) 75%, var(--mr-cor) 86%, var(--mr-escuro));
+  box-shadow: 0 0 .65em color-mix(in srgb, var(--mr-cor) 85%, transparent), 0 0 .15em var(--mr-claro);
+  animation: mr-girar 3.4s linear infinite;
+}
+.moldura-raridade[data-raridade='mythic'] {
+  --mr-aro: conic-gradient(from var(--mr-giro), #ff5d8f, #ffa94d, #ffe066, #69db7c, #4dabf7, #9775fa, #f783ac, #ff5d8f);
+  animation: mr-girar 2.6s linear infinite;
+}
+/* O halo mitico troca de cor junto do aro. Fica atras, fora da caixa. */
+.moldura-raridade[data-raridade='mythic']::before {
+  content: ''; position: absolute; inset: calc(var(--mr-largura, 2px) * -1); z-index: -1; border-radius: inherit;
+  background: conic-gradient(from var(--mr-giro), #ff5d8f, #ffa94d, #ffe066, #69db7c, #4dabf7, #9775fa, #ff5d8f);
+  filter: blur(.4em); opacity: .9; pointer-events: none;
+}
+.moldura-raridade[data-raridade='mythic'] { isolation: isolate; }
+.moldura-raridade > img { display: block; width: 100%; height: 100%; border-radius: inherit; }
+/* Reflexo que cruza o retrato: raro pra cima. */
+.moldura-raridade:is([data-raridade='legendary'], [data-raridade='mythic'])::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / .55) 50%, transparent 58%) 160% 0 / 260% 100% no-repeat;
+  animation: mr-brilho 3.6s ease-in-out infinite;
+}
+
+/* ---------- Fundo (perfil e cartoes do Mercado) ---------- */
+.fundo-raridade { position: relative; isolation: isolate; }
+.fundo-raridade::before, .fundo-raridade::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
+.fundo-raridade::before {
+  background:
+    radial-gradient(75% 60% at 50% 42%, color-mix(in srgb, var(--mr-claro) 70%, transparent), transparent 75%),
+    linear-gradient(180deg, color-mix(in srgb, var(--mr-cor) 78%, var(--color-menu-card)), color-mix(in srgb, var(--mr-cor) 26%, var(--color-menu-card)));
+}
+.fundo-raridade[data-raridade='comum']::before { opacity: .6; }
+.fundo-raridade:is([data-raridade='raro'], [data-raridade='ultra'])::after {
+  background:
+    radial-gradient(circle, #fff 0 1px, transparent 1.8px) 4px 6px / 27px 31px,
+    radial-gradient(circle, var(--mr-claro) 0 .8px, transparent 1.6px) 15px 19px / 19px 23px;
+  opacity: .9;
+  -webkit-mask-image: linear-gradient(#000, transparent 72%); mask-image: linear-gradient(#000, transparent 72%);
+}
+.fundo-raridade[data-raridade='ultra']::after { animation: mr-pulsar 2.8s ease-in-out infinite; }
+/* Lendario e mitico: raios girando atras do POKE. */
+.fundo-raridade:is([data-raridade='legendary'], [data-raridade='mythic'])::after {
+  background: repeating-conic-gradient(from var(--mr-giro) at 50% 42%, color-mix(in srgb, var(--mr-claro) 75%, transparent) 0 9deg, transparent 13deg 30deg);
+  -webkit-mask-image: radial-gradient(85% 70% at 50% 42%, #000, transparent 85%); mask-image: radial-gradient(85% 70% at 50% 42%, #000, transparent 85%);
+  opacity: .75;
+  animation: mr-girar 16s linear infinite;
+}
+.fundo-raridade[data-raridade='mythic']::before {
+  background:
+    radial-gradient(60% 50% at 50% 42%, rgb(255 255 255 / .75), transparent 75%),
+    linear-gradient(125deg, #ff8fb3, #ffc078, #ffec99, #8ce99a, #74c0fc, #b197fc, #faa2c1);
+  animation: mr-matiz 9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moldura-raridade, .moldura-raridade::before, .moldura-raridade::after,
+  .fundo-raridade::before, .fundo-raridade::after { animation: none !important; }
+  [style*='prisma-'] { animation: none !important; }
+}

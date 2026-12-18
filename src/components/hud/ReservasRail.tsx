@@ -18,12 +18,12 @@
 // laterais somavam ~450px numa tela de 374px uteis e cobriam a barra de HP.
 // Entrando no mesmo container, o trilho EMPURRA em vez de sobrepor, que e a
 // regra que aquele arquivo estabelece.
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowFatUp, IdentificationCard } from '@phosphor-icons/react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { ArrowFatUp, IdentificationCard, UserMinus } from '@phosphor-icons/react'
 import { SPECIES, type PokeInstance } from '@/data/pokes'
 import { faceIconUrl } from '@/data/sprites'
 import { escolherFace, faceEmocaoUrl } from '@/data/faceEmotions'
-import { rarityOf, bordaDaCor, fundoDaCor } from '@/data/rarity'
+import { molduraDaRaridade, fundoDaCor } from '@/data/rarity'
 import { controller } from '@/engine/controller'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
@@ -252,16 +252,13 @@ export function ReservasRail() {
 
                 <span className="relative inline-block shrink-0" style={{ width: compacto ? `min(${tamanho}em, 32px)` : `${tamanho}em`, height: compacto ? `min(${tamanho}em, 32px)` : `${tamanho}em` }}>
                   {url ? (
-                    <img
-                      src={url}
-                      alt=""
-                      className="h-full w-full rounded-[.4em] border-2 object-contain"
-                      style={bordaDaCor(rarityOf(poke).color)}
-                    />
+                    <span {...molduraDaRaridade(poke)} className="moldura-raridade block h-full w-full rounded-[.4em]">
+                      <img src={url} alt="" className="object-contain" />
+                    </span>
                   ) : (
                     <span
-                      className="block h-full w-full rounded-[.4em] border-2"
-                      style={{ background: especie.color, ...bordaDaCor(rarityOf(poke).color, especie.color) }}
+                      {...molduraDaRaridade(poke, especie.color)}
+                      className="moldura-raridade block h-full w-full rounded-[.4em]"
                     />
                   )}
                   {poke.isShiny && (
@@ -321,6 +318,13 @@ export function ReservasRail() {
                   >
                     <ArrowFatUp /> Colocar em campo
                   </button>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-[.4em] rounded-[.35em] px-[.5em] py-[.3em] text-left text-[.78em] text-bad hover:bg-n800"
+                    onClick={() => { setMenuAberto(null); controller.removeFromTeam(poke.uid) }}
+                  >
+                    <UserMinus /> Retirar da equipe
+                  </button>
                 </div>
               )}
             </div>
@@ -351,8 +355,8 @@ function OvoNoTrilho({ ovo, compacto, tamanho }: { ovo: Ovo; compacto: boolean; 
           'journey-reserve relative flex min-h-[44px] w-full min-w-[44px] cursor-pointer select-none flex-col items-center justify-center gap-[.15em] rounded-[.5em] border p-[.2em]',
           pronto ? 'ovo-pronto border-gold' : 'border-n800 hover:border-n600',
         )}>
-        <span className="relative grid shrink-0 place-items-center rounded-[.4em] border-2"
-          style={{ width: lado, height: lado, background: 'var(--journey-wash)', ...bordaDaCor(RARITIES[ovo.raridade].color) }}>
+        <span data-raridade={ovo.raridade} className="moldura-raridade grid shrink-0 place-items-center rounded-[.4em]"
+          style={{ width: lado, height: lado, '--mr-dentro': 'var(--journey-wash)' } as CSSProperties}>
           <OvoArte raridade={ovo.raridade} shiny={ovo.shiny} tamanho={tamanho * 0.8} />
         </span>
         {pronto && <span className="absolute right-0 top-0 rounded-[.25em] bg-gold px-[.25em] text-[.55em] font-bold text-[#1a1206]">!</span>}

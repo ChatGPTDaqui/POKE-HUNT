@@ -37,7 +37,28 @@ export interface EntradaNaArena {
   cenario?: ElementType | null
 }
 
-export function entrarNaArena({ semente, meuTime, rivalTime, nomeDoRival, rivalId, veredito, aoSair, casaEhOJogador, cenario }: EntradaNaArena): void {
+/**
+ * Entra no duelo. No meio de uma cacada espera a mesma contagem do Hospital:
+ * o duelo termina no Hospital, entao entrar na hora era uma fuga sem custo.
+ */
+export function entrarNaArena(entrada: EntradaNaArena): void {
+  const mapa = useWorldStore.getState().mapDef
+  if (!mapa || mapa.encarada) { abrirArena(entrada); return }
+  useUiStore.getState().closeScreen()
+  useUiStore.getState().iniciarViagemPara({
+    chamada: 'Indo para',
+    titulo: 'Duelo',
+    subtitulo: `Contra ${entrada.nomeDoRival}`,
+    arte: null,
+    corDeFundo: '#5b3a8c',
+    aoChegar: () => abrirArena(entrada),
+    // O servidor ja resolveu o duelo valendo: desistir so deixa de assistir.
+    aoDesistir: () => entrada.aoSair?.(),
+    segueSemCacada: true,
+  })
+}
+
+function abrirArena({ semente, meuTime, rivalTime, nomeDoRival, rivalId, veredito, aoSair, casaEhOJogador, cenario }: EntradaNaArena): void {
   const world = criarMundoArena({ semente, meuTime, rivalTime, nomeDoRival, casaEhOJogador, cenario })
   useArenaStore.setState({ veredito, nomeDoRival, rivalId: rivalId ?? null, aoSair: aoSair ?? null })
   useWorldStore.getState().setWorld(world)

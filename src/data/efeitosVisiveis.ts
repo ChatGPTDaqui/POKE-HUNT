@@ -127,6 +127,9 @@ function nomeDoGolpe(id: string | null | undefined): string {
 /** Controle (ruim): o que atrapalha e nao e condicao. Ordem = peso no combate. */
 function efeitosDeControle(e: WorldEntity): EfeitoVisivel[] {
   const lista: EfeitoVisivel[] = []
+  if (e.preparando && e.preparando.uid === e.poke.uid) {
+    lista.push(simples('preparando', 'protecao', 'Preparando', `Vai usar ${nomeDoGolpe(e.preparando.abilityId)} no próximo turno.`, null))
+  }
   if (vivo(e.presoAte)) lista.push(simples('preso', 'controle', 'Preso', 'Não pode ser trocado por outro POKE da equipe.', e.presoAte!))
   if (vivo(e.atracaoRestante)) lista.push(simples('atracao', 'controle', 'Apaixonado', '50% de chance de não agir.', e.atracaoRestante!))
   if (e.seeded) lista.push(simples('semente', 'controle', 'Semente', 'Perde HP a cada turno, e quem plantou recupera.', null))

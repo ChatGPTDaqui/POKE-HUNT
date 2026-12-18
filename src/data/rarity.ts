@@ -51,7 +51,7 @@ export const RARITIES: Record<RarityKey, RarityDef> = {
 }
 
 /** O arco-iris da raridade mitica. */
-export const PRISMA = 'linear-gradient(100deg, #ff5d8f, #ffa94d, #ffe066, #69db7c, #4dabf7, #9775fa, #f783ac)'
+export const PRISMA = 'linear-gradient(100deg, #ff5d8f, #ffa94d, #ffe066, #69db7c, #4dabf7, #9775fa, #ff5d8f)'
 
 type Estilo = Record<string, string>
 
@@ -61,7 +61,7 @@ const ehPrismatica = (cor: string | null | undefined) => cor === RARITIES.mythic
 export function textoDaCor(cor: string | null | undefined): Estilo {
   if (!cor) return {}
   if (!ehPrismatica(cor)) return { color: cor }
-  return { backgroundImage: PRISMA, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }
+  return { backgroundImage: PRISMA, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', backgroundSize: '200% 100%', animation: 'prisma-corre 4s linear infinite' }
 }
 
 /** Fundo (chip, barra, etiqueta) na cor da raridade. */
@@ -78,7 +78,26 @@ export function fundoDaCor(cor: string | null | undefined): Estilo {
 export function bordaDaCor(cor: string | null | undefined, dentro = 'var(--color-n900)'): Estilo {
   if (!cor) return {}
   if (!ehPrismatica(cor)) return { borderColor: cor }
-  return { borderColor: 'transparent', background: `linear-gradient(${dentro}, ${dentro}) padding-box, ${PRISMA} border-box` }
+  return {
+    borderColor: 'transparent',
+    background: `linear-gradient(${dentro}, ${dentro}) 0 0 / 100% 100% padding-box, ${PRISMA} 0 0 / 200% 100% border-box`,
+    animation: 'prisma-borda 4s linear infinite',
+  }
+}
+
+/**
+ * Moldura completa (src/raridade.css): aro em metal com brilho que cresce com a
+ * raridade e gira de ultra pra cima. `dentro` e o fundo do miolo.
+ */
+export function molduraDaRaridade(
+  poke: { rarity?: string | null } | null | undefined, dentro?: string,
+): { 'data-raridade': RarityKey; style: Estilo } {
+  return { 'data-raridade': rarityOf(poke).key, style: dentro ? { '--mr-dentro': dentro } : {} }
+}
+
+/** A mais rara de uma lista (o grupo da vitrine do Mercado mistura varias). */
+export function raridadeMaisAlta(chaves: readonly string[] | null | undefined): RarityKey {
+  return (chaves ?? []).reduce<RarityKey>((alta, r) => (rarityRank(r) > rarityRank(alta) ? r as RarityKey : alta), 'comum')
 }
 
 /** No canvas a mitica gira pelo arco-iris com o tempo. */

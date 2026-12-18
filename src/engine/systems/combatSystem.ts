@@ -29,7 +29,7 @@ import type { StatChange, ElementType } from '@/data/generated/types'
 import { setasDeEstagio } from '@/data/statLabels'
 import {
   tickStatus, tentarAgir, aplicarEfeitosDoGolpe, statusVaiPegar, aplicarMudancasDeStat,
-  limparEstadoVolatil, aplicarStatus, aplicarEstagioUnico, curarStatus, comPrazoPadrao,
+  imobilizadoPorStatus, limparEstadoVolatil, aplicarStatus, aplicarEstagioUnico, curarStatus, comPrazoPadrao,
   registrarFonteDeEstagio, fonteDeTrait, apagarTodosOsEstagios,
   prazoDaFonteDoGolpe, temFontePropriaViva, consumirGolpeDosBuffs,
 } from './statusSystem'
@@ -65,6 +65,7 @@ import {
   type GrauDoImpacto,
 } from './animationSystem'
 import { poseDoGolpe } from '@/data/poseDoGolpe'
+import { GOLPES_COM_ATRASO, GOLPES_COM_PREPARO, GOLPES_COM_RECARGA, alcancaEscondido, turnosDoGolpe } from '@/data/golpesDeDoisTurnos'
 import { gastarPpDeCura, sincronizarAlvoDaCura, temPpDeCura } from '../ppDeCura'
 import { tempoDoGolpe, type TempoDoGolpe } from '../tempoDoGolpe'
 import { IMPACTOS_DOS_GOLPES } from '@/data/generated/impactosDosGolpes.generated'
@@ -929,6 +930,8 @@ export const FIXED_DAMAGE_ABILITIES: Record<string, (attackerPoke: PokeInstance,
   // PH-69, mesma historia do bloco de DYNAMIC_POWER: `power: 0` no catalogo,
   // fora desta tabela, logo pulados pra sempre pela fila.
   sonic_boom: () => 20,
+  // Bide: o dobro do que levou enquanto aguentava. Nada levado = falha (0).
+  bide: (_a, _d, attackerEntity) => (attackerEntity.danoDoBide ?? 0) * 2,
   // Endeavor iguala o HP do alvo ao do usuario. Alvo com HP menor ou igual:
   // devolve 0, que aqui e "o golpe falha" — e o comportamento real, e nao pode
   // devolver `null`, que a linha do Counter transforma num hit comum de 40.
@@ -1494,6 +1497,21 @@ function danoEsperado(rng: Rng, atacante: WorldEntity, defensor: WorldEntity, ab
   return estimateDamage(rng, atacante, defensor, ability) * ((ability.accuracy ?? 100) / 100)
 }
 
+/**
+ * Dano esperado POR TURNO gasto: e o que a IA compara. Golpe de dois turnos tem
+ * o dano limitado ao HP do alvo antes de dividir — senao ele venceria um golpe
+ * que ja derruba o alvo na hora.
+ */
+function danoPorTurno(rng: Rng, atacante: WorldEntity, defensor: WorldEntity, ability: Ability, clima: ClimaTipo | null): number {
+  const dano = danoEsperado(rng, atacante, defensor, ability)
+  const turnos = turnosDoGolpe(ability.id, clima)
+  if (turnos <= 1) return dano
+  const valor = Math.min(dano, defensor.poke.hp) / turnos
+  // Focus Punch contra quem pode revidar quase sempre e cancelado.
+  const seguro = imobilizadoPorStatus(defensor) || (atacante.substitutoHp ?? 0) > 0
+  return GOLPES_COM_PREPARO[ability.id]?.perdeSeApanhar && !seguro ? valor * 0.2 : valor
+}
+
 export type Effectiveness = 'normal' | 'immune' | 'super' | 'effective' | 'weak'
 
 export interface DamageResult {
@@ -1946,7 +1964,7 @@ function pickAbilityGreedy(
   const aoeReady = ready.filter((a) => a.target === 'aoe' && aoeTargetCounter(a) >= 2)
   const pool = aoeReady.length > 0 ? aoeReady : ready
   return pool.reduce((best, a) => (
-    danoEsperado(rng, entity, defenderEntity, a) > danoEsperado(rng, entity, defenderEntity, best) ? a : best
+    danoPorTurno(rng, entity, defenderEntity, a, clima) > danoPorTurno(rng, entity, defenderEntity, best, clima) ? a : best
   ))
 }
 
@@ -2052,6 +2070,9 @@ function semGolpeDeDano(entity: WorldEntity): boolean {
 }
 
 function pickAbility(world: WorldState, entity: WorldEntity, defenderEntity: WorldEntity, aoeTargetCounter: (a: Ability) => number): Ability | null {
+  // No meio de um golpe de dois turnos nao ha escolha: so falta terminar.
+  const emPreparo = golpeEmPreparo(entity)
+  if (emPreparo) return emPreparo
   const clima = world.clima?.tipo ?? null
   const attackerSpecies = SPECIES[entity.poke.speciesId]
   const disabled = entity.poke.disabledAbilities || {}
@@ -2250,6 +2271,14 @@ function anelDoGolpeEmArea(attacker: WorldEntity, ability: Ability, delay: numbe
 function queueHit(world: WorldState, attacker: WorldEntity, target: WorldEntity, ability: Ability, tempo: TempoDoGolpe, silent: boolean): void {
   const unico = ability.target !== 'aoe'
   const acertos = unico ? quantidadeDeAcertos(world.rng, ability) : undefined
+  const atraso = (GOLPES_COM_ATRASO[ability.id] ?? 0) * TURNO_SEGUNDOS
+  if (atraso > 0) {
+    // O golpe ja saiu: a recarga conta de agora, e nunca acaba antes do dano.
+    armarCooldown(attacker, ability, world)
+    attacker.cooldowns[ability.id] = Math.max(attacker.cooldowns[ability.id] ?? 0, atraso + tempo.impacto)
+    world.pendingHits.push({ id: `hit-${world.counters.pendingHit++}`, timer: tempo.impacto + atraso, attackerId: attacker.id, targetId: target.id, ability, acertos, atrasadoDe: attacker.poke.uid, uso: attacker.usosDeGolpe })
+    return
+  }
   let efeitoId: string | undefined
   if (unico && ability.power > 0 && !silent) {
     const efeito = createWorldEffect(world.counters, efeitoDoGolpeUnico(attacker, target, ability, {
@@ -2430,6 +2459,8 @@ export function golpeErrou(
   // NO GUARD, dos DOIS lados: nos jogos ela garante acerto tanto dos golpes
   // DELA quanto dos golpes CONTRA ela — e uma faca de dois gumes, nao um buff.
   if (traitAtk === TRAIT_NO_GUARD || traitDef === TRAIT_NO_GUARD) return false
+  // Golpe em area passa: `resolveHit` poupa so quem esta escondido.
+  if (ability.target !== 'aoe' && foraDeAlcance(defensor, ability)) return true
 
   // PH-140: o clima manda na precisao antes de qualquer outra coisa.
   //
@@ -2623,12 +2654,109 @@ function truantImpedeAcao(world: WorldState, entity: WorldEntity, silent: boolea
   return true
 }
 
+/** O golpe de dois turnos que esta entidade ja comecou, se ainda vale. */
+function golpeEmPreparo(entity: WorldEntity): Ability | null {
+  const p = entity.preparando
+  if (!p || p.uid !== entity.poke.uid) return null
+  if (p.dano > 0 && GOLPES_COM_PREPARO[p.abilityId]?.perdeSeApanhar) return null
+  return getAbility(p.abilityId) ?? null
+}
+
+/** Escondido pela preparacao (no ar, no chao...) e fora do alcance deste golpe. */
+function foraDeAlcance(alvo: WorldEntity, ability: Ability): boolean {
+  const onde = golpeEmPreparo(alvo) && GOLPES_COM_PREPARO[alvo.preparando!.abilityId]?.escondido
+  if (!onde || !golpeAtingeOAlvo(ability)) return false
+  const miraNoAlvo = isDamagingAbility(ability) || ability.status != null || (ability.statChanges?.length ?? 0) > 0
+  return miraNoAlvo && !alcancaEscondido(ability.id, onde)
+}
+
+function anunciarTexto(world: WorldState, entity: WorldEntity, text: string, color: string, delay = 0): void {
+  world.effects.push(createWorldEffect(world.counters, {
+    type: 'abilityName',
+    x: entity.x, y: entity.y,
+    targetX: entity.x, targetY: entity.y + getGroundOffset(entity) + 14,
+    text, color, delay, duration: 1,
+    owner: entity,
+  }))
+}
+
+/** Tira a proxima vez: no duelo e uma vez da fila, no campo livre e tempo. */
+function tirarProximaVez(world: WorldState, entity: WorldEntity, motivo: 'recarga' | 'erguido', segundos: number): void {
+  if (world.mapDef?.encarada) entity.perdeVez = { motivo, uid: entity.poke.uid }
+  else startGlobalCooldown(entity, Math.max(entity.globalCooldown, segundos))
+}
+
+function perdeuAVez(world: WorldState, entity: WorldEntity, silent: boolean): boolean {
+  const p = entity.perdeVez
+  if (!p) return false
+  entity.perdeVez = undefined
+  if (p.uid !== entity.poke.uid) return false
+  startGlobalCooldown(entity, MIN_ACTION_GAP)
+  if (!silent && p.motivo === 'recarga') anunciarTexto(world, entity, 'Recarregando', '#a3a3a3')
+  return true
+}
+
+/**
+ * Turno de preparacao do golpe de dois turnos. `true` = a vez foi gasta se
+ * preparando; `false` = o golpe sai agora (terminou, ou nao tem preparo).
+ */
+function gastarVezPreparando(world: WorldState, entity: PlayerEntity | EnemyEntity, alvo: PlayerEntity | EnemyEntity | undefined, ability: Ability, silent: boolean): boolean {
+  const preparo = GOLPES_COM_PREPARO[ability.id]
+  if (!preparo) return false
+  const atual = golpeEmPreparo(entity) ? entity.preparando! : null
+  if (atual) {
+    atual.turnos--
+    if (atual.turnos <= 0) {
+      if (ability.id === 'bide') entity.danoDoBide = atual.dano
+      entity.preparando = undefined
+      return false
+    }
+  } else {
+    if (preparo.diretoNoClima && preparo.diretoNoClima === (world.clima?.tipo ?? null)) return false
+    entity.preparando = { abilityId: ability.id, uid: entity.poke.uid, turnos: preparo.turnos, dano: 0, idade: 0 }
+    if (preparo.sobe) {
+      const mudanca = aplicarEstagioUnico(entity, preparo.sobe, 1, {
+        id: ability.id, tipo: 'golpe', proprio: true, deQuem: SPECIES[entity.poke.speciesId]?.name ?? entity.poke.speciesId,
+      })
+      if (mudanca && !silent) anunciarEstagios(world, entity, [mudanca])
+    }
+    if (preparo.levaOAlvo && alvo && !foraDeAlcance(alvo, ability)) {
+      entity.preparando.alvoId = alvo.id
+      tirarProximaVez(world, alvo, 'erguido', MIN_ACTION_GAP)
+    }
+    if (!silent) announceAbility(world, entity, ability)
+  }
+  startGlobalCooldown(entity, MIN_ACTION_GAP)
+  triggerAttackAnim(entity, false, alvo, world.mapDef?.encarada === true, 0.6, 'Charge')
+  entity.travaDoGolpe = Math.max(entity.travaDoGolpe ?? 0, MIN_ACTION_GAP)
+  return true
+}
+
+/** Focus Punch cancelado por apanhar: avisa e libera o POKE pra escolher outro golpe. */
+function perdeuOFoco(world: WorldState, entity: WorldEntity, silent: boolean): boolean {
+  if (!entity.preparando || golpeEmPreparo(entity)) return false
+  const doMesmoPoke = entity.preparando.uid === entity.poke.uid
+  entity.preparando = undefined
+  if (doMesmoPoke && !silent) anunciarTexto(world, entity, 'Perdeu o foco!', '#fca5a5')
+  return true
+}
+
+/** Hyper Beam/Giga Impact: depois de bater, a vez seguinte e de recarga. */
+function cobrarRecarga(world: WorldState, entity: WorldEntity, ability: Ability, silent: boolean): void {
+  if (!GOLPES_COM_RECARGA.has(ability.id)) return
+  tirarProximaVez(world, entity, 'recarga', 2 * MIN_ACTION_GAP)
+  if (!silent && !world.mapDef?.encarada) anunciarTexto(world, entity, 'Recarregando', '#a3a3a3', MIN_ACTION_GAP * 0.6)
+}
+
 // `golpeEscolhido` (PH-545): o round do duelo ja escolheu o golpe na abertura
 // (a prioridade dele definiu a ordem); aqui so se usa. Ausente = escolhe agora.
 function executePlayerAction(world: WorldState, player: PlayerEntity, engagedEnemies: EnemyEntity[], silent: boolean, golpeEscolhido: Ability | null = null): void {
   if (!canAct(player)) return
-  if (statusImpedeAcao(world, player, silent)) return
+  if (perdeuAVez(world, player, silent)) return
+  if (statusImpedeAcao(world, player, silent)) { player.preparando = undefined; return }
   if (truantImpedeAcao(world, player, silent)) return
+
+  if (perdeuOFoco(world, player, silent)) golpeEscolhido = null
 
   const primaryTarget = engagedEnemies[0]
   const allEnemies = nearbyAliveEnemies(world)
@@ -2645,6 +2773,8 @@ function executePlayerAction(world: WorldState, player: PlayerEntity, engagedEne
   // usado, PP gasto ou nao, golpe acertando ou nao. Ataque Basico fica de
   // fora -- e o Struggle deste jogo, nao um golpe de moveset de verdade.
   if (ability.id !== STRUGGLE.id) player.lastUsedAbilityId = ability.id
+
+  if (gastarVezPreparando(world, player, primaryTarget, ability, silent)) return
 
   registrarUsoParaProtecao(player, ability)
   sincronizarAlvoDaCura(player, primaryTarget?.id)
@@ -2689,6 +2819,7 @@ function executePlayerAction(world: WorldState, player: PlayerEntity, engagedEne
     queueHit(world, player, target, ability, tempo, silent)
   }
   if (ability.target === 'aoe') queueAoeVisual(world, player, ability, tempo, silent)
+  cobrarRecarga(world, player, ability, silent)
 }
 
 function executeEnemyAction(world: WorldState, enemy: EnemyEntity, player: PlayerEntity, silent: boolean, golpeEscolhido: Ability | null = null): void {
@@ -2701,15 +2832,19 @@ function executeEnemyAction(world: WorldState, enemy: EnemyEntity, player: Playe
   // verdadeiro travando o ataque aqui, nao ajustando atributo.
   if (world.mapDef?.passiveEnemies) return
   if (!canAct(enemy)) return
-  if (statusImpedeAcao(world, enemy, silent)) return
+  if (perdeuAVez(world, enemy, silent)) return
+  if (statusImpedeAcao(world, enemy, silent)) { enemy.preparando = undefined; return }
   if (truantImpedeAcao(world, enemy, silent)) return
 
+  if (perdeuOFoco(world, enemy, silent)) golpeEscolhido = null
   const ability = golpeEscolhido ?? pickAbility(world, enemy, player, () => 1) // inimigos so miram no jogador unico
   if (!ability) return
 
   // Mesma logica de executePlayerAction acima -- registrado na escolha, nao
   // no acerto.
   if (ability.id !== STRUGGLE.id) enemy.lastUsedAbilityId = ability.id
+
+  if (gastarVezPreparando(world, enemy, player, ability, silent)) return
 
   registrarUsoParaProtecao(enemy, ability)
   sincronizarAlvoDaCura(enemy, player.id)
@@ -2735,6 +2870,7 @@ function executeEnemyAction(world: WorldState, enemy: EnemyEntity, player: Playe
   travarAteOGolpeAcabar(enemy, ability, tempo)
   queueHit(world, enemy, player, ability, tempo, silent)
   if (ability.target === 'aoe') queueAoeVisual(world, enemy, ability, tempo, silent)
+  cobrarRecarga(world, enemy, ability, silent)
 }
 
 // Credita a morte de `entity` pelo mesmo caminho que qualquer outra —
@@ -3009,7 +3145,14 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
   // disparo. AOE gera varios `pendingHits` (um por alvo) pro MESMO uso —
   // `isAbilityReady` guarda pra so a PRIMEIRA resolucao armar; as seguintes ja
   // veem a habilidade em cooldown e pulam, sem precisar de estado novo.
-  if (isAbilityReady(attacker, ability.id)) armarCooldown(attacker, ability, world)
+  if (!hit.atrasadoDe && isAbilityReady(attacker, ability.id)) armarCooldown(attacker, ability, world)
+  if (hit.atrasadoDe) {
+    // Quem usou saiu de campo: o golpe se perde, o POKE novo nao o herda.
+    if (attacker.poke.uid !== hit.atrasadoDe) return
+    // Acerta quem estiver na frente quando o prazo acabar, como nos jogos.
+    const previsto = findEntityById(world.player, world.enemies, hit.targetId)
+    if ((!previsto || isDead(previsto)) && attacker.kind === 'player') hit.targetId = attacker.targetId
+  }
 
   // Adaptações sem inventário equipado nem terreno de batalha.
   if (ability.id === 'fling') ability = { ...ability, power: 30 }
@@ -3059,6 +3202,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
   }
 
   const alvoDoHit = findEntityById(world.player, world.enemies, hit.targetId)
+  if (alvoDoHit && ability.target === 'aoe' && foraDeAlcance(alvoDoHit, ability)) return
   if (!alvoDoHit || isDead(alvoDoHit)) return // ex: um aliado de AOE ja tinha finalizado antes
 
   // SOUNDPROOF: imune a golpe de SOM, seja ele de dano ou de status. Antes de
@@ -4338,6 +4482,7 @@ export function updateCombat(world: WorldState, dt: number, opts: { silent?: boo
   // enquanto outros continuam engajados com o jogador.
   for (const enemy of enemies) {
     if (enemy.state !== 'engaged' && enemy.entradaProcessada) enemy.entradaProcessada = false
+    if (enemy.state !== 'engaged' && enemy.preparando) enemy.preparando = undefined
   }
 
   const engagedEnemies = ordenarPorPrioridade(

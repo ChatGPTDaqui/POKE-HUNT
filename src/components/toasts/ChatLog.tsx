@@ -38,6 +38,7 @@ const TYPE_COLOR: Record<ToastType, string> = {
   gold: 'var(--chat-gold, var(--color-gold))',
   levelup: 'var(--chat-level, #7dd3fc)',
   success: 'var(--chat-success, var(--color-ok))',
+  loot: 'var(--chat-success, var(--color-ok))',
   error: 'var(--chat-error, var(--color-bad))',
   'capture-success': 'var(--chat-success, var(--color-ok))',
   'capture-fail': 'var(--chat-gold, var(--color-warn))',

@@ -25,6 +25,8 @@ import { createStore } from 'zustand/vanilla'
 
 export type ToastType =
   | 'gold' | 'levelup' | 'success' | 'error' | 'capture-success' | 'capture-fail' | 'info'
+  /** Recompensa de batalha (item achado, auto-venda): balao na lateral. */
+  | 'loot'
 export type ToastChannel = 'combat' | 'world' | 'trade'
 
 /**

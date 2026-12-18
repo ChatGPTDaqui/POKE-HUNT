@@ -309,9 +309,25 @@
 .mc-campo > .mc-escolhas { font-size: 1.15em; }
 .mc-campo > .mc-escolhas button { min-height: 2.05em; }
 
-/* Raridade do POKE à venda: faixa lateral e moldura na cor da raridade. */
-.mc-anuncio { border-left: .3em solid var(--mc-cor, var(--color-menu-line)); background:
-  linear-gradient(90deg, color-mix(in srgb, var(--mc-cor, transparent) 12%, transparent), transparent 45%), var(--color-menu-card); }
-.mc-raridade { display: inline-grid; place-items: center; border-radius: .45em; padding: .1em;
-  border: 2px solid var(--mc-cor); background: color-mix(in srgb, var(--mc-cor) 18%, transparent);
-  box-shadow: 0 0 .45em color-mix(in srgb, var(--mc-cor) 45%, transparent); }
+/* Raridade do POKE à venda: o cartão inteiro veste a cor (src/raridade.css), e
+   o texto fica numa faixa clara embaixo para continuar legível. */
+.mc-cartao.fundo-raridade { border: 2px solid var(--mr-cor); background: var(--color-menu-card); }
+.mc-cartao.fundo-raridade::before {
+  -webkit-mask-image: linear-gradient(#000 32%, rgb(0 0 0 / .34) 62%); mask-image: linear-gradient(#000 32%, rgb(0 0 0 / .34) 62%);
+}
+.mc-cartao.fundo-raridade:hover { box-shadow: 0 0 1em color-mix(in srgb, var(--mr-cor) 60%, transparent); }
+.mc-cartao.fundo-raridade .mc-cartao-canto, .mc-cartao.fundo-raridade .mc-selo { background: var(--color-menu-card); }
+.mc-cartao.fundo-raridade .mc-cartao-info, .mc-cartao.fundo-raridade .mc-cartao-de { color: var(--color-menu-ink); }
+.mc-cartao-arte[data-raridade] { width: 4.2em; height: 4.2em; }
+.mc-cartao-arte[data-raridade] img { box-shadow: 0 0 0 3px var(--mr-cor), 0 0 0 4px var(--mr-claro), 0 .3em .7em rgb(0 0 0 / .25); }
+.mc-anuncio.fundo-raridade { border: 1px solid var(--mr-cor); border-left-width: .35em; background: var(--color-menu-card); overflow: hidden; }
+.mc-anuncio.fundo-raridade::before {
+  -webkit-mask-image: linear-gradient(90deg, #000, rgb(0 0 0 / .18) 42%); mask-image: linear-gradient(90deg, #000, rgb(0 0 0 / .18) 42%);
+}
+/* Brilhos e raios so em volta do retrato: nome e preco ficam lisos. */
+.mc-cartao.fundo-raridade::after { -webkit-mask-image: linear-gradient(#000 26%, transparent 44%); mask-image: linear-gradient(#000 26%, transparent 44%); }
+.mc-anuncio.fundo-raridade::after { -webkit-mask-image: linear-gradient(90deg, #000 3em, transparent 5em); mask-image: linear-gradient(90deg, #000 3em, transparent 5em); }
+[data-ui-theme='dark'] :is(.mc-cartao, .mc-anuncio).fundo-raridade:is([data-raridade='legendary'], [data-raridade='mythic'])::before {
+  -webkit-mask-image: linear-gradient(#000 22%, rgb(0 0 0 / .26) 46%); mask-image: linear-gradient(#000 22%, rgb(0 0 0 / .26) 46%);
+}
+.mc-anuncio-rosto.moldura-raridade { --mr-dentro: var(--color-menu-card); border-width: 3px; }
