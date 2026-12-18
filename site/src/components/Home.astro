@@ -9,10 +9,10 @@ const { lang } = Astro.props
 const t = UI[lang]
 const C = {
   pt: {
-      title: 'Poke Inspiration — jogo idle de captura e batalha grátis no navegador',
+      title: 'Poke Inspiration — poke idle grátis no navegador: captura e batalha',
       description:
-        'Jogo de fã grátis no navegador: escolha seu inicial, cace em 12 biomas, capture shinies e evolua sua equipe com batalha automática. Sem download, no PC e no celular.',
-      eyebrow: 'Idle de captura · grátis no navegador',
+        'Poke idle de fã, grátis no navegador: escolha seu inicial, cace em 12 biomas, capture shinies e evolua sua equipe com batalha automática. Sem download, no PC e no celular.',
+      eyebrow: 'Poke idle de captura · grátis no navegador',
       lead: 'Seu time anda pelo mapa e luta sozinho. Você escolhe onde caçar, quem evoluir e o que fazer com cada captura.',
       how: 'Como funciona',
       facts: ['Sem download', 'PC e celular', 'Conta grátis'],
@@ -45,10 +45,10 @@ const C = {
       ctaText: 'É grátis, roda no navegador e o seu inicial já está esperando.',
     },
   en: {
-      title: 'Poke Inspiration — free idle catching & battle game in your browser',
+      title: 'Poke Inspiration — free poke idle game in your browser: catch & battle',
       description:
-        'Free fan-made browser game: pick your starter, hunt across 12 biomes, catch shinies and grow your team with automatic battles. No download, on PC and mobile.',
-      eyebrow: 'Idle catching game · free in your browser',
+        'Free fan-made poke idle game in your browser: pick your starter, hunt across 12 biomes, catch shinies and grow your team with automatic battles. No download, on PC and mobile.',
+      eyebrow: 'Poke idle catching game · free in your browser',
       lead: 'Your team roams the map and fights on its own. You choose where to hunt, who to evolve and what to do with every catch.',
       how: 'How it works',
       facts: ['No download', 'PC and mobile', 'Free account', 'English, Spanish, Portuguese'],
@@ -81,10 +81,10 @@ const C = {
       ctaText: "It's free, runs in your browser, and your starter is already waiting.",
     },
   es: {
-      title: 'Poke Inspiration — juego idle de captura y batalla gratis en el navegador',
+      title: 'Poke Inspiration — poke idle gratis en el navegador: captura y batalla',
       description:
-        'Juego de fans gratis en el navegador: elige tu inicial, caza en 12 biomas, captura shinies y haz crecer tu equipo con batallas automáticas. Sin descargas, en PC y móvil.',
-      eyebrow: 'Idle de captura · gratis en el navegador',
+        'Poke idle de fans, gratis en el navegador: elige tu inicial, caza en 12 biomas, captura shinies y haz crecer tu equipo con batallas automáticas. Sin descargas, en PC y móvil.',
+      eyebrow: 'Poke idle de captura · gratis en el navegador',
       lead: 'Tu equipo recorre el mapa y lucha solo. Tú eliges dónde cazar, a quién evolucionar y qué hacer con cada captura.',
       how: 'Cómo funciona',
       facts: ['Sin descargas', 'PC y móvil', 'Cuenta gratis', 'Español, inglés, portugués'],
@@ -135,7 +135,7 @@ const jsonLd = {
       '@type': 'WebSite',
       '@id': `${SITE_URL}/#website`,
       name: 'Poke Inspiration',
-      alternateName: ['PokeInspiration', 'Poke Inspiration Idle'],
+      alternateName: ['PokeInspiration', 'Poke Inspiration Idle', 'Poke Idle Inspiration'],
       url: `${SITE_URL}/`,
       inLanguage: ['pt-BR', 'en', 'es'],
       publisher: { '@id': `${SITE_URL}/#org` },
@@ -157,7 +157,11 @@ const jsonLd = {
       sameAs: [GAME_URL],
       description: C.description,
       image: new URL('/og-image.png', SITE_URL).href,
-      genre: ['Idle', 'RPG'],
+      genre: ['Idle', 'RPG', 'Monster collecting'],
+      keywords: 'poke idle, idle game, browser game, monster catching, shiny hunting',
+      playMode: 'SinglePlayer',
+      availableLanguage: ['pt-BR', 'en', 'es'],
+      isAccessibleForFree: true,
       inLanguage: t.hreflang,
       applicationCategory: 'GameApplication',
       operatingSystem: 'Web browser',
