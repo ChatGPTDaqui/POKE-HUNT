@@ -6,10 +6,18 @@ import Base from '../../layouts/Base.astro'
 import '../../wiki.css'
 import { GAME_URL, SITE_URL, spriteUrl } from '../../config.mjs'
 import { POSTS, postPorSlug, dataPorExtenso } from '../../blog/posts'
+import { caminho, rotaDaDica, type Lang } from '../../rotas'
+import { traduzirHtml, traduzirTexto } from '../../traducao/texto'
+import { ROUTES, UI } from '../../i18n.mjs'
+import '../../traducao/nomes'
 
-interface Props { slug: string }
+interface Props { slug: string; lang?: Lang }
+const { lang = 'pt' } = Astro.props
+const t = (s: string) => traduzirTexto(s, lang)
+const link = (h: string) => caminho(h, lang)
+const conteudo = await Astro.slots.render('default')
 const post = postPorSlug(Astro.props.slug)
-const url = new URL(`/dicas/${post.slug}/`, SITE_URL).href
+const url = new URL(rotaDaDica(post.slug)[lang], SITE_URL).href
 const outros = POSTS.filter((p) => p.slug !== post.slug).slice(0, 3)
 
 const jsonLd = {
@@ -17,10 +25,10 @@ const jsonLd = {
   '@graph': [
     {
       '@type': 'BlogPosting',
-      headline: post.titulo,
-      description: post.descricao,
+      headline: t(post.titulo),
+      description: t(post.descricao),
       datePublished: post.data,
-      inLanguage: 'pt-BR',
+      inLanguage: UI[lang].hreflang,
       url,
       mainEntityOfPage: url,
       image: new URL('/og-image.png', SITE_URL).href,
@@ -31,39 +39,39 @@ const jsonLd = {
     {
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
-        { '@type': 'ListItem', position: 2, name: 'Dicas', item: `${SITE_URL}/dicas/` },
-        { '@type': 'ListItem', position: 3, name: post.titulo, item: url },
+        { '@type': 'ListItem', position: 1, name: UI[lang].nav.home, item: new URL(ROUTES.home[lang], SITE_URL).href },
+        { '@type': 'ListItem', position: 2, name: UI[lang].nav.blog, item: new URL(ROUTES.blog[lang], SITE_URL).href },
+        { '@type': 'ListItem', position: 3, name: t(post.titulo), item: url },
       ],
     },
   ],
 }
 ---
 
-<Base lang="pt" page="blog" title={`${post.titulo} — Dicas`} description={post.descricao} jsonLd={jsonLd}>
+<Base lang={lang} page="blog" caminhos={rotaDaDica(post.slug)} title={`${t(post.titulo)} — ${UI[lang].nav.blog}`} description={t(post.descricao)} jsonLd={jsonLd}>
   <header class="wiki-head">
     <div class="wrap post-wrap">
-      <p class="crumb"><a href="/dicas/">Dicas</a> · <time datetime={post.data}>{dataPorExtenso(post.data)}</time></p>
-      <h1><img class="sprite" src={spriteUrl(post.sprite)} alt="" width="64" height="64" />{post.titulo}</h1>
-      <p>{post.resumo}</p>
+      <p class="crumb"><a href={link('/dicas/')}>{UI[lang].nav.blog}</a> · <time datetime={post.data}>{dataPorExtenso(post.data, lang)}</time></p>
+      <h1><img class="sprite" src={spriteUrl(post.sprite)} alt="" width="64" height="64" />{t(post.titulo)}</h1>
+      <p>{t(post.resumo)}</p>
     </div>
   </header>
   <article class="wrap post-wrap wiki-body post">
-    <slot />
+    <Fragment set:html={lang === 'pt' ? conteudo : traduzirHtml(conteudo, lang, link)} />
     <aside class="frame post-cta">
-      <p><b>Quer testar?</b> O Poke Inspiration é grátis, roda no navegador e o seu inicial já está esperando.</p>
-      <a class="btn" href={`${GAME_URL}/registro`}><span class="ball" aria-hidden="true"></span>Jogar grátis</a>
+      <p><b>{t('Quer testar?')}</b> {t('O Poke Inspiration é grátis, roda no navegador e o seu inicial já está esperando.')}</p>
+      <a class="btn" href={`${GAME_URL}/registro`}><span class="ball" aria-hidden="true"></span>{UI[lang].play}</a>
     </aside>
   </article>
   <section class="wrap post-wrap post-mais" aria-labelledby="leia-tambem">
-    <h2 id="leia-tambem">Leia também</h2>
+    <h2 id="leia-tambem">{t('Leia também')}</h2>
     <ul class="post-lista">
       {
         outros.map((p) => (
           <li class="frame">
-            <a href={`/dicas/${p.slug}/`}>
+            <a href={link(`/dicas/${p.slug}/`)}>
               <img class="sprite" src={spriteUrl(p.sprite)} alt="" width="48" height="48" loading="lazy" />
-              <span>{p.titulo}</span>
+              <span>{t(p.titulo)}</span>
             </a>
           </li>
         ))

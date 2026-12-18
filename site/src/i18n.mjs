@@ -4,17 +4,18 @@ export const ROUTES = {
   home: { pt: '/', en: '/en/', es: '/es/' },
   howto: { pt: '/como-jogar/', en: '/en/how-to-play/', es: '/es/como-jugar/' },
   faq: { pt: '/perguntas/', en: '/en/faq/', es: '/es/preguntas/' },
-  wiki: { pt: '/wiki/', en: null, es: null },
+  wiki: { pt: '/wiki/', en: '/en/wiki/', es: '/es/wiki/' },
   updates: { pt: '/novidades/', en: null, es: null },
-  blog: { pt: '/dicas/', en: null, es: null },
+  blog: { pt: '/dicas/', en: '/en/tips/', es: '/es/consejos/' },
   // Fora do menu do topo: só no rodapé (ver LEGAL).
+  idle: { pt: '/jogo-idle-pokemon-navegador/', en: '/en/pokemon-idle-browser-game/', es: '/es/juego-idle-pokemon-navegador/' },
   contact: { pt: '/contato/', en: null, es: null },
   privacy: { pt: '/privacidade/', en: null, es: null },
   terms: { pt: '/termos/', en: null, es: null },
 }
 
 // Páginas que aparecem só no rodapé, nesta ordem.
-export const LEGAL = ['contact', 'privacy', 'terms']
+export const LEGAL = ['idle', 'contact', 'privacy', 'terms']
 
 // Idiomas do site, na ordem do seletor do topo.
 export const LANGS = ['pt', 'en', 'es']
@@ -22,7 +23,7 @@ export const LANGS = ['pt', 'en', 'es']
 export const UI = {
   pt: {
     lang: 'pt-BR',
-    nav: { home: 'Início', howto: 'Como jogar', faq: 'Perguntas', wiki: 'Wiki', updates: 'Novidades', blog: 'Dicas', contact: 'Contato', privacy: 'Privacidade', terms: 'Termos de uso' },
+    nav: { home: 'Início', howto: 'Como jogar', faq: 'Perguntas', wiki: 'Wiki', updates: 'Novidades', blog: 'Dicas', idle: 'Jogo idle de Pokémon', contact: 'Contato', privacy: 'Privacidade', terms: 'Termos de uso' },
     skip: 'Pular para o conteúdo',
     play: 'Jogar grátis',
     langName: 'Português',
@@ -35,7 +36,7 @@ export const UI = {
   },
   en: {
     lang: 'en',
-    nav: { home: 'Home', howto: 'How to play', faq: 'FAQ', wiki: 'Wiki (PT)', updates: 'Updates (PT)', blog: 'Tips (PT)', contact: 'Contact (PT)', privacy: 'Privacy (PT)', terms: 'Terms (PT)' },
+    nav: { home: 'Home', howto: 'How to play', faq: 'FAQ', wiki: 'Wiki', updates: 'Updates (PT)', blog: 'Tips', idle: 'Pokémon idle game', contact: 'Contact (PT)', privacy: 'Privacy (PT)', terms: 'Terms (PT)' },
     skip: 'Skip to content',
     play: 'Play free',
     langName: 'English',
@@ -48,7 +49,7 @@ export const UI = {
   },
   es: {
     lang: 'es',
-    nav: { home: 'Inicio', howto: 'Cómo jugar', faq: 'Preguntas', wiki: 'Wiki (PT)', updates: 'Novedades (PT)', blog: 'Consejos (PT)', contact: 'Contacto (PT)', privacy: 'Privacidad (PT)', terms: 'Términos (PT)' },
+    nav: { home: 'Inicio', howto: 'Cómo jugar', faq: 'Preguntas', wiki: 'Wiki', updates: 'Novedades (PT)', blog: 'Consejos', idle: 'Juego idle de Pokémon', contact: 'Contacto (PT)', privacy: 'Privacidad (PT)', terms: 'Términos (PT)' },
     skip: 'Saltar al contenido',
     play: 'Jugar gratis',
     langName: 'Español',

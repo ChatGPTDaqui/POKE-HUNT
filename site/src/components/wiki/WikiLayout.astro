@@ -5,35 +5,49 @@ import Base from '../../layouts/Base.astro'
 import '../../wiki.css'
 import { spriteUrl } from '../../config.mjs'
 import { WIKI } from '../../wiki/secoes'
+import { SITE_URL } from '../../config.mjs'
+import { caminho, rotaDaWiki, type Lang } from '../../rotas'
+import { traduzirHtml, traduzirTexto } from '../../traducao/texto'
+import '../../traducao/nomes'
 
-interface Props { slug: string; title: string; description: string; h1: string; lead?: string; sprite?: string; crumbs?: { href: string; label: string }[]; jsonLd?: Record<string, unknown> }
-const { slug, title, description, h1, lead, sprite, crumbs = [], jsonLd } = Astro.props
+interface Props { lang?: Lang; slug: string; title: string; description: string; h1: string; lead?: string; sprite?: string; crumbs?: { href: string; label: string }[]; jsonLd?: Record<string, unknown> }
+const { lang = 'pt', slug, title, description, h1, lead, sprite, crumbs = [], jsonLd } = Astro.props
+const t = (s: string) => traduzirTexto(s, lang)
+const link = (h: string) => caminho(h, lang)
+const caminhos = rotaDaWiki(slug)
+const conteudo = await Astro.slots.render('default')
+const trilha = [{ href: '/wiki/', label: 'Wiki' }, ...crumbs, ...(slug ? [{ href: caminhos.pt, label: h1 }] : [])]
+const migalhas = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: trilha.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: t(c.label), item: new URL(link(c.href), SITE_URL).href })),
+}
 const atual = (s: string) => slug === s || slug.startsWith(`${s}/`)
 ---
 
-<Base lang="pt" page="wiki" title={title} description={description} jsonLd={jsonLd}>
+<Base lang={lang} page="wiki" caminhos={caminhos} title={t(title)} description={t(description)} jsonLd={jsonLd ?? migalhas}>
   <header class="wiki-head">
     <div class="wrap">
       <p class="crumb">
-        <a href="/wiki/">Wiki</a>
-        {crumbs.map((c) => <> / <a href={c.href}>{c.label}</a></>)}
+        <a href={link('/wiki/')}>Wiki</a>
+        {crumbs.map((c) => <> / <a href={link(c.href)}>{t(c.label)}</a></>)}
       </p>
-      <h1>{sprite && <img class="sprite" src={spriteUrl(sprite)} alt="" width="64" height="64" />}{h1}</h1>
-      {lead && <p>{lead}</p>}
+      <h1>{sprite && <img class="sprite" src={spriteUrl(sprite)} alt="" width="64" height="64" />}{t(h1)}</h1>
+      {lead && <p>{t(lead)}</p>}
     </div>
   </header>
   <div class="wrap wiki">
-    <nav class="wiki-nav" aria-label="Seções da Wiki">
+    <nav class="wiki-nav" aria-label={t('Seções da Wiki')}>
       {
         WIKI.map((g) => (
           <>
-            <h2>{g.grupo}</h2>
+            <h2>{t(g.grupo)}</h2>
             <ul>
               {g.secoes.map((s) => (
                 <li>
-                  <a href={`/wiki/${s.slug}/`} aria-current={atual(s.slug) ? 'page' : undefined}>
+                  <a href={link(`/wiki/${s.slug}/`)} aria-current={atual(s.slug) ? 'page' : undefined}>
                     <img class="sprite" src={spriteUrl(s.sprite)} alt="" width="28" height="28" loading="lazy" />
-                    {s.titulo}
+                    {t(s.titulo)}
                   </a>
                 </li>
               ))}
@@ -43,7 +57,7 @@ const atual = (s: string) => slug === s || slug.startsWith(`${s}/`)
       }
     </nav>
     <div class="wiki-body">
-      <slot />
+      <Fragment set:html={lang === 'pt' ? conteudo : traduzirHtml(conteudo, lang, link)} />
     </div>
   </div>
 </Base>

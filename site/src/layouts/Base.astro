@@ -14,14 +14,20 @@ interface Props {
   title: string
   description: string
   jsonLd?: Record<string, unknown>
+  /** Endereço desta página em cada idioma. Obrigatório em subpágina (Wiki, Dicas):
+      sem ele o canonical cai na página `page`, e o Google não indexa a subpágina. */
+  caminhos?: { pt: string; en: string | null; es: string | null }
   preload?: string
   /** Pagina fora da busca (404). */
   noindex?: boolean
 }
 
-const { lang, page, title, description, jsonLd, preload, noindex } = Astro.props
+const { lang, page, title, description, jsonLd, preload, noindex, caminhos } = Astro.props
 const t = UI[lang]
-const pair = ROUTES[page]
+const pair = caminhos ?? ROUTES[page]
+// Wiki, Dicas e a página do gênero são achadas na busca no idioma do leitor: só
+// trocam de idioma se ele já escolheu um.
+const temIdiomaDoLeitor = page === 'wiki' || page === 'blog' || page === 'idle'
 const canonical = new URL(pair[lang] ?? pair.pt, SITE_URL).href
 // Seletor do topo: os outros idiomas, cada um na versão desta página ou na inicial.
 const outros = (LANGS as ('pt' | 'en' | 'es')[])
@@ -50,11 +56,11 @@ const year = new Date().getFullYear()
         português que tem versão em inglês vai para ela; quem escolheu um idioma
         no seletor do topo (salvo em `poke.idioma`) fica sempre nele. Buscadores
         não são redirecionados: cada versão continua indexada pelo hreflang. */}
-    <script is:inline define:vars={{ langDaPagina: lang, pares: pair }}>
+    <script is:inline define:vars={{ langDaPagina: lang, pares: pair, fica: temIdiomaDoLeitor }}>
       try {
         var salvo = localStorage.getItem('poke.idioma')
         var robo = /bot|crawl|spider|slurp|lighthouse|preview|headless/i.test(navigator.userAgent)
-        var alvo = salvo || (langDaPagina === 'pt' ? 'en' : null)
+        var alvo = salvo || (langDaPagina === 'pt' && !fica ? 'en' : null)
         if (!robo && alvo && alvo !== langDaPagina && pares[alvo]) location.replace(pares[alvo] + location.search + location.hash)
       } catch (e) {}
     </script>
@@ -74,7 +80,7 @@ const year = new Date().getFullYear()
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Poke Inspiration — jogo idle de captura e batalha" />
+    <meta property="og:image:alt" content={`Poke Inspiration — ${t.footerNote}`} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
@@ -82,7 +88,7 @@ const year = new Date().getFullYear()
     <meta name="application-name" content="Poke Inspiration" />
     <meta name="apple-mobile-web-app-title" content="Poke Inspiration" />
     <link rel="sitemap" href="/sitemap.xml" />
-    <link rel="alternate" type="application/rss+xml" title="Dicas do Poke Inspiration" href="/dicas/rss.xml" />
+    {lang === 'pt' && <link rel="alternate" type="application/rss+xml" title="Dicas do Poke Inspiration" href="/dicas/rss.xml" />}
     {preload && <link rel="preload" as="image" href={preload} fetchpriority="high" />}
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   </head>
@@ -121,7 +127,7 @@ const year = new Date().getFullYear()
         <nav aria-label={t.footerLabel}>
           {navIds.map((id) => <a href={ROUTES[id][lang] ?? ROUTES[id].pt}>{t.nav[id]}</a>)}
           <a href={`${GAME_URL}/registro`}>{t.play}</a>
-          {LEGAL.map((id) => <a href={ROUTES[id].pt}>{t.nav[id]}</a>)}
+          {LEGAL.map((id) => <a href={ROUTES[id][lang] ?? ROUTES[id].pt}>{t.nav[id]}</a>)}
           {CLARITY_ID && <button class="link-cookies" type="button" data-reabrir-cookies>Cookies</button>}
         </nav>
       </div>
@@ -137,6 +143,8 @@ const year = new Date().getFullYear()
       }
       let escolhido: string | null = null
       try { escolhido = localStorage.getItem('poke.idioma') } catch { /* modo privado */ }
+      // Sem escolha salva, vale o idioma da página que a pessoa está lendo.
+      escolhido ??= document.documentElement.lang.slice(0, 2)
       if (escolhido === 'pt' || escolhido === 'en' || escolhido === 'es') {
         for (const a of document.querySelectorAll<HTMLAnchorElement>('a[href^="https://jogar-pokeinspiration.pages.dev"]')) {
           const url = new URL(a.href)

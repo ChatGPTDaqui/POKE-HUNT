@@ -1,0 +1,34 @@
+---
+// Wiki e Dicas em inglês e espanhol: a mesma página em português, com o texto
+// trocado no build (src/traducao). Os endereços saem de src/rotas.ts.
+import { POSTS } from '../../blog/posts'
+import { WIKI } from '../../wiki/secoes'
+import { BIOMAS_DA_WIKI } from '../../wiki/dados'
+import { ROUTES } from '../../i18n.mjs'
+import { rotaDaDica, rotaDaWiki, type Lang } from '../../rotas'
+import Bioma from '../wiki/biomas/[chave].astro'
+
+export function getStaticPaths() {
+  const paginas = [
+    { caminhos: rotaDaWiki(''), arquivo: 'wiki/index' },
+    ...WIKI.flatMap((g) => g.secoes).map((s) => ({ caminhos: rotaDaWiki(s.slug), arquivo: s.slug === 'biomas' ? 'wiki/biomas/index' : `wiki/${s.slug}` })),
+    ...BIOMAS_DA_WIKI.map((b) => ({ caminhos: rotaDaWiki(`biomas/${b.chave}`), arquivo: 'bioma', b })),
+    { caminhos: ROUTES.blog, arquivo: 'dicas/index' },
+    ...POSTS.map((p) => ({ caminhos: rotaDaDica(p.slug), arquivo: `dicas/${p.slug}` })),
+  ]
+  return (['en', 'es'] as const).flatMap((lang) =>
+    paginas.map(({ caminhos, ...props }) => ({
+      params: { lang, pagina: caminhos[lang]!.slice(4, -1) },
+      props: { lang, ...props },
+    })),
+  )
+}
+
+type Props = { lang: Lang; arquivo: string; b?: (typeof BIOMAS_DA_WIKI)[number] }
+const { lang, arquivo, b } = Astro.props as Props
+const modulos = import.meta.glob(['../wiki/*.astro', '../wiki/biomas/index.astro', '../dicas/*.astro'], { eager: true }) as Record<string, { default: any }>
+const Pagina = b ? Bioma : modulos[`../${arquivo}.astro`]?.default
+if (!Pagina) throw new Error(`Página não encontrada: ${arquivo}`)
+---
+
+<Pagina lang={lang} {...(b ? { b } : {})} />

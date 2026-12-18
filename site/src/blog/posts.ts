@@ -102,5 +102,5 @@ export const postPorSlug = (slug: string): Post => {
   return post
 }
 
-export const dataPorExtenso = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
+export const dataPorExtenso = (iso: string, lang: 'pt' | 'en' | 'es' = 'pt') =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString({ pt: 'pt-BR', en: 'en-US', es: 'es-ES' }[lang], { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })

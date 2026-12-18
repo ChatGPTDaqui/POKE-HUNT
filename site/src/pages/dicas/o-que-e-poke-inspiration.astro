@@ -1,9 +1,12 @@
 ---
 import PostLayout from '../../components/blog/PostLayout.astro'
 import { MUNDO, TOTAL_LENDARIOS } from '../../wiki/dados'
+
+interface Props { lang?: import('../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
 ---
 
-<PostLayout slug="o-que-e-poke-inspiration">
+<PostLayout lang={lang} slug="o-que-e-poke-inspiration">
   <p>
     Poke Inspiration é um jogo de fã, grátis, que roda direto no navegador: no computador ou no celular, sem baixar nada. É um
     <b>idle de captura e batalha</b>. Seu POKE anda pelo mapa, encontra selvagens e luta sozinho, enquanto você cuida das decisões

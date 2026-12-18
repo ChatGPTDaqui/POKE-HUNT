@@ -9,9 +9,9 @@ const { lang } = Astro.props
 const t = UI[lang]
 const C = {
   pt: {
-      title: 'Poke Inspiration — poke idle grátis no navegador: captura e batalha',
+      title: 'Poke Inspiration — jogo idle de Pokémon grátis no navegador',
       description:
-        'Poke idle de fã, grátis no navegador: escolha seu inicial, cace em 12 biomas, capture shinies e evolua sua equipe com batalha automática. Sem download, no PC e no celular.',
+        'Poke idle feito por fãs, grátis e sem download: escolha seu inicial, cace em 12 biomas, capture shinies e evolua sua equipe com batalha automática. No PC e no celular.',
       eyebrow: 'Poke idle de captura · grátis no navegador',
       lead: 'Seu time anda pelo mapa e luta sozinho. Você escolhe onde caçar, quem evoluir e o que fazer com cada captura.',
       how: 'Como funciona',
@@ -37,6 +37,7 @@ const C = {
         ['gyarados', 'Chefes e Modo Pesadelo', 'Cada bioma esconde chefes de sala, clima próprio e um modo bem mais difícil para quem quer desafio.'],
         ['dragonite', 'Mercado e PvP', 'Negocie itens e POKEs com outros jogadores, dispute o ranking e enfrente outros treinadores.'],
       ],
+      links: [['idle', 'O que é um jogo idle de Pokémon'], ['wiki', 'Wiki: Pokédex, biomas e tipos'], ['blog', 'Dicas para começar bem']],
       chalEyebrow: 'Desafios',
       chalTitle: 'Ginásios, rivais e o Campeão Lance',
       chalText: 'Quando a equipe estiver pronta, os líderes de ginásio esperam. No fim do caminho, o Campeão.',
@@ -45,9 +46,9 @@ const C = {
       ctaText: 'É grátis, roda no navegador e o seu inicial já está esperando.',
     },
   en: {
-      title: 'Poke Inspiration — free poke idle game in your browser: catch & battle',
+      title: 'Poke Inspiration — free Pokémon idle game in your browser',
       description:
-        'Free fan-made poke idle game in your browser: pick your starter, hunt across 12 biomes, catch shinies and grow your team with automatic battles. No download, on PC and mobile.',
+        'Fan-made poke idle game, free with no download: pick your starter, hunt across 12 biomes, catch shinies and grow your team with automatic battles. On PC and mobile.',
       eyebrow: 'Poke idle catching game · free in your browser',
       lead: 'Your team roams the map and fights on its own. You choose where to hunt, who to evolve and what to do with every catch.',
       how: 'How it works',
@@ -73,6 +74,7 @@ const C = {
         ['gyarados', 'Bosses and Nightmare Mode', 'Every biome hides room bosses, its own weather and a much harder mode for those who want a challenge.'],
         ['dragonite', 'Market and PvP', 'Trade items and POKEs with other players, climb the ranking and face other trainers.'],
       ],
+      links: [['idle', 'What a Pokémon idle game is'], ['wiki', 'Wiki: Pokédex, biomes and types'], ['blog', 'Tips for a good start']],
       chalEyebrow: 'Challenges',
       chalTitle: 'Gyms, rivals and Champion Lance',
       chalText: 'Once your team is ready, the gym leaders are waiting. At the end of the road, the Champion.',
@@ -81,9 +83,9 @@ const C = {
       ctaText: "It's free, runs in your browser, and your starter is already waiting.",
     },
   es: {
-      title: 'Poke Inspiration — poke idle gratis en el navegador: captura y batalla',
+      title: 'Poke Inspiration — juego idle de Pokémon gratis en el navegador',
       description:
-        'Poke idle de fans, gratis en el navegador: elige tu inicial, caza en 12 biomas, captura shinies y haz crecer tu equipo con batallas automáticas. Sin descargas, en PC y móvil.',
+        'Poke idle hecho por fans, gratis y sin descargas: elige tu inicial, caza en 12 biomas, captura shinies y haz crecer tu equipo con batallas automáticas. En PC y móvil.',
       eyebrow: 'Poke idle de captura · gratis en el navegador',
       lead: 'Tu equipo recorre el mapa y lucha solo. Tú eliges dónde cazar, a quién evolucionar y qué hacer con cada captura.',
       how: 'Cómo funciona',
@@ -109,6 +111,7 @@ const C = {
         ['gyarados', 'Jefes y Modo Pesadilla', 'Cada bioma esconde jefes de sala, clima propio y un modo mucho más difícil para quien busca desafío.'],
         ['dragonite', 'Mercado y PvP', 'Intercambia objetos y POKEs con otros jugadores, compite en el ranking y enfrenta a otros entrenadores.'],
       ],
+      links: [['idle', 'Qué es un juego idle de Pokémon'], ['wiki', 'Wiki: Pokédex, biomas y tipos'], ['blog', 'Consejos para empezar bien']],
       chalEyebrow: 'Desafíos',
       chalTitle: 'Gimnasios, rivales y el Campeón Lance',
       chalText: 'Cuando tu equipo esté listo, los líderes de gimnasio te esperan. Al final del camino, el Campeón.',
@@ -158,7 +161,7 @@ const jsonLd = {
       description: C.description,
       image: new URL('/og-image.png', SITE_URL).href,
       genre: ['Idle', 'RPG', 'Monster collecting'],
-      keywords: 'poke idle, idle game, browser game, monster catching, shiny hunting',
+      keywords: 'poke idle, pokemon idle game, idle game, browser game, monster catching, shiny hunting',
       playMode: 'SinglePlayer',
       availableLanguage: ['pt-BR', 'en', 'es'],
       isAccessibleForFree: true,
@@ -248,6 +251,7 @@ const hero = sceneUrl('plains')
         <p class="eyebrow">{C.featEyebrow}</p>
         <h2>{C.featTitle}</h2>
         <p class="lead">{C.featLead}</p>
+        <ul>{C.links.map(([rota, texto]) => <li><a href={ROUTES[rota][lang]}>{texto}</a></li>)}</ul>
       </div>
       <ul class="feat-list">
         {

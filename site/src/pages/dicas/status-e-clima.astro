@@ -3,9 +3,12 @@ import PostLayout from '../../components/blog/PostLayout.astro'
 import { STATUS, STATUS_EXTRA } from '../../wiki/dados'
 
 const naoVolateis = STATUS.filter((s) => !s.volatil)
+
+interface Props { lang?: import('../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
 ---
 
-<PostLayout slug="status-e-clima">
+<PostLayout lang={lang} slug="status-e-clima">
   <p>
     Fala, treinador! Seu POKE estava ganhando tudo e de repente começou a cair? Antes de culpar o nível, olhe dois suspeitos: <b>status</b> e
     <b>clima</b>.

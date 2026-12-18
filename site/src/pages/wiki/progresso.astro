@@ -4,9 +4,13 @@ import Tipo from '../../components/wiki/Tipo.astro'
 import { PROGRESSO, CUSTOS_ESPECIALIDADE, MUNDO, COMBATE, fmt } from '../../wiki/dados'
 
 const tipos = PROGRESSO.tiposEspecialidade
+
+interface Props { lang?: import('../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
 ---
 
 <WikiLayout
+  lang={lang}
   slug="progresso"
   title="Progressão — Wiki do Poke Inspiration"
   description={`Como ficar mais forte no Poke Inspiration: captura automática, economia, Loja, evolução por nível e por pedra, Especialidades até +${PROGRESSO.bonusMax}% por tipo e ovos de contrato.`}

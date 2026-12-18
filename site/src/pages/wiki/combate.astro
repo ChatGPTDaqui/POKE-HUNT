@@ -2,9 +2,13 @@
 import WikiLayout from '../../components/wiki/WikiLayout.astro'
 import Tipo from '../../components/wiki/Tipo.astro'
 import { COMBATE, HABILIDADES_ATIVAS, HABILIDADES_SEM_EFEITO, BUFFS, golpe as g, turnos, pct } from '../../wiki/dados'
+
+interface Props { lang?: import('../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
 ---
 
 <WikiLayout
+  lang={lang}
   slug="combate"
   title="Combate e dano — Wiki do Poke Inspiration"
   description={`Como funciona o combate do Poke Inspiration: IA de golpes, acerto, cálculo de dano (STAB ${COMBATE.stab}×, crítico ${COMBATE.critMult}×), clima, escudos, habilidades e golpes especiais.`}
