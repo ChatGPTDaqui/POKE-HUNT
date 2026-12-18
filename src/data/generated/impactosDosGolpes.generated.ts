@@ -39,6 +39,7 @@ export const IMPACTOS_DOS_GOLPES: Readonly<Record<string, readonly [number, numb
   avalanche: [260, 260],
   barrage: [160, 160],
   belch: [260, 260],
+  bide: [240, 240],
   bind: [220, 220],
   bite: [170, 170],
   blaze_kick: [160, 160],

@@ -1507,7 +1507,7 @@ export function handleEnemyDefeated(
 
     for (const itemId of loot.droppedItems) {
       const item = getItem(itemId)
-      if (item) toastStore.getState().pushToast(`Item encontrado: ${item.name}`, 'success', 'world')
+      if (item) toastStore.getState().pushToast(`Item encontrado: ${item.name}`, 'loot', 'world')
       // Cai no CHAO junto do ouro e do XP e voa pra Mochila (11/10) — o cliente
       // converte em render/itemNoChao.ts; nada aqui mexe em estado de jogo.
       world.effects.push(createWorldEffect(world.counters, {

@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Coin, Diamond, Gavel, HandCoins, PawPrint, Tag } from '@phosphor-icons/react'
 import * as mercadoRpc from '@/data/remote/mercadoRpc'
@@ -121,7 +120,7 @@ export function VenderPokes() {
             rotulo: `${p.isShiny ? '✨ ' : ''}${SPECIES[p.speciesId].name} Lv${p.level} · ${rarityOf(p).label} · IV ${averageIvPercent(p.ivs).toFixed(0)}%`,
             conteudo: (
               <ComBolhaDePoke speciesId={p.speciesId} isShiny={p.isShiny} level={p.level} rarity={p.rarity ?? undefined} ivPercent={ivPercentDoPoke(p.ivs)} ivs={p.ivs} nature={p.nature}>
-                <span className="mc-raridade" style={{ '--mc-cor': rarityOf(p).color } as CSSProperties} title={rarityOf(p).label}>
+                <span title={rarityOf(p).label}>
                   <PokeSwatch species={SPECIES[p.speciesId]} isShiny={p.isShiny} poke={p} size={2.5} />
                 </span>
               </ComBolhaDePoke>

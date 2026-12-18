@@ -306,7 +306,7 @@ export const DANO_SEM_PODER_BASE = new Set([
   'grass_knot', 'return', 'frustration', 'fling',
   'magnitude', 'reversal', 'flail', 'present', 'hidden_power',
   'seismic_toss', 'night_shade', 'dragon_rage', 'super_fang', 'psywave',
-  'counter', 'mirror_coat',
+  'counter', 'mirror_coat', 'bide',
   // PH-69: estes 9 tinham exatamente o mesmo bug que os 12 acima e ficaram de
   // fora da leva anterior. `power: 0` no catalogo, fora de
   // DYNAMIC_POWER_ABILITIES/FIXED_DAMAGE_ABILITIES, entao `isDamagingAbility`
@@ -332,8 +332,6 @@ export const DANO_SEM_PODER_BASE = new Set([
 //   beat_up               um acerto por membro da equipe; a luta aqui e sempre
 //                         1 contra N, sem equipe atacando junto.
 //   spit_up               consome Stockpile, que nao esta implementado.
-//   bide                  acumula dano por dois turnos e devolve; exigiria
-//                         estado de "golpe em carga" atravessando turnos.
 //   trump_card            o poder sai do PP RESTANTE, e este motor troca PP por
 //                         cooldown (ver cooldownFromPp acima) — nao ha contador
 //                         de PP pra ler.
@@ -342,7 +340,7 @@ export const DANO_SEM_PODER_BASE = new Set([
 // documentado e diferente de golpe esquecido.
 export const DANO_POR_REGRA_NAO_IMPLEMENTADA = new Set([
   'natural_gift', 'beat_up', 'spit_up',
-  'bide', 'trump_card',
+  'trump_card',
 ])
 
 // Os dois OHKO que TEM implementacao e estao desligados por balanceamento (ver o

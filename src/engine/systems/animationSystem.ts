@@ -180,6 +180,7 @@ export function tickAttackAnimTimers(world: WorldState, dt: number): void {
       }
     }
     // Mesmo motivo: movementSystem le, e a trava tem que descer no servidor.
+    if (entity.preparando) entity.preparando.idade += dt
     if (entity.travaDoGolpe) {
       const resta = entity.travaDoGolpe - dt
       if (resta > 0) entity.travaDoGolpe = resta

@@ -66,7 +66,7 @@ const GRUPOS = [
   ['lapras', false, 'f60', 'gold', 4, 22000, 51], ['scizor', false, 'f80', 'diamond', 3, 150, 57],
   ['eevee', true, 'f0', 'gold', 2, 210000, 22], ['gyarados', false, 'f60', 'gold', 9, 18500, 47],
   ['snorlax', false, 'f80', 'gold', 1, null, 63], ['alakazam', false, 'f60', 'gold', 5, 36000, 55],
-].map(([species_id, is_shiny, iv_faixa, currency, anuncios, a_partir_de, maior_nivel]) => ({ species_id, is_shiny, iv_faixa, currency, anuncios, a_partir_de, maior_nivel, total: 10 }))
+].map(([species_id, is_shiny, iv_faixa, currency, anuncios, a_partir_de, maior_nivel], i) => ({ raridades: [['comum', 'incomum', 'raro', 'ultra', 'legendary', 'mythic'][i % 6]], species_id, is_shiny, iv_faixa, currency, anuncios, a_partir_de, maior_nivel, total: 10 }))
 
 const MEUS = {
   ordens: [

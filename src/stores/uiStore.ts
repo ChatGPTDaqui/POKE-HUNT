@@ -91,6 +91,19 @@ export const HUD_SCALE_MAX = 1.4
  */
 export const SEGUNDOS_ATE_O_HOSPITAL = 3
 
+/** Destino de uma saida da cacada que nao seja o Hospital. */
+export interface DestinoDaViagem {
+  chamada: string
+  titulo: string
+  subtitulo: string | null
+  arte: string | null
+  corDeFundo: string
+  aoChegar: () => void
+  aoDesistir?: () => void
+  /** O campo acabou no meio da contagem (derrota): segue mesmo assim? */
+  segueSemCacada?: boolean
+}
+
 // A escala da HUD NAO vive no gameStateStore de proposito. Aquele estado e
 // propriedade do servidor de autoridade (ele responde com o objeto inteiro e o
 // cliente sobrescreve o local com a resposta) — uma preferencia de video
@@ -212,6 +225,16 @@ interface UiState {
   // ela. E o mesmo lugar de `autoOpen`/`moreOpen` — intencao de interface que
   // vira uma acao.
   viagemAoHospital: number | null
+  /** Para onde a contagem leva. `null` = Hospital. */
+  destinoDaViagem: DestinoDaViagem | null
+  /**
+   * Toda saida da cacada por clique passa por aqui (18/12/2026): duelo e troca
+   * de hunt tiravam o jogador do campo na hora e viravam a fuga que a contagem
+   * do Hospital existe pra fechar. Com contagem em curso, so troca o destino.
+   */
+  iniciarViagemPara: (destino: DestinoDaViagem) => void
+  /** Encerra a contagem sem avisar o destino (chegou, ou o campo acabou). */
+  encerrarViagem: () => void
   /** Marca a viagem. Idempotente: com uma contagem em andamento nao reinicia. */
   iniciarViagemAoHospital: () => void
   /** Escreve o restante (o relogio vive em `useViagemAoHospital`). */
@@ -410,6 +433,12 @@ export const useUiStore = create<UiState>((set, get) => ({
   setAutoOpen: (autoOpen) => set({ autoOpen }),
 
   viagemAoHospital: null,
+  destinoDaViagem: null,
+  iniciarViagemPara: (destinoDaViagem) => {
+    get().destinoDaViagem?.aoDesistir?.()
+    set({ destinoDaViagem, viagemAoHospital: get().viagemAoHospital ?? SEGUNDOS_ATE_O_HOSPITAL })
+  },
+  encerrarViagem: () => set({ viagemAoHospital: null, destinoDaViagem: null }),
   // O guard de "ja tem contagem" fica AQUI, e nao no botao: apertar duas vezes
   // nao pode reiniciar a contagem nem abrir uma segunda viagem, e o botao nao e
   // o unico lugar de onde isto pode ser chamado no futuro.
@@ -418,7 +447,11 @@ export const useUiStore = create<UiState>((set, get) => ({
     set({ viagemAoHospital: SEGUNDOS_ATE_O_HOSPITAL })
   },
   definirViagemAoHospital: (viagemAoHospital) => set({ viagemAoHospital }),
-  cancelarViagemAoHospital: () => set({ viagemAoHospital: null }),
+  cancelarViagemAoHospital: () => {
+    const destino = get().destinoDaViagem
+    set({ viagemAoHospital: null, destinoDaViagem: null })
+    destino?.aoDesistir?.()
+  },
 
   perfilOpen: false,
   // Abrir zera a posicao arrastada, mesma regra de `openScreen`.

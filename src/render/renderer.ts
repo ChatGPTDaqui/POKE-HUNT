@@ -27,6 +27,7 @@ import { desenharItensNoChao } from './itemNoChao'
 import { DURACAO_DO_ARREMESSO, TreinadorEmCampo, lugarNoDuelo } from './treinadorEmCampo'
 import { itemIconUrl } from '@/data/sprites'
 import { LuzDeSurgimento } from './luzDeSurgimento'
+import { corpoPreparando, desenharGolpesAtrasados, desenharPreparo } from './preparoDoGolpe'
 import { desenharCura, desenharCuraNoCentro, DURACAO_CURA_CENTRO_MS } from './cura'
 import { VFX_CURA_DURACAO } from '@/engine/entity'
 
@@ -446,7 +447,14 @@ export class Renderer {
       if (ef.type !== 'captureAnim' || !ef.seguirId) continue
       naBola.set(ef.seguirId, { f: corpoForaDaBola(ef.age - ef.delay), x: ef.targetX ?? ef.x, y: ef.targetY ?? ef.y })
     }
-    const desenharCorpo = (enemy: (typeof world.enemies)[number], desenho: () => void) => {
+    // Golpe de dois turnos: quem se prepara some ou se encolhe, e o Sky Drop
+    // leva o alvo junto.
+    const noPreparo = (e: WorldEntity, desenho: () => void) => {
+      const levadoPor = [world.player, ...world.enemies].find((o) => o?.preparando?.alvoId === e.id) ?? null
+      corpoPreparando(ctx, e, levadoPor, desenho)
+    }
+    const desenharCorpo = (enemy: (typeof world.enemies)[number], desenhoCru: () => void) => {
+      const desenho = () => noPreparo(enemy, desenhoCru)
       const b = naBola.get(enemy.id)
       if (!b || b.f >= 1) return desenho()
       if (b.f <= 0) return
@@ -490,7 +498,8 @@ export class Renderer {
     // desenhava um segundo POKE parado no chao.
     const celebrandoVitoria = Boolean(world.sala && world.protetorResolvido && !world.salaPendente && world.salaCountdownRemaining == null && !this.movimentoReduzido)
     const pulo = celebrandoVitoria ? -Math.abs(Math.sin(performance.now() / 140)) * 7 : 0
-    const noPulo = (desenho: () => void) => {
+    const noPulo = (desenhoCru: () => void) => {
+      const desenho = () => jogadorVivo ? noPreparo(jogadorVivo, desenhoCru) : desenhoCru()
       if (!pulo) return desenho()
       ctx.save()
       ctx.translate(0, pulo)
@@ -545,6 +554,8 @@ export class Renderer {
     const alvoComFileira = idDoAlvo ? world.enemies.find((e) => e.id === idDoAlvo && !e.nascendo && e.poke.hp > 0) : undefined
     if (alvoComFileira) desenharFileiraSobABarra(ctx, alvoComFileira)
     if (jogadorVivo) desenharFileiraSobABarra(ctx, jogadorVivo)
+    for (const e of jogadorVivo ? [...world.enemies, jogadorVivo] : world.enemies) desenharPreparo(ctx, e, this.movimentoReduzido)
+    desenharGolpesAtrasados(ctx, world, this.movimentoReduzido)
     let temGolpe = false
     for (const effect of world.effects) {
       if (effect.type !== 'abilityEffect') continue

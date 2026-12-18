@@ -187,6 +187,7 @@ function mundo(over: Partial<WorldState> = {}): WorldState {
     player: comoJogador(entidade('player-1', { targetId: 'enemy-1' })),
     enemies: [alvo, passante],
     effects: [],
+    pendingHits: [],
     sala: null,
     clima: null,
     ...over,

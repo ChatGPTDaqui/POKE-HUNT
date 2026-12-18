@@ -21,7 +21,7 @@ import { usePedirAmizade } from '@/features/social/usePedirAmizade'
 import { BotaoConvidarTroca } from '@/features/troca/BotaoConvidarTroca'
 import { SPECIES } from '@/data/pokes'
 import { faceIconUrl } from '@/data/sprites'
-import { bordaDaCor, RARITIES, rarityOf } from '@/data/rarity'
+import { molduraDaRaridade, rarityOf } from '@/data/rarity'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useAuthStore } from '@/stores/authStore'
@@ -217,12 +217,6 @@ function LinhaDoRanking({ p, lugar, eu, marcaEu }: { p: Posto; lugar: number; eu
   )
 }
 
-/** A mítica é um arco-íris, e `box-shadow` só aceita uma cor: o aro vira borda. */
-function aroPrismatico(cor: string): CSSProperties {
-  if (cor !== RARITIES.mythic.color) return {}
-  return { ...bordaDaCor(cor, 'var(--color-menu-wash)'), borderWidth: 3, borderStyle: 'solid', boxShadow: 'none' }
-}
-
 function RostoDoTreinador({ userId, tamanho, cor }: { userId: string; tamanho: number; cor?: string }) {
   return (
     <span className="rk-rosto" style={cor ? { borderRadius: '50%', boxShadow: `0 0 0 2px ${cor}` } : undefined}>
@@ -306,7 +300,7 @@ function AbaPokemon({ criterio }: { criterio: CriterioPoke }) {
       chave: e.poke.uid,
       userId: e.userId,
       rosto: (t) => (url
-        ? <img src={url} alt="" className="rk-rosto-poke" style={{ width: `${t}em`, height: `${t}em`, '--rk-cor': cor, ...aroPrismatico(cor) } as CSSProperties} />
+        ? <span {...molduraDaRaridade(e.poke, 'var(--color-menu-wash)')} className="moldura-raridade rk-rosto-raridade"><img src={url} alt="" style={{ width: `${t}em`, height: `${t}em` }} /></span>
         : <span className="rk-rosto-poke" style={{ width: `${t}em`, height: `${t}em` }} />),
       nome,
       shiny: e.poke.isShiny,

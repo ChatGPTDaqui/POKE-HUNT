@@ -227,6 +227,7 @@ export function startGlobalCooldown(entity: BaseEntity, seconds: number): void {
 // nao chega aqui de qualquer forma (`isDamagingAbility` filtra antes).
 export function takeDamage(entity: BaseEntity, amount: number, category?: AbilityCategory): void {
   entity.poke.hp = Math.max(0, entity.poke.hp - amount)
+  if (entity.preparando && amount > 0) entity.preparando.dano += amount
   entity.flashTimer = 0.15
   if (category === 'physical' || category === 'special') {
     entity.lastDamageTaken[category] = { amount, age: 0 }

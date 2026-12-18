@@ -13,14 +13,14 @@
 // menos, mas porque ele NAO muda entre um olhar e outro.
 import { useNovidades } from '@/features/novidades/novidades'
 import { NotificationBadge } from '@/components/game/NotificationBadge'
-import { useState } from 'react'
-import { CaretDown, ChartLineUp } from '@phosphor-icons/react'
+import { useEffect, useRef, useState } from 'react'
+import { CaretDown, ChartLineUp, IdentificationCard, UserMinus } from '@phosphor-icons/react'
 import { AvatarDoTreinador } from '@/components/shared/AvatarDoTreinador'
 import { useAuthStore } from '@/stores/authStore'
 import { SPECIES, type PokeInstance } from '@/data/pokes'
 import { spriteUrl } from '@/data/sprites'
 import { faceEmocaoUrl } from '@/data/faceEmotions'
-import { rarityOf, bordaDaCor } from '@/data/rarity'
+import { molduraDaRaridade } from '@/data/rarity'
 import { stoneName } from '@/data/stones'
 import { EscolhaDeEvolucao } from '@/components/modals/EscolhaDeEvolucao'
 import {
@@ -65,6 +65,7 @@ export function StatusRail() {
   const mode = useDeviceMode().mode
   const estreito = mode === 'compacto'
   const [gavetaAberta, setGavetaAberta] = useState(false)
+  const [menuDoPoke, setMenuDoPoke] = useState(false)
 
   return (
     <div className="pointer-events-auto relative flex flex-col items-stretch">
@@ -78,13 +79,16 @@ export function StatusRail() {
         )}
       >
         <span className="journey-brand" role="img" aria-label="Poké Bola — ícone do jogo" />
-        <FacePoke />
+        <FacePoke aberto={menuDoPoke} onToggle={() => setMenuDoPoke((v) => !v)} />
         <VitaisPoke />
         {/* O contexto fica centralizado abaixo; a sobra mantém a carteira na borda. */}
         <div className="journey-header-space min-w-0 flex-1" />
         <BotaoDetalhes aberta={gavetaAberta} onToggle={() => setGavetaAberta((v) => !v)} />
         {estreito ? <TreinadorNoCabecalho /> : <CardDoTreinador />}
       </div>
+
+      {/* Fora do trilho: ele corta o que transborda. */}
+      {menuDoPoke && <MenuDoPokeEmCampo onFechar={() => setMenuDoPoke(false)} />}
 
       {/* Bônus no centro do cabeçalho (12/12/2026): na coluna de baixo ele cobria
           o rótulo "Especialidades e melhorias". Fica FORA do trilho porque o
@@ -138,9 +142,8 @@ function usePokeAtivo(): PokeInstance | null {
 // data/faceEmotions.ts). O trilho ja dizia HP/status em barra e selo; a face
 // existe pra dizer a mesma coisa sem exigir leitura, e um retrato fixo era a
 // unica peca do trilho que nao respondia a nada.
-function FacePoke() {
+function FacePoke({ aberto, onToggle }: { aberto: boolean; onToggle: () => void }) {
   const poke = usePokeAtivo()
-  const showProfile = usePokeProfileStore((s) => s.showProfile)
   const face = useFaceDoPoke(poke)
   if (!poke) return null
   const species = SPECIES[poke.speciesId]
@@ -148,21 +151,61 @@ function FacePoke() {
   // `faceEmocaoUrl` ja cai na face neutra quando a especie nao tem a expressao,
   // entao o `??` aqui so cobre especie sem retrato NENHUM.
   const url = faceEmocaoUrl(poke.speciesId, poke.isShiny, face) ?? spriteUrl(poke.speciesId, poke.isShiny)
-  const rarity = rarityOf(poke)
+  const moldura = molduraDaRaridade(poke)
   return (
     <button
       type="button"
       data-keep-open
-      aria-label={`Perfil de ${species.name}`}
-      onClick={() => showProfile(poke, species)}
+      data-poke-em-campo
+      aria-label={`Opções de ${species.name}`}
+      aria-haspopup="menu"
+      aria-expanded={aberto}
+      onClick={onToggle}
+      data-raridade={moldura['data-raridade']}
       // A raridade vira a MOLDURA em vez de um selo de texto ao lado do nome:
       // no trilho de uma linha nao ha largura pra "MYTHIC" escrito, e a cor
       // carrega a mesma informacao de relance.
-      className="journey-poke-face shrink-0 cursor-pointer overflow-hidden rounded-[.6em] border-2 bg-n900"
-      style={{ ...bordaDaCor(rarity.color), width: 'var(--journey-portrait-size, 2.5em)', height: 'var(--journey-portrait-size, 2.5em)' }}
+      className="journey-poke-face moldura-raridade shrink-0 cursor-pointer rounded-[.6em] [--mr-largura:3px]"
+      style={{ width: 'var(--journey-portrait-size, 2.5em)', height: 'var(--journey-portrait-size, 2.5em)' }}
     >
       {url && <img src={url} alt="" className="h-full w-full object-cover [image-rendering:pixelated]" />}
     </button>
+  )
+}
+
+/** Perfil ou retirar da equipe, ao tocar no retrato do POKE em campo. */
+function MenuDoPokeEmCampo({ onFechar }: { onFechar: () => void }) {
+  const poke = usePokeAtivo()
+  const showProfile = usePokeProfileStore((s) => s.showProfile)
+  // Com um POKE so nao ha quem entre no lugar: o motor recusa.
+  const unico = useGameStateStore((s) => s.team.length <= 1)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const fora = (e: PointerEvent) => {
+      const alvo = e.target as Element
+      if (ref.current?.contains(alvo) || alvo.closest('[data-poke-em-campo]')) return
+      onFechar()
+    }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onFechar() }
+    document.addEventListener('pointerdown', fora)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', fora); document.removeEventListener('keydown', esc) }
+  }, [onFechar])
+  const species = poke && SPECIES[poke.speciesId]
+  if (!poke || !species) return null
+  const item = 'flex min-h-[max(2.4em,36px)] w-full items-center gap-[.4em] rounded-[.35em] px-[.5em] text-left text-[.78em] hover:bg-n800 disabled:opacity-50'
+  return (
+    <div ref={ref} role="menu" data-appearance="journey" data-keep-open
+      className="absolute top-full left-[.4em] z-[61] w-max rounded-[.5em] border border-menu-line bg-menu-paper p-[.3em] shadow-xl">
+      <button type="button" role="menuitem" className={item} onClick={() => { onFechar(); showProfile(poke, species) }}>
+        <IdentificationCard /> Perfil
+      </button>
+      <button type="button" role="menuitem" disabled={unico} className={cn(item, 'text-bad')}
+        onClick={() => { onFechar(); controller.removeFromTeam(poke.uid) }}>
+        <UserMinus /> Retirar da equipe
+      </button>
+      {unico && <p className="px-[.5em] pb-[.3em] text-[.68em] text-menu-muted">A equipe precisa de pelo menos 1 POKE.</p>}
+    </div>
   )
 }
 

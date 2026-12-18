@@ -25,6 +25,7 @@ import { ANCORA } from '@/hooks/useAncoraDeVfx'
 import { corDoDrop, raridadeDoDrop, type RaridadeDoDrop } from '@/data/raridadeDoDrop'
 import { itemIconUrl } from '@/data/sprites'
 import { getItem } from '@/data/items'
+import { dropsNaFila, retirarDrops } from '@/data/dropsConfirmados'
 
 type Ponto = { x: number; y: number }
 
@@ -422,6 +423,8 @@ export function reiniciarItensNoChao(): void {
   pulsos.length = 0
   vistos = new Set()
   proximaSemente = 1
+  esperandoAbateDesde = null
+  ultimoAbate = null
   paraTelaAtual = null
 }
 
@@ -430,6 +433,33 @@ export function reiniciarItensNoChao(): void {
 // entre mundos reconstruidos (ver a mesma nota em vooDeRecompensa.ts).
 let vistos = new Set<string>()
 let proximaSemente = 1
+
+/** Sem abate neste tempo, o item confirmado cai ao lado do POKE em campo. */
+const ESPERA_POR_ABATE = 3
+let esperandoAbateDesde: number | null = null
+
+/**
+ * Faz cair os itens que o servidor confirmou (data/dropsConfirmados.ts), no
+ * corpo do proximo POKE derrotado: e de la que eles vieram.
+ */
+export function soltarDropsConfirmados(
+  efeitos: readonly { id: string; type: string; x: number; y: number }[],
+  jogador: Ponto | null,
+  agora = performance.now() / 1000,
+): void {
+  const abate = efeitos.findLast((ef) => ef.type === 'rewardText')
+  const abateNovo = abate != null && abate.id !== ultimoAbate
+  ultimoAbate = abate?.id ?? null
+  if (dropsNaFila() === 0) { esperandoAbateDesde = null; return }
+  esperandoAbateDesde ??= agora
+  const origem = abateNovo ? abate : agora - esperandoAbateDesde >= ESPERA_POR_ABATE ? jogador : null
+  if (!origem) return
+  esperandoAbateDesde = null
+  retirarDrops().forEach((itemId, indice) => {
+    itens.push(criarItemCaido(itemId, { x: origem.x, y: origem.y }, indice, proximaSemente++))
+  })
+}
+let ultimoAbate: string | null = null
 
 /**
  * Varre os efeitos do mundo e faz cair cada item novo. Os itens do mesmo abate

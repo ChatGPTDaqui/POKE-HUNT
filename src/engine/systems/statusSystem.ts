@@ -601,6 +601,9 @@ export function limparEstadoVolatil(entity: WorldEntity): void {
   entity.tormentedUntil = 0
   // TRUANT (PH-332): o contador de folga zera no fim da luta, como nos jogos.
   entity.truantDeFolga = undefined
+  entity.preparando = undefined
+  entity.perdeVez = undefined
+  entity.danoDoBide = undefined
   // Estagio de terceiro sai; o proprio fica contando o prazo. `recalcularEstagio`
   // reescreve o cache e limpa a chave que esvaziou, entao nao ha estado meio-limpo.
   if (entity.estagiosFonte) {

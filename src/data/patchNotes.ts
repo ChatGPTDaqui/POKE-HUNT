@@ -13,6 +13,23 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.41',
+    date: '2026-12-18',
+    title: 'Raridade à vista, golpes de dois turnos e recompensas no chão',
+    highlights: [
+      'As molduras dos POKES foram refeitas: quanto mais raro, mais brilho. Ultra, Lendário e Mítico têm a moldura em movimento.',
+      'No Mercado e no perfil, o fundo do POKE mostra a raridade de longe.',
+      'Golpes de dois turnos agora gastam dois turnos de verdade, cada um com a própria animação de preparação: Solar Beam, Fly, Dig, Dive, Phantom Force e outros.',
+      'Quem está no ar, debaixo da terra, da água ou na sombra só é atingido por golpes que alcançam esse lugar.',
+      'Focus Punch é cancelado se o POKE apanhar, Hyper Beam e Giga Impact perdem a vez seguinte, Future Sight e Doom Desire caem depois, e Bide devolve o dobro do dano que levou.',
+      'O item encontrado volta a cair no chão e voa até a Mochila. Os avisos de item e captura foram para a lateral da tela.',
+      'Sair da caçada sempre leva 3 segundos, que dá para cancelar, seja para o Hospital, outra caçada ou um duelo.',
+      'Toque no POKE em campo ou na reserva para abrir o perfil ou retirar da equipe.',
+      'As Pedras mostram o ícone novo para todos, e as varas de pesca ganharam ícone.',
+      'O aviso de XP reduzido por nível saiu: essa penalidade não existe mais.',
+    ],
+  },
+  {
     version: '9.40',
     date: '2026-12-18',
     title: 'Viagens, chefes e mochila',

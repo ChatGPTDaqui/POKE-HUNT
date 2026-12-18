@@ -65,9 +65,7 @@ export function faceIconUrl(speciesId: string, isShiny = false): string | null {
 
 // Item icons cropped from the community rip in
 // assets/Nintendo Switch - Pokemon Scarlet _ Violet - UI Elements - Item Icons
-// (index numbers looked up on Bulbapedia's Gen IX item index list). Fishing
-// rods have no icon here — Scarlet/Violet has no rod items to rip art from,
-// and rods aren't sellable/usable yet anyway (see CLAUDE.md).
+// (index numbers looked up on Bulbapedia's Gen IX item index list).
 const ITEM_ICON_IDS: Set<string> = new Set([
   'poke_ball', 'great_ball', 'ultra_ball', 'premier_ball',
   'potion', 'super_potion', 'hyper_potion', 'max_potion',
@@ -76,6 +74,8 @@ const ITEM_ICON_IDS: Set<string> = new Set([
   // acima: indice achado na lista de indice da Bulbapedia pra Geracao IX,
   // conferido contra 11 ancoras ja usadas (bolas/pocoes/revives/Moon Stone)
   // batendo exato antes de confiar no resto — nao e visual/palpite.
+  // Varas: desenho proprio (18/12/2026), nao ha arte no pacote do Switch.
+  'old_rod', 'good_rod', 'super_rod',
   'antidote', 'burn_heal', 'ice_heal', 'awakening', 'paralyze_heal', 'full_heal',
 ]);
 
@@ -91,9 +91,11 @@ export function itemIconUrl(itemId: string): string | null {
     const tipo = TM_ITEMS[itemId] ? getAbility(TM_ITEMS[itemId].golpe)?.type : null;
     return tipo ? `assets/item-icons/tipo/tm_${tipo.toLowerCase()}.svg` : 'assets/item-icons/tm.svg';
   }
+  // Arquivo `pedra_` e nao `stone_`: a arte foi trocada com o endereco antigo, e
+  // o cache do navegador (uma semana) seguia mostrando a pedra velha.
   if (itemId.startsWith('stone_')) {
     const tipo = itemId.slice('stone_'.length).toUpperCase();
-    return tipo in TYPE_COLORS ? `assets/item-icons/tipo/stone_${tipo.toLowerCase()}.png` : 'assets/item-icons/type_stone.png';
+    return tipo in TYPE_COLORS ? `assets/item-icons/tipo/pedra_${tipo.toLowerCase()}.png` : 'assets/item-icons/type_stone.png';
   }
   if (!ITEM_ICON_IDS.has(itemId) && !(itemId in ITENS_SEGURAVEIS)) return null;
   return `assets/item-icons/${itemId}.png`;

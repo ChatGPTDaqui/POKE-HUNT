@@ -1,7 +1,7 @@
-// Família Some e volta (09/10): nove golpes de "sumir e aparecer", cada um
+// Família Some e volta (09/10): golpes de "sumir e aparecer", cada um
 // desenhado a partir da descrição do jogo (frase no comentário do golpe).
-// No jogo o golpe resolve num acerto só: o "primeiro turno" vira a preparação
-// do efeito (subir, mergulhar, cavar, esticar a sombra) e o segundo, o ataque.
+// O primeiro turno (sumir, cavar, mergulhar) é desenhado por
+// render/preparoDoGolpe.ts; aqui é o ataque, que sai no turno seguinte.
 import { getAbility } from '@/data/abilities'
 import { emitirParticulas } from '../particulas'
 import { PELES } from '../paletas'
@@ -22,6 +22,7 @@ export const PERFIS_DE_SOME_E_VOLTA: Record<string, Perfil> = {
   brave_bird: { contato: 230, fim: 300 },
   feint_attack: { contato: 260, fim: 240 },
   feint: { contato: 200, fim: 300 },
+  bide: { contato: 240, fim: 340 },
 }
 
 interface Cena { c: ContextoVfx; pele: Pele; semente: number; passo: number; ux: number; uy: number; contato: number; pe: (p: Ponto) => Ponto }
@@ -263,6 +264,24 @@ const GOLPES: Record<string, (p: Perfil, s: Cena) => void> = {
     }
     const t = janela(ms, s.contato, p.fim)
     if (t !== null) choque(s, t, 10)
+  },
+
+  /** "Endures attacks, then strikes back with double the damage taken." */
+  bide(p, s) {
+    const { ctx, ms, origem, alvo } = s.c
+    // Tudo que ele guardou estoura nele e sai de uma vez, numa bola que cresce.
+    const junta = janela(ms, 0, 110)
+    if (junta !== null) brilho(ctx, origem.x, origem.y, 8 + 12 * saida(junta), s.pele.nucleo)
+    const voo = janela(ms, 90, p.contato - 90)
+    if (voo !== null) {
+      const q = entrePontos(origem, alvo, entrada(voo))
+      rastro(ctx, origem, q, s.c.pedir(4 + s.c.tier), 8, s.pele, rngSemeado(s.semente + 1))
+      bola(ctx, q, 5 + 5 * voo, s.pele)
+    }
+    const t = janela(ms, s.contato, p.fim)
+    if (t === null) return
+    choque(s, t, 15)
+    estilhacos(ctx, alvo, s.c.pedir(6 + s.c.tier), 30, t, s.pele, rngSemeado(s.semente + 2))
   },
 
   /** "Hits a target using a move such as Protect or Detect. Also lifts their effects." */
