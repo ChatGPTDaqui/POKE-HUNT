@@ -5,54 +5,46 @@ import base64, io, os
 from PIL import Image, ImageDraw
 
 G = 16
+OFF = 2  # contorno escuro (1) + halo claro (1) antes do corpo
 CONTORNO = (21, 24, 29, 255)
+HALO = (255, 255, 255, 255)
 VERMELHO = (226, 62, 62, 255)
 BRANCO = (245, 236, 213, 255)
-FAIXA = CONTORNO
 CINZA_A = (120, 126, 136, 255)
 CINZA_B = (190, 190, 190, 255)
-POLIGONO = [(1, 1), (1, 13), (4, 10), (7, 15), (9, 14), (6, 9), (11, 9)]
+# Corpo da seta 5x8 (X = preenchido). Linhas 0-3 vermelho, 4-7 creme; sem faixa: o contorno ja separa.
+CORPO = ["X....", "XX...", "XXX..", "XXXX.", "XXXXX", "XXX..", "X.XX.", "..XX."]
+# Poke Bola 7x7 ja com contorno: '.' vazio, 'o' contorno, 'r' vermelho, 'w' creme
+BOLA = ["..ooo..", ".orrro.", "orrrrro", "ooowooo", "owwwwwo", ".owwwo.", "..ooo.."]
+VIZ8 = ((-1,0),(1,0),(0,-1),(0,1),(-1,-1),(1,1),(-1,1),(1,-1))
+VIZ4 = VIZ8[:4]
 
-def mascara():
-    m = Image.new('L', (G, G), 0)
-    ImageDraw.Draw(m).polygon(POLIGONO, fill=255)
-    return m.point(lambda v: 255 if v > 127 else 0)
-
-def seta(topo, base):
-    m = mascara()
-    px = m.load()
-    img = Image.new('RGBA', (G, G), (0, 0, 0, 0))
-    out = img.load()
+def ao_redor(img, viz, cor):
+    """Pinta `cor` em todo pixel vazio encostado num pixel opaco."""
+    o = img.load(); novo = []
     for y in range(G):
         for x in range(G):
-            for dx, dy in ((-1,0),(1,0),(0,-1),(0,1),(-1,-1),(1,1),(-1,1),(1,-1)):
+            if o[x, y][3]: continue
+            for dx, dy in viz:
                 nx, ny = x + dx, y + dy
-                if 0 <= nx < G and 0 <= ny < G and px[nx, ny] and not px[x, y]:
-                    out[x, y] = CONTORNO
-    for y in range(G):
-        for x in range(G):
-            if px[x, y]:
-                out[x, y] = FAIXA if y == 7 else (topo if y < 7 else base)
-    return img
+                if 0 <= nx < G and 0 <= ny < G and o[nx, ny][3]:
+                    novo.append((x, y)); break
+    for x, y in novo: o[x, y] = cor
 
-def bola(img, ox, oy):
-    # Poke Bola 5x5: topo vermelho, faixa, base branca, botao central
-    o = img.load()
-    forma = ["01110", "11111", "11111", "11111", "01110"]
-    for j, linha in enumerate(forma):
+def seta(topo, base, com_bola=False):
+    img = Image.new('RGBA', (G, G), (0, 0, 0, 0)); o = img.load()
+    for j, linha in enumerate(CORPO):
         for i, c in enumerate(linha):
-            if c == '1':
-                o[ox+i, oy+j] = VERMELHO if j < 2 else BRANCO
-    for i in range(5):
-        o[ox+i, oy+2] = CONTORNO
-    for j, linha in enumerate(forma):
-        for i, c in enumerate(linha):
-            if c == '0': continue
-    # contorno da bola
-    cont = [(1,-1),(2,-1),(3,-1),(0,0),(4,0),(-1,1),(5,1),(-1,2),(5,2),(-1,3),(5,3),(0,4),(4,4),(1,5),(2,5),(3,5)]
-    for dx, dy in cont:
-        x, y = ox+dx, oy+dy
-        if 0 <= x < G and 0 <= y < G: o[x, y] = CONTORNO
+            if c == 'X':
+                o[OFF+i, OFF+j] = topo if j < 4 else base
+    ao_redor(img, VIZ8, CONTORNO)
+    if com_bola:
+        bx, by = OFF + 6, OFF + 4
+        for j, linha in enumerate(BOLA):
+            for i, c in enumerate(linha):
+                cor = {'o': CONTORNO, 'r': VERMELHO, 'w': BRANCO}.get(c)
+                if cor: o[bx+i, by+j] = cor
+    ao_redor(img, VIZ4, HALO)
     return img
 
 def uri(img):
@@ -61,15 +53,15 @@ def uri(img):
     return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
 
 normal = seta(VERMELHO, BRANCO)
-clicavel = bola(seta(VERMELHO, BRANCO), 10, 10)
+clicavel = seta(VERMELHO, BRANCO, True)
 bloqueado = seta(CINZA_A, CINZA_B)
 css = f"""/* GERADO por scripts/arte/gerar-cursores.py: nao editar a mao.
-   Seta pixel art de Poke Bola. Ponta no pixel 1,1 da grade 16 (hotspot 2 2 em 32px).
+   Seta pixel art de Poke Bola. Ponta no pixel 2,2 da grade 16 (hotspot 4 4 em 32px).
    `cursor` aceita so 1 imagem por estado; o fallback cobre navegador sem suporte. */
 :root {{
-  --cursor-normal: url("{uri(normal)}") 2 2, default;
-  --cursor-clicavel: url("{uri(clicavel)}") 2 2, pointer;
-  --cursor-bloqueado: url("{uri(bloqueado)}") 2 2, not-allowed;
+  --cursor-normal: url("{uri(normal)}") 4 4, default;
+  --cursor-clicavel: url("{uri(clicavel)}") 4 4, pointer;
+  --cursor-bloqueado: url("{uri(bloqueado)}") 4 4, not-allowed;
 }}
 html, body {{ cursor: var(--cursor-normal); }}
 button, a, summary, select, label, [role='button'], [role='tab'], [role='menuitem'], .cursor-pointer {{ cursor: var(--cursor-clicavel); }}
