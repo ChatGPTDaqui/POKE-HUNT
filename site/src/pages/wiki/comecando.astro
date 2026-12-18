@@ -1,9 +1,13 @@
 ---
 import WikiLayout from '../../components/wiki/WikiLayout.astro'
 import { MUNDO } from '../../wiki/dados'
+
+interface Props { lang?: import('../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
 ---
 
 <WikiLayout
+  lang={lang}
   slug="comecando"
   title="Primeiros passos — Wiki do Poke Inspiration"
   description="Como começar no Poke Inspiration: escolha do inicial, primeira caçada na Rota 46, combate automático, automações e os menus do jogo."

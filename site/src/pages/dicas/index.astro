@@ -4,17 +4,23 @@ import PageHero from '../../components/PageHero.astro'
 import '../../wiki.css'
 import { spriteUrl } from '../../config.mjs'
 import { POSTS, dataPorExtenso } from '../../blog/posts'
+import { caminho } from '../../rotas'
+import { traduzirTexto } from '../../traducao/texto'
 
 const posts = [...POSTS].sort((a, b) => b.data.localeCompare(a.data))
+
+interface Props { lang?: import('../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
+const t = (s: string) => traduzirTexto(s, lang)
 ---
 
 <Base
-  lang="pt"
+  lang={lang}
   page="blog"
-  title="Dicas do Poke Inspiration — guias e tutoriais do jogo idle"
-  description="Guias e dicas do Poke Inspiration: como caçar shiny, por onde começar nos biomas, como ganhar ouro e o que faz deste idle de captura um jogo diferente."
+  title={t('Dicas do Poke Inspiration — guias e tutoriais do jogo idle')}
+  description={t('Guias e dicas do Poke Inspiration: como caçar shiny, por onde começar nos biomas, como ganhar ouro e o que faz deste idle de captura um jogo diferente.')}
 >
-  <PageHero scene="forest" eyebrow="Dicas" title="Guias e dicas" text="Textos curtos para tirar mais da caçada, do primeiro inicial ao Campeão Lance." />
+  <PageHero scene="forest" eyebrow={t('Dicas')} title={t('Guias e dicas')} text={t('Textos curtos para tirar mais da caçada, do primeiro inicial ao Campeão Lance.')} />
   <section class="section">
     <div class="wrap post-wrap">
       <ul class="post-indice">
@@ -23,9 +29,9 @@ const posts = [...POSTS].sort((a, b) => b.data.localeCompare(a.data))
             <li class="frame">
               <img class="sprite" src={spriteUrl(p.sprite)} alt="" width="64" height="64" loading="lazy" />
               <div>
-                <time datetime={p.data}>{dataPorExtenso(p.data)}</time>
-                <h2><a href={`/dicas/${p.slug}/`}>{p.titulo}</a></h2>
-                <p>{p.resumo}</p>
+                <time datetime={p.data}>{dataPorExtenso(p.data, lang)}</time>
+                <h2><a href={caminho(`/dicas/${p.slug}/`, lang)}>{t(p.titulo)}</a></h2>
+                <p>{t(p.resumo)}</p>
               </div>
             </li>
           ))

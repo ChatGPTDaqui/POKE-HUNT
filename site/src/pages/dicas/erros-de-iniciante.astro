@@ -1,9 +1,12 @@
 ---
 import PostLayout from '../../components/blog/PostLayout.astro'
 import { MUNDO } from '../../wiki/dados'
+
+interface Props { lang?: import('../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
 ---
 
-<PostLayout slug="erros-de-iniciante">
+<PostLayout lang={lang} slug="erros-de-iniciante">
   <p>
     Fala, treinador! Muita gente chega achando que o jogo travou, que a captura não funciona ou que o estágio está bugado. Quase sempre é
     uma destas sete coisas. Bora resolver?

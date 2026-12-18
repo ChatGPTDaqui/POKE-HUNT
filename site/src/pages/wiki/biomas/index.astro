@@ -2,9 +2,13 @@
 import WikiLayout from '../../../components/wiki/WikiLayout.astro'
 import Tipo from '../../../components/wiki/Tipo.astro'
 import { BIOMAS_DA_WIKI, MUNDO, pct } from '../../../wiki/dados'
+
+interface Props { lang?: import('../../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
 ---
 
 <WikiLayout
+  lang={lang}
   slug="biomas"
   title="Biomas — Wiki do Poke Inspiration"
   description={`Os ${MUNDO.biomas} biomas do Poke Inspiration, com ${MUNDO.totalSubBiomas} sub-biomas e ${MUNDO.totalEspeciais} salas especiais: quem aparece, clima e itens de cada lugar.`}

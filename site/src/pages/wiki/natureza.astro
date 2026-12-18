@@ -1,8 +1,12 @@
 ---
 import WikiLayout from '../../components/wiki/WikiLayout.astro'
+
+interface Props { lang?: import('../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
 ---
 
 <WikiLayout
+  lang={lang}
   slug="natureza"
   title="Natureza, habilidade e característica — Wiki do Poke Inspiration"
   description="Por que dois POKEs da mesma espécie e nível são diferentes no Poke Inspiration: IVs, natureza, habilidade e característica."

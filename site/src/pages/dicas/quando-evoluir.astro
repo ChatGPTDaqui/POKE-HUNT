@@ -1,9 +1,12 @@
 ---
 import PostLayout from '../../components/blog/PostLayout.astro'
 import { PROGRESSO } from '../../wiki/dados'
+
+interface Props { lang?: import('../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
 ---
 
-<PostLayout slug="quando-evoluir">
+<PostLayout lang={lang} slug="quando-evoluir">
   <p>
     Fala, treinador! "Evoluo agora ou espero?" é uma das perguntas que mais aparecem. A resposta curta: aqui evoluir tarde <b>não tira golpe
     nenhum</b>, então a decisão é mais sobre força e Pedras do que sobre aprender ataque. Bora por partes.

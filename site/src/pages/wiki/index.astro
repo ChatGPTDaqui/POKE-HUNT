@@ -3,9 +3,13 @@ import WikiLayout from '../../components/wiki/WikiLayout.astro'
 import { spriteUrl } from '../../config.mjs'
 import { WIKI } from '../../wiki/secoes'
 import { MUNDO, TOTAL_ESPECIES, TOTAL_LENDARIOS, TIPOS, CLIMAS } from '../../wiki/dados'
+
+interface Props { lang?: import('../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
 ---
 
 <WikiLayout
+  lang={lang}
   slug=""
   title="Wiki do Poke Inspiration — guia completo do jogo"
   description={`Guia completo do Poke Inspiration: ${MUNDO.biomas} biomas, ${TOTAL_ESPECIES} espécies, tipos, status, combate, captura, evolução, especialidades e mercado.`}

@@ -4,9 +4,13 @@ import Tipos from '../../components/wiki/Tipos.astro'
 import { STATUS, STATUS_EXTRA, COMBATE } from '../../wiki/dados'
 
 const COR: Record<string, string> = { poison: '#a855f7', burn: '#f97316', paralysis: '#eab308', sleep: '#94a3b8', freeze: '#38bdf8', confusion: '#ec4899' }
+
+interface Props { lang?: import('../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
 ---
 
 <WikiLayout
+  lang={lang}
   slug="status"
   title="Status — Wiki do Poke Inspiration"
   description="Envenenado, Queimado, Paralisado, Dormindo, Congelado e Confuso no Poke Inspiration: efeitos, duração, imunidades por tipo e como curar."
