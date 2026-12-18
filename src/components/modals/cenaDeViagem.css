@@ -10,6 +10,8 @@
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover; transition: opacity 260ms ease-out;
 }
+/* A arte do Centro Pokémon tem margem preta em volta da sala: o zoom mostra só o interior. */
+.viagem[data-destaque='hospital'] .viagem-arte { transform: scale(1.64); transform-origin: 50% 38.5%; }
 .viagem-faixa { position: absolute; inset-inline: 0; display: grid; place-items: center; }
 
 /* Placa de localização, com a mesma moldura das janelas do jogo. */
