@@ -1,8 +1,11 @@
 ---
 import PostLayout from '../../components/blog/PostLayout.astro'
+
+interface Props { lang?: import('../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
 ---
 
-<PostLayout slug="como-ganhar-ouro">
+<PostLayout lang={lang} slug="como-ganhar-ouro">
   <p>
     No começo do Poke Inspiration o ouro some rápido: bola, poção e cura de status saem todo dia. A boa notícia é que a fonte principal de ouro
     já está na sua caçada. Estas são as dicas que mais ajudam quem está começando.

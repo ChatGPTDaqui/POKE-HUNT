@@ -6,9 +6,13 @@ import { TIPOS, tabelaDeTipos, resumoDosTipos, corDoTipo } from '../../wiki/dado
 
 const classe = (m: number) => (m === 2 ? 'x2' : m === 0.5 ? 'x05' : m === 0 ? 'x0' : 'x1')
 const rotulo = (m: number) => (m === 1 ? '·' : m === 0.5 ? '½' : String(m))
+
+interface Props { lang?: import('../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
 ---
 
 <WikiLayout
+  lang={lang}
   slug="tipos"
   title="Tipos e efetividade — Wiki do Poke Inspiration"
   description="Tabela completa de efetividade dos 18 tipos no Poke Inspiration: super eficaz, pouco eficaz e imunidades, atacando e defendendo."

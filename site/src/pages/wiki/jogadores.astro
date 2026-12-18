@@ -1,9 +1,13 @@
 ---
 import WikiLayout from '../../components/wiki/WikiLayout.astro'
 import { DISPUTAS, fmt } from '../../wiki/dados'
+
+interface Props { lang?: import('../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
 ---
 
 <WikiLayout
+  lang={lang}
   slug="jogadores"
   title="PvP, ginásios, Mercado e social — Wiki do Poke Inspiration"
   description="Como funcionam o PvP, os ginásios, o Mercado (livro de ofertas, anúncios e leilão), a troca direta, o Social, o chat e o Ranking do Poke Inspiration."

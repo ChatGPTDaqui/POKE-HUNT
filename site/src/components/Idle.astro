@@ -1,0 +1,185 @@
+---
+// Página para quem procura "jogo idle de Pokémon no navegador" sem conhecer o
+// Poke Inspiration. Os números vêm do código do jogo, como na Wiki.
+import Base from '../layouts/Base.astro'
+import PageHero from './PageHero.astro'
+import { GAME_URL, SITE_URL, spriteUrl } from '../config.mjs'
+import { ROUTES, UI } from '../i18n.mjs'
+import { caminho, type Lang } from '../rotas'
+import { MUNDO, SHINY, TOTAL_ESPECIES, TOTAL_LENDARIOS, fmt } from '../wiki/dados'
+
+interface Props { lang: Lang }
+const { lang } = Astro.props
+const t = UI[lang]
+const l = (h: string) => caminho(h, lang)
+const N = {
+  especies: TOTAL_ESPECIES, biomas: MUNDO.biomas, sub: MUNDO.totalSubBiomas, equipe: MUNDO.equipe,
+  lendarios: TOTAL_LENDARIOS, shiny: lang === 'en' ? fmt.format(SHINY.umEm).replace('.', ',') : fmt.format(SHINY.umEm),
+}
+
+const C = {
+  pt: {
+    title: 'Jogo idle de Pokémon grátis no navegador — Poke Inspiration',
+    description: `Jogo idle de Pokémon feito por fãs, grátis e sem download: ${N.especies} espécies, ${N.biomas} biomas, batalha automática, shiny, ginásios e PvP. No PC e no celular.`,
+    eyebrow: 'Jogo de fã · grátis · sem download',
+    h1: 'Jogo idle de Pokémon no navegador',
+    intro: 'No Poke Inspiration sua equipe caça e luta sozinha enquanto você decide o caminho. Abre direto no navegador, no PC e no celular, com uma conta grátis.',
+    sections: [
+      ['charmander', 'O que é um jogo idle', [
+        'Num jogo idle, o progresso continua sem você apertar botão o tempo todo. Aqui seu POKE anda pelo mapa, encontra selvagens e escolhe os golpes sozinho.',
+        `O que fica com você são as decisões: <a href="${l('/dicas/guia-dos-biomas/')}">em qual bioma caçar</a>, quem levar na equipe de ${N.equipe}, <a href="${l('/dicas/quando-evoluir/')}">quando evoluir</a> e o que fazer com cada captura.`,
+        'Fechou o jogo com uma caçada aberta? Um baú enche por até 12 horas, com metade do ritmo normal, e espera você voltar.',
+      ]],
+      ['eevee', 'O que tem para fazer', [
+        `<strong>Capturar ${N.especies} espécies</strong> das três primeiras regiões. A <a href="${l('/wiki/pokedex/')}">Pokédex</a> mostra onde cada uma aparece.`,
+        `<strong>Explorar ${N.biomas} biomas</strong> com ${N.sub} sub-biomas, cada um com suas espécies, clima e itens. Veja o <a href="${l('/wiki/biomas/')}">atlas completo</a>.`,
+        `<strong>Caçar shiny</strong>: 1 em ${N.shiny}, com atributos maiores. Temos um <a href="${l('/dicas/como-cacar-shiny/')}">guia só para isso</a>.`,
+        `<strong>Vencer o Campeão Lance</strong> e abrir o Modo Pesadelo, onde aparecem os ${N.lendarios} lendários.`,
+        `<strong>Jogar com outras pessoas</strong>: PvP, ginásios, ranking e um Mercado entre jogadores. As regras estão na <a href="${l('/wiki/jogadores/')}">Wiki</a>.`,
+      ]],
+      ['squirtle', 'Como começar em três passos', [
+        'Crie a conta grátis. Não há nada para baixar ou instalar.',
+        'Escolha Bulbasaur, Charmander ou Squirtle.',
+        `Deixe a primeira caçada rodar na Rota 46 e acompanhe a Mochila encher. O <a href="${ROUTES.howto[lang]}">guia de como jogar</a> explica cada menu.`,
+      ]],
+    ],
+    qaTitle: 'Perguntas comuns',
+    qa: [
+      ['Dá para jogar um idle de Pokémon sem baixar nada?', 'Sim. O Poke Inspiration abre no navegador do computador ou do celular. Basta uma conta grátis.'],
+      ['Funciona no celular?', 'Sim, no navegador do próprio celular. A conta é a mesma do PC, então você continua de onde parou.'],
+      ['O jogo avança com a aba fechada?', 'Em parte: com uma caçada aberta, um baú enche por até 12 horas e paga metade do ritmo normal.'],
+      ['É um jogo oficial?', 'Não. É um projeto de fã, gratuito e sem vínculo com Nintendo, Game Freak, Creatures ou The Pokémon Company.'],
+    ],
+    more: 'Ver todas as perguntas',
+    cta: 'Escolha seu inicial e comece a primeira caçada.',
+  },
+  en: {
+    title: 'Free Pokémon idle game in your browser — Poke Inspiration',
+    description: `Fan-made Pokémon idle game, free with no download: ${N.especies} species, ${N.biomas} biomes, automatic battles, shinies, gyms and PvP. Play on PC and mobile.`,
+    eyebrow: 'Fan game · free · no download',
+    h1: 'A Pokémon idle game in your browser',
+    intro: 'In Poke Inspiration your team hunts and fights on its own while you choose the path. It opens right in your browser, on PC and mobile, with a free account.',
+    sections: [
+      ['charmander', 'What an idle game is', [
+        'In an idle game, progress goes on without you pressing buttons all the time. Here your POKE walks the map, finds wild ones and picks its moves by itself.',
+        `What stays with you are the decisions: <a href="${l('/dicas/guia-dos-biomas/')}">which biome to hunt in</a>, who joins your team of ${N.equipe}, <a href="${l('/dicas/quando-evoluir/')}">when to evolve</a> and what to do with every catch.`,
+        'Closed the game with a hunt open? A chest fills for up to 12 hours, at half the normal pace, and waits for you.',
+      ]],
+      ['eevee', 'What there is to do', [
+        `<strong>Catch ${N.especies} species</strong> from the first three regions. The <a href="${l('/wiki/pokedex/')}">Pokédex</a> shows where each one appears.`,
+        `<strong>Explore ${N.biomas} biomes</strong> with ${N.sub} sub-biomes, each with its own species, weather and items. See the <a href="${l('/wiki/biomas/')}">full atlas</a>.`,
+        `<strong>Hunt shinies</strong>: 1 in ${N.shiny}, with higher stats. There is a <a href="${l('/dicas/como-cacar-shiny/')}">guide just for that</a>.`,
+        `<strong>Beat Champion Lance</strong> and open Nightmare Mode, where the ${N.lendarios} legendaries appear.`,
+        `<strong>Play with other people</strong>: PvP, gyms, rankings and a player Market. The rules are on the <a href="${l('/wiki/jogadores/')}">Wiki</a>.`,
+      ]],
+      ['squirtle', 'How to start in three steps', [
+        'Create a free account. There is nothing to download or install.',
+        'Pick Bulbasaur, Charmander or Squirtle.',
+        `Let your first hunt run on Route 46 and watch your Bag fill up. The <a href="${ROUTES.howto[lang]}">how to play guide</a> explains every menu.`,
+      ]],
+    ],
+    qaTitle: 'Common questions',
+    qa: [
+      ['Can I play a Pokémon idle game without downloading anything?', 'Yes. Poke Inspiration opens in the browser on your computer or phone. You only need a free account.'],
+      ['Does it work on mobile?', 'Yes, in your phone’s own browser. The account is the same as on PC, so you pick up where you left off.'],
+      ['Does the game progress with the tab closed?', 'In part: with a hunt open, a chest fills for up to 12 hours and pays half the normal pace.'],
+      ['Is it an official game?', 'No. It is a free fan project with no affiliation with Nintendo, Game Freak, Creatures or The Pokémon Company.'],
+    ],
+    more: 'See all questions',
+    cta: 'Pick your starter and begin your first hunt.',
+  },
+  es: {
+    title: 'Juego idle de Pokémon gratis en el navegador — Poke Inspiration',
+    description: `Juego idle de Pokémon hecho por fans, gratis y sin descargas: ${N.especies} especies, ${N.biomas} biomas, batalla automática, shiny, gimnasios y PvP. En PC y móvil.`,
+    eyebrow: 'Juego de fans · gratis · sin descargas',
+    h1: 'Juego idle de Pokémon en el navegador',
+    intro: 'En Poke Inspiration tu equipo caza y pelea solo mientras tú decides el camino. Se abre directo en el navegador, en PC y móvil, con una cuenta gratis.',
+    sections: [
+      ['charmander', 'Qué es un juego idle', [
+        'En un juego idle, el progreso sigue sin que aprietes botones todo el tiempo. Aquí tu POKE recorre el mapa, encuentra salvajes y elige sus movimientos solo.',
+        `Lo que queda en tus manos son las decisiones: <a href="${l('/dicas/guia-dos-biomas/')}">en qué bioma cazar</a>, a quién llevar en el equipo de ${N.equipe}, <a href="${l('/dicas/quando-evoluir/')}">cuándo evolucionar</a> y qué hacer con cada captura.`,
+        '¿Cerraste el juego con una cacería abierta? Un cofre se llena durante hasta 12 horas, a la mitad del ritmo normal, y te espera.',
+      ]],
+      ['eevee', 'Qué hay para hacer', [
+        `<strong>Capturar ${N.especies} especies</strong> de las tres primeras regiones. La <a href="${l('/wiki/pokedex/')}">Pokédex</a> muestra dónde aparece cada una.`,
+        `<strong>Explorar ${N.biomas} biomas</strong> con ${N.sub} subbiomas, cada uno con sus especies, clima y objetos. Mira el <a href="${l('/wiki/biomas/')}">atlas completo</a>.`,
+        `<strong>Cazar shiny</strong>: 1 en ${N.shiny}, con atributos mayores. Hay una <a href="${l('/dicas/como-cacar-shiny/')}">guía solo para eso</a>.`,
+        `<strong>Vencer al Campeón Lance</strong> y abrir el Modo Pesadilla, donde aparecen los ${N.lendarios} legendarios.`,
+        `<strong>Jugar con otras personas</strong>: PvP, gimnasios, ranking y un Mercado entre jugadores. Las reglas están en la <a href="${l('/wiki/jogadores/')}">Wiki</a>.`,
+      ]],
+      ['squirtle', 'Cómo empezar en tres pasos', [
+        'Crea la cuenta gratis. No hay nada que descargar ni instalar.',
+        'Elige a Bulbasaur, Charmander o Squirtle.',
+        `Deja correr la primera cacería en la Ruta 46 y mira cómo se llena la Mochila. La <a href="${ROUTES.howto[lang]}">guía de cómo jugar</a> explica cada menú.`,
+      ]],
+    ],
+    qaTitle: 'Preguntas comunes',
+    qa: [
+      ['¿Se puede jugar un idle de Pokémon sin descargar nada?', 'Sí. Poke Inspiration se abre en el navegador de la computadora o del móvil. Solo necesitas una cuenta gratis.'],
+      ['¿Funciona en el móvil?', 'Sí, en el navegador del propio móvil. La cuenta es la misma que en PC, así que sigues donde lo dejaste.'],
+      ['¿El juego avanza con la pestaña cerrada?', 'En parte: con una cacería abierta, un cofre se llena durante hasta 12 horas y paga la mitad del ritmo normal.'],
+      ['¿Es un juego oficial?', 'No. Es un proyecto de fans, gratuito y sin vínculo con Nintendo, Game Freak, Creatures ni The Pokémon Company.'],
+    ],
+    more: 'Ver todas las preguntas',
+    cta: 'Elige tu inicial y empieza la primera cacería.',
+  },
+}[lang]
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebPage',
+      name: C.title,
+      description: C.description,
+      url: new URL(ROUTES.idle[lang], SITE_URL).href,
+      inLanguage: t.hreflang,
+      about: { '@id': `${SITE_URL}/#game` },
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: C.qa.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+    },
+  ],
+}
+---
+
+<Base lang={lang} page="idle" title={C.title} description={C.description} jsonLd={jsonLd}>
+  <PageHero scene="plains" eyebrow={C.eyebrow} title={C.h1} text={C.intro} />
+  <section class="section">
+    <div class="wrap">
+      <article class="prose">
+        {
+          C.sections.map(([sprite, title, items]) => (
+            <>
+              <h2>
+                <img class="sprite" src={spriteUrl(sprite as string)} alt="" width="56" height="56" loading="lazy" />
+                {title}
+              </h2>
+              <ul>
+                {(items as string[]).map((item) => <li set:html={item} />)}
+              </ul>
+            </>
+          ))
+        }
+      </article>
+      <h2 style="margin-top:2rem">{C.qaTitle}</h2>
+      <div class="faq">
+        {
+          C.qa.map(([q, a], i) => (
+            <details class="frame" open={i === 0}>
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
+          ))
+        }
+      </div>
+      <p><a href={ROUTES.faq[lang]}>{C.more}</a></p>
+      <div class="frame tip" style="margin-top:2rem">
+        <p style="margin:0 0 12px">{C.cta}</p>
+        <a class="btn" href={`${GAME_URL}/registro`}><span class="ball" aria-hidden="true"></span>{t.play}</a>
+      </div>
+    </div>
+  </section>
+</Base>

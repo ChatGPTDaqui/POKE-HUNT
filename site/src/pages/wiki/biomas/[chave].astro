@@ -3,19 +3,21 @@
 // especiais. Tudo de src/data/atlasDosBiomas.ts (o mesmo atlas da Wiki do jogo).
 import WikiLayout from '../../../components/wiki/WikiLayout.astro'
 import Tipo from '../../../components/wiki/Tipo.astro'
+import type { Lang } from '../../../rotas'
 import { BIOMAS_DA_WIKI, MUNDO, COR_CLIMA, nomeDoClima, pct } from '../../../wiki/dados'
 
 export function getStaticPaths() {
   return BIOMAS_DA_WIKI.map((b) => ({ params: { chave: b.chave }, props: { b } }))
 }
 
-const { b } = Astro.props as { b: (typeof BIOMAS_DA_WIKI)[number] }
+const { b, lang = 'pt' } = Astro.props as { b: (typeof BIOMAS_DA_WIKI)[number]; lang?: Lang }
 const cor = new Map(b.subBiomas.map((s) => [s.chave, s.cor]))
 const intervalo = (e: number[]) => (e.length === 0 ? '—' : e[0] === e[e.length - 1] ? `estágio ${e[0]}` : `estágios ${e[0]}–${e[e.length - 1]}`)
 const rosto = (id: string) => `/art/rostos/${id}.png`
 ---
 
 <WikiLayout
+  lang={lang}
   slug={`biomas/${b.chave}`}
   title={`${b.nome} — bioma do Poke Inspiration`}
   description={`Bioma ${b.nome} (tipo ${b.tipo}) no Poke Inspiration: ${b.subBiomas.map((s) => s.nome).join(', ')}. Quem aparece, clima e itens de cada sub-bioma.`}

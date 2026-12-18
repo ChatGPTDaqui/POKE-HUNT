@@ -1,10 +1,16 @@
 # Site de apresentação (Astro)
 
-Páginas estáticas PT-BR (raiz) e EN (`/en/`) que apresentam o jogo para buscadores.
+Páginas estáticas PT-BR (raiz), EN (`/en/`) e ES (`/es/`) que apresentam o jogo para buscadores.
 O jogo continua no app da raiz do repositório; aqui só há links para ele.
 
 - Endereços: `src/config.mjs`. Pares de idioma e menu: `src/i18n.mjs`.
 - Novidades lê `src/data/patchNotes.ts` do jogo no build.
+- Wiki e Dicas são escritas uma vez, em português (`src/pages/wiki`, `src/pages/dicas`). O build
+  traduz cada bloco por `src/traducao/en.ts` e `es.ts` (chave = o texto em PT, número vira `#`) e,
+  na falta, pelo dicionário do jogo. Endereços por idioma: `src/rotas.ts`.
+- Mudou texto da Wiki ou das Dicas: rode `npm --prefix site run conferir`. Ele reprova e lista o que
+  ficou sem tradução. O build normal só avisa, mas reprova canonical errado, hreflang sem volta e
+  link interno quebrado.
 - Local: `npm --prefix site install` e `npm --prefix site run dev` (porta 4321).
 
 ## Publicação (Cloudflare Pages, projeto próprio)

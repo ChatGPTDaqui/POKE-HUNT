@@ -1,9 +1,13 @@
 ---
 import WikiLayout from '../../components/wiki/WikiLayout.astro'
 import { RARIDADES, SHINY, TOTAL_LENDARIOS } from '../../wiki/dados'
+
+interface Props { lang?: import('../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
 ---
 
 <WikiLayout
+  lang={lang}
   slug="raridade"
   title="Raridade e shiny — Wiki do Poke Inspiration"
   description="Tabela de raridades do Poke Inspiration (chance, multiplicador de status e de venda), shiny e os POKEs lendários."

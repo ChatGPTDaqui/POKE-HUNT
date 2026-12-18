@@ -4,7 +4,7 @@
 import { defineConfig } from 'astro/config'
 import sitemap from '@astrojs/sitemap'
 import { fileURLToPath } from 'node:url'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { SITE_URL } from './src/config.mjs'
 
 // Um /sitemap.xml simples (urlset direto, com lastmod) ao lado do
@@ -33,6 +33,45 @@ function sitemapSimples() {
   }
 }
 
+// Confere o site pronto. Reprova o build se uma página não apontar o canonical
+// para si mesma (até 18/12/2026 toda a Wiki e as Dicas apontavam para o índice,
+// e o Google só indexava a inicial), se um hreflang não for recíproco ou se
+// houver link interno quebrado. Texto sem tradução só avisa, para uma mudança
+// do jogo não travar a publicação; com SITE_ESTRITO=1 (`npm run conferir`) reprova.
+function conferirSite() {
+  return {
+    name: 'conferir-site',
+    hooks: {
+      'astro:build:done': ({ dir, logger }) => {
+        const pasta = fileURLToPath(dir)
+        const locs = [...readFileSync(`${pasta}/sitemap-0.xml`, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
+        const erros = []
+        const alternativas = new Map()
+        for (const loc of locs) {
+          const html = readFileSync(`${pasta}${new URL(loc).pathname}index.html`, 'utf8')
+          const canonical = /<link rel="canonical" href="([^"]+)"/.exec(html)?.[1]
+          if (canonical !== loc) erros.push(`${loc}: canonical aponta para ${canonical}`)
+          alternativas.set(loc, [...html.matchAll(/hreflang="([^"]+)" href="(https[^"]+)"/g)].map((m) => m[2]))
+          for (const [, h] of html.matchAll(/href="(\/[^"?#]*)/g)) {
+            if (!existsSync(`${pasta}${h}${h.endsWith('/') ? 'index.html' : ''}`)) erros.push(`${loc}: link quebrado ${h}`)
+          }
+        }
+        for (const [loc, outras] of alternativas) {
+          for (const o of outras) if (!alternativas.get(o)?.includes(loc)) erros.push(`${loc}: hreflang sem volta em ${o}`)
+        }
+        if (erros.length) throw new Error(`Site com ${erros.length} problema(s):\n${erros.join('\n')}`)
+        const faltas = [...(globalThis.__faltasDeTraducao ?? [])].sort()
+        if (faltas.length) {
+          const texto = `${faltas.length} texto(s) sem tradução em src/traducao:\n${faltas.join('\n')}`
+          if (process.env.SITE_ESTRITO) throw new Error(texto)
+          logger.warn(texto)
+        }
+        logger.info(`${locs.length} páginas conferidas`)
+      },
+    },
+  }
+}
+
 export default defineConfig({
   site: SITE_URL,
   trailingSlash: 'always',
@@ -41,7 +80,7 @@ export default defineConfig({
   // (hreflang) pelo layout.
   // O hreflang já está no <head> de cada página. A opção i18n do sitemap
   // pareia por caminho igual (/x/ com /en/x/) e as slugs aqui diferem.
-  integrations: [sitemap(), sitemapSimples()],
+  integrations: [sitemap(), sitemapSimples(), conferirSite()],
   vite: {
     // A Wiki lê os dados do próprio jogo (src/data, src/core) no build, com o
     // mesmo alias "@" do app. Esses módulos não podem importar pacote npm: o

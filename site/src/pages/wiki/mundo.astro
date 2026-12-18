@@ -2,9 +2,13 @@
 import WikiLayout from '../../components/wiki/WikiLayout.astro'
 import Tipo from '../../components/wiki/Tipo.astro'
 import { MUNDO, ESTAGIOS, CLIMAS, COR_CLIMA, BIOMAS_DA_WIKI, TOTAL_LENDARIOS, SEGURAVEIS, pct, fmt } from '../../wiki/dados'
+
+interface Props { lang?: import('../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
 ---
 
 <WikiLayout
+  lang={lang}
   slug="mundo"
   title="Como o mundo funciona — Wiki do Poke Inspiration"
   description={`Biomas, ${MUNDO.estagios} estágios por bioma, salas de ${MUNDO.abatesPorSala} abates, Guardião e Lord, clima, Hospital, Campeão Lance e Modo Pesadelo no Poke Inspiration.`}

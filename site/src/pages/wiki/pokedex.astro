@@ -9,9 +9,13 @@ const onde = (p: (typeof POKEDEX)[number]) => {
   if (p.de) return `Evolui de ${p.de}`
   return 'Não aparece em caçada normal'
 }
+
+interface Props { lang?: import('../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
 ---
 
 <WikiLayout
+  lang={lang}
   slug="pokedex"
   title="Pokédex — Wiki do Poke Inspiration"
   description={`Pokédex do Poke Inspiration: as ${TOTAL_ESPECIES} espécies do jogo, com tipos, evoluções e em que bioma, sub-bioma e estágio encontrar cada uma.`}
@@ -30,7 +34,7 @@ const onde = (p: (typeof POKEDEX)[number]) => {
         <option value="">Todos os biomas</option>
         {BIOMAS_DA_WIKI.map((b) => <option value={b.nome}>{b.nome}</option>)}
       </select>
-      <span class="cont" data-contagem>{TOTAL_ESPECIES} espécies</span>
+      <span class="cont" data-contagem data-um="espécie" data-varios="espécies">{TOTAL_ESPECIES} espécies</span>
     </div>
     <div class="dex">
       {
@@ -63,7 +67,7 @@ const onde = (p: (typeof POKEDEX)[number]) => {
       c.hidden = !ok
       if (ok) n++
     }
-    cont.textContent = `${n} espécie${n === 1 ? '' : 's'}`
+    cont.textContent = `${n} ${n === 1 ? cont.dataset.um : cont.dataset.varios}`
   }
   busca.addEventListener('input', filtrar)
   tipo.addEventListener('change', filtrar)
