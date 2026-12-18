@@ -18,6 +18,23 @@
 @import "./components/game/themes.css";
 @import "./components/game/identidade.css";
 
+/* Digitos 0-9 legiveis (2/3/5/8/9 distintos), gerados por scripts/fonte/gerar-digitos.py.
+   Vao antes da Pixelify nas pilhas; o resto do texto cai nela. */
+@font-face {
+  font-family: 'Poke Digitos';
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('./fonts/poke-digitos-400.woff2') format('woff2');
+  unicode-range: U+0030-0039;
+}
+@font-face {
+  font-family: 'Poke Digitos';
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('./fonts/poke-digitos-700.woff2') format('woff2');
+  unicode-range: U+0030-0039;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -31,7 +48,7 @@
     --color-menu-brand: var(--journey-primary, var(--color-primary));
     /* Identidade do site: fonte pixel so pra titulo/logo, fonte de alta
        leitura pro resto da UI (ver components/game/identidade.css). */
-    --font-heading: 'Pixelify Sans Variable', 'Atkinson Hyperlegible', monospace;
+    --font-heading: 'Poke Digitos', 'Pixelify Sans Variable', 'Atkinson Hyperlegible', monospace;
     --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
     --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 
