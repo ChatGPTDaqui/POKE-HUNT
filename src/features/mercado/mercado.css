@@ -24,7 +24,7 @@
   display: inline-flex; align-items: center; gap: .35em;
   min-height: 2.1em; padding: 0 .85em; border: 0; border-radius: 99em;
   background: none; color: var(--color-menu-muted);
-  font: inherit; font-size: .82em; font-weight: 600; cursor: pointer;
+  font: inherit; font-size: .82em; font-weight: 600; cursor: var(--cursor-clicavel);
   transition: background .15s, color .15s;
 }
 .mc-tipo:hover { color: var(--color-menu-ink); }
@@ -44,7 +44,7 @@
     radial-gradient(85% 55% at 50% 0%, color-mix(in srgb, var(--mc-cor, var(--color-menu-brand)) 22%, transparent), transparent 72%),
     var(--color-menu-card);
   color: var(--color-menu-ink);
-  font: inherit; text-align: center; cursor: pointer;
+  font: inherit; text-align: center; cursor: var(--cursor-clicavel);
   transition: border-color .15s, transform .15s, box-shadow .15s;
 }
 .mc-cartao:hover { border-color: var(--mc-cor, var(--color-menu-brand)); transform: translateY(-1px); box-shadow: 0 .35em .8em rgb(0 0 0 / .08); }
@@ -88,7 +88,7 @@
 .mc-voltar {
   display: inline-flex; align-items: center; gap: .3em; width: fit-content;
   padding: .2em .1em; border: 0; background: none;
-  font: inherit; font-size: .8em; color: var(--color-menu-muted); cursor: pointer;
+  font: inherit; font-size: .8em; color: var(--color-menu-muted); cursor: var(--cursor-clicavel);
 }
 .mc-voltar:hover { color: var(--color-menu-ink); }
 .mc-heroi {
@@ -154,10 +154,10 @@
 .mc-passo button {
   display: grid; place-items: center; width: 2.2em; min-height: 2.3em;
   border: 0; background: var(--color-menu-wash); color: var(--color-menu-ink);
-  font: inherit; font-size: 1.05em; cursor: pointer;
+  font: inherit; font-size: 1.05em; cursor: var(--cursor-clicavel);
 }
 .mc-passo button:hover:not(:disabled) { background: color-mix(in srgb, var(--color-menu-brand) 14%, var(--color-menu-wash)); }
-.mc-passo button:disabled { opacity: .4; cursor: default; }
+.mc-passo button:disabled { opacity: .4; cursor: var(--cursor-normal); }
 .mc-passo input {
   width: 6em; border: 0; background: none; text-align: center;
   font: inherit; font-size: 1.12em; font-weight: 700; color: var(--color-menu-ink); font-variant-numeric: tabular-nums;
@@ -255,7 +255,7 @@
   display: flex; flex-direction: column; align-items: flex-start; gap: .15em;
   padding: .55em .6em; border: 1px solid var(--color-menu-line); border-radius: 0;
   background: var(--color-menu-card); color: var(--color-menu-ink);
-  font: inherit; text-align: left; cursor: pointer;
+  font: inherit; text-align: left; cursor: var(--cursor-clicavel);
   transition: border-color .15s, background .15s;
 }
 .mc-modo-opcao:hover { border-color: var(--color-menu-brand); }
@@ -271,7 +271,7 @@
 .mc-escolhas button {
   display: inline-flex; align-items: center; gap: .3em;
   min-height: 2.1em; padding: 0 .75em; border: 0; border-radius: 0;
-  background: none; color: var(--color-menu-muted); font: inherit; font-size: .85em; font-weight: 600; cursor: pointer;
+  background: none; color: var(--color-menu-muted); font: inherit; font-size: .85em; font-weight: 600; cursor: var(--cursor-clicavel);
 }
 .mc-escolhas button[aria-checked='true'] { background: var(--color-menu-card); color: var(--color-menu-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
 .mc-campos { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6em; }

@@ -32,7 +32,7 @@
 .diario-calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3em; padding-bottom: .3em; width: 100%; max-width: 28em; margin-inline: auto; }
 .diario-dia {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1em;
-  aspect-ratio: 1 / 1.12; min-width: 0; padding: .15em; cursor: pointer; font: inherit;
+  aspect-ratio: 1 / 1.12; min-width: 0; padding: .15em; cursor: var(--cursor-clicavel); font: inherit;
   border: 1px solid var(--journey-line, #ffffff26); border-radius: 0;
   background: var(--journey-card, #1c222c); color: var(--journey-ink, #f2f1eb);
   transition: transform .15s ease, border-color .15s ease, background-color .15s ease;
@@ -95,7 +95,7 @@
 
 .diario-coletar {
   display: flex; align-items: center; justify-content: center; gap: .45em; width: 100%; min-height: 44px;
-  border: 0; border-radius: 0; cursor: pointer; font: inherit; font-weight: 800; font-size: .95em;
+  border: 0; border-radius: 0; cursor: var(--cursor-clicavel); font: inherit; font-weight: 800; font-size: .95em;
   color: #06140d; background: linear-gradient(180deg, color-mix(in srgb, var(--color-ok) 75%, #fff), var(--color-ok));
   box-shadow: 0 2px 0 color-mix(in srgb, var(--color-ok) 50%, #000);
   animation: diario-pulso 1.6s ease-in-out infinite; transition: transform .12s ease;
@@ -121,7 +121,7 @@
 .diario-meta-pronta { border-color: color-mix(in srgb, var(--color-ok) 60%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--color-ok) 18%, transparent); }
 .diario-meta-feita { opacity: .7; }
 .diario-meta-coletar {
-  flex-shrink: 0; min-height: 36px; padding: .25em .8em; border: 0; border-radius: 0; cursor: pointer; font: inherit; font-weight: 800;
+  flex-shrink: 0; min-height: 36px; padding: .25em .8em; border: 0; border-radius: 0; cursor: var(--cursor-clicavel); font: inherit; font-weight: 800;
   color: #06140d; background: var(--color-ok); animation: diario-pulso 1.6s ease-in-out infinite;
 }
 .diario-meta-coletar:disabled { opacity: .6; animation: none; }
@@ -149,7 +149,7 @@
 .diario-revelacao-especial .diario-revelacao-icone { color: var(--color-gold); }
 .diario-revelacao-titulo { position: relative; font-family: var(--font-heading, inherit); font-size: 1.3em; font-weight: 700; color: #f2f1eb; }
 .diario-revelacao .diario-fichas { position: relative; }
-.diario-revelacao-ok { position: relative; min-height: 44px; padding: .3em 1.6em; border: 0; border-radius: 0; background: var(--color-ok); color: #06140d; font-weight: 800; cursor: pointer; font-family: inherit; }
+.diario-revelacao-ok { position: relative; min-height: 44px; padding: .3em 1.6em; border: 0; border-radius: 0; background: var(--color-ok); color: #06140d; font-weight: 800; cursor: var(--cursor-clicavel); font-family: inherit; }
 @keyframes diario-revela-entra { from { opacity: 0; } to { opacity: 1; } }
 @keyframes diario-salta { from { opacity: 0; transform: scale(.3) rotate(-30deg); } to { opacity: 1; transform: none; } }
 @keyframes diario-gira { to { transform: translate(-50%, -50%) rotate(360deg); } }

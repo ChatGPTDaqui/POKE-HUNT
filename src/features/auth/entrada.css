@@ -72,7 +72,7 @@
 .journey-entry .entrada-idiomas button {
   min-width: 40px; min-height: 44px; padding: 0 .35em;
   font-family: var(--font-pixel); font-size: 1rem; font-weight: 600;
-  color: var(--water); cursor: pointer;
+  color: var(--water); cursor: var(--cursor-clicavel);
   background: linear-gradient(var(--ember), var(--ember)) 50% 85% / 0 3px no-repeat;
   transition: background-size .16s steps(4), color .1s;
 }
@@ -83,7 +83,7 @@
   width: 40px; height: 40px; min-height: 40px; margin: var(--px); padding: 0;
   background: var(--paper);
   box-shadow: var(--frame-ring), inset 0 -3px 0 0 var(--paper-3);
-  color: var(--ink); font-size: 1.2rem; cursor: pointer;
+  color: var(--ink); font-size: 1.2rem; cursor: var(--cursor-clicavel);
 }
 .entrada-musica[aria-pressed='false'] { color: var(--ink-soft); opacity: .7; }
 
@@ -212,7 +212,7 @@
   box-shadow:
     0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink),
     inset 0 -5px 0 0 var(--bd), inset 3px 3px 0 0 rgb(255 255 255 / .28);
-  cursor: pointer;
+  cursor: var(--cursor-clicavel);
   transition: transform .06s;
 }
 .journey-entry.entrada .entrada-btn[class].w-full { width: calc(100% - 6px); }
@@ -220,7 +220,7 @@
 .journey-entry.entrada .entrada-btn[class]:active { transform: translateY(2px); box-shadow:
     0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink),
     inset 0 -2px 0 0 var(--bd); }
-.journey-entry.entrada .entrada-btn[class]:disabled { opacity: .6; cursor: default; }
+.journey-entry.entrada .entrada-btn[class]:disabled { opacity: .6; cursor: var(--cursor-normal); }
 .journey-entry.entrada .entrada-btn[class][data-alt] { --b: var(--paper); --bd: var(--paper-3); --t: var(--ink); }
 .entrada-btn:hover .entrada-bola { animation: entrada-balanca .5s steps(4); }
 

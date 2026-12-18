@@ -17,6 +17,7 @@
 @import "./components/game/journey.css";
 @import "./components/game/themes.css";
 @import "./components/game/identidade.css";
+@import "./cursores.css";
 
 /* Digitos 0-9 legiveis (2/3/5/8/9 distintos), gerados por scripts/fonte/gerar-digitos.py.
    Vao antes da Pixelify nas pilhas; o resto do texto cai nela. */

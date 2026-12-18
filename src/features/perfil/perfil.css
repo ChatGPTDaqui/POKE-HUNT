@@ -35,7 +35,7 @@
   width: 5em; height: 5em; padding: 0;
   border: 0; border-radius: 50%;
   background: conic-gradient(var(--pf-acento) var(--pf-xp), var(--color-menu-line) 0);
-  cursor: pointer;
+  cursor: var(--cursor-clicavel);
 }
 .pf-retrato::before {
   content: ''; position: absolute; inset: .28em;
@@ -66,7 +66,7 @@
 .pf-titulo {
   align-self: flex-start; max-width: 100%;
   display: flex; padding: 0; border: 0; background: none;
-  font: inherit; font-size: .78em; color: var(--color-menu-muted); cursor: pointer;
+  font: inherit; font-size: .78em; color: var(--color-menu-muted); cursor: var(--cursor-clicavel);
 }
 .pf-titulo:hover { color: var(--color-menu-ink); }
 .pf-titulo-vazio { display: inline-flex; align-items: center; gap: .3em; }
@@ -83,7 +83,7 @@
   background: var(--color-menu-wash);
   font: inherit; font-size: .74em; font-weight: 700; color: var(--color-menu-ink);
 }
-button.pf-selo { cursor: pointer; }
+button.pf-selo { cursor: var(--cursor-clicavel); }
 button.pf-selo:hover { border-color: var(--color-gold); }
 .pf-selo svg { color: var(--color-gold); }
 .pf-selo-de { font-weight: 400; color: var(--color-menu-muted); }
@@ -145,7 +145,7 @@ button.pf-selo:hover { border-color: var(--color-gold); }
   border: 1px solid var(--color-menu-line); border-radius: 0;
   background: var(--color-menu-card);
   font: inherit; text-align: left; color: var(--color-menu-ink);
-  cursor: pointer;
+  cursor: var(--cursor-clicavel);
   transition: border-color .15s, transform .15s, box-shadow .15s;
 }
 .pf-bloco:hover { border-color: var(--pf-cor); transform: translateY(-1px); box-shadow: 0 .35em .8em rgb(0 0 0 / .08); }
@@ -201,7 +201,7 @@ button.pf-selo:hover { border-color: var(--color-gold); }
   display: inline-flex; align-items: center; gap: .35em;
   min-height: 44px; padding: 0 .8em;
   border: 0; border-radius: 0; background: none;
-  font: inherit; font-size: .82em; color: var(--color-menu-muted); cursor: pointer;
+  font: inherit; font-size: .82em; color: var(--color-menu-muted); cursor: var(--cursor-clicavel);
 }
 .pf-sair:hover { color: var(--color-bad); background: color-mix(in srgb, var(--color-bad) 10%, transparent); }
 

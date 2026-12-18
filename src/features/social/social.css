@@ -18,7 +18,7 @@
 .sc-online-pessoa {
   display: flex; flex-direction: column; align-items: center; gap: .2em;
   width: 3.6em; flex-shrink: 0; padding: 0; border: 0; background: none;
-  color: var(--color-menu-ink); font: inherit; cursor: pointer;
+  color: var(--color-menu-ink); font: inherit; cursor: var(--cursor-clicavel);
 }
 .sc-online-pessoa span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .68em; color: var(--color-menu-muted); }
 .sc-online-pessoa:hover span:last-child { color: var(--color-menu-ink); }
@@ -45,7 +45,7 @@
   display: flex; align-items: center; gap: .6em;
   width: 100%; padding: .55em .6em; border: 1px solid transparent; border-radius: 0;
   background: var(--color-menu-card); color: var(--color-menu-ink);
-  font: inherit; text-align: left; cursor: pointer;
+  font: inherit; text-align: left; cursor: var(--cursor-clicavel);
   transition: background .15s, border-color .15s;
 }
 .sc-conversa:hover { border-color: var(--color-menu-line); }
@@ -80,7 +80,7 @@
   background: var(--color-menu-card); color: var(--color-menu-ink);
 }
 .sc-aviso[data-novo] { border-color: color-mix(in srgb, var(--sc-cor, var(--color-menu-brand)) 55%, transparent); background: color-mix(in srgb, var(--sc-cor, var(--color-menu-brand)) 6%, var(--color-menu-card)); }
-.sc-aviso[data-clicavel] { cursor: pointer; }
+.sc-aviso[data-clicavel] { cursor: var(--cursor-clicavel); }
 .sc-aviso-icone {
   display: grid; place-items: center; flex-shrink: 0;
   width: 2.3em; height: 2.3em; border-radius: 50%;
@@ -110,7 +110,7 @@
 .sc-anexo[data-poke] { border-color: color-mix(in srgb, var(--color-menu-brand) 50%, transparent); }
 .sc-anexo img { width: 1.5em; height: 1.5em; object-fit: contain; image-rendering: pixelated; }
 .sc-anexo[data-poke] img { border-radius: 50%; object-fit: cover; }
-.sc-anexo button { display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--color-menu-muted); cursor: pointer; }
+.sc-anexo button { display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--color-menu-muted); cursor: var(--cursor-clicavel); }
 .sc-anexo button:hover { color: var(--color-bad); }
 
 /* ---------- Amigos ---------- */
@@ -159,12 +159,12 @@
 .sc-btn {
   display: grid; place-items: center; width: 2.1em; height: 2.1em;
   padding: 0; border: 0; border-radius: 50%; background: none;
-  color: var(--color-menu-muted); font: inherit; font-size: 1em; cursor: pointer;
+  color: var(--color-menu-muted); font: inherit; font-size: 1em; cursor: var(--cursor-clicavel);
   transition: background .15s, color .15s;
 }
 .sc-btn:hover:not(:disabled) { background: var(--color-menu-wash); color: var(--color-menu-ink); }
 .sc-btn[data-perigo]:hover:not(:disabled) { color: var(--color-bad); }
-.sc-btn:disabled { opacity: .4; cursor: default; }
+.sc-btn:disabled { opacity: .4; cursor: var(--cursor-normal); }
 
 .sc-fio-corpo {
   display: flex; flex: 1; flex-direction: column; gap: .3em;
@@ -204,10 +204,10 @@
   display: grid; place-items: center; flex-shrink: 0;
   width: 2.3em; height: 2.3em; padding: 0; border: 0; border-radius: 50%;
   background: var(--color-menu-brand); color: var(--color-primary-foreground);
-  font: inherit; font-size: 1em; cursor: pointer; transition: transform .12s, opacity .15s;
+  font: inherit; font-size: 1em; cursor: var(--cursor-clicavel); transition: transform .12s, opacity .15s;
 }
 .sc-enviar:hover:not(:disabled) { transform: scale(1.06); }
-.sc-enviar:disabled { opacity: .4; cursor: default; }
+.sc-enviar:disabled { opacity: .4; cursor: var(--cursor-normal); }
 .sc-limite { align-self: flex-end; font-size: .68em; color: var(--color-menu-muted); font-variant-numeric: tabular-nums; }
 .sc-limite[data-cheio] { color: var(--color-bad); }
 
