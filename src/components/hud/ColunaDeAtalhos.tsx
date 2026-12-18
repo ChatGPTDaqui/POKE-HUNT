@@ -1,10 +1,10 @@
-// Atalhos permanentes abaixo do treinador: Missões (Diário, Objetivos, Tasks,
-// Especialidades, Conquistas e Bestiário numa janela só),
-// Calculadora e PvP. Ícones com nomes acessíveis em todos os regimes e bolha no PC.
+// Atalhos permanentes abaixo do treinador: Missões (Diário, Objetivos,
+// Conquistas e Bestiário numa janela só), Calculadora, PvP, Contratos e
+// Especialidades — as duas últimas com tela própria desde 18/12/2026. Ícones com nomes acessíveis em todos os regimes e bolha no PC.
 // O topo medido e a rolagem local evitam colisões com a HUD em telas baixas.
 import { Calculator, CheckSquare, Flag, Sparkle, Sword, type Icon } from '@phosphor-icons/react'
-import { usePendenciasDeMissoes } from '@/features/missoes/pendenciasDeMissoes'
-import { abaInicial, totalDePendencias, TELA_VIROU_ABA } from '@/data/abasDeMissoes'
+import { usePendenciasDeMissoes, usePendenciasDosAtalhos } from '@/features/missoes/pendenciasDeMissoes'
+import { abaInicial, totalDePendencias } from '@/data/abasDeMissoes'
 import { NotificationBadge } from '@/components/game/NotificationBadge'
 import { Explicacao } from '@/components/shared/Explicacao'
 import type { ReactNode } from 'react'
@@ -23,9 +23,6 @@ import { PRIMEIROS_PASSOS } from '@/data/primeirosPassos'
  * badge duas vezes, e o jogador leria "2 pendencias" onde ha uma — a mesma regra
  * que `TELAS_NA_BARRA` ja aplica pros slots da doca.
  */
-//
-// 18/10/2026: Diario, Especialidades e Tasks sairam daqui — viraram abas da
-// janela Missoes, que tem um atalho unico logo acima desta lista.
 export const TELAS_NA_COLUNA: { screen: ScreenName; label: string; Icon: Icon }[] = [
   { screen: 'calc', label: 'Calculadora', Icon: Calculator },
   { screen: 'pvp', label: 'PvP', Icon: Sword },
@@ -41,22 +38,18 @@ export function ColunaDeAtalhos() {
   // O passo atual que aponta pra uma aba de Missoes acende o atalho unico.
   const destaqueTasks = useDestaqueDoPasso('tasks')
   const destaqueEspecialidades = useDestaqueDoPasso('especialidades')
-  const destaqueMissoes = destaqueTasks.classe ? destaqueTasks : destaqueEspecialidades
   const destaques: Record<string, ReturnType<typeof useDestaqueDoPasso> | undefined> = {
     tasks: destaqueTasks, especialidades: destaqueEspecialidades,
   }
-  const abaDeMissoes = useUiStore((s) => s.abaDeMissoes)
-  const estaAberta = (screen: ScreenName) => TELA_VIROU_ABA[screen]
-    ? currentScreen === 'missoes' && abaDeMissoes === TELA_VIROU_ABA[screen]
-    : currentScreen === screen
+  const estaAberta = (screen: ScreenName) => currentScreen === screen
   const trilhoHeight = useUiStore((s) => s.trilhoHeight)
   const pendencias = usePendenciasDeMissoes()
+  const pendenciasDosAtalhos = usePendenciasDosAtalhos()
   const cadeiaDePassosAtiva = usePassosStore((s) => s.carregado
     && PRIMEIROS_PASSOS.some((p) => !s.reivindicados.has(p.id)))
   const totalMissoes = totalDePendencias(pendencias)
   const missoesAbertas = currentScreen === 'missoes'
   const abrirMissoes = () => {
-    destaqueMissoes.aoTocar()
     if (missoesAbertas) return useUiStore.getState().closeScreen()
     const ui = useUiStore.getState()
     ui.abrirMissoes(abaInicial(pendencias, ui.abaDeMissoes, (a) => tranca(a) != null,
@@ -82,7 +75,7 @@ export function ColunaDeAtalhos() {
       <ShortcutHint label="Missões"><button type="button" data-keep-open aria-label="Missões"
         aria-pressed={missoesAbertas}
         onClick={abrirMissoes}
-        className={cn('journey-shortcut vidro pointer-events-auto relative', destaqueMissoes.classe)}>
+        className="journey-shortcut vidro pointer-events-auto relative">
         <Flag aria-hidden weight={missoesAbertas ? 'fill' : 'regular'} />
         <NotificationBadge count={totalMissoes} titulo={`${totalMissoes} prêmio(s) para coletar em Missões`} />
       </button></ShortcutHint>
@@ -108,6 +101,7 @@ export function ColunaDeAtalhos() {
         >
           {tranca(screen) && <MarcaDeCadeado passoId={tranca(screen)!} />}
           <Icon className="shrink-0 text-[1.15em]" weight={estaAberta(screen) ? 'fill' : 'regular'} />
+          <NotificationBadge count={pendenciasDosAtalhos[screen] ?? 0} titulo={`${pendenciasDosAtalhos[screen] ?? 0} novidade(s) em ${label}`} />
         </button></ShortcutHint>
       ))}
       {/* Celular (12/12/2026): o Bônus cobria "Sugestões e melhorias" no canto

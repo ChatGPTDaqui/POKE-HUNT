@@ -17,7 +17,7 @@ import type { BaseEntity, EnemyEntity, Point, PlayerEntity, WorldCounters, World
 // copia do modulo com o contador zerado, gerando ids que colidiam com os do
 // jogo (ver "Gotchas conhecidos" no CLAUDE.md).
 
-const PLAYER_MOVE_SPEED = 91 // pixels/segundo (+30% balance pass), independente da stat de Velocidade
+export const PLAYER_MOVE_SPEED = 91 // pixels/segundo (+30% balance pass); a Velocidade soma em passoDoPoke.ts
 const ENEMY_MOVE_SPEED = 58.5 // pixels/segundo (+30% balance pass)
 // Pedido explicito do usuario: alcance de aggro "moderado" — 1x aplica o
 // valor real do encontro (175, ver sync-planilha.js) como esta, sem boost.

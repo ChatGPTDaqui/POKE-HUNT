@@ -17,6 +17,7 @@ import { IconeDeItemNaGrade } from '@/components/shared/IconeDeItemNaGrade'
 import { AvisoDoItem } from '@/components/shared/AvisoDoItem'
 import { FichaDoItem } from './FichaDoItem'
 import { mudarItemDoPoke } from './segurarItem'
+import { QuemAproveita } from './ListaDeQuemAproveita'
 import { useMochila } from './useMochila'
 
 const COR_DO_DEGRAU: Record<DegrauDoSeguravel, string> = {
@@ -31,7 +32,6 @@ export function DarItemAoPoke({ itemId }: { itemId: string }) {
   const { carregada } = useMochila()
   const team = useGameStateStore((s) => s.team)
   const bag = useGameStateStore((s) => s.bagPokes)
-  const mapa = useGameStateStore((s) => s.currentMapId)
   const [uid, setUid] = useState('')
   const acao = useAcaoPendente()
   // Só quem aproveita: Light Ball num Rattata não faria nada.
@@ -39,8 +39,7 @@ export function DarItemAoPoke({ itemId }: { itemId: string }) {
   const daEquipe = team.filter(serve)
   const daMochila = bag.filter(serve)
   const escolhido = [...daEquipe, ...daMochila].find((p) => p.uid === uid)
-  const aviso = mapa ? 'Volte ao Hospital para mudar o item do POKE.'
-    : carregada && !daEquipe.length && !daMochila.length ? 'Nenhum POKE seu aproveita este item.' : null
+  const aviso = carregada && !daEquipe.length && !daMochila.length ? 'Nenhum POKE seu aproveita este item.' : null
   return (
     <div className="flex flex-col gap-[.4em]">
       {aviso && <p role="status" className="text-[.8em] text-warn">{aviso}</p>}
@@ -55,7 +54,7 @@ export function DarItemAoPoke({ itemId }: { itemId: string }) {
       </label>
       {escolhido && <AvisoDoItem texto={avisoDoItem(escolhido, itemId)} />}
       {escolhido?.itemSegurado && <p className="text-[.75em] text-menu-muted">O item que ele segura volta para a Mochila.</p>}
-      <GameButton block variant="primary" disabled={!escolhido || Boolean(mapa) || acao.pendingKey != null}
+      <GameButton block variant="primary" disabled={!escolhido || acao.pendingKey != null}
         carregando={acao.isPending('segurar')}
         onClick={() => void acao.run('segurar', () => mudarItemDoPoke(uid, itemId))}>
         Dar ao POKE
@@ -70,7 +69,6 @@ export function SeguraveisTab() {
   const toggleItemLock = useGameStateStore((s) => s.toggleItemLock)
   const team = useGameStateStore((s) => s.team)
   const bag = useGameStateStore((s) => s.bagPokes)
-  const mapa = useGameStateStore((s) => s.currentMapId)
   useMochila()
   const acao = useAcaoPendente()
   const [foco, setFoco] = useState<string | null>(null)
@@ -97,8 +95,7 @@ export function SeguraveisTab() {
                   <span className="block truncate text-menu-muted">{SPECIES[p.speciesId]?.name} · Nv. {p.level}</span>
                   <AvisoDoItem texto={avisoDoItem(p, it.id)} />
                 </span>
-                <GameButton variant="ghost" disabled={Boolean(mapa) || acao.pendingKey != null}
-                  title={mapa ? 'Volte ao Hospital para mudar o item do POKE.' : undefined}
+                <GameButton variant="ghost" disabled={acao.pendingKey != null}
                   carregando={acao.isPending(`tirar:${p.uid}`)}
                   onClick={() => void acao.run(`tirar:${p.uid}`, () => mudarItemDoPoke(p.uid, null))}>Tirar</GameButton>
               </div>
@@ -119,6 +116,7 @@ export function SeguraveisTab() {
           <div className="inventory-workspace">
             <GradeDeInventario
               rotuloDoGrupo="Itens seguráveis da mochila"
+              dica={(id) => <QuemAproveita itemId={id} comNome />}
               alturaMaxEm={20}
               selecionado={foco}
               onSelecionar={(id) => setFoco(id)}

@@ -65,7 +65,7 @@ const { lang = 'pt' } = Astro.props
     </div>
     <ul class="rules">
       <li>A maioria evolui por nível: o botão aparece na Equipe. Com mais de um destino (Eevee tem cinco), <b>você escolhe</b>.</li>
-      <li>Evoluções por troca ou item viraram <b>evolução especial</b>: nível {PROGRESSO.evolucaoEspecialNivel} + {PROGRESSO.evolucaoEspecialPedras} Pedras do tipo do caminho (Flareon cobra FIRE) ou do tipo primário da espécie.</li>
+      <li>Evoluções por troca ou item viraram <b>evolução especial</b>: nível {PROGRESSO.evolucaoEspecialNivel} + {PROGRESSO.evolucaoEspecialPedras} Pedras do caminho (Flareon cobra a Pedra do Fogo, Nidoking a da Lua) ou do tipo primário da espécie.</li>
       <li>O POKE evoluído mantém os golpes das formas anteriores. Evoluir tarde não perde golpe, e um POKE evoluído nunca de-evolui.</li>
     </ul>
   </section>
@@ -103,7 +103,7 @@ const { lang = 'pt' } = Astro.props
   <section id="ovos">
     <h2>Contratos e ovos</h2>
     <ul class="rules">
-      <li>Em <b>Missões › Contratos</b>: {PROGRESSO.contratosPorDia} contratos por dia, renovados à meia-noite (Brasília). Cada um pede abates de uma espécie (ou derrotar um shiny dela) e paga um <b>ovo</b>.</li>
+      <li>No atalho <b>Contratos</b>: {PROGRESSO.contratosPorDia} contratos por dia, renovados à meia-noite (Brasília). Cada um pede abates de uma espécie (ou derrotar um shiny dela) e paga um <b>ovo</b>.</li>
       <li>O ovo só choca <b>na equipe</b> (ocupa uma vaga), com os abates da caçada. Nasce no nível 1 com IVs de pelo menos {PROGRESSO.ivMinimoOvo}.</li>
       <li>Ovo de contrato shiny tem 25% de chance de nascer shiny. Trocar contrato custa diamantes, e o preço dobra a cada troca no dia.</li>
     </ul>

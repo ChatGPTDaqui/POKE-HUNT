@@ -32,7 +32,7 @@ const POR_ID = new Map(TREINADORES.map((t) => [t.user_id, t]))
 
 const ESPECIES = ['dragonite', 'charizard', 'gyarados', 'gengar', 'alakazam', 'snorlax', 'lapras', 'scizor', 'arcanine', 'starmie', 'machamp', 'tyranitar']
 const POKES = ESPECIES.map((sp, i) => {
-  const p = createPokeInstance(createRng(900 + i), sp, 100 - i * 5, { uid: `rp-${i}`, ...(i === 3 || i === 8 ? { isShiny: true } : {}) })
+  const p = createPokeInstance(createRng(900 + i), sp, 100 - i * 5, { uid: `rp-${i}`, ...(i === 3 || i === 8 ? { isShiny: true } : {}), ...([0, 1, 5].includes(i) ? { rarity: 'mythic' as const } : {}) })
   const dono = TREINADORES[i % TREINADORES.length]
   return { ...pokeToRow(dono.user_id, p, 'team', 0), treinador: dono.trainer_name, original_trainer: i === 2 ? 'Misty_BR' : null }
 })

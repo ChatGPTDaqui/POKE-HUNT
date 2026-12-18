@@ -100,6 +100,11 @@ export function JogoCarregado() {
                 z-index, entao a HUD e os menus pintam por cima e o palco
                 ocupa so o campo da cacada. */}
             <CamadaDeCena />
+            {/* Cenas de viagem (18/12/2026): mesma camada e mesmo motivo. A
+                arte do destino sangra ate as bordas e a HUD fica por cima. */}
+            <SalaCountdownModal />
+            <CutsceneDeEntrada />
+            <ViagemAoHospitalOverlay />
             <div id="camada-hud" className="hud-safe">
               <HudLayer />
             </div>
@@ -118,11 +123,6 @@ export function JogoCarregado() {
             <LanceCountdownModal />
             <LanceVictoryReturn />
             <ArenaOverlay />
-            <SalaCountdownModal />
-            {/* PH-471: a tela de carregamento da entrada em hunt. Fica FORA do
-                `hasStarter` de cima? Nao: sem inicial nao ha hunt pra entrar. */}
-            <CutsceneDeEntrada />
-            <ViagemAoHospitalOverlay />
           </>
         )}
 

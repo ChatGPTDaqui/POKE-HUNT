@@ -4,8 +4,9 @@ import type { Rng } from '@/core/rng'
 import { mapWalkRadius, isCellBlocked, type MapDef } from '@/data/maps'
 import { COLLISION_GRID_CELL_SIZE } from '@/data/collisionConstants'
 import { findPath } from '@/core/pathfinding'
-import { engageRangeFor } from './combatSystem'
-import { isDead, distanceTo } from '../entity'
+import { engageRangeFor, velocidadeEfetiva } from './combatSystem'
+import { fatorDePasso } from './passoDoPoke'
+import { isDead, distanceTo, PLAYER_MOVE_SPEED } from '../entity'
 import { imobilizadoPorStatus } from './statusSystem'
 import { canOccupy, clampToMapCircle, empurrarCorpo } from './corpoNoMapa'
 import { aplicarEncarada } from './encaradaSystem'
@@ -509,6 +510,11 @@ export function updateMovement(world: WorldState, dt: number): void {
   const mapRadius = mapWalkRadius(mapDef) - WANDER_MARGIN
   // Duelo (encarada): cada lado tem a sua bola. Ver casaNoDuelo.ts.
   const casas = casasDoDuelo(world)
+  // So na hunt: em duelo os dois lados chegam juntos, e o passo nao pode dar
+  // vantagem a quem esta do lado do jogador (arena PvP inclusive).
+  player.moveSpeed = mapDef.encarada
+    ? PLAYER_MOVE_SPEED
+    : PLAYER_MOVE_SPEED * fatorDePasso(velocidadeEfetiva(player, world.clima?.tipo ?? null))
 
   if (player.fainted) {
     player.state = 'dead'

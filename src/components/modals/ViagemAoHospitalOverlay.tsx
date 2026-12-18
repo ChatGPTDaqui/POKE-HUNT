@@ -25,10 +25,11 @@
 // a fechar — a coisa ruim ja aconteceu.
 import { useEffect } from 'react'
 import { controller } from '@/engine/controller'
-import { useUiStore } from '@/stores/uiStore'
+import { SEGUNDOS_ATE_O_HOSPITAL, useUiStore } from '@/stores/uiStore'
 import { useWorldStore } from '@/stores/worldStore'
 import { GameButton } from '@/components/game/controls'
-import { CampoOverlay } from './CampoOverlay'
+import { CENA_HOSPITAL } from '@/data/hospital'
+import { CenaDeViagem } from './CutsceneDeArea'
 
 /** De quanto em quanto tempo o relogio anda. Um segundo, que e o que a tela mostra. */
 const PASSO_MS = 1000
@@ -64,17 +65,27 @@ export function ViagemAoHospitalOverlay() {
     return () => clearTimeout(id)
   }, [restante, definir, cancelar])
 
-  if (restante == null || !emHunt) return null
-
+  // O relogio anda de segundo em segundo: a rota ja parte pro segundo seguinte,
+  // e a Poké Bola chega ao Hospital junto com o jogador.
   return (
-    // `interativo`: tem botao dentro. Cancelar existe porque a espera nao pode
-    // virar uma armadilha — quem clicou sem querer fica 3 segundos preso a uma
-    // saida que nao pediu, e cancelar nao abre exploit nenhum (nao sair da hunt
-    // e o estado em que ele ja estava).
-    <CampoOverlay interativo>
-      <div className="text-sm font-medium">Voltando ao Hospital em...</div>
-      <div className="font-mono text-5xl font-black text-sky-300">{restante}</div>
-      <GameButton variant="secondary" onClick={cancelar}>Cancelar</GameButton>
-    </CampoOverlay>
+    <CenaDeViagem
+      id="hospital"
+      cena={restante == null || !emHunt ? null : {
+        arte: CENA_HOSPITAL.imagem,
+        corDeFundo: '#b5443a',
+        chamada: 'Voltando para',
+        titulo: 'Hospital',
+        subtitulo: 'Cure a equipe e prepare a próxima caçada',
+        destaque: 'hospital',
+        progresso: (SEGUNDOS_ATE_O_HOSPITAL - restante + 1) / SEGUNDOS_ATE_O_HOSPITAL,
+        passoMs: PASSO_MS,
+        rodape: (
+          <div className="flex items-center gap-[.9em]">
+            <span className="viagem-contagem">{restante}</span>
+            <GameButton variant="secondary" onClick={cancelar}>Cancelar</GameButton>
+          </div>
+        ),
+      }}
+    />
   )
 }

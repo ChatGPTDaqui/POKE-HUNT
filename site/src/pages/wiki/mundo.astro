@@ -57,6 +57,7 @@ const { lang = 'pt' } = Astro.props
       <li>Cada sala pede <b>{MUNDO.abatesPorSala} abates</b>: {MUNDO.abatesComuns} selvagens comuns e o <b>chefe</b> como {MUNDO.abatesPorSala}º.</li>
       <li>A barra trava em {MUNDO.abatesComuns}/{MUNDO.abatesPorSala} e o campo para de repovoar: falta o chefe aparecer. Não é bug.</li>
       <li><b>Guardião</b> fecha as salas do meio do estágio. <b>Lord</b> fecha a última, e é sorteado de um grupo mais raro.</li>
+      <li>Todo chefe tem o <b>dobro dos atributos</b> de um selvagem igual. Na bola ele volta ao normal.</li>
       <li><b>Vencer o Lord libera o próximo estágio</b> daquele bioma. Não existe atalho por nível nem por ouro.</li>
       <li>Por padrão o jogo <b>repete</b> o estágio atual. Para avançar sozinho, ligue “avançar de estágio ao concluir” na trilha do bioma. “Recuar se perder” volta um estágio após 3 derrotas em 15 segundos.</li>
       <li>Nos estágios baixos o chefe pode ser um POKE comum: formas finais não cabem nos níveis do começo.</li>
@@ -113,7 +114,7 @@ const { lang = 'pt' } = Astro.props
   <section id="seguraveis">
     <h2>Itens seguráveis</h2>
     <ul class="rules">
-      <li>Cada POKE segura <b>um</b> item, que vale enquanto ele luta e nunca se gasta. Entregue ou troque no Hospital, pela aba Seguráveis da Mochila ou pela ficha do POKE.</li>
+      <li>Cada POKE segura <b>um</b> item, que vale enquanto ele luta e nunca se gasta. Entregue ou troque quando quiser, até no meio da caçada, pela aba Seguráveis da Mochila ou pela ficha do POKE.</li>
       <li>Caem de POKEs derrotados nos biomas, nunca do farm offline. Guardião e Lord soltam <b>cinco vezes mais</b>.</li>
       <li>Ao vender, anunciar ou trocar o POKE, o item volta para a Mochila. Não valem em PvP nem em ginásio.</li>
     </ul>

@@ -10,6 +10,7 @@
 import { SPECIES, computeStatsAtLevel, totalExpForLevel, pokeExpForLevel, SPECIAL_EVOLUTION_STONE_COUNT, opcoesDeEvolucao, type OpcaoDeEvolucao, type PokeInstance, type StatBlock } from '@/data/pokes'
 import { getAbility, type Ability } from '@/data/abilities'
 import { activeAbilitiesPadrao, encaixarNovosGolpes, golpesAprendidosAte, nivelDeAprendizado } from '@/data/activeAbilities'
+import { PEDRA_DO_CAMINHO } from '@/data/pedraDoCaminho'
 import { stoneItemId } from '@/data/stones'
 import { createFormulaEngine } from '@/core/formulaEngine'
 import { FORMULAS } from '@/data/generated/formulas.generated'
@@ -113,11 +114,10 @@ export function evolutionStoneRequirement(species: Species, opcao?: OpcaoDeEvolu
   // caminhos do Eevee: Flareon custa FOGO, Vaporeon AGUA, Jolteon ELETRICO,
   // Espeon PSIQUICO, Umbreon SOMBRIO.
   //
-  // Sem `stoneType` continua sendo o tipo primario da ORIGEM. Nao e descuido:
-  // e o comportamento que as nove evolucoes de troca sempre tiveram, e trocar
-  // pra "tipo do destino" em todo mundo faria `onix -> steelix` deixar de
-  // cobrar ROCHA e passar a cobrar ACO no meio do caminho de quem ja juntava.
-  const tipo = opcao?.stoneType ?? species.type
+  // `PEDRA_DO_CAMINHO` vem antes: sao os caminhos em que os jogos pedem uma
+  // pedra que nao e a do tipo. Sem nenhum dos dois, o tipo primario da ORIGEM.
+  const destino = opcao?.to ?? species.evolvesTo
+  const tipo = PEDRA_DO_CAMINHO[`${species.id}>${destino}`] ?? opcao?.stoneType ?? species.type
   return { itemId: stoneItemId(tipo), count: SPECIAL_EVOLUTION_STONE_COUNT, type: tipo }
 }
 

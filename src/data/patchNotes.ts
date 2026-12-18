@@ -13,6 +13,23 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.40',
+    date: '2026-12-18',
+    title: 'Viagens, chefes e mochila',
+    highlights: [
+      'A troca de sala, a entrada na caçada e a volta ao Hospital ganharam uma cena nova, de tela cheia e sem borda preta.',
+      'Todo chefe de sala agora tem o dobro dos atributos de um selvagem igual. Capturado, ele volta ao normal.',
+      'POKE com mais Velocidade anda mais rápido na caçada.',
+      'As Pedras ganharam os nomes e os ícones da franquia, e algumas evoluções pedem outra: Wigglytuff e Nidoking usam a Pedra da Lua, Kingdra a Escama do Dragão, Steelix e Scizor a Liga Metálica. As que você já tem continuam valendo para o mesmo tipo.',
+      'O item segurado pode ser trocado no meio da caçada, sem voltar ao Hospital.',
+      'Passe o mouse num item ou TM da Mochila para ver quem da equipe aprende ou mais aproveita.',
+      'Cada golpe mostra só a própria recarga, e o turno ganhou um relógio separado.',
+      'POKE comum aparece mais e POKE raro aparece menos: formas finais deixaram de tomar o lugar das primeiras formas.',
+      'Contratos e Especialidades têm atalho próprio, os Patch notes foram para o Mais e os Ajustes também abrem pela engrenagem do menu do treinador.',
+      'Corrigido: a moldura prismática do Mítico agora aparece no Ranking.',
+    ],
+  },
+  {
     version: '9.39',
     date: '2026-12-18',
     title: 'Novo cursor de Poké Bola',

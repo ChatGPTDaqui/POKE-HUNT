@@ -4,10 +4,11 @@
 import { useState, type ReactNode } from 'react'
 import {
   Backpack, BookOpen, Books, Drop, FirstAid, Fire, Gear, Lightning, MapTrifold, Moon,
-  Question, Robot, Scales, Snowflake, Storefront, UsersThree, Flag, type Icon,
+  Newspaper, Question, Robot, Scales, Snowflake, Storefront, UsersThree, Flag, type Icon,
 } from '@phosphor-icons/react'
 import { TYPE_CHART, getEffectiveness } from '@/data/generated/typeChart.generated'
 import { colorForType, TYPE_COLORS } from '@/data/typeColors'
+import { fatorDePasso } from '@/engine/systems/passoDoPoke'
 import { RARITIES, RARITY_ORDER, textoDaCor } from '@/data/rarity'
 import type { ElementType, StatusCondition } from '@/data/generated/types'
 import { GameSelect, SegmentedTabs } from '@/components/game/controls'
@@ -162,8 +163,8 @@ function ComecandoTab() {
       <WikiCard title="4. Navegando pelos menus">
         A barra de baixo tem <b>Equipe</b>, <b>Mochila</b>, <b>Hunt</b> (o botão do meio), <b>Loja</b>,{' '}
         <b>Hospital</b> e <b>Mais</b>. Numa tela larga, Pokédex, Social e Mercado também ficam na barra; numa tela
-        estreita, eles vão para dentro do Mais, junto com Ranking, Wiki, Tutoriais e Ajustes. No canto direito
-        ficam os atalhos de Missões, Calculadora, PvP e Bônus. Os ícones abaixo são os MESMOS que aparecem no jogo.
+        estreita, eles vão para dentro do Mais, junto com Ranking, Wiki, Tutoriais, Patch notes e Ajustes. No canto direito
+        ficam os atalhos de Missões, Contratos, Especialidades, Calculadora, PvP e Bônus. Os ícones abaixo são os MESMOS que aparecem no jogo.
         <ul className="mt-[.5em] flex flex-col gap-[.4em]">
           <LinhaDeMenu Icon={UsersThree} nome="Equipe">
             seus até {MAX_TEAM_SIZE} POKEs ativos, trocar quem está em campo, evoluir, ver atributos
@@ -188,9 +189,8 @@ function ComecandoTab() {
           </LinhaDeMenu>
           <LinhaDeMenu Icon={Flag} nome="Missões">
             uma janela com abas: <b>Diário</b> (login e metas do dia), <b>Objetivos</b> (o passo atual e a
-            Rota do Treinador, com o que alcançar no início, meio e fim do jogo), <b>Contratos</b> (mural
-            diário que paga ovos de POKE), <b>Especialidades</b> (dano e defesa por tipo, para a conta
-            inteira), <b>Conquistas</b> e <b>Bestiário</b>. O número no atalho soma o que está pronto para
+            Rota do Treinador, com o que alcançar no início, meio e fim do jogo), <b>Conquistas</b> e{' '}
+            <b>Bestiário</b>. O número no atalho soma o que está pronto para
             coletar.
           </LinhaDeMenu>
           <LinhaDeMenu Icon={Books} nome="Wiki">
@@ -204,7 +204,11 @@ function ComecandoTab() {
             auto-catch, auto-revive e auto-venda, e configura qual item cada uma deve usar.
           </LinhaDeMenu>
           <LinhaDeMenu Icon={Gear} nome="Ajustes">
-            idioma (português, inglês ou espanhol), tema, tamanho da interface e o histórico de atualizações.
+            idioma (português, inglês ou espanhol), tema e tamanho da interface. A engrenagem do menu do treinador
+            abre a mesma tela.
+          </LinhaDeMenu>
+          <LinhaDeMenu Icon={Newspaper} nome="Patch notes">
+            o que mudou em cada versão do jogo, dentro do Mais.
           </LinhaDeMenu>
         </ul>
         <div className="mt-[.5em]">
@@ -476,11 +480,17 @@ function MecanicasDeCampoTab() {
         rápido corta essa parte até pela metade, o lento chega ao dobro. Nenhum golpe sai antes de um turno.
         <br />
         <br />
+        A Velocidade também apressa o <b>passo</b> na caçada: {passoEmPct(100)} com 100, {passoEmPct(200)} com 200 e{' '}
+        {passoEmPct(400)} com 400. No PvP, nos ginásios e contra lendários o passo é igual para todos.
+        <br />
+        <br />
         Enquanto um golpe está em execução o POKE fica <b>parado</b>: ele só volta a andar quando a ação termina.
       </WikiCard>
     </div>
   )
 }
+
+const passoEmPct = (velocidade: number) => `+${Math.round((fatorDePasso(velocidade) - 1) * 100)}%`
 
 const STATUS_ICON: Record<StatusCondition, Icon> = {
   poison: Drop,

@@ -43,7 +43,8 @@ import { CircleNotch, SignOut } from '@phosphor-icons/react'
 
 import { TETO_DE_CARREGAMENTO_MS } from '@/data/tetoDeCarregamento'
 import { useCutsceneStore } from '@/stores/cutsceneStore'
-import { CutsceneDeArea } from './CutsceneDeArea'
+import { GameButton } from '@/components/game/controls'
+import { CenaDeViagem } from './CutsceneDeArea'
 
 export function CutsceneDeEntrada() {
   const cena = useCutsceneStore((s) => s.cena)
@@ -64,25 +65,23 @@ export function CutsceneDeEntrada() {
     return () => clearTimeout(timer)
   }, [id])
 
-  if (!cena) return null
   return (
-    <CutsceneDeArea
-      // `key` pelo id: sem ela o React reusa o node entre duas entradas
-      // seguidas e a animacao de zoom nao reinicia (mesmo motivo do `id` em
-      // `SplashDeSala`).
-      key={cena.id}
-      arte={cena.arte}
-      corDeFundo={cena.corDeFundo}
-      titulo={cena.titulo}
-      subtitulo={cena.subtitulo}
-      rodape={demorou
-        ? <BotaoDeSair aoSair={() => useCutsceneStore.getState().fechar(cena.id)} />
-        : (
-            <div className="flex items-center gap-[.5em] text-[.85em] font-semibold tracking-[.14em] text-menu-ink uppercase">
-              <CircleNotch className="animate-spin" aria-hidden />
-              Carregando
-            </div>
-          )}
+    <CenaDeViagem
+      id={id ?? 0}
+      cena={cena && {
+        arte: cena.arte,
+        corDeFundo: cena.corDeFundo,
+        titulo: cena.titulo,
+        subtitulo: cena.subtitulo,
+        rodape: demorou
+          ? <BotaoDeSair aoSair={() => useCutsceneStore.getState().fechar(cena.id)} />
+          : (
+              <div className="viagem-aviso">
+                <CircleNotch className="animate-spin" aria-hidden />
+                <span>Carregando</span>
+              </div>
+            ),
+      }}
     />
   )
 }
@@ -103,22 +102,11 @@ export function CutsceneDeEntrada() {
 function BotaoDeSair({ aoSair }: { aoSair: () => void }) {
   return (
     <div className="pointer-events-auto flex flex-col items-center gap-[.5em]">
-      <span className="text-[.78em] tracking-[.1em] text-menu-muted">
-        Está demorando mais que o normal.
-      </span>
-      <button
-        type="button"
-        onClick={aoSair}
-        className={
-          'jogo-botao flex cursor-pointer items-center gap-[.45em] rounded-[.5em] border border-menu-line '
-          + 'bg-menu-card/80 px-[1em] py-[.45em] text-[.85em] font-bold tracking-[.12em] text-menu-ink uppercase '
-          + 'transition-colors hover:border-menu-line hover:bg-menu-wash '
-          + 'focus-visible:ring-2 focus-visible:ring-menu-brand focus-visible:outline-none'
-        }
-      >
+      <span className="viagem-aviso">Está demorando mais que o normal.</span>
+      <GameButton variant="secondary" onClick={aoSair}>
         <SignOut aria-hidden />
         Sair desta tela
-      </button>
+      </GameButton>
     </div>
   )
 }

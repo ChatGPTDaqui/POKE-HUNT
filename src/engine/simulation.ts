@@ -54,6 +54,7 @@ import { updateAnimations, tickAttackAnimTimers, tickCuraTimers } from './system
 import { updateAutoHeal, maybeAutoCatch, bolaDoAutoCatch, temSubstitutoDeEquipe } from './systems/autoSystem'
 /** Arremesso sem resultado: quadros do comeco da tira (voo + balanco), antes de abrir. */
 import { efeitoDoItem } from './systems/itemSegurado'
+import { comForcaDeChefe } from './systems/forcaDoChefe'
 import { grantExp, expRewardForEnemy, grantTrainerExp, applyDeathExpPenalty } from './systems/progressionSystem'
 import { awardKillLoot } from './systems/economySystem'
 import { recordKill } from './systems/farmRates'
@@ -506,10 +507,10 @@ function criarEntidadeDoProtetor(
   const point = entrada ?? randomSpawnPoint(rng, mapDef, player ?? null, [])
 
   if (protetorSalvo) {
-    const poke = createPokeInstance(rng, protetorSalvo.speciesId, protetorSalvo.level, {
+    const poke = comForcaDeChefe(createPokeInstance(rng, protetorSalvo.speciesId, protetorSalvo.level, {
       ivs: protetorSalvo.ivs, rarity: protetorSalvo.rarity, nature: protetorSalvo.nature,
       isShiny: protetorSalvo.isShiny, trait: protetorSalvo.trait, uid: protetorSalvo.uid,
-    })
+    }))
     poke.hp = protetorSalvo.hpAtual
     // PROTETOR RETOMADO NASCE EM ALCANCE DE COMBATE (PH-423), e nao no cone de
     // 250-550px em que um protetor NOVO aparece.
@@ -589,7 +590,7 @@ function criarEntidadeDoProtetor(
     const level = tipo === 'lord' ? mapDef.levelRange[1] : (ctx.janela?.[1] ?? encounter.maxLevel)
     const ivs = rollIvsDoProtetor(rngDoChefe)
     const multiplicadorDeShiny = ctx.multiplicadorDeShiny?.(encounter.speciesId)
-    const poke = createPokeInstance(rngDoChefe, encounter.speciesId, level, { ivs, uid: uidDoChefe(semente, encounterId), ...(multiplicadorDeShiny ? { multiplicadorDeShiny } : {}) })
+    const poke = comForcaDeChefe(createPokeInstance(rngDoChefe, encounter.speciesId, level, { ivs, uid: uidDoChefe(semente, encounterId), ...(multiplicadorDeShiny ? { multiplicadorDeShiny } : {}) }))
     escolhido = { encounterId, level, ivs, poke }
     if (!atacante) break
     const candidato = createEnemyEntity({ ...counters }, { poke, x: point.x, y: point.y, encounterId })
@@ -905,7 +906,8 @@ function spawnEnemyAt(
     ? weightedPick(rng, encounter.levelWeights, (entry) => entry.weight).level
     : randInt(rng, Math.min(lo, hi), Math.max(lo, hi))
   const multiplicadorDeShiny = ctx.multiplicadorDeShiny?.(encounter.speciesId)
-  const poke = createPokeInstance(rng, encounter.speciesId, level, multiplicadorDeShiny ? { multiplicadorDeShiny } : {})
+  const sorteado = createPokeInstance(rng, encounter.speciesId, level, multiplicadorDeShiny ? { multiplicadorDeShiny } : {})
+  const poke = encounter.chefe ? comForcaDeChefe(sorteado) : sorteado
   return createEnemyEntity(counters, { poke, x: point.x, y: point.y, encounterId })
 }
 

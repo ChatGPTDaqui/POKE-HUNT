@@ -16,32 +16,39 @@ describe('janela Missões', () => {
   beforeEach(() => { useUiStore.setState({ currentScreen: null, abaDeMissoes: 'objetivos' }) })
 
   it('as telas antigas abrem a janela na aba certa', () => {
-    for (const tela of ['tasks', 'especialidades', 'conquistas', 'bestiario'] as const) {
+    for (const tela of ['conquistas', 'bestiario'] as const) {
       useUiStore.getState().openScreen(tela)
       expect(useUiStore.getState()).toMatchObject({ currentScreen: 'missoes', abaDeMissoes: tela })
     }
   })
 
   it('toggle da tela antiga fecha quando a aba dela ja esta aberta', () => {
-    useUiStore.getState().toggleScreen('tasks')
+    useUiStore.getState().toggleScreen('bestiario')
     expect(useUiStore.getState().currentScreen).toBe('missoes')
-    useUiStore.getState().toggleScreen('tasks')
+    useUiStore.getState().toggleScreen('bestiario')
     expect(useUiStore.getState().currentScreen).toBeNull()
   })
 
   it('abre na primeira aba com premio destrancada; sem premio, na ultima usada', () => {
     const livre = () => false
-    expect(abaInicial({ tasks: 2, diario: 1 }, 'conquistas', livre)).toBe('diario')
-    expect(abaInicial({ tasks: 2 }, 'conquistas', livre)).toBe('tasks')
+    expect(abaInicial({ objetivos: 2, diario: 1 }, 'conquistas', livre)).toBe('diario')
+    expect(abaInicial({ objetivos: 2 }, 'conquistas', livre)).toBe('objetivos')
     expect(abaInicial({}, 'conquistas', livre)).toBe('conquistas')
-    expect(abaInicial({ tasks: 2 }, 'conquistas', (a) => a === 'tasks')).toBe('conquistas')
+    expect(abaInicial({ objetivos: 2 }, 'conquistas', (a) => a === 'objetivos')).toBe('conquistas')
     // FTUE: com Primeiro Passo pela frente, Objetivos vence o selo do Diário.
     expect(abaInicial({ diario: 1 }, 'diario', livre, 'objetivos')).toBe('objetivos')
     expect(abaInicial({ diario: 1 }, 'diario', (a) => a === 'objetivos', 'objetivos')).toBe('diario')
   })
 
+  it('Contratos e Especialidades têm tela própria, fora de Missões (18/12/2026)', () => {
+    for (const tela of ['tasks', 'especialidades'] as const) {
+      useUiStore.getState().openScreen(tela)
+      expect(useUiStore.getState().currentScreen).toBe(tela)
+    }
+  })
+
   it('o selo soma as fontes sem repetir', () => {
-    expect(totalDePendencias({ diario: 2, objetivos: 1, tasks: 3 })).toBe(6)
+    expect(totalDePendencias({ diario: 2, objetivos: 1 })).toBe(3)
     expect(totalDePendencias({})).toBe(0)
   })
 
@@ -49,7 +56,7 @@ describe('janela Missões', () => {
     expect(GRUPOS_DE_MISSOES.map((g) => g.label)).toEqual(['Diário', 'Objetivos', 'Progresso'])
     expect(GRUPOS_DE_MISSOES.filter((g) => grupoTemSubmenu(g.value)).map((g) => g.value)).toEqual(['progresso'])
     expect(ABAS_DE_MISSOES.filter((a) => a.grupo === 'progresso').map((a) => a.aba))
-      .toEqual(['tasks', 'especialidades', 'conquistas', 'bestiario'])
+      .toEqual(['conquistas', 'bestiario'])
   })
 
   it('conta contrato cumprido nao entregue e ovo pronto pra chocar', () => {

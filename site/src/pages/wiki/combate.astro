@@ -47,6 +47,7 @@ const { lang = 'pt' } = Astro.props
     <ul class="rules">
       <li>Quanto menos usos o golpe tem nos jogos originais, <b>mais devagar ele volta</b>: {g('scratch')} (35 usos) volta em 1 turno; um de 5 usos leva sete vezes isso.</li>
       <li>A <b>Velocidade</b> (referência {COMBATE.velocidadeRef}) mexe só no tempo além do turno: o POKE rápido corta até pela metade, o lento chega ao dobro.</li>
+      <li>Ela também apressa o passo na caçada: +20% com 100, +30% com 200 e +40% com 400.</li>
       <li>Por isso <b>não existe prioridade</b> de golpe: {g('quick_attack')} não age primeiro, e essa parte de {g('wide_guard')} e {g('quick_guard')} não faz nada aqui.</li>
     </ul>
   </section>
