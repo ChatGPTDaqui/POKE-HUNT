@@ -24,7 +24,7 @@
   background: var(--color-menu-paper);
   color: var(--color-menu-ink);
   font: inherit;
-  cursor: pointer;
+  cursor: var(--cursor-clicavel);
   transition: border-color .15s, transform .15s, box-shadow .15s;
 }
 /* O fio que liga uma sala na outra: o corredor se lê como caminho. */

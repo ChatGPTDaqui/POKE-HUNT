@@ -3,6 +3,8 @@
 import type { Dicionario } from '../tradutor'
 
 const ES: Dicionario = {
+  "Novo cursor de Poké Bola": "Nuevo cursor de Poké Ball",
+  "O mouse agora é uma seta pixel art de Poké Bola, que ganha uma bolinha ao passar sobre o que dá para clicar e fica cinza no que está bloqueado.": "El mouse ahora es una flecha pixel art de Poké Ball que muestra una bolita sobre lo que se puede pulsar y se vuelve gris en lo que está bloqueado.",
   "POKE surgem com mais estilo": "Los POKE aparecen con más estilo",
   "Quando um POKE aparece no mapa, um círculo mágico na cor da raridade se abre no chão, feixes de luz sobem e ele se materializa com um clarão.": "Cuando un POKE aparece en el mapa, un círculo mágico del color de su rareza se abre en el suelo, suben haces de luz y se materializa con un destello.",
   "Mercado mostra o POKE de verdade": "El Mercado muestra el POKE real",

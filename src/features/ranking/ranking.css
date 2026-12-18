@@ -47,7 +47,7 @@
 .rk-degrau-botao {
   display: flex; max-width: 100%; flex-direction: column; align-items: center; justify-content: center;
   margin-top: .35em; padding: 0; border: 0; background: none;
-  color: var(--color-menu-ink); font: inherit; cursor: pointer;
+  color: var(--color-menu-ink); font: inherit; cursor: var(--cursor-clicavel);
 }
 .rk-degrau-botao:hover .rk-degrau-nome { text-decoration: underline; text-underline-offset: 2px; }
 .rk-degrau-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
@@ -85,10 +85,10 @@
 .rk-rosto-poke { width: 2.2em; height: 2.2em; flex-shrink: 0; border-radius: 50%; object-fit: cover; background: var(--color-menu-wash); box-shadow: 0 0 0 2px var(--rk-cor, var(--color-menu-line)); }
 .rk-meio {
   display: flex; flex: 1; min-width: 0; flex-direction: column; justify-content: center; gap: .05em;
-  padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: var(--cursor-clicavel);
 }
 .rk-meio:hover .rk-nome { text-decoration: underline; text-underline-offset: 2px; }
-.rk-meio:disabled { cursor: default; }
+.rk-meio:disabled { cursor: var(--cursor-normal); }
 .rk-meio:focus-visible { outline: 2px solid var(--color-menu-brand); outline-offset: 2px; border-radius: 0; }
 .rk-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .rk-nome[data-shiny] { color: var(--color-shiny); }
@@ -100,19 +100,19 @@
 .rk-btn {
   display: grid; place-items: center; width: 1.9em; height: 1.9em;
   padding: 0; border: 0; border-radius: 50%; background: none;
-  color: var(--color-menu-muted); font: inherit; font-size: 1em; cursor: pointer;
+  color: var(--color-menu-muted); font: inherit; font-size: 1em; cursor: var(--cursor-clicavel);
   transition: background .15s, color .15s;
 }
 .rk-btn:hover:not(:disabled) { background: var(--color-menu-wash); color: var(--color-menu-ink); }
-.rk-btn:disabled { opacity: .4; cursor: default; }
+.rk-btn:disabled { opacity: .4; cursor: var(--cursor-normal); }
 .rk-duelo {
   display: inline-flex; align-items: center; gap: .25em; flex-shrink: 0;
   padding: .25em .6em; border: 1px solid var(--color-menu-line); border-radius: 99em;
-  background: none; color: var(--color-menu-ink); font: inherit; font-size: .74em; font-weight: 700; cursor: pointer;
+  background: none; color: var(--color-menu-ink); font: inherit; font-size: .74em; font-weight: 700; cursor: var(--cursor-clicavel);
   transition: border-color .15s, background .15s;
 }
 .rk-duelo:hover:not(:disabled) { border-color: var(--color-menu-brand); background: color-mix(in srgb, var(--color-menu-brand) 10%, transparent); }
-.rk-duelo:disabled { opacity: .45; cursor: default; }
+.rk-duelo:disabled { opacity: .45; cursor: var(--cursor-normal); }
 
 /* Barra de progresso das conquistas */
 .rk-barra { height: .3em; margin-top: .2em; border-radius: 99em; background: var(--color-menu-wash); overflow: hidden; }

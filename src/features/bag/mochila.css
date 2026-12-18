@@ -21,7 +21,7 @@
   background: var(--color-menu-card);
   color: var(--color-menu-ink);
   font: inherit; font-size: .76em; white-space: nowrap;
-  cursor: pointer;
+  cursor: var(--cursor-clicavel);
   transition: border-color .15s, background-color .15s;
 }
 .moc-gaveta::before {
