@@ -89,8 +89,9 @@ export function Explicacao({
   // pega.
   const gatilhoRef = useRef<HTMLSpanElement>(null)
 
+  // Bolha so de hover nao segura o mouse: ela cobriria as abas e os slots vizinhos.
   return (
-    <Tooltip open={aberto} onOpenChange={setAberto}>
+    <Tooltip open={aberto} onOpenChange={setAberto} disableHoverablePopup={apenasHover}>
       <TooltipTrigger
         delay={atraso}
         render={(

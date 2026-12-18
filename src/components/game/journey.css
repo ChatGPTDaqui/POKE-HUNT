@@ -193,6 +193,14 @@
 .journey-title .equipment-art { flex-shrink: 0; width: 2em; height: 2em; }
 .journey-title > span { overflow: hidden; text-overflow: ellipsis; }
 
+.journey-ability-row { display: flex; align-items: center; gap: .4em; }
+/* Relógio do turno: discreto, ao lado dos golpes, que só mostram a recarga deles. */
+.journey-turn-clock { display: block; flex: none; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--vidro-tinta); }
+.journey-turn-clock svg { display: block; width: 100%; height: 100%; fill: none; stroke-width: 2.5; }
+.journey-turn-clock .trilho { stroke: var(--journey-line); }
+.journey-turn-clock .arco { stroke: var(--journey-muted); transform: rotate(-90deg); transform-origin: center; }
+.journey-turn-clock .ponteiro { stroke: var(--journey-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.journey-turn-clock [data-pronto] :is(.arco, .ponteiro) { stroke: var(--journey-leaf); }
 .journey-ability-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: .45em; }
 @media (max-width: 380px) {
   .journey-ability-slots { display: grid; grid-template-columns: repeat(2, max-content); gap: .55em; }
@@ -245,13 +253,6 @@
   grid-template-columns: 2.4em minmax(8em, 1fr) 3.4em 3.8em 3em 3em 2.4em 44px;
 }
 [data-appearance='journey'] .journey-move-choice { width: 44px; }
-[data-appearance='journey'] .journey-move-queue {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr));
-}
-[data-appearance='journey'] .journey-move-queue > span { min-width: 0; }
-[data-appearance='journey'] .journey-move-queue > span > span:nth-child(2) { flex: 1; }
-[data-appearance='journey'] .journey-move-queue button { min-width: 44px; flex-shrink: 0; }
 [data-appearance='journey'] .journey-moveset > div:first-child:not(.grid) { min-width: min(100%, 32em); }
 .journey-entry [data-slot='button'][class*='bg-ember'] { background: var(--journey-primary); color: var(--journey-on-primary); }
 

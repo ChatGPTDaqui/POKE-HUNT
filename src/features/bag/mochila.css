@@ -101,3 +101,5 @@
   .moc-ficha-palco { animation: none; }
   .moc-medidor-trilho > i, .moc-gaveta { transition: none; }
 }
+.moc-ficha-equipe:empty { display: none; }
+.moc-ficha-equipe { padding: .5em .6em; background: var(--color-menu-wash); font-size: .85em; }

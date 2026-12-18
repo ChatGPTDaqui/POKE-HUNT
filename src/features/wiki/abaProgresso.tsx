@@ -166,7 +166,7 @@ export function ProgressoTab() {
           </li>
         </ul>
         <div className="mt-[.5em]">
-          As <b>Pedras</b> (uma por tipo elemental) <b>não são compráveis em lugar nenhum</b> — só caem de
+          As <b>Pedras</b> e outros itens de evolução (um por tipo elemental) <b>não são compráveis em lugar nenhum</b> — só caem de
           vitória, do tipo do POKE derrotado. Elas são o material da evolução especial e das Especialidades, e é
           por isso que os dois disputam o mesmo estoque.
         </div>
@@ -180,8 +180,9 @@ export function ProgressoTab() {
         <br />
         As evoluções que nos jogos originais aconteciam por troca ou item viraram <b>evolução especial</b>{' '}
         aqui: elas cobram <b>nível {SPECIAL_EVOLUTION_LEVEL} + {SPECIAL_EVOLUTION_STONE_COUNT} Pedras</b> do
-        tipo certo. Qual tipo, é o do próprio caminho quando ele define um (Flareon cobra FIRE, Vaporeon WATER,
-        Jolteon ELECTRIC, Espeon PSYCHIC, Umbreon DARK) e o tipo primário da espécie de origem quando não.
+        caminho certo. Flareon pede a Pedra do Fogo, Vaporeon a da Água, Nidoking e Wigglytuff a da Lua, Bellossom a do
+        Sol, Kingdra a Escama do Dragão. Quando os jogos não dizem qual, vale a pedra do tipo primário da espécie de
+        origem. A Pokédex mostra a de cada um.
         <br />
         <br />
         <b>Evoluir não perde golpe.</b> O POKE mantém o que aprendeu nas formas anteriores.{' '}
@@ -223,7 +224,7 @@ export function ProgressoTab() {
       </WikiCard>
 
       <WikiCard title="Contratos e ovos">
-        Em <b>Missões › Contratos</b>, um mural traz <b>{CONTRATOS_POR_DIA} contratos por dia</b>, renovados à
+        No atalho <b>Contratos</b>, um mural traz <b>{CONTRATOS_POR_DIA} contratos por dia</b>, renovados à
         meia-noite (horário de Brasília). Cada contrato pede vitórias de uma espécie dos biomas que você já
         liberou — ou, nos contratos <b>shiny</b>, derrotar um shiny dela — e paga um <b>ovo</b> da forma base
         dessa espécie. Só contam as vitórias feitas depois que o contrato aparece. Dá para trocar os contratos

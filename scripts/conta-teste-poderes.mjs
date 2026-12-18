@@ -144,7 +144,7 @@ async function main() {
   console.log(`Schema: ${SCHEMA}`);
   console.log(`Conta:  ${email}`);
   const motor = await carregarMotor();
-  const { createPokeInstance, createRng, totalExpForLevel, ITEMS, MAPS, FAIXAS, GRUPOS_DO_LANCE } = motor;
+  const { createPokeInstance, createRng, totalExpForLevel, ITEMS, MAPS, GRUPOS_INICIAIS, GRUPOS_DO_LANCE } = motor;
 
   const conta = await acharConta(env, email);
   if (!conta) {
@@ -164,7 +164,7 @@ async function main() {
 
   const itens = Object.keys(ITEMS);
   const mapas = Object.keys(MAPS);
-  const gates = [...new Set([...FAIXAS.map((f) => f.id), ...GRUPOS_DO_LANCE])];
+  const gates = [...new Set([...GRUPOS_INICIAIS, ...GRUPOS_DO_LANCE])];
 
   // Um Entei que ja atenda ao pedido significa que o script ja rodou — nao
   // empilha um segundo a cada execucao.

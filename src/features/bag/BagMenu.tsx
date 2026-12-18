@@ -41,6 +41,7 @@ import { useUiStore } from '@/stores/uiStore'
 import { EnsinarTm } from './EnsinarTm'
 import { DarItemAoPoke, SeguraveisTab } from './SeguraveisTab'
 import { FichaDoItem } from './FichaDoItem'
+import { QuemAproveita } from './ListaDeQuemAproveita'
 import { GAVETAS, gavetaDe, ordemDaGaveta, type Gaveta } from './categoriasDaMochila'
 import { valorDaMochila } from '@/features/shop/vitrine'
 import { fmtCurto } from '@/features/shop/utils'
@@ -441,6 +442,7 @@ export function ItensTab() {
           itens de uma vez em vez de so no selecionado. */}
       <GradeDeInventario
         rotuloDoGrupo="Itens da mochila"
+        dica={(id) => <QuemAproveita itemId={id} comNome />}
         alturaMaxEm={20}
         selecionado={foco}
         ref={revelacao.containerRef}
@@ -608,6 +610,7 @@ export function TmsTab() {
       <div className="inventory-workspace">
         <GradeDeInventario
           rotuloDoGrupo="TMs da mochila"
+          dica={(id) => <QuemAproveita itemId={id} comNome />}
           alturaMaxEm={20}
           selecionado={foco}
           ref={revelacao.containerRef}
@@ -686,7 +689,7 @@ export function TmsTab() {
 // equipe, onde chocam com os abates.
 function OvosTab() {
   const n = useGameStateStore((s) => s.ovos.length)
-  if (n === 0) return <EstadoVazio icone={<Egg weight="duotone" />} titulo="Nenhum ovo">Cumpra contratos em Missões › Contratos para ganhar ovos.</EstadoVazio>
+  if (n === 0) return <EstadoVazio icone={<Egg weight="duotone" />} titulo="Nenhum ovo">Cumpra contratos em Contratos para ganhar ovos.</EstadoVazio>
   return <ListaDeOvos onde="todos" />
 }
 

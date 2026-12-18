@@ -26,9 +26,14 @@ export function usePendenciasDeMissoes(): PendenciasDeMissoes {
   const carregado = usePassosStore((s) => s.carregado)
   const reivindicados = usePassosStore((s) => s.reivindicados)
   const objetivos = useGameStateStore((s) => (carregado && situacaoDosPassos(s, reivindicados).pronto ? 1 : 0))
+  return { diario, objetivos }
+}
+
+/** Selos dos atalhos que têm tela própria: Contratos e Especialidades. */
+export function usePendenciasDosAtalhos(): Partial<Record<string, number>> {
   const contratos = useMuralStore((s) => s.mural?.contratos)
   const tasks = useGameStateStore((s) => contratosProntos(s.pokedexKills as Kills, contratos ?? [], s.ovos))
   // Patente nova de Especialidade (17/12/2026): some ao abrir a aba.
   const especialidades = useNovidades().especialidades.length
-  return { diario, objetivos, tasks, especialidades }
+  return { tasks, especialidades }
 }

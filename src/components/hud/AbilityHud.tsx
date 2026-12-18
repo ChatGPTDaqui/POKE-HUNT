@@ -30,17 +30,17 @@ import { abilityIconUrl } from '@/data/abilityIcons'
 import { moveIconUrl } from '@/data/moveIcons'
 import { colorForType } from '@/data/typeColors'
 import { controller } from '@/engine/controller'
-import { segundosAtePoderUsar, cooldownProprio } from '@/engine/entity'
+import { cooldownProprio } from '@/engine/entity'
 import { ppDeCuraRestante } from '@/engine/ppDeCura'
 import { cooldownTotalDoGolpe, recargaEfetivaDoGolpe } from '@/engine/systems/combatSystem'
 import { useWorldStore } from '@/stores/worldStore'
 import { useDeviceMode } from '@/stores/uiStore'
 import { AbilityTooltip, descricaoDoGolpe } from '@/components/shared/AbilityTooltip'
-import { Palavra } from '@/components/shared/Explicacao'
+import { Explicacao, Palavra } from '@/components/shared/Explicacao'
 import { verbeteDoTipoDoGolpe, type VerbeteId } from '@/data/glossario'
 import { Sheet } from '@/components/game/Sheet'
 import { GameButton } from '@/components/game/controls'
-import { AOE_RADIUS, DANO_SEM_PODER_BASE } from '@/data/abilities'
+import { AOE_RADIUS, DANO_SEM_PODER_BASE, TURNO_SEGUNDOS } from '@/data/abilities'
 import { AVISO_DANO_POR_REGRA_PROPRIA } from '@/data/moveDescriptions'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
@@ -203,6 +203,8 @@ export function AbilityHud() {
           </span>
         </div>
       )}
+      <div className="journey-ability-row">
+      {abilities.length > 0 && <RelogioDoTurno restante={player?.globalCooldown ?? 0} />}
       <div className="journey-ability-slots">
       {abilities.map((ability) => {
         // DESEMPATE SO QUANDO HA EMPATE (PH-193, item 6). O cabecalho deste
@@ -216,22 +218,10 @@ export function AbilityHud() {
         // pixel com texto seria regressao.
         const tipoRepetido = abilities.filter((a) => a.type === ability.type).length > 1
         const isOff = Boolean(disabled[ability.id])
-        // TRES numeros, e os tres importam por motivos diferentes:
-        //
-        //   cdProprio  a recarga DESTE golpe. E o que o jogador pediu pra ver
-        //              individualmente, e o que diferencia os slots entre si.
-        //   cd         o maior entre `cdProprio` e o turno global de 2s — e ele
-        //              que decide se o golpe pode SAIR agora (`ready`).
-        //   cdTotal    a recarga cheia deste golpe pra ESTE POKE, ja escalada
-        //              pela Velocidade. Serve de denominador da barra.
-        //
-        // Ate esta leva a barra mostrava so `cd`, e o efeito colateral era que
-        // os quatro slots exibiam O MESMO numero enquanto o turno global
-        // mandasse — ou seja, exatamente a informacao que NAO distingue um
-        // golpe do outro. Agora o numero grande e o proprio do golpe, e o
-        // bloqueio por turno aparece como uma cortina mais leve.
+        // A recarga DESTE golpe e a recarga cheia dele pra este POKE (ja com a
+        // Velocidade), que e o denominador da cortina. O turno global nao entra
+        // aqui: ele e igual nos quatro slots e mora no `RelogioDoTurno`.
         const cdProprio = player ? cooldownProprio(player, ability.id) : 0
-        const cd = player ? segundosAtePoderUsar(player, ability.id) : 0
         const cdTotal = player ? cooldownTotalDoGolpe(player, ability, clima) : 0
         const ppCura = player ? ppDeCuraRestante(player, ability) : null
         const semPp = ppCura === 0
@@ -354,19 +344,15 @@ export function AbilityHud() {
               />
             )}
 
-            {cd > 0 && !isOff && (
-              // O numero e o cooldown DO GOLPE quando ele existe; so cai pro
-              // relogio global (que e igual nos quatro slots) quando o golpe ja
-              // esta recarregado e o que falta e a vez de agir. Fonte acompanha
-              // o slot: "12.3s" em `.85em` fixo transbordava o slot estreito.
+            {cdProprio > 0 && !isOff && (
+              // So a recarga DESTE golpe. O turno tem o proprio relogio
+              // (`RelogioDoTurno`): misturar os dois fazia o numero mudar de
+              // significado no meio da contagem.
               <span
-                className={cn(
-                  'absolute inset-0 z-[1] flex items-center justify-center rounded-[.32em] tabular-nums',
-                  cdProprio > 0 ? 'text-white' : 'text-n300',
-                )}
-                style={{ fontSize: fonteRotulo }}
+                className="absolute inset-0 z-[1] flex items-center justify-center rounded-[.32em] font-bold text-white tabular-nums"
+                style={{ fontSize: fonteRotulo, textShadow: '0 1px 2px #000, 0 0 3px #000' }}
               >
-                {(cdProprio > 0 ? cdProprio : cd).toFixed(1)}s
+                {cdProprio < 10 ? cdProprio.toFixed(1) : Math.ceil(cdProprio)}
               </span>
             )}
             {tipoRepetido && !isOff && (
@@ -409,6 +395,7 @@ export function AbilityHud() {
         )
       })}
       </div>
+      </div>
 
       {detalhe && (
         <SheetDoGolpe
@@ -419,6 +406,28 @@ export function AbilityHud() {
         />
       )}
     </div>
+  )
+}
+
+/**
+ * O turno do POKE, separado da recarga de cada golpe: um anel pequeno que enche
+ * ate a vez de agir. Cheio = pode atacar.
+ */
+function RelogioDoTurno({ restante }: { restante: number }) {
+  const falta = Math.max(0, Math.min(1, restante / TURNO_SEGUNDOS))
+  const pronto = falta === 0
+  return (
+    <Explicacao
+      className="journey-turn-clock"
+      rotulo="Turno"
+      conteudo={`Turno: depois de usar um golpe, o POKE espera ${TURNO_SEGUNDOS}s para agir de novo. O número em cada golpe é a recarga só dele.`}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden data-pronto={pronto || undefined}>
+        <circle cx="12" cy="12" r="9" className="trilho" />
+        <circle cx="12" cy="12" r="9" className="arco" pathLength={1} strokeDasharray={`${1 - falta} 1`} />
+        <path d="M12 7.5V12l3 2" className="ponteiro" />
+      </svg>
+    </Explicacao>
   )
 }
 

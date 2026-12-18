@@ -49,7 +49,7 @@ export type ScreenName =
   // Ginasios (23/10/2026).
   // Janela Missoes (18/10/2026). 'tasks', 'especialidades', 'conquistas' e
   // 'bestiario' continuam aceitos e viram ABA dela (ver `openScreen`).
-  | 'missoes'
+  | 'missoes' | 'patch'
 
 // Reexportado do toastStore em vez de redeclarado: as duas listas ja
 // divergiram uma vez (a aba "Mundo" mudou de dono e esta copia continuaria
@@ -190,9 +190,6 @@ interface UiState {
   abaDeMissoes: AbaDeMissoes
   abrirMissoes: (aba?: AbaDeMissoes) => void
   setAbaDeMissoes: (aba: AbaDeMissoes) => void
-  /** Aba da janela Configurações. O banner de avisos abre direto em Patch-notes. */
-  abaDeAjustes: 'geral' | 'patch'
-  setAbaDeAjustes: (aba: 'geral' | 'patch') => void
   abrirPatchNotes: () => void
 
   moreOpen: boolean
@@ -387,7 +384,6 @@ export const useUiStore = create<UiState>((set, get) => ({
       currentScreen, moreOpen: false, analyzerOpen: false, winPos: { ...s.winPos, panel: undefined },
       ...(aba ? { abaDeMissoes: aba } : {}),
       // Configurações abre sempre em Geral; só o banner de avisos pede Patch-notes.
-      ...(pedida === 'config' ? { abaDeAjustes: 'geral' as const } : {}),
     }))
   },
   toggleScreen: (screen) => {
@@ -402,11 +398,8 @@ export const useUiStore = create<UiState>((set, get) => ({
     if (aba) set({ abaDeMissoes: aba })
   },
   setAbaDeMissoes: (abaDeMissoes) => set({ abaDeMissoes }),
-  abaDeAjustes: 'geral',
-  setAbaDeAjustes: (abaDeAjustes) => set({ abaDeAjustes }),
   abrirPatchNotes: () => {
-    get().openScreen('config')
-    set({ abaDeAjustes: 'patch' })
+    get().openScreen('patch')
   },
   closeScreen: () => set({ currentScreen: null }),
 

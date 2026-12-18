@@ -1,4 +1,4 @@
-export type ArtKind = 'bag' | 'dex' | 'map' | 'team' | 'guide' | 'shop' | 'hospital' | 'market' | 'social'
+export type ArtKind = 'bag' | 'dex' | 'map' | 'team' | 'guide' | 'shop' | 'hospital' | 'market' | 'social' | 'more'
 
 /** Cartografia discreta: decorativa, não interfere no arraste ou no foco. */
 export function RouteDecoration() {
@@ -19,6 +19,13 @@ export function EquipmentArt({ kind, className = '' }: { kind: ArtKind; classNam
         <path d="M35 39h44v31H67L55 82V70H35Z" fill="var(--journey-leaf)" />
         <path d="M16 18h49v34H38L24 64V52h-8Z" fill="var(--journey-paper)" />
         <path d="M27 30h27M27 40h18" stroke="var(--journey-primary)" />
+      </>}
+      {kind === 'more' && <>
+        <rect x="17" y="15" width="30" height="30" rx="8" fill="var(--journey-primary)" />
+        <rect x="54" y="15" width="30" height="30" rx="8" fill="var(--journey-paper)" />
+        <rect x="17" y="52" width="30" height="30" rx="8" fill="var(--journey-paper)" />
+        <rect x="54" y="52" width="30" height="30" rx="8" fill="var(--journey-leaf)" />
+        <path d="M69 60v14M62 67h14" stroke="var(--journey-card)" strokeWidth="5" />
       </>}
       {kind === 'shop' && <>
         <path d="M21 40h58v44H21Z" fill="var(--journey-paper)" />

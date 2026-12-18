@@ -22,6 +22,7 @@ import { HuntMenu } from '@/features/hunt/HuntMenu'
 import { PokedexMenu } from '@/features/pokedex/PokedexMenu'
 import { WikiMenu } from '@/features/wiki/WikiMenu'
 import { SettingsScreen } from '@/features/settings/SettingsScreen'
+import { PatchNotesScreen } from '@/features/settings/PatchNotesScreen'
 import { BestiarioMenu } from '@/features/bestiario/BestiarioMenu'
 import { ContratosMenu } from '@/features/contratos/ContratosMenu'
 import { SocialMenu } from '@/features/social/SocialMenu'
@@ -55,6 +56,7 @@ const PANELS: Record<ScreenName, () => React.ReactElement | null> = {
   pvp: PvpMenu,
   conquistas: ConquistasMenu,
   missoes: MissoesMenu,
+  patch: PatchNotesScreen,
 }
 
 const TITLES: Record<ScreenName, string> = {
@@ -77,6 +79,7 @@ const TITLES: Record<ScreenName, string> = {
   pvp: 'PvP',
   conquistas: 'Conquistas',
   missoes: 'Missões',
+  patch: 'Patch notes',
 }
 
 // Largura padrao por tela, em `em`. Nao e capricho: a aba Itens da Loja tem
@@ -87,7 +90,7 @@ const DEFAULT_WIDTH = 36
 const ART: Partial<Record<ScreenName, ArtKind>> = {
   equipe: 'team', mochila: 'bag', loja: 'shop', hunts: 'map', pokedex: 'dex', bestiario: 'dex',
   especialidades: 'dex', tasks: 'guide', wiki: 'guide', tutoriais: 'guide', calc: 'guide',
-  social: 'guide', troca: 'team', mercado: 'market', ranking: 'team', pvp: 'team', config: 'guide', conquistas: 'guide', missoes: 'guide',
+  social: 'guide', troca: 'team', mercado: 'market', ranking: 'team', pvp: 'team', config: 'guide', conquistas: 'guide', missoes: 'guide', patch: 'guide',
 }
 const WIDTHS: Partial<Record<ScreenName, number>> = {
   mochila: 48,

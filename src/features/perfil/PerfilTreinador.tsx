@@ -15,7 +15,7 @@ import { useMarcarNovidadesVistas, useNovidades } from '@/features/novidades/nov
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
-  BookOpen, CalendarBlank, CaretDown, CaretRight, Clock, Coins, Crown, Diamond, Medal, PencilSimple, ShieldStar,
+  BookOpen, CalendarBlank, CaretDown, CaretRight, Clock, Coins, Crown, Diamond, GearSix, Medal, PencilSimple, ShieldStar,
   SignOut, Sparkle, Sword, Trophy,
 } from '@phosphor-icons/react'
 import { useGameStateStore } from '@/stores/gameStateStore'
@@ -149,6 +149,9 @@ export function PerfilTreinador() {
             </div>
           </div>
 
+          <button type="button" className="pf-ajustes" aria-label="Ajustes" title="Ajustes" onClick={() => irPara('config')}>
+            <GearSix weight="fill" aria-hidden />
+          </button>
           {corpo && <img src={corpo} alt="" aria-hidden className="pf-corpo" draggable={false} />}
         </div>
       }

@@ -10,6 +10,7 @@ import { infoDoItem } from '@/data/itemInfo'
 import { IconeDeItemNaGrade } from '@/components/shared/IconeDeItemNaGrade'
 import { fmtCurto } from '@/features/shop/utils'
 import { infoDaGaveta, resumoDoItem } from './categoriasDaMochila'
+import { QuemAproveita } from './ListaDeQuemAproveita'
 import './mochila.css'
 
 const fmt = new Intl.NumberFormat('pt-BR')
@@ -53,6 +54,7 @@ export function FichaDoItem({
           {info.efeitos.map((e) => <li key={e}>{e}</li>)}
         </ul>
       )}
+      <div className="moc-ficha-equipe"><QuemAproveita itemId={item.id} /></div>
       {item.sellPrice > 0 && (
         <div className="moc-ficha-valor">
           <Coin weight="fill" aria-hidden />

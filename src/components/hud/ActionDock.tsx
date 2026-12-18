@@ -5,7 +5,7 @@
 import { useRef, useState } from 'react'
 import { useTransborda } from '@/hooks/useTransborda'
 import {
-  Backpack, BookOpen, Books, Calculator, ChatsCircle, CheckSquare, DotsThreeOutline,
+  Backpack, BookOpen, Books, Calculator, ChatsCircle, CheckSquare, Newspaper, SquaresFour,
   FirstAid, Gear, GraduationCap, MagnifyingGlassMinus, MagnifyingGlassPlus,
   Robot, Scales, Sparkle, Storefront, Trophy, UsersThree, Warning, BookBookmark, type Icon,
   ArrowsLeftRight, Sword, Medal,
@@ -78,6 +78,7 @@ const SECUNDARIOS: DestinoDeTela[] = [
   { screen: 'calc', label: 'Calculadora', Icon: Calculator },
   { screen: 'wiki', label: 'Wiki', Icon: Books },
   { screen: 'tutoriais', label: 'Tutoriais', Icon: GraduationCap },
+  { screen: 'patch', label: 'Patch notes', Icon: Newspaper },
   { screen: 'config', label: 'Ajustes', Icon: Gear },
 ]
 
@@ -272,7 +273,7 @@ function BarraNavegacao({ deitado }: { deitado: boolean }) {
       />}
 
       <SlotNav
-        destino={{ label: 'Mais', Icon: DotsThreeOutline, art: 'guide' }}
+        destino={{ label: 'Mais', Icon: SquaresFour, art: 'more' }}
         ativo={moreOpen}
         rotulo
         badge={pendenciasEmMais}
@@ -416,8 +417,8 @@ export function SheetMais() {
         {[
           { title: 'Coleção e comércio', screens: ['pokedex', 'mercado'] },
           { title: 'Encontrar outros treinadores', screens: ['social', 'troca', 'ranking'] },
-          { title: 'Consultar e ajustar', screens: ['wiki', 'tutoriais', 'config'] },
-        ].map((group) => <section key={group.title} aria-label={group.title}>
+          { title: 'Consultar e ajustar', screens: ['wiki', 'tutoriais', 'patch', 'config'] },
+        ].filter((group) => destinos.some((d) => group.screens.includes(d.screen))).map((group) => <section key={group.title} aria-label={group.title}>
         <h3 className="journey-guide-heading">{group.title}</h3>
         <div className="journey-destinations">
         {/* Missões (Diário, Objetivos, Tasks, Especialidades, Conquistas e
@@ -449,7 +450,7 @@ export function SheetMais() {
 
 const DESCRICOES_DO_GUIA: Partial<Record<ScreenName, string>> = {
   social: 'Amigos e mensagens', troca: 'Troque com outros treinadores', ranking: 'Acompanhe suas conquistas',
-  bestiario: 'Encontros e descobertas', wiki: 'Conhecimento da jornada', tutoriais: 'Aprenda a jogar', config: 'Preferências do jogo',
+  bestiario: 'Encontros e descobertas', wiki: 'Conhecimento da jornada', tutoriais: 'Aprenda a jogar', patch: 'O que mudou em cada versão', config: 'Preferências do jogo',
 }
 
 // --- zoom e auto -------------------------------------------------------------

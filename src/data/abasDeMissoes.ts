@@ -2,7 +2,7 @@
 // num lugar só, entrando por um único atalho. Ver
 // docs/planos/2026-10-18-janela-de-missoes-design.md.
 
-export type AbaDeMissoes = 'diario' | 'objetivos' | 'tasks' | 'especialidades' | 'conquistas' | 'bestiario'
+export type AbaDeMissoes = 'diario' | 'objetivos' | 'conquistas' | 'bestiario'
 // Nivel de cima: Diario, Objetivos e Progresso (pedido do dono, 18/10/2026).
 // So Progresso tem submenu.
 export type GrupoDeMissoes = 'diario' | 'objetivos' | 'progresso'
@@ -12,8 +12,6 @@ export const ABAS_DE_MISSOES: readonly { aba: AbaDeMissoes; rotulo: string; grup
   { aba: 'objetivos', rotulo: 'Objetivos', grupo: 'objetivos' },
   // A chave continua 'tasks' (atalhos, Primeiros Passos e telas antigas
   // apontam pra ela); desde 20/10/2026 o conteudo e o mural de contratos.
-  { aba: 'tasks', rotulo: 'Contratos', grupo: 'progresso' },
-  { aba: 'especialidades', rotulo: 'Especialidades', grupo: 'progresso' },
   { aba: 'conquistas', rotulo: 'Conquistas', grupo: 'progresso' },
   { aba: 'bestiario', rotulo: 'Bestiário', grupo: 'progresso' },
 ]
@@ -38,8 +36,6 @@ export function grupoDaAba(aba: AbaDeMissoes): GrupoDeMissoes {
  * Passo, card da Jornada, código esquecido) cai na janela Missões, na aba certa.
  */
 export const TELA_VIROU_ABA: Readonly<Record<string, AbaDeMissoes>> = {
-  tasks: 'tasks',
-  especialidades: 'especialidades',
   conquistas: 'conquistas',
   bestiario: 'bestiario',
 }

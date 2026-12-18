@@ -129,7 +129,7 @@ export function MundoTab() {
       </WikiCard>
       <WikiCard title="Itens seguráveis">
         Cada POKE pode segurar um item, que dá um efeito enquanto ele luta e nunca se gasta. Entregue, troque ou
-        tire no Hospital, pela aba Seguráveis da Mochila ou pela ficha do POKE.
+        tire quando quiser, até no meio da caçada, pela aba Seguráveis da Mochila ou pela ficha do POKE.
         Eles caem de POKEs derrotados nos biomas, nunca do farm offline, e o Guardião e o Lord soltam cinco vezes mais.
         Os mais fortes só caem em sub-biomas e salas especiais. Ao vender, anunciar ou trocar o POKE, o item volta para a sua Mochila.
         Os efeitos não valem em PvP nem em ginásio.
@@ -159,7 +159,7 @@ export function MundoTab() {
         <div className="mt-[.5em]">
           Dentro de cada bioma existem de <b>{MENOR_BIOMA} a {MAIOR_BIOMA} sub-biomas</b> ({TOTAL_SUB_BIOMAS} no
           total: Fazenda MuuMuu, Bosque de Ilex, Recife de Coral, Estrada da Vitória...). A cada sala o jogo
-          sorteia um deles, e é o sub-bioma que decide <b>quem aparece</b>, o <b>clima</b> e os{' '}
+          sorteia um deles, e é o sub-bioma que decide <b>quem aparece</b> (espécie comum aparece mais, rara aparece menos), o <b>clima</b> e os{' '}
           <b>itens</b> que caem. Cada sub-bioma manda numa parte da trilha: quanto mais fundo você vai no
           bioma, mais aparecem os lugares do fundo. A aba <b>Biomas e sub-biomas</b> mostra todos, estágio por
           estágio.
@@ -225,6 +225,7 @@ export function MundoTab() {
           </li>
         </ul>
         <div className="mt-[.5em]">
+          <b>Todo chefe tem o dobro dos atributos</b> de um selvagem igual. Na bola ele volta ao normal.{' '}
           Os dois têm barra de vida grande no topo da tela — ela é do chefe de sala, e não de qualquer
           selvagem. Nos estágios mais baixos o chefe pode ser um POKE comum do lugar: uma forma final não cabe
           nos níveis do começo, e o Guardião <i>vira</i> um chefe de verdade conforme você sobe de estágio.

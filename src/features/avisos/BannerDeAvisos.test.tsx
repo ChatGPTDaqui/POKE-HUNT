@@ -9,7 +9,7 @@ import { useUiStore } from '@/stores/uiStore'
 describe('banner de avisos', () => {
   beforeEach(() => {
     reiniciarBannerDeAvisos()
-    useUiStore.setState({ currentScreen: null, abaDeAjustes: 'geral' })
+    useUiStore.setState({ currentScreen: null })
   })
   afterEach(cleanup)
 
@@ -39,11 +39,10 @@ describe('banner de avisos', () => {
     expect(screen.queryByText(AVISO_ATUAL.titulo)).toBeNull()
   })
 
-  it('o botão leva às patch notes nas Configurações', () => {
+  it('o botão leva às tela de Patch notes', () => {
     render(<BannerDeAvisos hasStarter bloqueado={false} />)
     act(() => { fireEvent.click(screen.getByText('Ver patch notes')) })
-    expect(useUiStore.getState().currentScreen).toBe('config')
-    expect(useUiStore.getState().abaDeAjustes).toBe('patch')
+    expect(useUiStore.getState().currentScreen).toBe('patch')
     expect(screen.queryByText(AVISO_ATUAL.titulo)).toBeNull()
   })
 })

@@ -123,7 +123,7 @@ describe('navegação Jornada', () => {
     const social = screen.getByRole('region', { name: 'Encontrar outros treinadores' })
     expect(within(social).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Troca', 'Ranking'])
     const tools = screen.getByRole('region', { name: 'Consultar e ajustar' })
-    expect(within(tools).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Wiki', 'Tutoriais', 'Ajustes'])
+    expect(within(tools).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Wiki', 'Tutoriais', 'Patch notes', 'Ajustes'])
     // Destino novo na grade sem grupo aqui some do celular (Ginasios, 23/10/2026).
     const noGuia = [...social.querySelectorAll('button'), ...tools.querySelectorAll('button')].map(b => b.getAttribute('aria-label'))
     expect(noGuia.sort()).toEqual(destinosDaGrade().map(d => d.label).sort())

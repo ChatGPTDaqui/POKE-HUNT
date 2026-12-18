@@ -106,6 +106,15 @@ button.pf-selo:hover { border-color: var(--color-gold); }
 }
 @keyframes pf-respira { 50% { transform: translateY(-.12em); } }
 
+.pf-cartao > .pf-ajustes {
+  position: absolute; top: .3em; right: 3em; z-index: 2; /* o canto e do X da janela */
+  display: grid; place-items: center; width: 2.2em; height: 2.2em; min-width: 40px; min-height: 40px;
+  border: 0; border-radius: 50%; background: transparent; color: var(--color-menu-muted);
+  font-size: 1em; cursor: var(--cursor-clicavel); transition: color .15s, transform .25s;
+}
+.pf-ajustes svg { font-size: 1.35em; }
+.pf-cartao > .pf-ajustes:hover { color: var(--color-menu-ink); transform: rotate(30deg); }
+
 /* ---------- Números grandes ---------- */
 .pf-numeros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45em; }
 .pf-numero {

@@ -197,7 +197,7 @@ function buildBossHunts(): { maps: Record<string, HuntMapDef>; encounters: Recor
     encounters[encId] = {
       id: encId, speciesId, minLevel: BOSS_LEVEL, maxLevel: BOSS_LEVEL,
       aggroRadius: 175, wanderRadius: 60, weight: 1,
-      rarity: BOSS_RARITY, ivs: BOSS_IVS,
+      rarity: BOSS_RARITY, ivs: BOSS_IVS, chefe: true,
     }
     maps[mapId] = {
       id: mapId,
