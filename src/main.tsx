@@ -12,6 +12,7 @@ import './index.css'
 // A fonte pixel do campo e desenhada no canvas, que nao espera a fonte: pedir
 // o carregamento cedo evita os primeiros numeros sairem em monospace.
 void document.fonts?.load('700 12px "Pixelify Sans"')
+void document.fonts?.load('700 12px "Poke Digitos"', '0123456789')
 import App from './App.tsx'
 import { ThemeProvider } from '@/components/game/ThemeProvider'
 import { iniciarTraducao } from '@/features/traducao/traducaoNaTela'
