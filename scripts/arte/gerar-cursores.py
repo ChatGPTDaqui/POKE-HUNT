@@ -1,7 +1,7 @@
 """Gera src/cursores.css: seta pixel art de Poke Bola (normal, clicavel, bloqueado).
 Cada cursor e um PNG 32x32 desenhado pixel a pixel (sem ampliar), embutido como data URI.
 Rodar: python scripts/arte/gerar-cursores.py"""
-import base64, io, math, os
+import base64, io, os
 from PIL import Image, ImageDraw
 
 N = 32
@@ -53,26 +53,6 @@ def seta(paleta):
     ao_redor(img, CONTORNO)
     return img
 
-def bola(img, cx, cy, r=5.6):
-    o = img.load()
-    for y in range(N):
-        for x in range(N):
-            dx, dy = x + .5 - cx, y + .5 - cy
-            d = math.hypot(dx, dy)
-            if d > r: continue
-            if d > r - 1.1: o[x, y] = CONTORNO; continue
-            if abs(dy) <= 0.9: o[x, y] = CONTORNO; continue
-            topo = dy < 0
-            cor = VERM if topo else CREME
-            if dx + dy < -4.2 and topo: cor = VERM_LUZ         # brilho no alto-esquerda
-            elif dx + dy > 4.0: cor = VERM_SOMBRA if topo else CREME_SOMBRA
-            o[x, y] = cor
-    for y in range(N):                                           # botao central
-        for x in range(N):
-            d = math.hypot(x + .5 - cx, y + .5 - cy)
-            if d <= 2.1: o[x, y] = CONTORNO
-            if d <= 1.2: o[x, y] = CREME_LUZ
-
 def uri(img):
     b = io.BytesIO(); img.save(b, 'PNG', optimize=True)
     return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
@@ -81,9 +61,7 @@ def com_halo(img):
     ao_redor(img, HALO); return img
 
 normal = com_halo(seta((VERM, VERM_LUZ, VERM_SOMBRA, CREME, CREME_LUZ, CREME_SOMBRA)))
-clic = seta((VERM, VERM_LUZ, VERM_SOMBRA, CREME, CREME_LUZ, CREME_SOMBRA))
-bola(clic, 23, 23)
-clicavel = com_halo(clic)
+clicavel = normal  # sem bolinha ao lado: o estado clicavel usa a mesma seta
 bloqueado = com_halo(seta((CINZA, CINZA_LUZ, CINZA_SOMBRA, CINZA, CINZA_LUZ, CINZA_SOMBRA)))
 css = f"""/* GERADO por scripts/arte/gerar-cursores.py: nao editar a mao.
    Seta pixel art de Poke Bola, 32x32 desenhada pixel a pixel. Ponta no pixel 2,2 (hotspot 2 2).
