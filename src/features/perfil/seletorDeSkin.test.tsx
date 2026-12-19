@@ -35,8 +35,8 @@ describe('skins do treinador em campo', () => {
 
   it('toda skin do catalogo tem Walk e Idle em assets/', () => {
     for (const s of SKINS_DO_TREINADOR) {
-      expect(existsSync(folhaDaSkin(s.id, 'Walk')), s.id).toBe(true)
-      expect(existsSync(folhaDaSkin(s.id, 'Idle')), s.id).toBe(true)
+      expect(existsSync(folhaDaSkin(s.id, 'Walk').split('?')[0]), s.id).toBe(true)
+      expect(existsSync(folhaDaSkin(s.id, 'Idle').split('?')[0]), s.id).toBe(true)
     }
   })
 

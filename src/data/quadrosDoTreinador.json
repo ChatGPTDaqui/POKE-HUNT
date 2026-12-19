@@ -5,7 +5,8 @@
     "footX": 56,
     "footY": 118,
     "bodyHeight": 114,
-    "walkFrames": 4
+    "walkFrames": 4,
+    "versao": "66afd9c306"
   },
   "cynthia": {
     "frameWidth": 111,
@@ -13,7 +14,8 @@
     "footX": 55,
     "footY": 116,
     "bodyHeight": 112,
-    "walkFrames": 4
+    "walkFrames": 4,
+    "versao": "cf4c8c07d9"
   },
   "lance": {
     "frameWidth": 119,
@@ -21,7 +23,8 @@
     "footX": 59,
     "footY": 121,
     "bodyHeight": 115,
-    "walkFrames": 4
+    "walkFrames": 4,
+    "versao": "0d58af5052"
   },
   "may": {
     "frameWidth": 121,
@@ -29,7 +32,8 @@
     "footX": 60,
     "footY": 120,
     "bodyHeight": 111.5,
-    "walkFrames": 4
+    "walkFrames": 4,
+    "versao": "b43a9b0455"
   },
   "dawn": {
     "frameWidth": 113,
@@ -37,7 +41,8 @@
     "footX": 56,
     "footY": 120,
     "bodyHeight": 114.5,
-    "walkFrames": 4
+    "walkFrames": 4,
+    "versao": "8017ab635b"
   },
   "carvalho": {
     "frameWidth": 105,
@@ -45,7 +50,8 @@
     "footX": 52,
     "footY": 120,
     "bodyHeight": 115,
-    "walkFrames": 4
+    "walkFrames": 4,
+    "versao": "17cedc3e92"
   },
   "jessie": {
     "frameWidth": 127,
@@ -53,7 +59,8 @@
     "footX": 63,
     "footY": 117,
     "bodyHeight": 110.5,
-    "walkFrames": 4
+    "walkFrames": 4,
+    "versao": "06201c497e"
   },
   "red": {
     "frameWidth": 111,
@@ -61,7 +68,8 @@
     "footX": 55,
     "footY": 120,
     "bodyHeight": 116,
-    "walkFrames": 4
+    "walkFrames": 4,
+    "versao": "131f41fafb"
   },
   "misty": {
     "frameWidth": 115,
@@ -69,7 +77,8 @@
     "footX": 57,
     "footY": 129,
     "bodyHeight": 116,
-    "walkFrames": 4
+    "walkFrames": 4,
+    "versao": "6fe80ea408"
   },
   "brock": {
     "frameWidth": 109,
@@ -77,6 +86,7 @@
     "footX": 54,
     "footY": 119,
     "bodyHeight": 115.5,
-    "walkFrames": 4
+    "walkFrames": 4,
+    "versao": "b93d5d5f10"
   }
 }

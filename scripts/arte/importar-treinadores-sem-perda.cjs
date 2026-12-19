@@ -7,6 +7,7 @@
 // O passo agora e DESENHADO em cada direcao: nada de perna gerada ou vista
 // espelhada. O importador so tira o verde, recorta e alinha, sem reamostrar.
 // Uso: node scripts/arte/importar-treinadores-sem-perda.cjs
+const { createHash } = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
 const { PNG } = require('pngjs')
@@ -92,6 +93,14 @@ function corposPorCelula(png) {
     id++
   }
   return { rotulo, celulas }
+}
+
+/**
+ * Vai no endereco da folha (`folhaDaSkin`). Sem ela o navegador usa a folha
+ * antiga guardada com a geometria nova, e o boneco sai cortado (18/12/2026).
+ */
+function versaoDaArte(walk, idle) {
+  return createHash('sha256').update(walk.data).update(idle.data).digest('hex').slice(0, 10)
 }
 
 function recortar(fonte) {
@@ -180,7 +189,8 @@ function recortar(fonte) {
     }
     return out
   }
-  return { walk: folha(4), idle: folha(2), geometry: { frameWidth, frameHeight, footX, footY, bodyHeight, walkFrames: 4 } }
+  const walk = folha(4), idle = folha(2)
+  return { walk, idle, geometry: { frameWidth, frameHeight, footX, footY, bodyHeight, walkFrames: 4, versao: versaoDaArte(walk, idle) } }
 }
 
 /** Foto de perfil a partir do quadro parado de frente: corpo inteiro e rosto. */
@@ -221,5 +231,5 @@ function main() {
   }
   fs.writeFileSync(path.join(root, 'src/data/quadrosDoTreinador.json'), JSON.stringify(geometry, null, 2) + '\n')
 }
-module.exports = { recortar }
+module.exports = { recortar, versaoDaArte }
 if (require.main === module) main()
