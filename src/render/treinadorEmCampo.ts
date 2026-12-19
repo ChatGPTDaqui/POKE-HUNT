@@ -10,11 +10,9 @@
 // cortando caminho em linha reta, ele atravessaria parede e virava junto com
 // cada meia-volta do POKE.
 //
-// Skins (12/10): recortes RGBA em resolução original, passos originais
-// por direção, sem paleta reduzida ou pernas redesenhadas. Geometria por skin.
-// O porte continua ~30 px de mundo; a redução acontece só ao desenhar.
-// Idle usa o quadro mais ereto da fonte (pes juntos, corpo alto): nao ha idle
-// dedicado na arte recebida. Vistas ausentes continuam reutilizadas/espelhadas.
+// Skins (19/12/2026): folhas com 8 direcoes e passo desenhado, recortadas na
+// resolucao original por scripts/arte/importar-treinadores-sem-perda.cjs. A
+// reducao pro porte de mundo acontece so ao desenhar. Parado usa o quadro em pe.
 //
 // MOVIMENTO SEM PIXEL NOVO (29/10/2026, pedido do dono: "sensacao de
 // movimento"). A arte nao tem respiracao nem arremesso, e redesenhar quebraria
@@ -589,30 +587,9 @@ export class TreinadorEmCampo {
     if (pose.giro) ctx.rotate(pose.giro)
     ctx.scale(pose.sx, pose.sy)
     const sx0 = (quadro % passo) * frameWidth, sy0 = linha * frameHeight
-    if (anim === 'Walk' && !a) {
-      // CAMINHADA DE VERDADE (12/12/2026, pedido do dono). A folha tem 4
-      // quadros de passo, mas reduzida de ~210 px pra ~30 px a diferenca entre
-      // as pernas some e o boneco parecia deslizar. As PERNAS (abaixo do
-      // quadril) sao desenhadas em fatia propria, balancando para frente e para
-      // tras no ritmo do passo; o tronco ginga levemente ao contrario.
-      const quadril = Math.round(footY - bodyHeight * 0.36)
-      const fase = Math.sin(progresso * Math.PI * 2)
-      ctx.save()
-      ctx.rotate(-fase * 0.035)
-      ctx.drawImage(img, sx0, sy0, frameWidth, quadril, -footX * scale, -footY * scale, frameWidth * scale, quadril * scale)
-      ctx.restore()
-      const yQuadril = (quadril - footY) * scale
-      ctx.save()
-      ctx.translate(0, yQuadril)
-      ctx.transform(1, 0, fase * 0.45, 1, 0, 0)
-      ctx.drawImage(
-        img, sx0, sy0 + quadril, frameWidth, frameHeight - quadril,
-        -footX * scale, 0, frameWidth * scale, (frameHeight - quadril) * scale,
-      )
-      ctx.restore()
-    } else {
-      ctx.drawImage(img, sx0, sy0, frameWidth, frameHeight, -footX * scale, -footY * scale, frameWidth * scale, frameHeight * scale)
-    }
+    // O passo e DESENHADO na folha desde 19/12/2026. Antes as pernas eram
+    // inclinadas aqui por codigo, porque a arte antiga quase nao as mexia.
+    ctx.drawImage(img, sx0, sy0, frameWidth, frameHeight, -footX * scale, -footY * scale, frameWidth * scale, frameHeight * scale)
     ctx.restore()
     ctx.imageSmoothingEnabled = suave
     ctx.imageSmoothingQuality = qualidade

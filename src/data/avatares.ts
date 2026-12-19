@@ -30,6 +30,8 @@ export const AVATARES: readonly AvatarDef[] = [
   { id: 'ash', nome: 'Ash' },
   // PH-550: o desenho e os jogos.
   { id: 'misty', nome: 'Misty' },
+  // A Misty das primeiras temporadas; arte da skin de campo (treinadores-de-campo.json).
+  { id: 'misty-classica', nome: 'Misty (clássica)' },
   { id: 'brock', nome: 'Brock' },
   { id: 'jessie', nome: 'Jessie' },
   { id: 'james', nome: 'James' },

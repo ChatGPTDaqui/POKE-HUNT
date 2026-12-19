@@ -3,6 +3,11 @@
 import type { Dicionario } from '../tradutor'
 
 const ES: Dicionario = {
+  "Treinadores com passo novo, Misty e Brock": "Entrenadores con paso nuevo, Misty y Brock",
+  "Todos os treinadores em campo têm sprites de caminhada novas, com passos desenhados nas # direções.": "Todos los entrenadores en el campo tienen sprites de caminata nuevos, con pasos dibujados en las # direcciones.",
+  "Novas skins no Perfil: Brock, para quem conquista uma insígnia de ginásio, e Misty, para quem tem um Psyduck nível #.": "Nuevas skins en el Perfil: Brock, para quien consigue una medalla de gimnasio, y Misty, para quien tiene un Psyduck de nivel #.",
+  "A Misty clássica também chegou às fotos de perfil.": "La Misty clásica también llegó a las fotos de perfil.",
+  "Misty (clássica)": "Misty (clásica)",
   "Raridade à vista, golpes de dois turnos e recompensas no chão": "Rareza a la vista, movimientos de dos turnos y recompensas en el suelo",
   "As molduras dos POKES foram refeitas: quanto mais raro, mais brilho. Ultra, Lendário e Mítico têm a moldura em movimento.": "Los marcos de los POKES se rehicieron: cuanto más raro, más brillo. Ultra, Legendario y Mítico tienen el marco en movimiento.",
   "No Mercado e no perfil, o fundo do POKE mostra a raridade de longe.": "En el Mercado y en el perfil, el fondo del POKE muestra la rareza desde lejos.",
