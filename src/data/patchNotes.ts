@@ -13,6 +13,16 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.42',
+    date: '2026-12-19',
+    title: 'Treinadores com passo novo, Misty e Brock',
+    highlights: [
+      'Todos os treinadores em campo têm sprites de caminhada novas, com passos desenhados nas 8 direções.',
+      'Novas skins no Perfil: Brock, para quem conquista uma insígnia de ginásio, e Misty, para quem tem um Psyduck nível 100.',
+      'A Misty clássica também chegou às fotos de perfil.',
+    ],
+  },
+  {
     version: '9.41',
     date: '2026-12-18',
     title: 'Raridade à vista, golpes de dois turnos e recompensas no chão',

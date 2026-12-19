@@ -1,66 +1,82 @@
 {
   "mochila": {
-    "frameWidth": 161,
-    "frameHeight": 213,
-    "footX": 80,
-    "footY": 201,
-    "bodyHeight": 178,
+    "frameWidth": 113,
+    "frameHeight": 134,
+    "footX": 56,
+    "footY": 118,
+    "bodyHeight": 114,
     "walkFrames": 4
   },
   "cynthia": {
-    "frameWidth": 209,
-    "frameHeight": 211,
-    "footX": 104,
-    "footY": 199,
-    "bodyHeight": 183,
+    "frameWidth": 111,
+    "frameHeight": 132,
+    "footX": 55,
+    "footY": 116,
+    "bodyHeight": 112,
     "walkFrames": 4
   },
   "lance": {
-    "frameWidth": 217,
-    "frameHeight": 236,
-    "footX": 108,
-    "footY": 223,
-    "bodyHeight": 201,
+    "frameWidth": 119,
+    "frameHeight": 136,
+    "footX": 59,
+    "footY": 121,
+    "bodyHeight": 115,
     "walkFrames": 4
   },
   "may": {
-    "frameWidth": 203,
-    "frameHeight": 242,
-    "footX": 101,
-    "footY": 229,
-    "bodyHeight": 204.5,
+    "frameWidth": 121,
+    "frameHeight": 135,
+    "footX": 60,
+    "footY": 120,
+    "bodyHeight": 111.5,
     "walkFrames": 4
   },
   "dawn": {
-    "frameWidth": 207,
-    "frameHeight": 266,
-    "footX": 103,
-    "footY": 252,
-    "bodyHeight": 227,
+    "frameWidth": 113,
+    "frameHeight": 135,
+    "footX": 56,
+    "footY": 120,
+    "bodyHeight": 114.5,
     "walkFrames": 4
   },
   "carvalho": {
-    "frameWidth": 133,
-    "frameHeight": 202,
-    "footX": 66,
-    "footY": 190,
-    "bodyHeight": 166,
+    "frameWidth": 105,
+    "frameHeight": 135,
+    "footX": 52,
+    "footY": 120,
+    "bodyHeight": 115,
     "walkFrames": 4
   },
   "jessie": {
-    "frameWidth": 207,
-    "frameHeight": 211,
-    "footX": 103,
-    "footY": 199,
-    "bodyHeight": 175,
+    "frameWidth": 127,
+    "frameHeight": 133,
+    "footX": 63,
+    "footY": 117,
+    "bodyHeight": 110.5,
     "walkFrames": 4
   },
   "red": {
-    "frameWidth": 183,
-    "frameHeight": 256,
-    "footX": 91,
-    "footY": 243,
-    "bodyHeight": 223,
+    "frameWidth": 111,
+    "frameHeight": 135,
+    "footX": 55,
+    "footY": 120,
+    "bodyHeight": 116,
+    "walkFrames": 4
+  },
+  "misty": {
+    "frameWidth": 115,
+    "frameHeight": 144,
+    "footX": 57,
+    "footY": 129,
+    "bodyHeight": 116,
+    "walkFrames": 4
+  },
+  "brock": {
+    "frameWidth": 109,
+    "frameHeight": 134,
+    "footX": 54,
+    "footY": 119,
+    "bodyHeight": 115.5,
     "walkFrames": 4
   }
 }

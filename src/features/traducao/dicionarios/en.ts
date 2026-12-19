@@ -3,6 +3,11 @@
 import type { Dicionario } from '../tradutor'
 
 const EN: Dicionario = {
+  "Treinadores com passo novo, Misty e Brock": "Trainers with a new walk, Misty and Brock",
+  "Todos os treinadores em campo têm sprites de caminhada novas, com passos desenhados nas # direções.": "All trainers on the field have new walking sprites, with steps drawn in all # directions.",
+  "Novas skins no Perfil: Brock, para quem conquista uma insígnia de ginásio, e Misty, para quem tem um Psyduck nível #.": "New skins in the Profile: Brock, for those who earn a gym badge, and Misty, for those who have a level # Psyduck.",
+  "A Misty clássica também chegou às fotos de perfil.": "Classic Misty is also available as a profile picture.",
+  "Misty (clássica)": "Misty (classic)",
   "Raridade à vista, golpes de dois turnos e recompensas no chão": "Rarity on display, two-turn moves and rewards on the ground",
   "As molduras dos POKES foram refeitas: quanto mais raro, mais brilho. Ultra, Lendário e Mítico têm a moldura em movimento.": "POKE frames were redone: the rarer, the brighter. Ultra, Legendary and Mythic have a moving frame.",
   "No Mercado e no perfil, o fundo do POKE mostra a raridade de longe.": "In the Market and in the profile, the POKE's background shows its rarity from afar.",

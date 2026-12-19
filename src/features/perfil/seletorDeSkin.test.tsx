@@ -28,7 +28,7 @@ describe('skins do treinador em campo', () => {
     // testes de troca abaixo nao sao sobre o cadeado (ele tem teste proprio).
     useConquistasStore.setState({
       carregado: true,
-      desbloqueadas: { assistente_do_professor: 'x', decolando_de_novo: 'x', campeao: 'x', mestre_pokemon: 'x' },
+      desbloqueadas: { assistente_do_professor: 'x', decolando_de_novo: 'x', campeao: 'x', mestre_pokemon: 'x', primeira_insignia: 'x', psyduck_nunca_evolui: 'x' },
     })
   })
   afterEach(cleanup)
@@ -40,9 +40,9 @@ describe('skins do treinador em campo', () => {
     }
   })
 
-  it('oferece as três novas skins e recorta somente um quadro na prévia', () => {
+  it('oferece as skins liberadas e recorta somente um quadro na prévia', () => {
     render(<SeletorDeSkin userId={EU} />)
-    for (const [id, nome] of [['carvalho', 'Professor Carvalho'], ['jessie', 'Jessie'], ['red', 'Red']]) {
+    for (const [id, nome] of [['carvalho', 'Professor Carvalho'], ['jessie', 'Jessie'], ['red', 'Red'], ['misty', 'Misty'], ['brock', 'Brock']]) {
       const button = screen.getByRole('button', { name: nome })
       const g = quadroDaSkin(id)
       expect(button.querySelector('svg')!.getAttribute('viewBox')).toBe(`0 0 ${g.frameWidth} ${g.frameHeight}`)
