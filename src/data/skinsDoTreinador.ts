@@ -59,7 +59,9 @@ export function skinValida(id: string | null | undefined): string {
 }
 
 export function folhaDaSkin(id: string, anim: 'Walk' | 'Idle'): string {
-  return `assets/treinadores/campo/${skinValida(id)}/${anim}-Anim.png`
+  // `?v=`: a arte troca mantendo o nome, e /assets/* fica em cache por ate 7 dias
+  // (public/_headers). Folha e geometria precisam mudar juntas.
+  return `assets/treinadores/campo/${skinValida(id)}/${anim}-Anim.png?v=${quadroDaSkin(id).versao}`
 }
 
 export function quadroDaSkin(id: string) {

@@ -10,11 +10,13 @@
 // Detector: a coluna de pixels opacos mais a esquerda/direita de um quadro e,
 // num corpo inteiro, uma ponta de braco ou casaco (poucas dezenas de pixels).
 // Uma coluna com mais que o limite e um corte reto.
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { PNG } from 'pngjs'
 import quadros from '../../src/data/quadrosDoTreinador.json'
+import { folhaDaSkin } from '../../src/data/skinsDoTreinador'
 
 const RAIZ = join(__dirname, '..', '..')
 // Folga acima do maior valor "natural" medido (35 px: braco estendido).
@@ -92,4 +94,17 @@ describe('contorno escuro e fundo limpo das skins', () => {
       expect(verdes, `${skin}: sobrou fundo verde`).toBe(0)
     }
   })
+})
+
+// 18/12/2026: a 9.42 trocou a arte mantendo o endereco; quem tinha a folha
+// antiga em cache via so a cabeca do boneco, recortada com a geometria nova.
+describe('endereco da folha muda junto com a arte', () => {
+  for (const [skin, g] of Object.entries(quadros)) {
+    it(`${skin}: a versao do endereco e a da arte versionada`, () => {
+      const hash = createHash('sha256')
+      for (const anim of ['Walk', 'Idle']) hash.update(PNG.sync.read(readFileSync(join(RAIZ, `assets/treinadores/campo/${skin}/${anim}-Anim.png`))).data)
+      expect(g.versao).toBe(hash.digest('hex').slice(0, 10))
+      expect(folhaDaSkin(skin, 'Walk').endsWith(`/${skin}/Walk-Anim.png?v=${g.versao}`)).toBe(true)
+    })
+  }
 })
