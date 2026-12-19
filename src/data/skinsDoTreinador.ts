@@ -38,6 +38,8 @@ export const SKINS_DO_TREINADOR: readonly SkinDoTreinador[] = [
   { id: 'dawn', nome: 'Dawn', desbloqueio: { t: 'gratis' } },
   { id: 'carvalho', nome: 'Professor Carvalho', desbloqueio: { t: 'conquista', id: 'assistente_do_professor', dica: 'Registre 100 espécies na Pokédex.' } },
   { id: 'jessie', nome: 'Jessie', desbloqueio: { t: 'conquista', id: 'decolando_de_novo', dica: 'Conquista secreta da Equipe Rocket.' } },
+  { id: 'brock', nome: 'Brock', desbloqueio: { t: 'conquista', id: 'primeira_insignia', dica: 'Conquiste uma insígnia de ginásio.' } },
+  { id: 'misty', nome: 'Misty', desbloqueio: { t: 'conquista', id: 'psyduck_nunca_evolui', dica: 'Tenha um Psyduck nível 100.' } },
   { id: 'lance', nome: 'Lance', desbloqueio: { t: 'conquista', id: 'campeao', dica: 'Vença o Campeão Lance.' } },
   { id: 'cynthia', nome: 'Cynthia', desbloqueio: { t: 'conquista', id: 'mestre_pokemon', dica: 'Conquiste a platina: Mestre Pokémon.' } },
 ]

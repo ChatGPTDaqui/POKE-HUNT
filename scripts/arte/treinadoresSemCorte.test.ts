@@ -77,17 +77,19 @@ describe('skins de treinador em campo', () => {
   })
 })
 
-describe('contorno preto das skins', () => {
-  it('todo quadro tem borda preta opaca em volta do corpo', () => {
+describe('contorno escuro e fundo limpo das skins', () => {
+  it('todo boneco tem contorno escuro e nenhum resto do verde da fonte', () => {
     for (const skin of Object.keys(quadros)) {
       const { frameWidth: fw, frameHeight: fh } = quadros[skin as keyof typeof quadros]
       const p = PNG.sync.read(readFileSync(join(RAIZ, `assets/treinadores/campo/${skin}/Idle-Anim.png`)))
-      let pretos = 0
+      let pretos = 0, verdes = 0
       for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
         const i = (y * p.width + x) * 4
-        if (p.data[i + 3] === 255 && p.data[i] + p.data[i + 1] + p.data[i + 2] <= 3) pretos++
+        if (p.data[i + 3] === 255 && p.data[i] + p.data[i + 1] + p.data[i + 2] <= 150) pretos++
+        if (p.data[i + 3] > 0 && p.data[i + 1] - Math.max(p.data[i], p.data[i + 2]) > 150) verdes++
       }
-      expect(pretos, `${skin}: o primeiro quadro nao tem contorno preto`).toBeGreaterThan(200)
+      expect(pretos, `${skin}: o primeiro quadro nao tem contorno escuro`).toBeGreaterThan(200)
+      expect(verdes, `${skin}: sobrou fundo verde`).toBe(0)
     }
   })
 })

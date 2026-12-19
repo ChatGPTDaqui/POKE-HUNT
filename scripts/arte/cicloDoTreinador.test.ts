@@ -1,8 +1,8 @@
 // Ciclo de caminhada das skins (29/10/2026, "sensacao de movimento").
 //
 // Antes da estabilizacao, a cabeca pulava ate 13 px (de ~220) entre dois
-// quadros seguidos — o passo "soluçava". O importador agora alinha cada quadro
-// pelo centro de massa; este teste segura o pulo abaixo de 5% da altura do
+// quadros seguidos — o passo "soluçava". O importador alinha cada passo
+// pela cabeca do quadro em pe; este teste segura o pulo abaixo de 5% da altura do
 // corpo em toda linha de toda skin.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -47,9 +47,9 @@ describe('ciclo de caminhada sem soluço', () => {
   }
 })
 
-// "Efeito de andar de verdade" (10/11/2026): na arte de origem as pernas quase
-// nao mudavam entre os quadros e o boneco deslizava. O ciclo e gerado: tronco e
-// cabeca identicos nos 4 quadros, e as pernas mudam de um quadro pro seguinte.
+// Desde 19/12/2026 o passo vem DESENHADO da fonte: em pe, passo, em pe, passo
+// com o outro pe. O quadro em pe se repete igual e os dois passos sao diferentes
+// dele e entre si — folha com o mesmo passo duas vezes faz o boneco mancar.
 function diferenca(skin: string, r: number, a: number, b: number, deY: number, ateY: number, p: PNG): number {
   const g = quadros[skin as keyof typeof quadros]
   let n = 0
@@ -63,7 +63,7 @@ function diferenca(skin: string, r: number, a: number, b: number, deY: number, a
 
 describe('ciclo de caminhada com passo', () => {
   for (const skin of Object.keys(quadros)) {
-    it(`${skin}: 4 quadros, tronco parado e pernas que alternam em toda direção`, () => {
+    it(`${skin}: em pé, passo, em pé, passo com o outro pé, em toda direção`, () => {
       const g = quadros[skin as keyof typeof quadros]
       expect(g.walkFrames).toBe(4)
       const p = PNG.sync.read(readFileSync(join(RAIZ, `assets/treinadores/campo/${skin}/Walk-Anim.png`)))
@@ -71,9 +71,10 @@ describe('ciclo de caminhada com passo', () => {
       // Um pe de ~1 px de mundo de largura por ~2 de altura, na resolucao da fonte.
       const minimo = (g.bodyHeight / 30) ** 2 * 2
       for (let r = 0; r < 8; r++) {
-        for (let q = 1; q < 4; q++) expect(diferenca(skin, r, 0, q, 0, quadril, p), `${skin} linha ${r}: tronco mudou no quadro ${q}`).toBe(0)
-        const mexe = [0, 1, 2, 3].filter((q) => diferenca(skin, r, q, (q + 1) % 4, quadril, g.frameHeight, p) > minimo)
-        expect(mexe.length, `${skin} linha ${r}: pernas paradas`).toBeGreaterThanOrEqual(2)
+        expect(diferenca(skin, r, 0, 2, 0, g.frameHeight, p), `${skin} linha ${r}: em pé mudou`).toBe(0)
+        for (const [a, b] of [[0, 1], [0, 3], [1, 3]]) {
+          expect(diferenca(skin, r, a, b, quadril, g.frameHeight, p), `${skin} linha ${r}: pernas iguais em ${a} e ${b}`).toBeGreaterThan(minimo)
+        }
       }
     })
   }

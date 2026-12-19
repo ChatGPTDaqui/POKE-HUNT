@@ -45,3 +45,10 @@ Manter em prévia até o teste do dono. Não promover.
 
 Para reproduzir: node scripts/arte/importar-treinadores-sem-perda.cjs; validar com
 node --test scripts/arte/verificar-recortes-treinadores.cjs.
+
+## Substituído em 19/12/2026
+
+As fontes passaram a ter 8 direções e passo desenhado, sobre verde liso (4×8). O
+importador só tira o verde, recorta e alinha pela cabeça; não há mais perna gerada,
+vista espelhada, mapa de linhas nem contorno acrescentado. Regras vigentes no
+cabeçalho de scripts/arte/importar-treinadores-sem-perda.cjs.
