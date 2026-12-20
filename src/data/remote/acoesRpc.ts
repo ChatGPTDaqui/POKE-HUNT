@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase'
 import { seSessaoAnteriorAoReset } from '@/lib/resetGlobal'
 import { chaveDaMissao } from '@/data/missoes'
 import { stoneItemId } from '@/data/stones'
+import { ESTRELA_DE_NATAL } from '@/data/eventoDeNatal'
 import type { ElementType } from '@/data/generated/types'
 import { mochilaCarregada, useMochilaStore } from '@/stores/mochilaStore'
 import { COLUNAS_DE_POKE, rowToPoke } from './playerMapper'
@@ -285,6 +286,16 @@ const DESPACHO: Record<string, Despacho> = {
       const ids = [a.itemId, a.itemAnterior].filter((i): i is string => typeof i === 'string')
       await Promise.all([...ids.map(refetchItem), refetchPoke(a.pokeUid as string)])
     },
+  },
+  // Evento de Natal. O sorteio fica gravado no servidor; quem le e mostra e
+  // features/bag/SorteioDeIvs.
+  sortearIvs: {
+    chamar: rpc('sortear_ivs', a => ({ p_poke_id: a.pokeUid })),
+    aoSucesso: async () => { await refetchItem(ESTRELA_DE_NATAL) },
+  },
+  resolverIvs: {
+    chamar: rpc('resolver_ivs', a => ({ p_poke_id: a.pokeUid, p_aceitar: a.aceitar })),
+    aoSucesso: async a => { if (a.aceitar) await refetchPoke(a.pokeUid as string) },
   },
   comprarItem: {
     chamar: rpc('comprar_item', (a) => ({ p_item_id: a.itemId, p_qtd: a.qtd })),

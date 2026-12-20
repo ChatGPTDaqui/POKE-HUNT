@@ -2,7 +2,7 @@
 // numa frase curta e o quanto ele é forte perto dos vizinhos de prateleira.
 // Só apresentação, derivada dos números reais do item (como data/itemInfo.ts):
 // reequilibrar a planilha muda a vitrine junto. Preço e compra são do servidor.
-import { SHOP_STOCK, getItem, type GeneratedItem } from '@/data/items'
+import { SHOP_STOCK, foraDoVenderTudo, getItem, type GeneratedItem } from '@/data/items'
 import type { StatusCondition } from '@/data/generated/types'
 
 export type Prateleira = 'captura' | 'cura' | 'reanimar' | 'status'
@@ -109,7 +109,7 @@ export function quantasDaPara(ouro: number, preco: number): number {
   return preco > 0 ? Math.floor(ouro / preco) : 0
 }
 
-/** Ouro de "vender tudo": o que não está trancado, sem os seguráveis. */
+/** Ouro de "vender tudo": o que não está trancado, sem os seguráveis e o item de evento. */
 export function valorDaMochila(
   items: Record<string, number>,
   trancados: Record<string, boolean>,
@@ -117,7 +117,7 @@ export function valorDaMochila(
 ): number {
   let total = 0
   for (const [id, qtd] of Object.entries(items)) {
-    if (qtd > 0 && !trancados[id] && getItem(id)?.kind !== 'held') total += qtd * precoDeVenda(id)
+    if (qtd > 0 && !trancados[id] && !foraDoVenderTudo(id)) total += qtd * precoDeVenda(id)
   }
   return total
 }

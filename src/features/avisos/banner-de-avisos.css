@@ -117,3 +117,108 @@
 @media (prefers-reduced-motion: reduce) {
   .banner-avisos-selo { animation: none; }
 }
+
+/* --- Evento de Natal (arte: scripts/arte/gerar-arte-de-natal.mjs) --- */
+.banner-natal-arte {
+  position: relative;
+  /* Mesma proporção da cena (480x208): ela aparece inteira, sem corte. */
+  aspect-ratio: 480 / 208;
+  overflow: hidden;
+  background: var(--banner-arte) center / 100% 100%;
+  image-rendering: pixelated;
+  border-bottom: var(--px) solid var(--moldura-tinta);
+}
+.banner-natal-selo {
+  top: 2.4em;
+  background: #c62828;
+}
+.banner-natal-poke {
+  position: absolute;
+  bottom: 5%;
+  width: auto;
+  transform: translateX(-50%);
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 0 rgb(60 76 140 / .45));
+}
+/* Pulso de luz em cima da estrela da árvore (240, 44 na cena). */
+.banner-natal-brilho {
+  position: absolute;
+  left: 50%;
+  top: 21.2%;
+  width: 24%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgb(255 244 180 / .75) 0%, rgb(255 214 90 / .28) 35%, transparent 68%);
+  animation: banner-natal-brilho 2.8s ease-in-out infinite;
+}
+.banner-natal-neve {
+  position: absolute;
+  /* Um ladrilho a mais em cima: a queda anda exatamente um ladrilho. */
+  inset: -120px 0 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 18px 22px, #fff 1px, transparent 1.6px),
+    radial-gradient(circle at 74px 61px, #fff 1px, transparent 1.6px),
+    radial-gradient(circle at 112px 12px, #fff 1.2px, transparent 1.8px),
+    radial-gradient(circle at 47px 98px, #fff 1px, transparent 1.6px),
+    radial-gradient(circle at 98px 104px, #fff 1.2px, transparent 1.8px);
+  background-size: 130px 120px;
+  opacity: .75;
+  animation: banner-natal-neve 9s linear infinite;
+}
+.banner-natal-neve-perto {
+  inset: -200px 0 0;
+  background-image:
+    radial-gradient(circle at 40px 30px, #fff 2px, transparent 2.8px),
+    radial-gradient(circle at 150px 120px, #fff 2.2px, transparent 3px),
+    radial-gradient(circle at 95px 175px, #fff 1.8px, transparent 2.6px);
+  background-size: 210px 200px;
+  opacity: .9;
+  animation: banner-natal-neve-perto 8s linear infinite;
+}
+.banner-natal-estrela {
+  flex-shrink: 0;
+  width: 4.2em;
+  height: 4.2em;
+  animation: banner-natal-estrela 3.2s ease-in-out infinite;
+}
+.banner-natal-passos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8em, 1fr));
+  gap: .45em;
+  font-size: .88em;
+}
+.banner-natal-passos > li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  align-content: start;
+  gap: .3em .5em;
+  padding: .5em .55em;
+  background: color-mix(in srgb, var(--moldura-luz) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--moldura-luz) 70%, transparent);
+}
+.banner-natal-passos .banner-avisos-versao { min-width: 1.7em; }
+.banner-natal-passos p {
+  grid-column: 1 / -1;
+  font-size: .92em;
+  line-height: 1.4;
+  color: var(--color-menu-muted);
+}
+@media (max-width: 520px) {
+  .banner-natal-estrela { width: 3.2em; height: 3.2em; }
+  .banner-natal-passos { grid-template-columns: 1fr 1fr; }
+  .banner-natal-passos > li:last-child { grid-column: 1 / -1; }
+}
+@keyframes banner-natal-neve { to { transform: translateY(120px); } }
+@keyframes banner-natal-neve-perto { to { transform: translateY(200px); } }
+@keyframes banner-natal-brilho { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes banner-natal-estrela { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) {
+  .banner-natal-neve, .banner-natal-brilho, .banner-natal-estrela { animation: none; }
+}
+/* O X flutua em cima do céu escuro: claro, com fundo, para não sumir. */
+:has(> .banner-natal-arte) > div > button[aria-label] {
+  color: #fff;
+  background: rgb(7 9 11 / .55);
+}

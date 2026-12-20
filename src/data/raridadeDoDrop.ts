@@ -14,6 +14,7 @@
 // As cores sao as da raridade de POKE (data/rarity.ts): o jogador ja aprendeu
 // que verde < azul < dourado, e o drop fala a mesma lingua.
 import { ITENS_SEGURAVEIS } from './itensSeguraveis'
+import { ITENS_DE_EVENTO } from './eventoDeNatal'
 import { RARITIES, type RarityKey } from './rarity'
 
 export type RaridadeDoDrop = 'comum' | 'incomum' | 'raro' | 'lendario'
@@ -32,6 +33,7 @@ const POR_ITEM: Record<string, RaridadeDoDrop> = {
 export function raridadeDoDrop(itemId: string): RaridadeDoDrop {
   if (/^tm_\d{2,3}$/.test(itemId)) return 'lendario'
   if (itemId in ITENS_SEGURAVEIS) return 'lendario' // de 1/3.000 pra cima
+  if (itemId in ITENS_DE_EVENTO) return 'lendario'
   if (itemId.startsWith('stone_')) return 'incomum'
   return POR_ITEM[itemId] ?? 'comum'
 }
