@@ -127,6 +127,13 @@ export function MundoTab() {
         A loja compra cada TM por 1.000 de ouro, mas não vende TMs. Negocie também no Mercado.
         As adaptações dos efeitos ao combate contínuo são explicadas na ficha de cada golpe.
       </WikiCard>
+      <WikiCard title="Estrela de Natal">
+        Item do evento de Natal de 2026. Ela sorteia de novo os 6 IVs de um POKE da sua equipe ou da Mochila.
+        Abra Itens na Mochila, toque na Estrela e escolha o POKE. Você compara os IVs novos com os antigos e decide com quais ficar.
+        A Estrela é gasta no sorteio, e o resultado fica guardado até você escolher, mesmo que feche o jogo.
+        Ela cai de qualquer POKE derrotado até 31 de dezembro, com chance de 1 em 9.500 (cinco vezes mais no Guardião e no Lord), nunca do farm offline.
+        Depois do evento ela continua funcionando e pode ser negociada no Mercado.
+      </WikiCard>
       <WikiCard title="Itens seguráveis">
         Cada POKE pode segurar um item, que dá um efeito enquanto ele luta e nunca se gasta. Entregue, troque ou
         tire quando quiser, até no meio da caçada, pela aba Seguráveis da Mochila ou pela ficha do POKE.

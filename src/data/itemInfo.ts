@@ -11,6 +11,7 @@
 // A frase da planilha continua aparecendo como primeira linha.
 import { SPECIAL_EVOLUTION_LEVEL, SPECIAL_EVOLUTION_STONE_COUNT } from './pokes'
 import type { AnyItem } from './items'
+import { natalAtivo } from './eventoDeNatal'
 import { NOME_DO_DEGRAU } from './itensSeguraveis'
 import { lugaresDoSeguravel } from './dropDeSeguraveis'
 import { nomeDoStatus } from './statusEffects'
@@ -86,6 +87,14 @@ export function infoDoItem(item: AnyItem): InfoDeItem {
     efeitos.push(`Raridade: ${NOME_DO_DEGRAU[item.degrau]}`)
     efeitos.push(`Cai em: ${lugaresDoSeguravel(item).join(', ')}`)
     efeitos.push('Um POKE segura um item por vez, e ele não se gasta. Não vale em PvP nem em ginásio.')
+  }
+
+  if (item.kind === 'evento') {
+    efeitos.push(natalAtivo()
+      ? 'Cai de qualquer POKE derrotado até 31 de dezembro. É muito rara; Guardian e Lord têm 5 vezes mais chance.'
+      : 'O evento de Natal acabou: ela não cai mais, mas continua funcionando.')
+    efeitos.push('Cada IV novo vai de 0 a 31. Lendários sempre saem com pelo menos 3 IVs perfeitos.')
+    efeitos.push('A Estrela é gasta no sorteio, mesmo que você mantenha os IVs antigos.')
   }
 
   if (item.kind === 'stone') {

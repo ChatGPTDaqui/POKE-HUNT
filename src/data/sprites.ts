@@ -76,6 +76,8 @@ const ITEM_ICON_IDS: Set<string> = new Set([
   // batendo exato antes de confiar no resto — nao e visual/palpite.
   // Varas: desenho proprio (18/12/2026), nao ha arte no pacote do Switch.
   'old_rod', 'good_rod', 'super_rod',
+  // Evento de Natal: scripts/arte/gerar-arte-de-natal.mjs.
+  'estrela_de_natal',
   'antidote', 'burn_heal', 'ice_heal', 'awakening', 'paralyze_heal', 'full_heal',
 ]);
 

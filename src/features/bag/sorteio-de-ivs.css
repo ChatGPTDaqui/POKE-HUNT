@@ -1,0 +1,12 @@
+/* Comparação de IVs da Estrela de Natal (SorteioDeIvs.tsx). */
+.sorteio-ivs { display: flex; flex-direction: column; gap: .5em; padding: .6em .7em; border-color: var(--id-gold); }
+.sorteio-ivs table { width: 100%; font-size: .88em; border-collapse: collapse; }
+.sorteio-ivs th { text-align: left; font-weight: 500; }
+.sorteio-ivs thead th { font-size: .85em; color: var(--color-menu-muted); }
+.sorteio-ivs :is(td, thead th:not(:first-child)) { text-align: right; font-variant-numeric: tabular-nums; }
+.sorteio-ivs :is(td, th) { padding: .18em .3em; }
+.sorteio-ivs tbody tr, .sorteio-ivs tfoot tr { border-top: 1px solid var(--color-menu-line); }
+.sorteio-ivs small { display: inline-block; min-width: 2.6em; }
+.sorteio-ivs tfoot { font-weight: 700; }
+.sorteio-ivs [data-dif='1'] td:last-child { color: color-mix(in srgb, var(--color-ok) 60%, var(--color-menu-ink)); }
+.sorteio-ivs [data-dif='-1'] td:last-child { color: var(--id-ember, #d9534f); }

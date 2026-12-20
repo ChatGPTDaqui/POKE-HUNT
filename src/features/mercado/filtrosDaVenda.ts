@@ -125,6 +125,7 @@ export function categoriasPresentes(ids: string[]): string[] {
 export const NOME_DA_CATEGORIA: Record<string, string> = {
   tm: 'TMs',
   held: 'Seguráveis',
+  evento: 'Evento',
   ball: 'Bolas',
   potion: 'Poções',
   revive: 'Revives',
