@@ -4409,16 +4409,16 @@ export type Database = {
         Args: { p_anuncio_id: string; p_para_id?: string; p_price?: number }
         Returns: Json
       }
+      resolver_ivs: {
+        Args: { p_aceitar: boolean; p_poke_id: string }
+        Returns: Json
+      }
       responder_oferta: {
         Args: { p_aceitar: boolean; p_oferta_id: string }
         Returns: Json
       }
       responder_pedido_amizade: {
         Args: { p_aceitar: boolean; p_mensagem_id: string }
-        Returns: Json
-      }
-      resolver_ivs: {
-        Args: { p_aceitar: boolean; p_poke_id: string }
         Returns: Json
       }
       salvar_preset_pvp: {
@@ -9068,16 +9068,16 @@ export type Database = {
         Args: { p_anuncio_id: string; p_para_id?: string; p_price?: number }
         Returns: Json
       }
+      resolver_ivs: {
+        Args: { p_aceitar: boolean; p_poke_id: string }
+        Returns: Json
+      }
       responder_oferta: {
         Args: { p_aceitar: boolean; p_oferta_id: string }
         Returns: Json
       }
       responder_pedido_amizade: {
         Args: { p_aceitar: boolean; p_mensagem_id: string }
-        Returns: Json
-      }
-      resolver_ivs: {
-        Args: { p_aceitar: boolean; p_poke_id: string }
         Returns: Json
       }
       salvar_preset_pvp: {
