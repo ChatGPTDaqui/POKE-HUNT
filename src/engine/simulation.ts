@@ -1402,7 +1402,7 @@ export function handleEnemyDefeated(
 
   const loot = awardKillLoot(world.rng, gameState, enemy, world.mapDef!, lootAtivo(world.sala, world.mapDef!.itemDrops), pedraTematicaDaSala(world.sala), Boolean(world.salaSobAutoridade),
     // Item seguravel so cai jogando: o bau offline nao sorteia.
-    { sala: opts.offline ? null : world.sala?.chave, ouro: efeitoNaMao?.ouro })
+    { sala: opts.offline ? null : world.sala?.chave, ouro: efeitoNaMao?.ouro, evento: !opts.offline })
   // Champion Lance (data/nightmareMaps.ts) proibe captura explicitamente —
   // seu `noCatch` e o unico lugar que isso e setado.
   //

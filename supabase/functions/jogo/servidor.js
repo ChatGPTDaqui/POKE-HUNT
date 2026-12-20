@@ -67071,6 +67071,33 @@ function itemSeguravel(id) {
 	return id ? ITENS_SEGURAVEIS[id] ?? null : null;
 }
 //#endregion
+//#region src/data/eventoDeNatal.ts
+var PRECO_VENDA_EVENTO = 2e3;
+var ESTRELA_DE_NATAL = "estrela_de_natal";
+var ITENS_DE_EVENTO = { [ESTRELA_DE_NATAL]: {
+	id: ESTRELA_DE_NATAL,
+	name: "Estrela de Natal",
+	kind: "evento",
+	description: "Sorteia de novo os 6 IVs de um POKE. Você vê o resultado e escolhe com quais ficar.",
+	sellPrice: PRECO_VENDA_EVENTO
+} };
+/** Por POKE derrotado, em qualquer caçada. O bau offline nao sorteia. */
+var CHANCE_DA_ESTRELA = 1 / 9500;
+/** Fim de 31/12/2026 no horario de Brasilia. */
+var FIM_DO_NATAL_MS = Date.parse("2027-01-01T00:00:00-03:00");
+function natalAtivo(agoraMs = Date.now()) {
+	return agoraMs < FIM_DO_NATAL_MS;
+}
+/**
+* Sorteia a Estrela de um abate. Sequencia PROPRIA derivada do estado do RNG do
+* mundo (como `sortearSeguravel`): nao desloca captura, IV, shiny nem combate.
+*/
+function sortearEstrela(protetor, estadoRng, agoraMs) {
+	if (!natalAtivo(agoraMs)) return null;
+	const chance = CHANCE_DA_ESTRELA * (protetor ? 5 : 1);
+	return nextFloat(createRng(estadoRng ^ 621995386)) < chance ? ESTRELA_DE_NATAL : null;
+}
+//#endregion
 //#region src/data/items.ts
 var formulaEngine$5 = createFormulaEngine(FORMULAS);
 var SELL_FRACTION = formulaEngine$5.eval("SELL_ITEM_FRACTION");
@@ -67101,7 +67128,8 @@ var ITEMS = {
 	...GENERATED_ITEMS,
 	...STONE_ITEMS,
 	...TM_ITEMS,
-	...ITENS_SEGURAVEIS
+	...ITENS_SEGURAVEIS,
+	...ITENS_DE_EVENTO
 };
 function getItem(id) {
 	return ITEMS[id] || null;
@@ -154302,6 +154330,8 @@ function awardKillLoot(rng, gameState, enemy, mapDef, drops = mapDef.itemDrops, 
 	if (tm) creditar(tm.id);
 	const seguravel = sortearSeguravel(seguraveis.sala, Boolean(enemy.isProtetor), rng.state);
 	if (seguravel) creditar(seguravel);
+	const estrela = seguraveis.evento ? sortearEstrela(Boolean(enemy.isProtetor), rng.state) : null;
+	if (estrela) creditar(estrela);
 	return {
 		gold,
 		droppedItems
@@ -156535,7 +156565,8 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 	gameState.setTrainer(trainerResult.trainer);
 	const loot = awardKillLoot(world.rng, gameState, enemy, world.mapDef, lootAtivo(world.sala, world.mapDef.itemDrops), pedraTematicaDaSala(world.sala), Boolean(world.salaSobAutoridade), {
 		sala: opts.offline ? null : world.sala?.chave,
-		ouro: efeitoNaMao?.ouro
+		ouro: efeitoNaMao?.ouro,
+		evento: !opts.offline
 	});
 	const captureResult = world.mapDef.noCatch || world.salaSobAutoridade ? null : maybeAutoCatch(world.rng, gameState, enemy.poke, Boolean(enemy.isProtetor));
 	recordPokedexKill(gameState, enemy.poke.speciesId, Boolean(enemy.poke.isShiny));

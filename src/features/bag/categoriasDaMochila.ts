@@ -6,7 +6,7 @@ import { getAbility } from '@/data/abilities'
 import { nomeDoTipo } from '@/data/nomesDosTipos'
 import { PRATELEIRAS, beneficioCurto } from '@/features/shop/vitrine'
 
-export type Gaveta = 'captura' | 'cura' | 'reanimar' | 'status' | 'evolucao' | 'tm' | 'seguravel' | 'vara'
+export type Gaveta = 'captura' | 'cura' | 'reanimar' | 'status' | 'evolucao' | 'tm' | 'seguravel' | 'evento' | 'vara'
 
 export interface InfoDaGaveta {
   id: Gaveta
@@ -27,12 +27,13 @@ export const GAVETAS: readonly InfoDaGaveta[] = [
   { id: 'evolucao', nome: 'Evolução', cor: '#26c6da' },
   { id: 'tm', nome: 'TMs', cor: '#7e57c2' },
   { id: 'seguravel', nome: 'Seguráveis', cor: '#ec407a' },
+  { id: 'evento', nome: 'Evento', cor: '#e53935' },
   { id: 'vara', nome: 'Varas', cor: '#8d6e63' },
 ]
 
 const DO_KIND: Record<string, Gaveta> = {
   ball: 'captura', potion: 'cura', revive: 'reanimar', status_heal: 'status',
-  stone: 'evolucao', tm: 'tm', held: 'seguravel', rod: 'vara',
+  stone: 'evolucao', tm: 'tm', held: 'seguravel', evento: 'evento', rod: 'vara',
 }
 
 export function gavetaDe(item: AnyItem): Gaveta | null {
@@ -57,7 +58,7 @@ export function resumoDoItem(item: AnyItem): string {
     const golpe = getAbility(item.golpe)
     return golpe ? `Ensina ${golpe.name}` : 'Ensina um golpe'
   }
-  if (item.kind === 'held') return item.description
+  if (item.kind === 'held' || item.kind === 'evento') return item.description
   if (item.kind === 'rod') return 'Pesca (ainda não existe)'
   return beneficioCurto(item as GeneratedItem)
 }

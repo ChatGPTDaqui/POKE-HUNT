@@ -39,6 +39,7 @@ import { chaveDeItem, chaveDePoke, faixaDeIv, ivPercentDoPoke } from '@/features
 import { useMercadoStore } from '@/features/mercado/mercadoStore'
 import { useUiStore } from '@/stores/uiStore'
 import { EnsinarTm } from './EnsinarTm'
+import { SorteiosDeIvsEsperando, UsarEstrela } from './SorteioDeIvs'
 import { DarItemAoPoke, SeguraveisTab } from './SeguraveisTab'
 import { FichaDoItem } from './FichaDoItem'
 import { QuemAproveita } from './ListaDeQuemAproveita'
@@ -404,7 +405,7 @@ export function ItensTab() {
   )
   const revelacao = useRevelacaoIncremental(filtrados)
 
-  if (ids.length === 0) return <EstadoVazio icone={<Package weight="duotone" />} titulo="Nenhum item">Itens caem das hunts e podem ser comprados na Loja.</EstadoVazio>
+  if (ids.length === 0) return <><SorteiosDeIvsEsperando /><EstadoVazio icone={<Package weight="duotone" />} titulo="Nenhum item">Itens caem das hunts e podem ser comprados na Loja.</EstadoVazio></>
 
   // Da lista inteira e nao da pagina, pelo mesmo motivo da aba Pokemons. Item
   // que zerou (usado, vendido) sai de `ids` e a ficha fecha junto.
@@ -415,6 +416,7 @@ export function ItensTab() {
 
   return (
     <div className="flex flex-col gap-[.3em]">
+      <SorteiosDeIvsEsperando />
       {/* Busca na MESMA linha dos filtros (10/12/2026): em linha propria ela e o
           cabecalho comiam quase um terco da tela do celular. Gavetas em chips, e
           nao num <select>: o jogador ve de cara o que tem (e quanto). */}
@@ -512,6 +514,7 @@ export function ItensTab() {
         ? <p className="text-[.85em] text-menu-muted">Nenhum item encontrado.</p>
         : <RevelacaoIncremental estado={revelacao} rotulo="itens" />}
       {itemEmFoco?.kind === 'held' && <DarItemAoPoke key={itemEmFoco.id} itemId={itemEmFoco.id} />}
+      {itemEmFoco?.kind === 'evento' && <UsarEstrela />}
       {itemEmFoco?.kind === 'tm' && <EnsinarTm key={itemEmFoco.id} itemId={itemEmFoco.id} />}
     </div>
   )

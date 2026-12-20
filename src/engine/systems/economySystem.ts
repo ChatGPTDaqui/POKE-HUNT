@@ -1,10 +1,11 @@
 // Port de js/systems/EconomySystem.js.
 import type { Rng } from '@/core/rng'
-import { getItem } from '@/data/items'
+import { foraDoVenderTudo, getItem } from '@/data/items'
 import { SPECIES } from '@/data/pokes'
 import { stoneItemId } from '@/data/stones'
 import { sortearTm } from '@/data/maquinas'
 import { sortearSeguravel } from '@/data/dropDeSeguraveis'
+import { sortearEstrela } from '@/data/eventoDeNatal'
 import { rollChance } from '@/core/random'
 import { createFormulaEngine } from '@/core/formulaEngine'
 import { FORMULAS } from '@/data/generated/formulas.generated'
@@ -99,7 +100,8 @@ export function awardKillLoot(
   soPredicao = false,
   // Seguraveis: a sala decide o que pode cair (`null` = nao cai nada, caso do
   // bau offline) e o Amulet Coin de quem lutou multiplica o ouro.
-  seguraveis: { sala?: string | null; ouro?: number } = {},
+  // `evento`: falso no bau offline, que nao sorteia o item do evento.
+  seguraveis: { sala?: string | null; ouro?: number; evento?: boolean } = {},
 ): KillLoot {
   const species = SPECIES[enemy.poke.speciesId]
   // Valor BRUTO de proposito (ver pokemonBaseValue): o piso de venda nao vale
@@ -138,6 +140,9 @@ export function awardKillLoot(
 
   const seguravel = sortearSeguravel(seguraveis.sala, Boolean(enemy.isProtetor), rng.state)
   if (seguravel) creditar(seguravel)
+
+  const estrela = seguraveis.evento ? sortearEstrela(Boolean(enemy.isProtetor), rng.state) : null
+  if (estrela) creditar(estrela)
   return { gold, droppedItems }
 }
 
@@ -165,8 +170,7 @@ export function sellItem(gameState: GameStateStore, itemId: string, qty = 1): Ec
 export function sellAllItems(gameState: GameStateStore): { gold: number; itemCount: number } {
   const ownedItemIds = Object.keys(gameState.items)
     .filter((id) => gameState.items[id] > 0 && getItem(id) && !gameState.isItemLocked(id)
-      // Seguravel so vende um a um: drop raro demais pra ir no "vender tudo".
-      && getItem(id)?.kind !== 'held')
+      && !foraDoVenderTudo(id))
   let totalGold = 0
   let itemCount = 0
   for (const itemId of ownedItemIds) {

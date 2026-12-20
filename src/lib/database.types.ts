@@ -724,6 +724,72 @@ export type Database = {
         }
         Relationships: []
       }
+      iv_sorteio_pendente: {
+        Row: {
+          created_at: string
+          iv_atk_esp: number
+          iv_atk_fis: number
+          iv_def: number
+          iv_def_esp: number
+          iv_hp: number
+          iv_speed: number
+          poke_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          iv_atk_esp: number
+          iv_atk_fis: number
+          iv_def: number
+          iv_def_esp: number
+          iv_hp: number
+          iv_speed: number
+          poke_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          iv_atk_esp?: number
+          iv_atk_fis?: number
+          iv_def?: number
+          iv_def_esp?: number
+          iv_hp?: number
+          iv_speed?: number
+          poke_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "iv_sorteio_pendente_poke_id_fkey"
+            columns: ["poke_id"]
+            isOneToOne: true
+            referencedRelation: "pokemon_instances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "iv_sorteio_pendente_poke_id_fkey"
+            columns: ["poke_id"]
+            isOneToOne: true
+            referencedRelation: "ranking_pokemon"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "iv_sorteio_pendente_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "iv_sorteio_pendente_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "treinadores_publico"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       location_encounters: {
         Row: {
           level: number
@@ -3486,6 +3552,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      _exigir_caca_salva: { Args: { p_user: string }; Returns: undefined }
       _indice_divisao_pvp: { Args: { p_divisao: string }; Returns: number }
       _mesa_aberta_minha: {
         Args: { p_eu: string; p_sessao_id: string }
@@ -4342,6 +4409,10 @@ export type Database = {
         Args: { p_anuncio_id: string; p_para_id?: string; p_price?: number }
         Returns: Json
       }
+      resolver_ivs: {
+        Args: { p_aceitar: boolean; p_poke_id: string }
+        Returns: Json
+      }
       responder_oferta: {
         Args: { p_aceitar: boolean; p_oferta_id: string }
         Returns: Json
@@ -4381,6 +4452,7 @@ export type Database = {
         Args: { p_deltas: Json; p_user: string }
         Returns: undefined
       }
+      sortear_ivs: { Args: { p_poke_id: string }; Returns: Json }
       subir_nivel_especialidade: {
         Args: { p_tipo: string; p_trilha: string }
         Returns: Json
@@ -4538,6 +4610,7 @@ export type Database = {
         | "status_heal"
         | "tm"
         | "held"
+        | "evento"
       map_continent: "johto" | "kanto"
       move_category: "physical" | "special"
       move_target: "single" | "aoe"
@@ -5309,6 +5382,72 @@ export type Database = {
           stone_type?: Database["public"]["Enums"]["element_type"] | null
         }
         Relationships: []
+      }
+      iv_sorteio_pendente: {
+        Row: {
+          created_at: string
+          iv_atk_esp: number
+          iv_atk_fis: number
+          iv_def: number
+          iv_def_esp: number
+          iv_hp: number
+          iv_speed: number
+          poke_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          iv_atk_esp: number
+          iv_atk_fis: number
+          iv_def: number
+          iv_def_esp: number
+          iv_hp: number
+          iv_speed: number
+          poke_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          iv_atk_esp?: number
+          iv_atk_fis?: number
+          iv_def?: number
+          iv_def_esp?: number
+          iv_hp?: number
+          iv_speed?: number
+          poke_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "iv_sorteio_pendente_poke_id_fkey"
+            columns: ["poke_id"]
+            isOneToOne: true
+            referencedRelation: "pokemon_instances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "iv_sorteio_pendente_poke_id_fkey"
+            columns: ["poke_id"]
+            isOneToOne: true
+            referencedRelation: "ranking_pokemon"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "iv_sorteio_pendente_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "iv_sorteio_pendente_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "treinadores_publico"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       location_encounters: {
         Row: {
@@ -8072,6 +8211,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      _exigir_caca_salva: { Args: { p_user: string }; Returns: undefined }
       _indice_divisao_pvp: { Args: { p_divisao: string }; Returns: number }
       _mesa_aberta_minha: {
         Args: { p_eu: string; p_sessao_id: string }
@@ -8928,6 +9068,10 @@ export type Database = {
         Args: { p_anuncio_id: string; p_para_id?: string; p_price?: number }
         Returns: Json
       }
+      resolver_ivs: {
+        Args: { p_aceitar: boolean; p_poke_id: string }
+        Returns: Json
+      }
       responder_oferta: {
         Args: { p_aceitar: boolean; p_oferta_id: string }
         Returns: Json
@@ -8967,6 +9111,7 @@ export type Database = {
         Args: { p_deltas: Json; p_user: string }
         Returns: undefined
       }
+      sortear_ivs: { Args: { p_poke_id: string }; Returns: Json }
       subir_nivel_especialidade: {
         Args: { p_tipo: string; p_trilha: string }
         Returns: Json
@@ -9124,6 +9269,7 @@ export type Database = {
         | "status_heal"
         | "tm"
         | "held"
+        | "evento"
       map_continent: "johto" | "kanto"
       move_category: "physical" | "special"
       move_target: "single" | "aoe"
@@ -9293,6 +9439,7 @@ export const Constants = {
         "status_heal",
         "tm",
         "held",
+        "evento",
       ],
       map_continent: ["johto", "kanto"],
       move_category: ["physical", "special"],
@@ -9337,6 +9484,7 @@ export const Constants = {
         "status_heal",
         "tm",
         "held",
+        "evento",
       ],
       map_continent: ["johto", "kanto"],
       move_category: ["physical", "special"],

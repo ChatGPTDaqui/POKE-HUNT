@@ -13,6 +13,17 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.43',
+    date: '2026-12-20',
+    title: 'Evento de Natal: a Estrela que sorteia IVs',
+    highlights: [
+      'Até 31 de dezembro, qualquer POKE derrotado pode soltar a Estrela de Natal. É muito rara, e Guardian e Lord têm 5 vezes mais chance.',
+      'Use a Estrela na Mochila para sortear de novo os 6 IVs de um POKE, compare com os antigos e escolha com quais ficar.',
+      'O resultado do sorteio fica guardado até você decidir, mesmo que feche o jogo.',
+      'A Estrela pode ser negociada no Mercado e continua funcionando depois do evento.',
+    ],
+  },
+  {
     version: '9.42',
     date: '2026-12-19',
     title: 'Treinadores com passo novo, Misty e Brock',
