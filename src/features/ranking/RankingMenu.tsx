@@ -38,11 +38,17 @@ import './ranking.css'
 
 type Aba = 'treinadores' | 'pokemon' | 'hall' | 'conquistas'
 
+const RANKING_DE_CONQUISTAS_ATIVO = false
+
 const ABAS: { value: Aba; label: string; icone: ReactNode }[] = [
   { value: 'treinadores', label: 'Treinadores', icone: <UsersThree /> },
   { value: 'pokemon', label: 'Pokémon', icone: <PawPrint /> },
   { value: 'hall', label: 'Hall da Fama', icone: <Medal /> },
-  { value: 'conquistas', label: 'Conquistas', icone: <Trophy /> },
+  // Aba de conquistas fora do ar por decisão do dono (21/12/2026); volta
+  // quando RANKING_DE_CONQUISTAS_ATIVO for true. O código da aba fica.
+  ...(RANKING_DE_CONQUISTAS_ATIVO
+    ? [{ value: 'conquistas' as const, label: 'Conquistas', icone: <Trophy /> }]
+    : []),
 ]
 
 const CRITERIOS: { value: CriterioPoke; label: string }[] = [
@@ -107,7 +113,7 @@ export function RankingMenu() {
         </>
       )}
       {aba === 'hall' && <AbaHall />}
-      {aba === 'conquistas' && <AbaConquistas />}
+      {RANKING_DE_CONQUISTAS_ATIVO && aba === 'conquistas' && <AbaConquistas />}
     </div>
   )
 }
