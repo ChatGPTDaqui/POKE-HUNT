@@ -327,22 +327,34 @@ export function definirEncenacao(cena: ReadonlyMap<string, CorpoEmCena>): void {
   encenados = cena
 }
 
+/** Quanto o corpo desenhado esta longe do `x/y` do motor: golpe, recuo, salto e esquiva. */
+function desvioDoCorpo(entity: WorldEntity): { dx: number; dy: number } {
+  const corpo = encenados.get(entity.id)
+  const esquiva = deslocamentoDaEsquiva(entity.esquivaVisual, movimentoReduzidoNoCorpo)
+  return { dx: (corpo?.dx ?? 0) + esquiva.dx, dy: (corpo?.dy ?? 0) - (corpo?.salto ?? 0) + esquiva.dy }
+}
+
+/**
+ * A caixa em que o corpo aparece neste quadro. TODA camada que copia a sprite usa
+ * esta, nunca `spriteBounds` direto: a aura de IV ficava no lugar parado e lia
+ * como um segundo POKE ao lado do que foi arremessado (22/12/2026).
+ */
+function caixaEmCena(entity: WorldEntity): SpriteBounds | null {
+  const caixa = spriteBounds(entity)
+  if (!caixa) return null
+  // So a sprite se mexe, nao o `x/y` do motor. Estica e achata em volta do PE.
+  const { sx, sy } = encenados.get(entity.id) ?? { sx: 1, sy: 1 }
+  const { dx, dy } = desvioDoCorpo(entity)
+  const pe = entity.y + groundOffset(entity)
+  return { x: entity.x - (caixa.w * sx) / 2 + dx, y: pe - (pe - caixa.y) * sy + dy, w: caixa.w * sx, h: caixa.h * sy }
+}
+
 function drawBattleSprite(ctx: CanvasRenderingContext2D, entity: WorldEntity): boolean {
   const frame = currentFrameSource(entity)
   if (!frame) return false
 
-  const caixa = spriteBounds(entity)!
-  // So a sprite se mexe, nao o `x/y` do motor. Estica e achata em volta do PE.
+  const bounds = caixaEmCena(entity)!
   const corpo = encenados.get(entity.id)
-  const esquiva = deslocamentoDaEsquiva(entity.esquivaVisual, movimentoReduzidoNoCorpo)
-  const { sx, sy } = corpo ?? { sx: 1, sy: 1 }
-  const pe = entity.y + groundOffset(entity)
-  const bounds = {
-    x: entity.x - (caixa.w * sx) / 2 + (corpo?.dx ?? 0) + esquiva.dx,
-    y: pe - (pe - caixa.y) * sy + (corpo?.dy ?? 0) - (corpo?.salto ?? 0) + esquiva.dy,
-    w: caixa.w * sx,
-    h: caixa.h * sy,
-  }
 
   ctx.save()
   // Pixel art: vizinho mais proximo, sempre. Nao confiar no estado herdado do
@@ -427,7 +439,7 @@ function drawAura(ctx: CanvasRenderingContext2D, entity: WorldEntity): void {
   if (maxedStats.length === 0) return
 
   const frame = currentFrameSource(entity)
-  const bounds = frame && spriteBounds(entity)
+  const bounds = frame && caixaEmCena(entity)
   const alpha = maxedStats.length > 1 ? 0.55 : 0.85
 
   ctx.save()
@@ -523,16 +535,18 @@ function drawAuraDoProtetor(ctx: CanvasRenderingContext2D, entity: WorldEntity):
   // nao e perceptivel num halo desse tamanho.
   const pulso = fase < 0.5 ? fase * 2 : 2 - fase * 2
   const raio = raioBase * (AURA_DO_PROTETOR_RAIO_MIN + (AURA_DO_PROTETOR_RAIO_MAX - AURA_DO_PROTETOR_RAIO_MIN) * pulso)
-  const centroY = entity.y - visualTopOffset(entity) * 0.5
+  const { dx, dy } = desvioDoCorpo(entity)
+  const centroX = entity.x + dx
+  const centroY = entity.y - visualTopOffset(entity) * 0.5 + dy
 
   ctx.save()
-  const grad = ctx.createRadialGradient(entity.x, centroY, 0, entity.x, centroY, raio)
+  const grad = ctx.createRadialGradient(centroX, centroY, 0, centroX, centroY, raio)
   grad.addColorStop(0, `${cor}66`)
   grad.addColorStop(0.7, `${cor}33`)
   grad.addColorStop(1, `${cor}00`)
   ctx.fillStyle = grad
   ctx.beginPath()
-  ctx.arc(entity.x, centroY, raio, 0, Math.PI * 2)
+  ctx.arc(centroX, centroY, raio, 0, Math.PI * 2)
   ctx.fill()
   ctx.restore()
 }
@@ -558,7 +572,12 @@ export function drawEntity(ctx: CanvasRenderingContext2D, entity: WorldEntity): 
   // entao o primeiro frame desenhado pode chegar antes disso e piscaria a forma
   // colorida mesmo com a arte ja em cache.
   if (!drewSprite && !hasBattleSprites(getSpecies(entity).id)) drawPlaceholderShape(ctx, entity)
+  // Zzz, faisca e brasa vao junto com o corpo.
+  const { dx, dy } = desvioDoCorpo(entity)
+  ctx.save()
+  ctx.translate(dx, dy)
   drawVfxSobreCorpo(ctx, entity)
+  ctx.restore()
 }
 
 /**

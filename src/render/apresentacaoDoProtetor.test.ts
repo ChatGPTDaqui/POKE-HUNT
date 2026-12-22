@@ -17,7 +17,7 @@ function ctxEspiao() {
   let ultimoMoveTo: { x: number } | null = null
   const alvo = {
     font: '', fillStyle: '', strokeStyle: '', lineWidth: 0, lineJoin: '', textAlign: '', globalAlpha: 1,
-    save() {}, restore() {},
+    save() {}, restore() {}, translate() {},
     fillText(texto: string) { escritas.push(texto) },
     strokeText() {},
     fillRect() {}, clip() {}, // divisorias e brilho da barra de HP
