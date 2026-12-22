@@ -99,21 +99,17 @@ describe('golpeTemEfeitoReal — aviso de "sem efeito" so em golpe realmente ine
   })
 
   it('golpes genuinamente inertes (sem status/statChanges/id conhecido) continuam sem efeito', () => {
+    // Splash nao faz nada nos jogos e nao faz nada aqui: a piada e essa.
     expect(golpeTemEfeitoReal({ id: 'splash' })).toBe(false)
-    expect(golpeTemEfeitoReal({ id: 'transform' })).toBe(false)
-    expect(golpeTemEfeitoReal({ id: 'rage_powder' })).toBe(false) // no-op estrutural, documentado
-    expect(golpeTemEfeitoReal({ id: 'quick_guard' })).toBe(false) // sem prioridade neste motor
-    // Os quatro OHKO do catalogo sao DOIS casos diferentes, e a tela precisa
-    // distinguir: guillotine/sheer_cold nao tem implementacao nenhuma (inertes de
-    // fato), enquanto horn_drill/fissure TEM (FIXED_DAMAGE_ABILITIES mata o alvo)
-    // e so estao fora da selecao por balanceamento. Dizer "sem efeito
-    // implementado" nesses dois era falso.
-    expect(golpeTemEfeitoReal({ id: 'guillotine' })).toBe(false)
-    expect(golpeTemEfeitoReal({ id: 'sheer_cold' })).toBe(false)
-    expect(golpeTemEfeitoReal({ id: 'horn_drill' })).toBe(true)
-    expect(golpeTemEfeitoReal({ id: 'fissure' })).toBe(true)
-    // ...e continuam nao-selecionaveis, que e o ponto do desligamento.
-    expect(isDamagingAbility(ABILITIES.horn_drill)).toBe(false)
-    expect(isDamagingAbility(ABILITIES.fissure)).toBe(false)
+    // Leva 12/2026: estes eram inertes e ganharam regra deste jogo.
+    for (const id of ['transform', 'rage_powder', 'quick_guard', 'metronome', 'mimic', 'beat_up', 'trick']) {
+      expect(golpeTemEfeitoReal({ id }), id).toBe(true)
+    }
+    // Os quatro OHKO tem implementacao (FIXED_DAMAGE_ABILITIES mata o alvo) e
+    // ficam fora da selecao por balanceamento: nao sao "sem efeito".
+    for (const id of ['horn_drill', 'fissure', 'guillotine', 'sheer_cold']) {
+      expect(golpeTemEfeitoReal({ id }), id).toBe(true)
+      expect(isDamagingAbility(ABILITIES[id]), id).toBe(false)
+    }
   })
 })

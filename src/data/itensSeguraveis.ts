@@ -72,6 +72,14 @@ export interface EfeitoSeguravel {
   prolongaClima?: readonly ClimaTipo[]
   prolongaEscudos?: boolean
   statusNoPortador?: 'poison' | 'burn'
+  /**
+   * BERRY (leva 12/2026): comida UMA vez por luta, no fim do turno em que o HP
+   * cai ate `limiar` (fracao do maximo) ou, com `curaStatus`, quando ha status.
+   * Nao some do save: a luta seguinte comeca com ela de novo. Sem isso cada
+   * mordida teria de ser gravada pelo servidor, e o item que se gasta ficou de
+   * fora da onda 1 exatamente por isso.
+   */
+  berry?: { cura?: number; curaStatus?: boolean; limiar: number; tipoDoPresente: ElementType }
   ouro?: number
   expDoPoke?: number
 }
@@ -287,6 +295,22 @@ const LINHAS: Record<string, Linha> = {
   choice_scarf: {
     name: 'Choice Scarf', degrau: 'epico', efeito: { atributos: { speed: 1.5 }, semGolpeDeStatus: true }, onde: { subBiomas: ['cycling-road'] },
     description: 'Aumenta a Velocidade em 50%, mas impede golpes de status.',
+  },
+  // --- berries (leva 12/2026) ---
+  oran_berry: {
+    name: 'Oran Berry', degrau: 'comum', efeito: { berry: { cura: 0.15, limiar: 0.5, tipoDoPresente: 'POISON' } },
+    onde: { biomas: ['campo_aberto', 'mata'] },
+    description: 'Uma vez por luta, com metade do HP ou menos, recupera 15% do HP máximo.',
+  },
+  sitrus_berry: {
+    name: 'Sitrus Berry', degrau: 'incomum', efeito: { berry: { cura: 0.25, limiar: 0.5, tipoDoPresente: 'PSYCHIC' } },
+    onde: { biomas: ['mata', 'aguas_interiores', 'sagrado'] },
+    description: 'Uma vez por luta, com metade do HP ou menos, recupera 25% do HP máximo.',
+  },
+  lum_berry: {
+    name: 'Lum Berry', degrau: 'raro', efeito: { berry: { curaStatus: true, limiar: 1, tipoDoPresente: 'FLYING' } },
+    onde: { biomas: ['sagrado', 'gelido', 'igneo'] },
+    description: 'Uma vez por luta, cura qualquer problema de status assim que ele aparece.',
   },
   leftovers: {
     name: 'Leftovers', degrau: 'epico', efeito: { curaPorTurno: { fracao: 1 / 16 } }, onde: { subBiomas: ['celadon-mansion'] },

@@ -126,13 +126,15 @@ export function attemptCapture(
   // ENTIDADE em campo (`EnemyEntity`) e nao do POKE — o mesmo POKE, capturado,
   // vira um POKE comum na mochila.
   ehProtetor = false,
+  /** Arena Trap/Shadow Tag/Magnet Pull e alvo preso (Mean Look...). Ver captureSystem#bonusDeCaptura. */
+  multiplicadorDeCaptura = 1,
 ): CaptureResult {
   const ball = getItem(ballItemId)
   if (!ball || ball.kind !== 'ball' || ball.captureRate == null) return { success: false, reason: 'invalid_ball' }
   if (!gameState.removeItem(ballItemId, 1)) return { success: false, reason: 'no_ball' }
 
   const species = SPECIES[defeatedPoke.speciesId]
-  const chance = catchChance(species.catchRate, ball.captureRate, defeatedPoke.hp, defeatedPoke.stats.hp, ehProtetor)
+  const chance = Math.min(1, catchChance(species.catchRate, ball.captureRate, defeatedPoke.hp, defeatedPoke.stats.hp, ehProtetor) * multiplicadorDeCaptura)
   const captured = rollChance(rng, chance)
 
   if (!captured) return { success: false, reason: 'roll_failed', chance, ballItemId }
@@ -183,4 +185,18 @@ export function attemptCapture(
 
   gameState.addCapturedPoke(newPoke)
   return { success: true, location: 'bag', chance, poke: newPoke, ballItemId }
+}
+
+/**
+ * Bonus de captura da leva de 12/2026. Ninguem foge neste jogo, entao as
+ * habilidades e golpes que "impedem a fuga" viram chance de captura maior:
+ * Arena Trap e Shadow Tag do POKE ativo (+25%), Magnet Pull contra AÇO (+50%)
+ * e o alvo preso por Mean Look, Block ou Spider Web (+25%). Somam.
+ */
+export function bonusDeCaptura(traitDoAtivo: string | null, tiposDoAlvo: readonly (string | null)[], alvoPreso: boolean): number {
+  let bonus = 0
+  if (traitDoAtivo === 'arena_trap' || traitDoAtivo === 'shadow_tag') bonus += 0.25
+  if (traitDoAtivo === 'magnet_pull' && tiposDoAlvo.includes('STEEL')) bonus += 0.5
+  if (alvoPreso) bonus += 0.25
+  return 1 + bonus
 }

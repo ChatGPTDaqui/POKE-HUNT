@@ -201,6 +201,7 @@ export const IMPACTOS_DOS_GOLPES: Readonly<Record<string, readonly [number, numb
   mega_kick: [220, 220],
   mega_punch: [180, 180],
   megahorn: [480, 480],
+  metal_burst: [300, 300],
   metal_claw: [140, 140],
   meteor_mash: [300, 300],
   mirror_coat: [300, 300],

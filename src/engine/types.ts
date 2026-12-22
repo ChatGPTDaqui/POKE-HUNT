@@ -428,6 +428,34 @@ export interface BaseEntity {
    * Yawn pendente nesta entidade.
    */
   yawnTurnos?: number | null
+  /**
+   * Efeitos de golpe com prazo, em segundos restantes, por chave (Tailwind,
+   * Telekinesis, Magic Coat, Snatch, Spiky Shield, Imprison, Grudge, Helping
+   * Hand, Power Trick...). Um mapa so em vez de um campo por golpe: todos
+   * decaem igual (statusSystem#tickStatus) e somem igual no fim da luta
+   * (limparEstadoVolatil). Ver engine/systems/efeitosTemporarios.ts.
+   */
+  efeitosTemporarios?: Partial<Record<string, number>>
+  /**
+   * Golpes que esta entidade usa NO LUGAR dos proprios ate o fim da luta
+   * (Transform/Imposter copiam os 4 do oponente; Mimic/Sketch trocam o slot).
+   * Fica na ENTIDADE, nunca em `poke.activeAbilities`: o `poke` e o objeto que
+   * volta pro save no abate.
+   */
+  golpesCopiados?: string[]
+  /** Razao por atributo (Transform, Power/Guard Split). Ver efeitosTemporarios.ts. */
+  razaoDeAtributos?: Partial<Record<'atkFis' | 'atkEsp' | 'def' | 'defEsp' | 'speed', number>>
+  /**
+   * Tipos que valem em batalha no lugar dos da especie (Transform, Protean,
+   * Color Change, Conversion, Reflect Type, Camouflage). Vale pro STAB e pra
+   * efetividade recebida; `tipoForcado` (Soak) tem precedencia na defesa.
+   */
+  tiposEmBatalha?: [ElementType, ElementType | null]
+  /**
+   * Item que vale NESTA luta no lugar de `poke.itemSegurado` (Trick,
+   * Switcheroo, Bestow). `null` = de maos vazias. Ausente = o do save.
+   */
+  itemDaLuta?: string | null
 }
 
 export interface PlayerEntity extends BaseEntity {
@@ -943,6 +971,21 @@ export interface WorldState {
   rotacaoDeGolpes?: boolean
   /** Trick Room inverte a ordem dos hits simultâneos por cinco turnos. */
   trickRoomRestante?: number
+  /**
+   * Efeitos de CAMPO com prazo, em segundos (Gravity, Magic Room, Wonder Room,
+   * Mud/Water Sport, Ion Deluge, terrenos). Ver efeitosTemporarios.ts.
+   */
+  campo?: Partial<Record<string, number>>
+  /**
+   * A equipe do jogador vista do combate: habilidades das RESERVAS vivas e
+   * quantos estao vivos. Preenchido pela simulacao a cada tick (o combate nao
+   * conhece a store). Ausente = sem banco (duelo, PvP, testes).
+   */
+  banco?: { traits: string[]; vivos: number }
+  /** Baton Pass: estagios guardados pro proximo POKE do jogador que entrar. */
+  bastao?: EstagiosFonte
+  /** Healing Wish: o proximo POKE do jogador entra curado. */
+  desejoDeCura?: boolean
   mapDef: MapDef | null
   player: PlayerEntity | null
   enemies: EnemyEntity[]

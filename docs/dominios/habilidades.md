@@ -6,6 +6,18 @@ Natureza e Trait são persistidos; Característica é derivada dos IVs.
 Confira computeStatsAtLevel e os sistemas que aplicam Trait antes de ajustar comportamento.
 Não confunda catálogo de habilidade com prova de que toda mecânica esteja implementada.
 
+## Leva de 12/2026: nada sem efeito
+
+Desde a 9.44 as 36 Traits de `MOTIVO_SEM_EFEITO` e 59 golpes inertes agem, relidos pro
+jogo (1 POKE contra N, PP como recarga, loot por abate). Splash segue inerte de propósito;
+Guillotine/Sheer Cold seguem implementados e desligados como Horn Drill/Fissure.
+- Efeitos com prazo: `engine/systems/efeitosTemporarios.ts` (entidade e `world.campo`).
+- Cópia (Transform/Imposter/Mimic) e troca de item (Trick) ficam na entidade, nunca em
+  `poke`: o `poke` do jogador é o objeto da equipe e vai ao save.
+- Loot/spawn: `data/traitsDeHunt.ts`; banco da equipe: `world.banco`, preenchido pela simulação.
+- Berries comem uma vez por luta e não saem do save (`EfeitoSeguravel.berry`).
+- Prova: `levaDeHabilidadesEGolpes.test.ts` e `itensSeguraveis.test.ts`.
+
 ## Consulta detalhada
 
 - [Por que "Trait" e não "Ability" no código](../arquivo/2026-09-08/docs/14-habilidades.md#por-que-trait-e-não-ability-no-código)

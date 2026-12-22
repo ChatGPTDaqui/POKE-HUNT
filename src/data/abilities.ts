@@ -318,6 +318,8 @@ export const DANO_SEM_PODER_BASE = new Set([
   // catalogo nao tinha peso; agora tem — `pesoHg` foi adicionado direto da
   // PokeAPI (scripts/fetch-usum-catalog.js), 226 especies cobertas.
   'low_kick', 'heavy_slam',
+  // Leva 12/2026: devolve 1,5x o ultimo dano recebido (FIXED_DAMAGE_ABILITIES).
+  'metal_burst',
 ])
 
 // GOLPES DE DANO QUE CONTINUAM INERTES DE PROPOSITO (PH-69), e por que cada um.
@@ -338,10 +340,11 @@ export const DANO_SEM_PODER_BASE = new Set([
 //
 // Mesmo espirito da nota de `quick_guard` no fim deste arquivo: golpe morto
 // documentado e diferente de golpe esquecido.
-export const DANO_POR_REGRA_NAO_IMPLEMENTADA = new Set([
-  'natural_gift', 'beat_up', 'spit_up',
-  'trump_card',
-])
+// LEVA 12/2026: os quatro ganharam regra deste jogo (Berry por luta, equipe
+// viva, camadas de Stockpile, golpes em recarga) e viraram golpes de apoio que
+// resolveHit transforma em dano na hora de pousar. A lista fica, vazia, pro
+// proximo golpe que precisar dela.
+export const DANO_POR_REGRA_NAO_IMPLEMENTADA = new Set<string>([])
 
 // Os dois OHKO que TEM implementacao e estao desligados por balanceamento (ver o
 // bloco acima). Existem como Set proprio porque a tela precisa distinguir "golpe
@@ -351,7 +354,7 @@ export const DANO_POR_REGRA_NAO_IMPLEMENTADA = new Set([
 // MANTER EM SINCRONIA com combatSystem.ts#FIXED_DAMAGE_ABILITIES: cada id aqui
 // tem entrada la. `guillotine`/`sheer_cold` NAO entram — esses nao tem
 // implementacao nenhuma e sao golpe inerte comum.
-export const OHKO_DESLIGADO = new Set(['horn_drill', 'fissure'])
+export const OHKO_DESLIGADO = new Set(['horn_drill', 'fissure', 'guillotine', 'sheer_cold'])
 
 // quick_guard (bloqueia golpe de PRIORIDADE) fica sem implementacao mecanica
 // de proposito, ao contrario dos outros 5 golpes do elenco Screens (Reflect,
