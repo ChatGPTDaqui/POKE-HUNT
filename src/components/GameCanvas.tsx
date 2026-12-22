@@ -139,8 +139,12 @@ export function GameCanvas() {
     }
 
     function handleClick(event: MouseEvent) {
-      if (useWorldStore.getState().mapDef) return // enfermeira so existe na cena do Hospital
+      const { mapDef, player, arena } = useWorldStore.getState()
       const { x, y } = canvasPointFromEvent(event)
+      if (mapDef) {
+        if (!arena && !toqueFechouPainel) renderer.huntAndarAte(mapDef, player, x, y)
+        return
+      }
       if (renderer.hospitalClickOnNurse(x, y, folgaDoAlvo())) controller.healTeam()
       else if (!toqueFechouPainel) renderer.hospitalAndarAte(x, y)
     }
@@ -169,8 +173,8 @@ export function GameCanvas() {
     }
 
     const pararDeOuvirDirecao = ouvirDirecao(
-      () => !useWorldStore.getState().mapDef,
-      (x, y) => renderer.passeio.dirigir(x, y),
+      () => !useWorldStore.getState().arena,
+      (x, y) => renderer.dirigir(x, y),
     )
     canvas.addEventListener('pointerdown', handlePointerDown)
     canvas.addEventListener('click', handleClick)
