@@ -409,10 +409,6 @@ export function pintorDeItemNoChao(ctx: CanvasRenderingContext2D, info: PintorIn
   }
 }
 
-export function temItemNoChao(): boolean {
-  return itens.length > 0 || pulsos.length > 0
-}
-
 export function contarItensNoChao(): number {
   return itens.length
 }

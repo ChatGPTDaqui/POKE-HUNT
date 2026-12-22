@@ -918,7 +918,7 @@ export function registrarAbate(world: WorldState, mapId: string, opts: { manualA
   }
   // Toggle ligado + janela curta (jogador ativo): fecha a quota mas nao
   // sorteia nem arma a transicao — fica em 30/30 ate o avanco manual
-  // (`avancarSalaManualmente`, endpoint PH-178). Cap acima ja preservado:
+  // (`solicitarAvancoDeSala`, endpoint PH-178). Cap acima ja preservado:
   // nao poluir `sala_abates` mesmo parado.
   if (opts.manualAdvance) return { avancou: false, fechouEstagio: false }
   return armarTransicaoDeSala(world, mapId)

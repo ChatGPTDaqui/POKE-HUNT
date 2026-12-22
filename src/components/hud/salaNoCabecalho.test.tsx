@@ -5,7 +5,7 @@
 // duas regras que quebram em SILENCIO se alguem mexer.
 //
 //  1. UMA COPIA SO. `StatusRail` e `HudLayer` decidem separadamente se mostram o
-//     chip, e a unica coisa que os mantem de acordo e `salaNoTrilho`. Se os dois
+//     chip, e nada no codigo os mantem de acordo: so este teste. Se os dois
 //     disserem sim, o jogador ve "Sala 3/10" duas vezes na tela; se os dois
 //     disserem nao, ele nao ve nenhuma. Nenhum dos dois casos da erro.
 //  2. A FAIXA CENTRAL NUNCA FICA VAZIA. Fora de hunt nao ha sala, e um buraco no

@@ -281,15 +281,6 @@ export interface RespostaResolverPvp {
   pdlDeltaConvidado?: number
 }
 
-export interface RespostaAvancoDeSala extends RespostaFlush {
-  /**
-   * `false` quando a sala ja nao estava mais travada em 30/30 ao fim da
-   * janela simulada (corrida rara: outro flush avancou primeiro) — nao e
-   * erro, so nao havia sala nova pra aplicar.
-   */
-  avancoAplicado: boolean
-}
-
 // --- ranking e perfil -------------------------------------------------------
 // Leitura pura, sempre retentavel. Os tipos espelham server/src/ranking.ts.
 
@@ -603,16 +594,6 @@ export interface AmigoDetalhado extends AmigoRemoto {
 
 export interface BloqueadoRemoto { userId: string; nome: string }
 
-/** Uma linha do fio de conversa privada entre dois amigos. */
-export interface MensagemDM {
-  id: string
-  de_id: string
-  para_id: string
-  corpo: string
-  created_at: string
-  read_at: string | null
-}
-
 /**
  * Um CONTATO na lista de conversas (PH-81) — um registro por interlocutor, nao
  * por mensagem. Vem pronto da RPC `conversas`, que resolve num lugar so o que
@@ -682,15 +663,6 @@ export const servidor = {
     '/farm-offline/coletar', { method: 'POST', timeoutMs: TIMEOUT_FLUSH_MS },
   ),
 
-  // PH-178. Sem `retentavel`: um retry automatico depois de a primeira
-  // chamada ja ter avancado a sala pediria um SEGUNDO avanco — a sala
-  // seguinte nao estaria mais travada, e `avancoAplicado: false` voltaria
-  // sem erro nenhum, mas o clique do jogador teria pulado uma sala a mais
-  // do que ele pediu.
-  avancarSalaManual: () => pedir<RespostaAvancoDeSala>('/sessao/avancar-sala', {
-    method: 'POST', timeoutMs: TIMEOUT_FLUSH_MS, body: CORPO_PARCIAL,
-  }),
-
   // Resolucao 100% server-side do PvP (PH-529): o servidor roda a arena e
   // calcula Elo/PDL, o client reproduz a mesma luta com a semente devolvida
   // (PH-540) — nunca reporta o proprio vencedor. Idempotente (`jaResolvido: true` se outro participante
@@ -705,30 +677,4 @@ export const servidor = {
     method: 'POST', body: JSON.stringify({ desafioId }),
   }),
 
-}
-
-/**
- * Ultimo flush ao sair da pagina. `fetch` com `keepalive` em vez de
- * `sendBeacon` porque o beacon nao deixa mandar o header `Authorization` — foi
- * a mesma decisao tomada no adaptador de persistencia do save.
- */
-export async function flushAoSair(): Promise<void> {
-  if (!servidorAtivo()) return
-  const { data } = await supabase.auth.getSession()
-  const token = data.session?.access_token
-  if (!token) return
-  try {
-    await fetch(urlDoServidor('/sessao/flush'), {
-      method: 'POST',
-      keepalive: true,
-      headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      // Ninguem le a resposta aqui, mas sem `parcial` o servidor monta o estado
-      // COMPLETO pra responder — a leitura cara justamente no request que a
-      // pagina dispara ao ser fechada.
-      body: CORPO_PARCIAL,
-    })
-  } catch {
-    // Saindo da pagina: nao ha a quem reportar, e o proximo flush cobre o
-    // intervalo de qualquer jeito porque o relogio de referencia esta no banco.
-  }
 }

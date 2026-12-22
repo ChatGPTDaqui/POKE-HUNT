@@ -24,11 +24,6 @@ import { cn } from '@/lib/utils'
 // moldura 'panel' e reaproveitada entre Equipe, Hunt, Mercado...
 const tamanhosDoJogador = new Map<string, { width: string; height: string }>()
 
-/** So para testes. */
-export function esquecerTamanhosDeJanela() {
-  tamanhosDoJogador.clear()
-}
-
 export interface GameWindowProps {
   winKey: WindowKey
   /** Largura padrao em `em` (36 = painel comum, 52 = Loja...). */

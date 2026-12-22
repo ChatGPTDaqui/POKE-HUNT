@@ -55,9 +55,6 @@ export const precoDoRefresh = (refreshesHoje: number) => PRECO_BASE_DO_REFRESH *
 /** IV minimo do POKE que nasce de ovo (pra valer a pena). */
 export const IV_MINIMO_DO_OVO = 15
 
-/** Bioma sempre disponivel no mural, mesmo sem estagio limpo. */
-export const BIOMA_INICIAL_DO_MURAL = 'campo_aberto'
-
 export function abatesDoContrato(raridade: RaridadeDoOvo, peso: number): number {
   return Math.max(ABATES_MINIMOS_DO_CONTRATO, Math.round(ABATES_DO_CONTRATO[raridade] * Math.min(1, peso / PESO_DE_REFERENCIA)))
 }

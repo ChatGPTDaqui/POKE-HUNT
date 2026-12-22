@@ -485,9 +485,6 @@ function lavaPlumeLuz(c: ContextoVfx): void {
 
 // ---------------------------------------------------------------------------
 
-/** Nome do golpe-vitrine de cada tier de area (o que o lab mostra). */
-export const VITRINE_DO_FOGO_EM_AREA = { 1: 'incinerate', 2: 'heat_wave', 3: 'eruption' } as const
-
 export const FOGO_AREA: Record<1 | 2 | 3, EntradaDeCoreografia> = {
   1: { desenhar: incinerate, luz: incinerateLuz, duracao: { 1: 800 }, alcance: 60, margem: { cima: 40, baixo: 50, lados: 40 }, impactos: { 1: [200] } },
   2: { desenhar: heatWave, luz: heatWaveLuz, duracao: { 2: 1500 }, alcance: 132, margem: { cima: 62, baixo: 30, lados: 30 }, impactos: { 2: [350] } },

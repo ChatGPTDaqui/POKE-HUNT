@@ -611,38 +611,13 @@ export const useUiStore = create<UiState>((set, get) => ({
 }))
 
 // --- breakpoints -------------------------------------------------------------
-// Por LARGURA DO VIEWPORT em JS, nao media query: as decisoes nao sao so de
-// estilo (o bloco central muda de ancora, o chat e o botao Auto sobem pra cima
-// do menu, colunas duplas empilham) e varias delas alimentam estado — uma media
-// query nao consegue, por exemplo, esconder o card de taxas E mostrar o mesmo
-// dado como chip em outro lugar da arvore.
-export const BP_NARROW = 640   // mobile: taxas viram chip, rotulos do menu somem
-export const BP_STACK = 780    // chat/Auto sobem; colunas duplas empilham
-export const BP_MID = 1140     // bloco central desce pra baixo dos cards laterais
-export const BP_CHAT = 1180    // chat estreita pra nao encostar no menu central
-
-export interface Breakpoints {
-  width: number
-  narrow: boolean
-  colStack: boolean
-  mid: boolean
-  chatNarrow: boolean
-}
-
-export function useBreakpoints(): Breakpoints {
-  const width = useUiStore((s) => s.viewportWidth)
-  return {
-    width,
-    narrow: width < BP_NARROW,
-    colStack: width < BP_STACK,
-    mid: width < BP_MID,
-    chatNarrow: width < BP_CHAT,
-  }
-}
+// Por LARGURA DO VIEWPORT em JS, nao media query: a decisao alimenta estado
+// (fechar a tela aberta), nao so estilo.
+export const BP_NARROW = 640
 
 // --- modo de dispositivo (v8, HUD mobile-first) ------------------------------
-// Substitui progressivamente os breakpoints acima. A diferenca nao e de valor,
-// e de EIXO: `useBreakpoints` decide tudo por largura, e por isso nao enxerga
+// Substituiu os breakpoints por largura. A diferenca nao e de valor, e de
+// EIXO: decidir tudo por largura nao enxerga
 // celular deitado (844x390 le como desktop) nem tablet com dedo.
 //
 // Tres regimes, e cada um e um LAYOUT diferente — nao o mesmo layout encolhido:
