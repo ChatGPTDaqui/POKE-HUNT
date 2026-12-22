@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Lab Compasso</title>
+  <!--
+    Bancada de DESENVOLVIMENTO da nova coreografia (22/12/2026): a batalha de
+    hoje e o conceito Compasso no mesmo relogio. Servida pelo `vite dev` e pelo
+    build do STAGING, como os outros labs (vite.config.ts); producao nao a empacota.
+  -->
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #0f1117; color: #e8eaf0; font: 14px/1.45 system-ui, sans-serif; padding: 12px; max-width: 1100px; margin-inline: auto }
+    h1 { font-size: 18px; margin: 0 0 10px }
+    .barra { display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; color: #a3a9ba }
+    label { display: inline-flex; gap: 6px; align-items: center }
+    button, select { background: #252a37; color: #e8eaf0; border: 1px solid #343a4a; border-radius: 8px; padding: 8px 10px; font: inherit; cursor: pointer; min-height: 40px }
+    :focus-visible { outline: 2px solid #7fb2ff; outline-offset: 2px }
+    .palcos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+    figure { margin: 0; min-width: 0 }
+    figcaption { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-weight: 600 }
+    figcaption span { color: #a3a9ba; font-weight: 400; font-variant-numeric: tabular-nums }
+    figcaption span[data-fase="CONTATO"] { color: #ffd23f; font-weight: 700 }
+    canvas { display: block; width: 100%; height: 360px; border-radius: 8px; background: #26301f }
+    .tempo { margin: 12px 0 0 }
+    .tempo input { flex: 1; min-width: 160px; height: 32px }
+    #relogio { font-variant-numeric: tabular-nums; min-width: 4.5em; text-align: right }
+    p { color: #a3a9ba; max-width: 75ch }
+    @media (max-width: 700px) {
+      body { padding: 8px } h1 { font-size: 16px; margin-bottom: 6px }
+      .barra { gap: 6px 10px; margin-bottom: 8px; font-size: 13px }
+      .barra:not(.tempo) label:has(select) { width: calc(50% - 5px) } select { flex: 1; min-width: 0; padding: 6px }
+      .palcos { grid-template-columns: 1fr; gap: 8px } canvas { height: 226px }
+    }
+  </style>
+</head>
+<body>
+  <h1>Batalha: hoje e Compasso</h1>
+  <div class="barra">
+    <label>Golpe <select id="golpe"></select></label>
+    <label>Cena <select id="modo"><option value="duelo">Duelo</option><option value="campo">Campo, 3 inimigos</option></select></label>
+    <label>Peso <select id="peso"><option value="comum">Comum</option><option value="forte" selected>Forte</option><option value="climax">Clímax (nocaute)</option></select></label>
+    <label>Velocidade <select id="velocidade"><option value="1">1×</option><option value="0.5">0,5×</option><option value="0.25">0,25×</option></select></label>
+    <label><input type="checkbox" id="empilhado" /> Um acima do outro</label>
+    <label><input type="checkbox" id="reduzido" /> Reduzir movimento</label>
+  </div>
+  <div class="palcos">
+    <figure><figcaption>Hoje <span id="fase-hoje"></span></figcaption><canvas id="hoje"></canvas></figure>
+    <figure><figcaption>Compasso <span id="fase-compasso"></span></figcaption><canvas id="compasso"></canvas></figure>
+  </div>
+  <div class="barra tempo">
+    <button id="pausa">Pausar</button>
+    <input type="range" id="regua" min="0" max="6000" step="10" value="0" aria-label="Instante da cena" />
+    <span id="relogio"></span>
+  </div>
+  <p>O lado “Hoje” usa os tempos, os movimentos e os efeitos do jogo atual num roteiro fixo, sem o giro entre os golpes do duelo. No campo, a ordem dos inimigos de hoje é um exemplo.</p>
+  <script type="module" src="/src/dev/labCompasso.ts"></script>
+</body>
+</html>
