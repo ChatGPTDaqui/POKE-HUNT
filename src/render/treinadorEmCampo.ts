@@ -227,7 +227,7 @@ function pontoAtrasNoTrecho(rastro: readonly Ponto[], d: number): { p: Ponto; i:
  * seguinte, e o treinador perdia a ancora do caminho e travava. Com o
  * percurso exato, todo pedaco de um trecho livre tambem e livre.
  */
-function linhaLivre(de: Ponto, ate: Ponto, bloqueado: (x: number, y: number) => boolean): boolean {
+export function linhaLivre(de: Ponto, ate: Ponto, bloqueado: (x: number, y: number) => boolean): boolean {
   const L = COLLISION_GRID_CELL_SIZE
   let cx = Math.floor(de.x / L), cy = Math.floor(de.y / L)
   const fx = Math.floor(ate.x / L), fy = Math.floor(ate.y / L)
@@ -515,6 +515,33 @@ export class TreinadorEmCampo {
       // de congelar de perna aberta durante a folga.
       if (e.anim === 'Walk' && e.quadro % 2 === 1) { e.quadro -= 1; e.ticks = 0 }
     }
+    this.animar(andou, passo, dt)
+  }
+
+  /**
+   * Passeio (22/12/2026): o jogador conduz o boneco, e nao o POKE. `passo` e a
+   * distancia andada na escala do BONECO (`ALTURA_DO_BONECO`), pra caminhada
+   * cobrir o mesmo chao que cobre na hunt. Zera o rastro, como `parado`.
+   */
+  conduzir(pe: Ponto, olhando: Ponto, passo: number, dt: number): void {
+    const e = this.e
+    e.rastro = []
+    this.arremesso = null
+    e.pos = { x: pe.x, y: pe.y }
+    e.facing = { x: olhando.x, y: olhando.y }
+    this.passarTempo(dt)
+    const andou = passo > 0
+    if (andou) e.parado = 0
+    else {
+      e.parado += dt
+      if (e.anim === 'Walk' && e.quadro % 2 === 1) { e.quadro -= 1; e.ticks = 0 }
+    }
+    this.animar(andou, passo, dt)
+  }
+
+  /** Escolhe Walk/Idle e avanca o quadro: Walk pela distancia, Idle pelo relogio. */
+  private animar(andou: boolean, passo: number, dt: number): void {
+    const e = this.e
     const anim = andou || (e.anim === 'Walk' && e.parado < FOLGA_PRA_PARAR) ? 'Walk' : 'Idle'
     if (anim !== e.anim) { e.anim = anim; e.quadro = 0; e.ticks = 0 }
     const duracoes = DURACOES[e.anim]

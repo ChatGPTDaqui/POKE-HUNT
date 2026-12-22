@@ -13,6 +13,15 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.45',
+    date: '2026-12-22',
+    title: 'Ande pelo Hospital',
+    highlights: [
+      'No Hospital, toque no chão para o treinador andar até lá. No teclado, use WASD ou as setas.',
+      'Para curar, continue tocando na enfermeira de qualquer lugar da sala.',
+    ],
+  },
+  {
     version: '9.44',
     date: '2026-12-21',
     title: 'Todas as habilidades e quase todos os golpes funcionam',

@@ -5676,6 +5676,9 @@ const EN: Dicionario = {
   "Troca de lugar num piscar: o próximo golpe de alvo único que vier nos próximos três turnos passa no vazio.": "Switches places in a blink: the next single-target move within the next three turns hits empty air.",
   "A equipe inteira ajuda: # de poder por POKE vivo da equipe.": "The whole team helps: # power per living team POKE.",
   "Cede a vez e volta logo: zera a recarga dos próprios golpes de dano.": "Gives way and comes right back: resets the recharge of its own damaging moves.",
+  "Ande pelo Hospital": "Walk around the Hospital",
+  "No Hospital, toque no chão para o treinador andar até lá. No teclado, use WASD ou as setas.": "In the Hospital, tap the floor and your trainer walks there. On a keyboard, use WASD or the arrow keys.",
+  "Para curar, continue tocando na enfermeira de qualquer lugar da sala.": "To heal, keep tapping the nurse from anywhere in the room.",
 }
 
 export default EN
