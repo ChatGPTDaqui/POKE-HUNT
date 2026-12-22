@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest'
 import { getAbility, type Ability } from './abilities'
 import { BATTLE_SPRITE_ANIMS } from './battleSpriteAnims'
 import { familiaDoGolpe, POSES_DA_FAMILIA, poseDoGolpe } from './poseDoGolpe'
-import { tempoDoGolpe } from '@/engine/tempoDoGolpe'
 
 const g = (id: string): Ability => {
   const a = getAbility(id)
@@ -50,12 +49,8 @@ describe('pose do golpe', () => {
     for (const poses of Object.values(POSES_DA_FAMILIA)) for (const p of poses) expect(conhecidas.has(p), p).toBe(true)
   })
 
-  it('a pose escolhida e a que o tempo do golpe mede (apice da arte que toca)', () => {
-    const pose = poseDoGolpe('hitmonlee', g('double_kick'), false)
-    const t = tempoDoGolpe('hitmonlee', pose, 'double_kick')
-    const arte = BATTLE_SPRITE_ANIMS.hitmonlee![pose]!
-    const duracao = arte.durations.reduce((s, d) => s + d, 0) / 60
-    expect(t.pose).toBeCloseTo(duracao, 5)
-    expect(t.apice).toBeLessThanOrEqual(duracao)
+  it('no duelo, so o golpe de contato cai em Attack (a arte que ja pula no alvo)', () => {
+    const especie = Object.keys(BATTLE_SPRITE_ANIMS).find((id) => BATTLE_SPRITE_ANIMS[id]!.Attack && BATTLE_SPRITE_ANIMS[id]!.Shoot)!
+    expect(poseDoGolpe(especie, g('shadow_ball'), true)).not.toBe('Attack')
   })
 })

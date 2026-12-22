@@ -21,7 +21,6 @@ import { typedAoeMoveKey } from '@/data/typedAoeMoves'
 import { createEnemyEntity } from '../entity'
 import { buildMapWorld } from '../simulation'
 import { tempoDoGolpe } from '../tempoDoGolpe'
-import { poseDoGolpe } from '@/data/poseDoGolpe'
 import { getAbility } from '@/data/abilities'
 import { updateCombat } from './combatSystem'
 
@@ -60,9 +59,7 @@ function cenario(caso: Caso) {
   enemy.state = 'engaged'
   enemy.targetId = player.id
   world.enemies = [enemy]
-  // A pose que o motor escolhe pra ESTE golpe (18/10/2026: Thunder Shock no
-  // Pikachu toca Shock, a pose de choque do acervo).
-  const tempo = tempoDoGolpe(caso.especie, poseDoGolpe(caso.especie, getAbility(golpe)!, false), golpe)
+  const tempo = tempoDoGolpe(getAbility(golpe)!, false)
   return { world, player, enemy, golpe, tempo }
 }
 
@@ -90,7 +87,7 @@ describe.each(CASOS)('golpe no apice da pose — $nome', (caso) => {
     expect(arte.delay).toBeCloseTo(tempo.apice, 6)
     expect(tempo.apice).toBeGreaterThan(0)
     expect(tempo.apice, 'apice depois do fim da pose').toBeLessThan(tempo.pose)
-    // A pose toca a arte da especie inteira (nao mais 0,5 s fixos).
+    // O corpo fica no golpe ate o fim da frase dele (engine/partitura.ts).
     expect(player.attackAnimTimer).toBeCloseTo(tempo.pose, 6)
   })
 

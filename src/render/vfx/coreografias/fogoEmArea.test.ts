@@ -73,7 +73,7 @@ describe('fogo em area (Effekseer)', () => {
     ]
     for (const [id, e, t] of pares) {
       const ims = e.impactos![t]!
-      expect([ims[0], ims[ims.length - 1]], id).toEqual(IMPACTOS_DOS_GOLPES[id])
+      expect([...new Set(ims)].sort((a, b) => a - b), id).toEqual(IMPACTOS_DOS_GOLPES[id])
     }
   })
 

@@ -6,6 +6,11 @@ Preserve RNG semeado, contadores por mundo e referências por id.
 Antes de testar authority, gere #engine. Combate/render são camadas distintas.
 Para medir mudança de simulação, confira precondições e compare sementes representativas.
 
+Golpe é uma frase (`src/engine/partitura.ts`): intenção, entrega, contato (dano), consequência,
+retomada. `tempoDoGolpe.ts` tira dela o instante do dano e a trava do corpo, iguais no cliente e no
+servidor; `src/render/encenacao.ts` desenha. Duelo: um por vez. Hunt: sem fila, e quem é atingido no
+meio do próprio golpe só reage quando ele termina (`reacaoNaFila`). Bancada: `lab-duelo.html`.
+
 ## Consulta detalhada
 
 - [Ciclo de um passo](../arquivo/2026-09-08/docs/03-motor-de-simulacao.md#ciclo-de-um-passo)

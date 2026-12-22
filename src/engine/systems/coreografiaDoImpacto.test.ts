@@ -11,8 +11,9 @@ import { getAbility } from '@/data/abilities'
 import { createEnemyEntity } from '../entity'
 import { buildMapWorld } from '../simulation'
 import { updateCombat } from './combatSystem'
-import { desiredAnimName, hpEmCena } from './animationSystem'
-import { deslocamentoDaEsquiva, deslocamentoDoImpacto } from '@/render/reacaoAoGolpe'
+import { desiredAnimName, hpEmCena, tickAttackAnimTimers } from './animationSystem'
+import { comPeso, escreverPartitura } from '../partitura'
+import { deslocamentoDaEsquiva } from '@/render/reacaoAoGolpe'
 
 function cenario(golpeId: string, hpDoAlvo = 99999) {
   const rng = createRng(31)
@@ -45,7 +46,7 @@ function cenario(golpeId: string, hpDoAlvo = 99999) {
 
 function umUso(world: ReturnType<typeof cenario>['world'], silent = false) {
   updateCombat(world, 0, { silent })
-  updateCombat(world, 0.6, { silent })
+  updateCombat(world, 0.75, { silent })
 }
 
 describe('golpe de varios acertos: um numero por impacto', () => {
@@ -76,9 +77,12 @@ describe('golpe de varios acertos: um numero por impacto', () => {
   it('derrota no meio da sequencia: o desmaio espera o ultimo acerto aparecer', () => {
     const { enemy } = cenario('double_kick')
     enemy.poke.hp = 0
-    enemy.impactoVisual = { grau: 3, angulo: 0, idade: 0.05, pulsos: 2, intervalo: 0.19, hitstop: 0.15, danos: [40, 30] }
+    enemy.impactoVisual = { grau: 3, angulo: 0, idade: 0.05, pulsos: 2, intervalo: 0.19, danos: [40, 30], frase: comPeso(escreverPartitura('campo', 'rajada', { impactos: [100, 290], duracao: 600 }), 'climax') }
     expect(desiredAnimName(enemy)).toBe('Hurt')
-    enemy.impactoVisual.idade = 0.2
+    // Depois do ultimo acerto ainda ha o silencio do nocaute.
+    enemy.impactoVisual!.idade = 0.4
+    expect(desiredAnimName(enemy)).toBe('Hurt')
+    enemy.impactoVisual!.idade = 0.9
     expect(desiredAnimName(enemy)).toBe('Faint')
   })
 })
@@ -104,22 +108,6 @@ describe('reacao de quem levou', () => {
     const { world, enemy } = cenario('ember')
     umUso(world, true)
     expect(enemy.impactoVisual).toBeUndefined()
-  })
-})
-
-describe('deslocamento da sprite', () => {
-  const impacto = { grau: 3 as const, angulo: 0, idade: 0, pulsos: 1, intervalo: 0, hitstop: 0.09 }
-
-  it('treme na horizontal durante o hitstop e recua no sentido do golpe depois', () => {
-    expect(deslocamentoDoImpacto({ ...impacto, idade: 0.01 }, false).dy).toBe(0)
-    const recuo = deslocamentoDoImpacto({ ...impacto, idade: 0.09 + 0.04 }, false)
-    expect(recuo.dx).toBeGreaterThan(5)
-  })
-
-  it('volta pro lugar no fim e nao mexe nada com movimento reduzido', () => {
-    expect(deslocamentoDoImpacto({ ...impacto, idade: 2 }, false)).toEqual({ dx: 0, dy: 0 })
-    expect(deslocamentoDoImpacto({ ...impacto, idade: 0.13 }, true)).toEqual({ dx: 0, dy: 0 })
-    expect(deslocamentoDoImpacto(undefined, false)).toEqual({ dx: 0, dy: 0 })
   })
 })
 
@@ -165,5 +153,41 @@ describe('golpe que erra na tela', () => {
     expect(Math.hypot(d.dx, d.dy)).toBeGreaterThan(8)
     expect(desiredAnimName(enemy)).toBe('Hop')
     expect(deslocamentoDaEsquiva(v, true)).toEqual({ dx: 0, dy: 0 })
+  })
+})
+
+// Pedido do dono (22/12/2026): no campo ninguem espera a vez, e quem leva no meio
+// do proprio golpe termina a animacao antes de acusar o dano.
+describe('levar um golpe no meio do proprio golpe', () => {
+  function atingidoNoMeio() {
+    const c = cenario('ember', 60)
+    c.world.pessimista = true
+    updateCombat(c.world, 0)
+    c.enemy.attackAnim = 'Shoot'
+    c.enemy.attackAnimTimer = 1.2
+    const hp = c.enemy.poke.hp
+    c.enemy.poke.stats.hp = 200
+    c.enemy.poke.hp = 200
+    updateCombat(c.world, 0.75)
+    return { ...c, hp }
+  }
+
+  it('o HP cai na hora, a pose de ataque continua e o corpo nao reage', () => {
+    const { enemy } = atingidoNoMeio()
+    expect(enemy.poke.hp).toBeLessThan(200)
+    expect(desiredAnimName(enemy)).toBe('Shoot')
+    expect(enemy.impactoVisual?.adiado).toBe(true)
+    expect(enemy.reacaoNaFila).toBeDefined()
+  })
+
+  it('quando o golpe dele acaba, a reacao toca do comeco e uma vez so', () => {
+    const { world, enemy } = atingidoNoMeio()
+    enemy.attackAnimTimer = 0.01
+    tickAttackAnimTimers(world, 0.02)
+    expect(enemy.reacaoNaFila).toBeUndefined()
+    expect(enemy.impactoVisual?.adiado).toBeUndefined()
+    expect(enemy.impactoVisual!.idade).toBeLessThan(0.05)
+    // Sem segundo hitstop: o contato ja passou.
+    expect(enemy.impactoVisual!.frase.pausas).toEqual([])
   })
 })

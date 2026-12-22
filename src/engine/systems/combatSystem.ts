@@ -62,14 +62,14 @@ import { FORMULAS } from '@/data/generated/formulas.generated'
 import { getEffectiveness } from '@/data/generated/typeChart.generated'
 import { rollChance, randRange, clamp } from '@/core/random'
 import {
-  grauDoImpacto, hitstopDoImpacto, HITSTOP_NO_DUELO, registrarDanoParaHurt, registrarImpactoVisual, triggerAttackAnim,
+  esticarHurtPelaFrase, grauDoImpacto, registrarDanoParaHurt, registrarImpactoVisual, triggerAttackAnim,
   type GrauDoImpacto,
 } from './animationSystem'
 import { poseDoGolpe } from '@/data/poseDoGolpe'
 import { GOLPES_COM_ATRASO, GOLPES_COM_PREPARO, GOLPES_COM_RECARGA, alcancaEscondido, turnosDoGolpe } from '@/data/golpesDeDoisTurnos'
 import { gastarPpDeCura, sincronizarAlvoDaCura, temPpDeCura } from '../ppDeCura'
 import { tempoDoGolpe, type TempoDoGolpe } from '../tempoDoGolpe'
-import { IMPACTOS_DOS_GOLPES } from '@/data/generated/impactosDosGolpes.generated'
+import { comPeso, escreverPartitura, FAISCA_ABRE, PAUSA_DO_MEIO, type Partitura, type Peso } from '../partitura'
 import { TEXTO_DO_ERRO } from '@/data/textoDoErro'
 // Clima ligado por GOLPE (Rain Dance/Sunny Day/Hail/Sandstorm). Nos jogos sao 5
 // turnos; aqui sao 10, por decisao do usuario em 2026-08-24 (PH-140) — uma sala
@@ -98,7 +98,7 @@ import type {
 // numero de dano, status, tratamento de derrota.
 //
 // 11/10: o pouso NAO e mais um atraso fixo. O dano cai no primeiro impacto do
-// VFX, que nasce no apice da pose da especie — ver engine/tempoDoGolpe.ts. A
+// VFX, no CONTATO da partitura do golpe — ver engine/tempoDoGolpe.ts. A
 // sequencia "pose inteira, depois arte" da PH-175 virou "arte no apice da pose".
 
 // Tempo de tela de um efeito de golpe.
@@ -1968,26 +1968,13 @@ const DURACAO_DO_NUMERO_DE_DANO_S = 2.8
 // (ex: "Super efetivo!") desenham 2 linhas empilhadas, entao reservam 2
 // slots de raia em vez de 1.
 /**
- * Espaco (s) entre os numeros de dano de um golpe de varios acertos. A tabela
- * do motor guarda so [primeiro, ultimo] impacto da coreografia; quando os dois
- * diferem (Double Kick, Pin Missile), o espaco e esse. Quando nao, as
- * coreografias de 2–5 acertos repetem o contato a cada ~85–100 ms
- * (render/vfx/coreografias/lutaCorpo.ts, perfurar.ts…) — dai o padrao.
- */
-const INTERVALO_PADRAO_ENTRE_ACERTOS = 0.1
-function intervaloEntreAcertos(abilityId: string): number {
-  const [primeiro, ultimo] = IMPACTOS_DOS_GOLPES[abilityId] ?? [0, 0]
-  return ultimo > primeiro ? (ultimo - primeiro) / 1000 : INTERVALO_PADRAO_ENTRE_ACERTOS
-}
-
-/**
  * Dois numeros que nascem quase juntos no MESMO alvo (varios selvagens batendo
  * no jogador no mesmo instante) se espaçam por esta folga — so no desenho. Sem
  * ela, os golpes de quem atacou junto liam como um borrao unico.
  */
 const FOLGA_ENTRE_NUMEROS_DO_MESMO_ALVO = 0.12
 
-function spawnDamageNumber(world: WorldState, target: WorldEntity, result: DamageResult, abilityId?: string, atraso = 0): void {
+function spawnDamageNumber(world: WorldState, target: WorldEntity, result: DamageResult, abilityId?: string, atraso = 0, lado?: 1 | -1): void {
   // Ultimo numero ainda por aparecer (ou recem-aparecido) neste alvo, vindo de
   // OUTRO golpe: o novo espera a folga atras dele. Os do mesmo golpe ja vem
   // escalonados por `atraso`.
@@ -2021,6 +2008,7 @@ function spawnDamageNumber(world: WorldState, target: WorldEntity, result: Damag
     // So desenho: o render atrasa o numero ate o impacto da coreografia do
     // golpe (render/vfx). A simulacao nunca le.
     abilityId,
+    lado,
   }))
 }
 
@@ -2310,17 +2298,22 @@ function pickAbility(world: WorldState, entity: WorldEntity, defenderEntity: Wor
 
 // Contador no WorldState, nao em modulo — ver a nota em types.ts#WorldCounters.
 
-// Comeca a pose do golpe com a duracao REAL da arte da especie e devolve a
-// linha do tempo dele (apice, impacto, soltura). Mesmo caminho pro jogador e
-// pro selvagem, livre e duelo.
+// Comeca a pose e a FRASE do golpe (engine/partitura.ts) e devolve a linha do
+// tempo dele. Mesmo caminho pro jogador e pro selvagem, livre e duelo.
 function iniciarPoseDoGolpe(world: WorldState, atacante: PlayerEntity | EnemyEntity, ability: Ability, alvo?: WorldEntity): TempoDoGolpe {
   const duelo = world.mapDef?.encarada === true
   const area = ability.target === 'aoe'
   // A pose combina com o golpe (chute, soco, mordida...) quando a especie tem
   // a arte; senao e a de sempre do modo. Ver engine/poseDoGolpe.ts.
   const pose = poseDoGolpe(atacante.poke.speciesId, ability, duelo)
-  const tempo = tempoDoGolpe(atacante.poke.speciesId, pose, ability.id)
+  const tempo = tempoDoGolpe(ability, duelo)
+  const n = atacante.frasesDadas = (atacante.frasesDadas ?? 0) + 1
   triggerAttackAnim(atacante, area, alvo, duelo, tempo.pose, pose)
+  const dx = alvo ? alvo.x - atacante.x : 0, dy = alvo ? alvo.y - atacante.y : 0
+  atacante.frase = {
+    n, partitura: tempo.partitura, idade: 0, tipo: ability.type, alvoId: alvo?.id ?? null,
+    angulo: dx === 0 && dy === 0 ? null : Math.atan2(dy, dx), distancia: Math.hypot(dx, dy),
+  }
   return tempo
 }
 
@@ -2335,6 +2328,35 @@ function iniciarPoseDoGolpe(world: WorldState, atacante: PlayerEntity | EnemyEnt
 function travarAteOGolpeAcabar(atacante: PlayerEntity | EnemyEntity, ability: Ability, tempo: TempoDoGolpe): void {
   const trava = ability.target === 'aoe' ? isDamagingAbility(ability) : ability.power > 0
   if (trava && tempo.soltura > (atacante.travaDoGolpe ?? 0)) atacante.travaDoGolpe = tempo.soltura
+}
+
+/** Saiu o sorteio de quantos acertos o golpe multiplo tem: a frase cresce junto. */
+function ajustarFraseAosAcertos(world: WorldState, atacante: PlayerEntity | EnemyEntity, ability: Ability, acertos: number): void {
+  if (!atacante.frase || acertos <= 1) return
+  const antes = tempoDoGolpe(ability, world.mapDef?.encarada === true)
+  const agora = tempoDoGolpe(ability, world.mapDef?.encarada === true, acertos)
+  atacante.frase.partitura = agora.partitura
+  atacante.attackAnimTimer += agora.pose - antes.pose
+  if (atacante.travaDoGolpe) atacante.travaDoGolpe += agora.soltura - antes.soltura
+}
+
+/** Segundos entre um acerto e o outro na tela, com a pausa de contato do meio. */
+function intervaloEntreAcertos(p: Partitura): number {
+  return p.impactos.length > 1 ? (p.impactos[1] - p.impactos[0] + PAUSA_DO_MEIO) / 1000 : 0.1
+}
+
+/** O golpe acertou: a frase ganha peso, e o VFX congela nas mesmas pausas que os corpos. */
+function darPesoAFrase(world: WorldState, atacante: PlayerEntity | EnemyEntity, p: Partitura): void {
+  const frase = atacante.frase!
+  // Em area cada alvo resolve por si: vale o acerto mais pesado.
+  const ordem: Record<Peso, number> = { comum: 0, forte: 1, climax: 2 }
+  if (frase.partitura.pausas.length > 0 && ordem[frase.partitura.peso] >= ordem[p.peso]) return
+  // Hit que esperou o do mais rapido (`esperaOMaisRapido`): a pausa ja passou, e
+  // encaixa-la agora faria a cena voltar no tempo.
+  if (frase.idade * 1000 > p.contato + FAISCA_ABRE) { frase.partitura = { ...p, pausas: [], duracao: p.fim }; return }
+  frase.partitura = p
+  const efeito = frase.efeitoId ? world.effects.find((e) => e.id === frase.efeitoId) : undefined
+  if (efeito) efeito.pausas = p.pausas.map((q) => ({ em: (q.em - p.soltura) / 1000, dura: q.dura / 1000 }))
 }
 
 function removerEfeitoDoGolpe(world: WorldState, efeitoId: string | undefined): void {
@@ -2424,6 +2446,7 @@ function anelDoGolpeEmArea(attacker: WorldEntity, ability: Ability, delay: numbe
 function queueHit(world: WorldState, attacker: WorldEntity, target: WorldEntity, ability: Ability, tempo: TempoDoGolpe, silent: boolean): void {
   const unico = ability.target !== 'aoe'
   const acertos = unico ? quantidadeDeAcertos(world.rng, ability, traitDoPoke(attacker.poke)) : undefined
+  if (acertos) ajustarFraseAosAcertos(world, attacker, ability, acertos)
   const atraso = (GOLPES_COM_ATRASO[ability.id] ?? 0) * TURNO_SEGUNDOS
   if (atraso > 0) {
     // O golpe ja saiu: a recarga conta de agora, e nunca acaba antes do dano.
@@ -2439,8 +2462,9 @@ function queueHit(world: WorldState, attacker: WorldEntity, target: WorldEntity,
     }))
     world.effects.push(efeito)
     efeitoId = efeito.id
+    if (attacker.frase) attacker.frase.efeitoId = efeitoId
   }
-  world.pendingHits.push({ id: `hit-${world.counters.pendingHit++}`, timer: tempo.impacto, attackerId: attacker.id, targetId: target.id, ability, acertos, efeitoId, pouso: tempo.impacto, uso: attacker.usosDeGolpe, naFrente: attacker.garraNesteUso })
+  world.pendingHits.push({ id: `hit-${world.counters.pendingHit++}`, timer: tempo.impacto, attackerId: attacker.id, targetId: target.id, ability, acertos, efeitoId, frase: attacker.frase?.n, pouso: tempo.impacto, uso: attacker.usosDeGolpe, naFrente: attacker.garraNesteUso })
 }
 
 // Golpes AOE ganham EXATAMENTE UM anel visual, centrado no atacante, nascendo
@@ -2452,6 +2476,7 @@ function queueAoeVisual(world: WorldState, attacker: WorldEntity, ability: Abili
     const efeito = createWorldEffect(world.counters, anelDoGolpeEmArea(attacker, ability, tempo.apice))
     world.effects.push(efeito)
     efeitoId = efeito.id
+    if (attacker.frase) attacker.frase.efeitoId = efeitoId
   }
   world.pendingHits.push({ id: `hit-${world.counters.pendingHit++}`, timer: tempo.impacto, attackerId: attacker.id, targetId: null, ability, isAoeVisual: true, efeitoId, pouso: tempo.impacto })
 }
@@ -2547,7 +2572,8 @@ function announceAbility(world: WorldState, attacker: WorldEntity, ability: Abil
     targetX: attacker.x, targetY: attacker.y + getGroundOffset(attacker) + 14,
     text: ability.name,
     color: colorForType(ability.type),
-    duration: 0.8,
+    // Entra na intencao e fica ate um instante depois do contato.
+    duration: Math.max(0.8, (attacker.frase?.partitura.contato ?? 0) / 1000 + 0.35),
     owner: attacker,
   }))
 }
@@ -3730,10 +3756,16 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
   let houveCritico = false
   let acertosVisuais = 0
   let grauVisual: GrauDoImpacto | 0 = 0
-  let hitstopVisual = 0
   let pulsosVisuais = 0
   const danosDosPulsos: number[] = []
-  const intervaloDosAcertos = intervaloEntreAcertos(ability.id)
+  // Golpe atrasado ou trocado na resolucao nao tem frase no atacante: a reacao
+  // de quem leva sai de uma frase curta de um impacto so.
+  const fraseDoAtacante = hit.frase !== undefined && attacker.frase?.n === hit.frase ? attacker.frase : undefined
+  const partituraDoHit = fraseDoAtacante?.partitura
+    ?? escreverPartitura(world.mapDef?.encarada ? 'duelo' : 'campo', 'canal', { impactos: [0], duracao: 0 })
+  const intervaloDosAcertos = intervaloEntreAcertos(partituraDoHit)
+  // O numero nasce do lado de fora do alvo, longe do corpo de quem encostou.
+  const ladoDoNumero = target.x - attacker.x < -Math.abs(target.y - attacker.y) * 0.2 ? -1 : 1
   for (let acerto = 0; acerto < acertos; acerto++) {
     // Alvo caiu no acerto anterior: a sequencia para. Nos jogos e igual — os
     // acertos restantes de um Fury Swipes nao saem depois do KO.
@@ -3793,14 +3825,12 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
         superEfetivo: result.effectiveness === 'super' || result.effectiveness === 'effective',
       }
       const grau = grauDoImpacto(danoDoAcerto, target.poke.stats.hp, detalhe)
-      const hitstop = hitstopDoImpacto(grau, result.isCrit, isDead(target))
-      registrarDanoParaHurt(target, danoDoAcerto, { ...detalhe, hitstop })
+      registrarDanoParaHurt(target, danoDoAcerto, detalhe)
       if (grau > grauVisual) grauVisual = grau
-      if (hitstop > hitstopVisual) hitstopVisual = hitstop
       // Golpe de varios acertos: um numero por impacto, no ritmo dos impactos
       // da coreografia, em vez dos N numeros juntos no primeiro. So o desenho
       // espera — o HP ja caiu aqui, como sempre (ver `intervaloEntreAcertos`).
-      if (!silent) spawnDamageNumber(world, target, { ...result, amount: danoDoAcerto }, ability.id, pulsosVisuais * intervaloDosAcertos)
+      if (!silent) spawnDamageNumber(world, target, { ...result, amount: danoDoAcerto }, ability.id, pulsosVisuais * intervaloDosAcertos, ladoDoNumero)
       pulsosVisuais++
       if (aguentou && !silent) anunciarAguentou(world, target)
     }
@@ -3808,12 +3838,21 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
   // BUFF POR GOLPES (12/12/2026): o golpe de dano que acabou de sair gasta uma
   // carga dos buffs de ataque do proprio POKE (ver `consumirGolpeDosBuffs`).
   if (acertosVisuais > 0) consumirGolpeDosBuffs(attacker)
-  // Tremor/recuo/hitstop de quem levou — um pulso por numero de dano. So
-  // desenho (fora do silent); a simulacao nao le `impactoVisual`.
-  if (!silent && grauVisual !== 0) {
-    registrarImpactoVisual(target, attacker, grauVisual, {
+  // O peso do golpe so se sabe aqui. Roda tambem no servidor: o flinch segura a
+  // encarada do duelo, e os dois lados precisam do mesmo tanto.
+  if (grauVisual !== 0) {
+    const partitura = comPeso(
+      partituraDoHit, isDead(target) ? 'climax' : grauVisual === 3 ? 'forte' : 'comum',
+      acertos > 1 ? pulsosVisuais : undefined,
+    )
+    if (fraseDoAtacante) darPesoAFrase(world, attacker, partitura)
+    esticarHurtPelaFrase(target, partitura)
+    // Derrubou: sem rival pra esperar, assim que o corpo pousa ele ja volta pra
+    // casa — o proximo entra em poucos segundos (casaNoDuelo.ts).
+    if (isDead(target) && attacker.travaDoGolpe) attacker.travaDoGolpe = Math.min(attacker.travaDoGolpe, attacker.attackAnimTimer)
+    // Recuo de quem levou — um pulso por numero de dano. So desenho.
+    if (!silent) registrarImpactoVisual(target, attacker, grauVisual, partitura, {
       pulsos: pulsosVisuais, intervalo: intervaloDosAcertos,
-      hitstop: world.mapDef?.encarada ? Math.max(hitstopVisual, HITSTOP_NO_DUELO) : hitstopVisual,
       // A barra de HP cai um acerto por vez, junto do numero (`hpEmCena`).
       danos: danosDosPulsos,
     })

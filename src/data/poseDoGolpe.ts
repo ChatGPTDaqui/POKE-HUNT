@@ -85,6 +85,11 @@ const FISICO_A_DISTANCIA = new Set([
   'self_destruct', 'explosion', 'fling', 'natural_gift', 'beat_up', 'magnet_bomb', 'gyro_ball', 'ice_ball', 'rollout',
 ])
 
+/** O corpo vai ate o alvo? Fisico de alvo unico que nao e arremesso. */
+export function golpeDeContato(ability: Pick<Ability, 'id' | 'category' | 'target'>): boolean {
+  return ability.category === 'physical' && ability.target !== 'aoe' && !FISICO_A_DISTANCIA.has(ability.id)
+}
+
 export function familiaDoGolpe(ability: Pick<Ability, 'id' | 'category' | 'target'>): FamiliaDePose {
   for (const [familia, re] of REGRAS) if (re.test(ability.id)) return familia
   if (ability.category === 'physical') return FISICO_A_DISTANCIA.has(ability.id) ? 'padrao' : 'contato'
@@ -98,7 +103,11 @@ export function poseBaseDoModo(isAoe: boolean, duelo: boolean): AnimName {
   return duelo ? 'Attack' : isAoe ? 'Charge' : 'Shoot'
 }
 
-/** A pose que esta especie toca com este golpe. Deterministica (ver o topo). */
+/**
+ * A pose que esta especie toca com este golpe. Deterministica (ver o topo).
+ * No duelo so o golpe de CONTATO cai em Attack: essa arte ja pula em cima do
+ * alvo, e um projetil lancado nela nascia longe de quem o lancou (22/12/2026).
+ */
 export function poseDoGolpe(
   speciesId: string, ability: Pick<Ability, 'id' | 'category' | 'target'>, duelo: boolean,
 ): AnimName {
@@ -106,7 +115,7 @@ export function poseDoGolpe(
   if (arte) {
     for (const pose of POSES_DA_FAMILIA[familiaDoGolpe(ability)]) if (arte[pose]) return pose
   }
-  return poseBaseDoModo(ability.target === 'aoe', duelo)
+  return poseBaseDoModo(ability.target === 'aoe', duelo && golpeDeContato(ability))
 }
 
 /** Toda pose que so existe pra golpe — a que nao esta aqui e pose de estado (Idle, Walk, Sleep...). */

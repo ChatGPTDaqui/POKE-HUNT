@@ -16,11 +16,9 @@ import { protetorDaSala } from '@/engine/systems/salaSystem'
 import { hasBattleSprites } from '@/data/battleSprites'
 import { effectProgress } from '@/engine/effect'
 import { desenharVfxDeGolpe } from './vfx/desenharVfx'
-import { deslocamentoDaEsquiva, deslocamentoDoImpacto } from './reacaoAoGolpe'
-import { avancoDoGolpe } from './avancoDoGolpe'
-import {
-  arremessoNoDuelo, golpeNoDuelo, poeiraDoArremesso, saltitoDaGuarda, type CoreografiaDoDuelo,
-} from './coreografiaDoDuelo'
+import { deslocamentoDaEsquiva } from './reacaoAoGolpe'
+import type { CorpoEmCena } from './encenacao'
+import { relogioDaFrase } from '@/engine/partitura'
 import { TEXTO_DO_ERRO } from '@/data/textoDoErro'
 import { divisoriasDoHp } from '@/data/divisoriasDoHp'
 import { SPECIES } from '@/data/pokes'
@@ -306,7 +304,7 @@ function currentFrameSource(entity: WorldEntity): FrameSource | null {
   const row = Math.min(rowCount - 1, directionRowFromFacing(entity.facing))
   return {
     img,
-    sx: entity.animFrame * anim.frameWidth,
+    sx: (encenados.get(entity.id)?.quadro ?? entity.animFrame) * anim.frameWidth,
     sy: row * anim.frameHeight,
     sw: anim.frameWidth,
     sh: anim.frameHeight,
@@ -323,39 +321,10 @@ export function definirMovimentoReduzidoNoCorpo(reduzido: boolean): void {
   movimentoReduzidoNoCorpo = reduzido
 }
 
-/**
- * Duelo treinador x treinador (`mapDef.encarada`): a coreografia propria
- * (coreografiaDoDuelo.ts) troca a investida curta pela de luta. O renderer
- * escreve isto a cada quadro; `null` = combate livre.
- */
-let dueloNoCorpo: CoreografiaDoDuelo | null = null
-export function definirDueloNoCorpo(coreografia: CoreografiaDoDuelo | null): void {
-  dueloNoCorpo = coreografia
-}
-
-/** Pe do corpo no duelo (sem o salto): golpe + arremesso + tremor, com a volta ao lugar deslizada. */
-function corpoNoDuelo(entity: WorldEntity, duelo: CoreografiaDoDuelo): { dx: number; dy: number } {
-  const golpe = golpeNoDuelo(entity, duelo.distanciaDoAlvo(entity))
-  const reacao = deslocamentoDoImpacto(entity.impactoVisual, false)
-  const arremesso = arremessoNoDuelo(entity.impactoVisual)
-  const esquiva = deslocamentoDaEsquiva(entity.esquivaVisual, false)
-  return duelo.corpo(entity, {
-    dx: golpe.dx + reacao.dx + arremesso.dx + esquiva.dx,
-    dy: golpe.dy + reacao.dy + arremesso.dy + esquiva.dy,
-  }, golpe.investindo)
-}
-
-/** Quanto a sprite (e a sombra) saem do lugar neste quadro: reacao ao golpe + investida. */
-function deslocamentoDoCorpo(entity: WorldEntity): { dx: number; dy: number } {
-  if (dueloNoCorpo && !movimentoReduzidoNoCorpo) {
-    const corpo = corpoNoDuelo(entity, dueloNoCorpo)
-    const salto = golpeNoDuelo(entity, dueloNoCorpo.distanciaDoAlvo(entity)).salto
-    return { dx: corpo.dx, dy: corpo.dy - salto + saltitoDaGuarda(entity, dueloNoCorpo.relogio) }
-  }
-  const reacao = deslocamentoDoImpacto(entity.impactoVisual, movimentoReduzidoNoCorpo)
-  const investida = avancoDoGolpe(entity, movimentoReduzidoNoCorpo)
-  const esquiva = deslocamentoDaEsquiva(entity.esquivaVisual, movimentoReduzidoNoCorpo)
-  return { dx: reacao.dx + investida.dx + esquiva.dx, dy: reacao.dy + investida.dy + esquiva.dy }
+/** O corpo de cada POKE neste quadro (encenacao.ts). O renderer escreve antes de desenhar. */
+let encenados: ReadonlyMap<string, CorpoEmCena> = new Map()
+export function definirEncenacao(cena: ReadonlyMap<string, CorpoEmCena>): void {
+  encenados = cena
 }
 
 function drawBattleSprite(ctx: CanvasRenderingContext2D, entity: WorldEntity): boolean {
@@ -363,20 +332,30 @@ function drawBattleSprite(ctx: CanvasRenderingContext2D, entity: WorldEntity): b
   if (!frame) return false
 
   const caixa = spriteBounds(entity)!
-  // Tremor/recuo de quem levou o golpe — so a sprite se mexe, nao o corpo.
-  // + investida do proprio golpe (RushFrame/ReturnFrame do PMD).
-  const { dx, dy } = deslocamentoDoCorpo(entity)
-  const bounds = dx === 0 && dy === 0 ? caixa : { ...caixa, x: caixa.x + dx, y: caixa.y + dy }
+  // So a sprite se mexe, nao o `x/y` do motor. Estica e achata em volta do PE.
+  const corpo = encenados.get(entity.id)
+  const esquiva = deslocamentoDaEsquiva(entity.esquivaVisual, movimentoReduzidoNoCorpo)
+  const { sx, sy } = corpo ?? { sx: 1, sy: 1 }
+  const pe = entity.y + groundOffset(entity)
+  const bounds = {
+    x: entity.x - (caixa.w * sx) / 2 + (corpo?.dx ?? 0) + esquiva.dx,
+    y: pe - (pe - caixa.y) * sy + (corpo?.dy ?? 0) - (corpo?.salto ?? 0) + esquiva.dy,
+    w: caixa.w * sx,
+    h: caixa.h * sy,
+  }
 
   ctx.save()
   // Pixel art: vizinho mais proximo, sempre. Nao confiar no estado herdado do
   // contexto — um redimensionamento ou outro desenho pode ter religado a
   // suavizacao, e a folha original sairia borrada.
   ctx.imageSmoothingEnabled = false
-  if (entity.flashTimer > 0) ctx.filter = 'brightness(2.2)'
   ctx.drawImage(frame.img, frame.sx, frame.sy, frame.sw, frame.sh, bounds.x, bounds.y, bounds.w, bounds.h)
   ctx.restore()
-  drawTintaDeStatus(ctx, entity, frame, bounds)
+  const status = corDeStatusNoCorpo(entity)
+  if (status) tingirCorpo(ctx, frame, bounds, status, FORCA_DA_TINTA_DE_STATUS)
+  if (corpo?.brilho) tingirCorpo(ctx, frame, bounds, corpo.brilho.cor, corpo.brilho.alpha)
+  // Um clarao por acerto. O reduzido fica com um brilho fraco (WCAG 2.3.1).
+  if (entity.flashTimer > 0) tingirCorpo(ctx, frame, bounds, '#ffffff', movimentoReduzidoNoCorpo ? 0.4 : 0.95)
   return true
 }
 
@@ -397,7 +376,9 @@ function corDeStatusNoCorpo(entity: WorldEntity): string | null {
 }
 
 /**
- * Tinge o corpo inteiro do POKE com a cor do status que ele carrega — veneno
+ * Tinge o corpo inteiro do POKE: status, energia do golpe, clarao de dano.
+ *
+ * No status, a cor do que ele carrega que ele carrega — veneno
  * roxo, queimadura laranja, paralisia amarela, congelamento ciano.
  *
  * `FORCA_DA_TINTA_DE_STATUS` e o que separa "arroxeado" de "roxo": a sprite
@@ -407,14 +388,14 @@ function corDeStatusNoCorpo(entity: WorldEntity): string | null {
  * Sono e confusao nao entram aqui de proposito — os dois usam simbolo
  * constante sobre a cabeca (drawSimboloDeStatus), nao cor.
  */
-function drawTintaDeStatus(
+function tingirCorpo(
   ctx: CanvasRenderingContext2D,
-  entity: WorldEntity,
   frame: FrameSource,
   bounds: SpriteBounds,
+  cor: string,
+  forca: number,
 ): void {
-  const cor = corDeStatusNoCorpo(entity)
-  if (!cor || !canvasDeTinta) return
+  if (!canvasDeTinta) return
   // O canvas so cresce: encolher a cada troca de especie faria realocacao a
   // toa, e mexer em width/height limpa o conteudo (que e reescrito abaixo de
   // qualquer forma).
@@ -434,7 +415,7 @@ function drawTintaDeStatus(
   ctx.save()
   // Multiplica, e nao substitui: na passada do corpo por cima (alfa parcial) a
   // tinta tem que vir na MESMA proporcao, senao o corpo saia tingido duas vezes.
-  ctx.globalAlpha *= FORCA_DA_TINTA_DE_STATUS
+  ctx.globalAlpha *= Math.min(1, Math.max(0, forca))
   ctx.imageSmoothingEnabled = false
   ctx.drawImage(canvasDeTinta, 0, 0, frame.sw, frame.sh, bounds.x, bounds.y, bounds.w, bounds.h)
   ctx.restore()
@@ -507,52 +488,18 @@ function visualTopOffset(entity: WorldEntity): number {
   return entity.battleAnim.frameHeight * (scale * (0.5 + footFraction - topoVazio) - footFraction)
 }
 
-/** Poeira no chao por onde o arremesso arrastou o corpo (so no duelo). */
-function drawPoeiraDoArremesso(ctx: CanvasRenderingContext2D, entity: WorldEntity, groundY: number): void {
-  const tufos = poeiraDoArremesso(entity.impactoVisual)
-  if (tufos.length === 0) return
-  ctx.save()
-  for (const [x, y, r, a] of tufos) {
-    ctx.fillStyle = `rgba(214, 200, 176, ${a.toFixed(3)})`
-    ctx.beginPath()
-    ctx.ellipse(entity.x + x, groundY + y, r, r * 0.55, 0, 0, Math.PI * 2)
-    ctx.fill()
-  }
-  ctx.restore()
-}
-
-/** Silhuetas que ficam pra tras na investida do duelo. */
-function drawRastroDoDuelo(ctx: CanvasRenderingContext2D, entity: WorldEntity): void {
-  if (!dueloNoCorpo || movimentoReduzidoNoCorpo || !entity.battleAnim) return
-  const rastro = dueloNoCorpo.rastro(entity)
-  if (rastro.length === 0) return
-  const frame = currentFrameSource(entity)
-  const caixa = spriteBounds(entity)
-  if (!frame || !caixa) return
-  ctx.save()
-  ctx.imageSmoothingEnabled = false
-  for (const r of rastro) {
-    ctx.globalAlpha = r.alpha
-    ctx.drawImage(frame.img, frame.sx, frame.sy, frame.sw, frame.sh, caixa.x + r.dx, caixa.y + r.dy, caixa.w, caixa.h)
-  }
-  ctx.restore()
-}
-
 function drawShadow(ctx: CanvasRenderingContext2D, entity: WorldEntity): void {
   const groundY = entity.y + groundOffset(entity)
   const baseWidth = entity.battleAnim
     ? entity.battleAnim.frameWidth * effectiveScale(entity)
     : entity.radius * 2
   const rx = baseWidth * 0.32
-  // A sombra acompanha a investida (o corpo vai junto do chao), nao o tremor.
-  // No duelo, acompanha o corpo inteiro (investida e arremesso) menos o salto.
-  const investida = dueloNoCorpo && !movimentoReduzidoNoCorpo
-    ? corpoNoDuelo(entity, dueloNoCorpo)
-    : avancoDoGolpe(entity, movimentoReduzidoNoCorpo)
+  // A sombra acompanha o corpo no chao, menos o salto.
+  const { dx, dy } = encenados.get(entity.id) ?? { dx: 0, dy: 0 }
   ctx.save()
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'
   ctx.beginPath()
-  ctx.ellipse(entity.x + investida.dx, groundY - 1 + investida.dy, rx, rx * 0.35, 0, 0, Math.PI * 2)
+  ctx.ellipse(entity.x + dx, groundY - 1 + dy, rx, rx * 0.35, 0, 0, Math.PI * 2)
   ctx.fill()
   ctx.restore()
 }
@@ -592,10 +539,8 @@ function drawAuraDoProtetor(ctx: CanvasRenderingContext2D, entity: WorldEntity):
 
 export function drawEntity(ctx: CanvasRenderingContext2D, entity: WorldEntity): void {
   drawShadow(ctx, entity)
-  if (dueloNoCorpo && !movimentoReduzidoNoCorpo) drawPoeiraDoArremesso(ctx, entity, entity.y + groundOffset(entity))
   drawAuraDoProtetor(ctx, entity)
   drawAura(ctx, entity)
-  drawRastroDoDuelo(ctx, entity)
   const drewSprite = Boolean(entity.battleAnim) && drawBattleSprite(ctx, entity)
   // O placeholder geometrico (triangulo/circulo colorido) e pra especie que NAO
   // TEM arte — nao pra especie cuja arte ainda esta baixando. Antes ele cobria os
@@ -1904,6 +1849,12 @@ function drawSeloDeEstagio(
 /** Distancia entre as linhas de um selo de varios atributos: o corpo da fonte e o contorno. */
 const SELO_ENTRELINHA = SELO_ALTURA_DO_TEXTO + 2
 
+/** O VFX congela no contato junto com os corpos: a idade que ele desenha para nas pausas. */
+function comPausas(effect: WorldEffect): WorldEffect {
+  if (!effect.pausas?.length) return effect
+  return { ...effect, age: effect.delay + relogioDaFrase({ pausas: effect.pausas }, effect.age - effect.delay).t }
+}
+
 function drawAbilityEffect(
   ctx: CanvasRenderingContext2D, effect: WorldEffect, world: WorldState,
 ): void {
@@ -2041,6 +1992,22 @@ function resolveEffectOwner(effect: WorldEffect, world: WorldState): WorldEntity
 
 const EFFECT_LANE_HEIGHT = 16
 const EFFECT_COLUMN_X_OFFSET = -18
+/** Numero de dano do lado de fora do alvo: longe do corpo de quem encostou. */
+const NUMERO_A_DIREITA = 12
+const NUMERO_A_ESQUERDA = -40
+/** Do lado de fora ele pode sair da tela do celular: segura pela largura de "-999 CRITICO". */
+const LARGURA_DO_NUMERO = 52
+const LARGURA_DO_CRITICO = 100
+let telaDoNumero: { x: number; w: number } | null = null
+function xDoNumero(effect: WorldEffect, xDoAlvo: number): number {
+  const x = xDoAlvo + (effect.lado === 1 ? NUMERO_A_DIREITA : effect.lado === -1 ? NUMERO_A_ESQUERDA : EFFECT_COLUMN_X_OFFSET)
+  if (!telaDoNumero || !effect.lado) return x
+  const direita = telaDoNumero.x + telaDoNumero.w - (effect.isCrit ? LARGURA_DO_CRITICO : LARGURA_DO_NUMERO)
+  return Math.max(telaDoNumero.x + 4, Math.min(x, direita))
+}
+/** O numero nasce grande e assenta: o olho cai nele no quadro do contato. */
+const INCHACO_DO_NUMERO = 0.5
+const ASSENTA_O_NUMERO_S = 0.11
 /**
  * Onde a coluna de numeros nasce, como FRACAO da altura visivel do corpo acima
  * de `entity.y` (17/10/2026, pedido do dono: "numeros de dano mais proximos aos
@@ -2058,7 +2025,7 @@ function effectAnchor(effect: WorldEffect, world: WorldState): { x: number; y: n
   const owner = resolveEffectOwner(effect, world)
   if (!owner) return { x: effect.targetX!, y: effect.targetY! }
   return {
-    x: owner.x + EFFECT_COLUMN_X_OFFSET,
+    x: xDoNumero(effect, owner.x),
     y: owner.y - visualTopOffset(owner) * NUMERO_NO_CORPO - effect.lane * EFFECT_LANE_HEIGHT,
   }
 }
@@ -2103,8 +2070,9 @@ function ancoraDoTexto(effect: WorldEffect, world: WorldState): { x: number; y: 
  * PH-131 exercitam.
  */
 export function planejarTextoDeCombate(
-  ctx: CanvasRenderingContext2D, world: WorldState, janela: Janela,
+  ctx: CanvasRenderingContext2D, world: WorldState, janela: Janela & { x: number; w: number },
 ): Map<string, number> {
+  telaDoNumero = janela
   const { moveis, fixas } = medirTextoDeCombate(medidorDoCanvas(ctx), world)
   if (moveis.length === 0) return new Map()
   return resolverColunasDeTexto(moveis, fixas, janela)
@@ -2214,6 +2182,11 @@ function drawDamageNumber(
   const numero = textoDoNumero(effect.value)
 
   ctx.save()
+  const nasceu = effect.age - effect.delay
+  if (nasceu < ASSENTA_O_NUMERO_S && !movimentoReduzidoNoCorpo) {
+    const k = 1 + INCHACO_DO_NUMERO * (1 - nasceu / ASSENTA_O_NUMERO_S)
+    ctx.translate(x, y); ctx.scale(k, k); ctx.translate(-x, -y)
+  }
   ctx.globalAlpha = Math.max(0, alpha)
   ctx.textAlign = 'left'
   ctx.lineWidth = crit ? 4 : 3
@@ -2410,7 +2383,7 @@ export function drawEffect(
     return drawDamageNumber(ctx, effect, world, desvio)
   }
   if (effect.type === 'abilityName') return drawAbilityName(ctx, effect, world, desvio)
-  if (effect.type === 'abilityEffect') return drawAbilityEffect(ctx, effect, world)
+  if (effect.type === 'abilityEffect') return drawAbilityEffect(ctx, comPausas(effect), world)
   if (effect.type === 'captureAnim') return drawCaptureAnim(ctx, effect)
 }
 

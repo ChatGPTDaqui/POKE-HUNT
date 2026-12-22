@@ -13,6 +13,17 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.46',
+    date: '2026-12-22',
+    title: 'Batalhas com nova coreografia',
+    highlights: [
+      'Todo golpe agora tem começo, meio e fim: o POKE junta energia, ataca, o dano aparece no instante do contato e ele volta para o lugar.',
+      'Golpes de contato vão até o alvo e saltam de volta. Projéteis e raios são soltos de onde o POKE está.',
+      'Nos duelos, o nocaute ganhou um momento só dele, e o vencedor comemora.',
+      'Na caçada, seu POKE não interrompe mais o próprio ataque ao ser atingido: ele termina o golpe e só depois reage.',
+    ],
+  },
+  {
     version: '9.45',
     date: '2026-12-22',
     title: 'Ande pelo Hospital e pelas caçadas',

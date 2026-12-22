@@ -8,7 +8,7 @@ import { corpoForaDaBola } from '@/data/captureAnim'
 import { drawFileiraDeEfeitos, VAO_ABAIXO_DA_BARRA } from './fileiraDeEfeitos'
 import {
   baseDaBarraDeHp, drawEntity, drawCorpoPorCima, drawCuraDaEntidade, drawHpBar, drawNameLevelTag, drawEffect, drawMapBackground, readyImage,
-  drawMarcaDoAlvo, drawMarcaDoJogador, planejarTextoDeCombate, definirMovimentoReduzidoNoCorpo, definirDueloNoCorpo,
+  drawMarcaDoAlvo, drawMarcaDoJogador, planejarTextoDeCombate, definirMovimentoReduzidoNoCorpo, definirEncenacao,
 } from './sprites'
 import { desenharAmbiente } from './ambiente'
 import { drawBalaoDaAbertura } from './balaoDaAbertura'
@@ -18,7 +18,7 @@ import { DEFAULT_ZOOM, MAX_ZOOM, MIN_ZOOM } from './zoom'
 import type { WorldEntity, WorldState } from '@/engine/types'
 import { protetorDaSala } from '@/engine/systems/salaSystem'
 import { arteParaSala, backgroundParaSala, isCellBlocked, spawnInimigoParaSala, spawnPointParaSala } from '@/data/maps'
-import { CoreografiaDoDuelo, trancoDaCamera } from './coreografiaDoDuelo'
+import { desenharChaoDaBatalha, desenharEnergia, Encenacao, escuroDoNocaute, trancoDaCamera } from './encenacao'
 import type { MapDef } from '@/data/maps'
 import { iniciarQuadroDeVfx } from './vfx/orcamento'
 import { novoQuadroDoPixelizador } from './vfx/pixelizador'
@@ -124,9 +124,9 @@ export class Renderer {
   private readonly exploracao = new Exploracao()
   /** Treinador do RIVAL no duelo de PvP (09/10); fora da arena nao aparece. */
   readonly treinadorRival = new TreinadorEmCampo()
-  /** Coreografia de luta do duelo (04/12/2026), so desenho. Uma por cena. */
-  private readonly coreografiaDoDuelo = new CoreografiaDoDuelo()
-  private ultimoQuadroDoDuelo = 0
+  /** O corpo dos POKEs em batalha (encenacao.ts), so desenho. */
+  private readonly encenacao = new Encenacao()
+  private ultimoQuadroDaCena = 0
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas
@@ -367,17 +367,14 @@ export class Renderer {
     const ctx = this.ctx
     this.clear()
     definirMovimentoReduzidoNoCorpo(this.movimentoReduzido)
-    // DUELO (04/12/2026): investida de luta, arremesso, rastro e tranco da
-    // camera em todo duelo treinador x treinador (Lance, bots, PvP). So desenho.
+    // O corpo de cada POKE neste quadro: golpe, recuo e brilho (encenacao.ts).
     const emDuelo = !!mapDef.encarada
-    const agoraDoDuelo = typeof performance !== 'undefined' ? performance.now() : 0
-    this.coreografiaDoDuelo.avancar(this.ultimoQuadroDoDuelo ? Math.min(0.1, (agoraDoDuelo - this.ultimoQuadroDoDuelo) / 1000) : 0)
-    this.ultimoQuadroDoDuelo = agoraDoDuelo
-    definirDueloNoCorpo(emDuelo ? this.coreografiaDoDuelo : null)
-    if (emDuelo) {
-      const vivos = world.enemies.filter((e) => e.poke.hp > 0)
-      this.coreografiaDoDuelo.medirDistancias(world.player && world.player.poke.hp > 0 ? [world.player] : [], vivos)
-    }
+    const agoraDaCena = typeof performance !== 'undefined' ? performance.now() : 0
+    const dtDaCena = this.ultimoQuadroDaCena ? Math.min(0.1, (agoraDaCena - this.ultimoQuadroDaCena) / 1000) : 0
+    this.ultimoQuadroDaCena = agoraDaCena
+    const cena = this.encenacao.encenar(world, dtDaCena, this.movimentoReduzido)
+    definirEncenacao(cena)
+    const emCena = world.player ? [world.player, ...world.enemies] : world.enemies
     // Teto de particulas do VFX de golpe e POR QUADRO, somado entre todos os
     // efeitos: renova aqui, uma vez, antes de qualquer efeito pedir. E solta o
     // quadro guardado de efeito que ja acabou (vfx/pixelizador.ts).
@@ -411,8 +408,8 @@ export class Renderer {
 
     const camera = this._computeCamera(mapDef, world.player)
     if (emDuelo && !this.movimentoReduzido) {
-      // Tranco curto no sentido do golpe nos impactos fortes (forte, critico, KO).
-      const tranco = trancoDaCamera([world.player, ...world.enemies].map((e) => e?.impactoVisual))
+      // Tranco curto no sentido do golpe que derruba.
+      const tranco = trancoDaCamera(emCena.map((e) => e.impactoVisual))
       camera.x -= tranco.dx
       camera.y -= tranco.dy
     }
@@ -444,6 +441,14 @@ export class Renderer {
     // ambiente porque a chuva passa por cima da folha que cai, nao por baixo.
     desenharClimaFundo(ctx, world.clima?.tipo ?? null, janela)
 
+    // Nocaute no duelo: o campo escurece atras dos corpos. Na hunt, onde alguem
+    // cai a cada poucos segundos, viraria pisca-pisca.
+    const escuro = emDuelo ? escuroDoNocaute(emCena) : 0
+    if (escuro > 0) {
+      ctx.save(); ctx.globalAlpha = escuro; ctx.fillStyle = '#0a0818'
+      ctx.fillRect(janela.x, janela.y, janela.w, janela.h); ctx.restore()
+    }
+
     // Quem sou eu / em quem estou batendo (PH-189). O id do alvo ja existia no
     // estado (`player.targetId`, publicado por `combatSystem#updateCombat`) e o
     // canvas nao usava. So vale com o jogador em pe: sem POKE em campo nao ha
@@ -465,6 +470,7 @@ export class Renderer {
       const alvo = world.enemies.find((e) => e.id === idDoAlvo)
       if (alvo && alvo.poke.hp > 0) drawMarcaDoAlvo(ctx, alvo)
     }
+    for (const e of emCena) if (!e.nascendo) desenharChaoDaBatalha(ctx, e, this.movimentoReduzido)
     // Ouro e XP do abate caidos no chao (08/10): tambem sao CHAO, e quem anda
     // por cima deles os cobre. Sobem pra carteira 2 s depois, na camada de VFX.
     desenharMoedasNoChao(ctx)
@@ -612,7 +618,7 @@ export class Renderer {
     // vizinhos escrevendo na mesma coluna de pixel. Aqui, com a largura de
     // verdade em maos, as caixas que se atropelariam sobem. Ver
     // `render/textoDeCombate.ts`.
-    const desviosDeTexto = planejarTextoDeCombate(ctx, world, { y: janela.y, h: janela.h })
+    const desviosDeTexto = planejarTextoDeCombate(ctx, world, janela)
     for (const effect of world.effects) {
       if (effect.type !== 'abilityEffect') drawEffect(ctx, effect, world, desviosDeTexto)
     }
@@ -637,6 +643,7 @@ export class Renderer {
     if (alvoComFileira) desenharFileiraSobABarra(ctx, alvoComFileira)
     if (jogadorVivo) desenharFileiraSobABarra(ctx, jogadorVivo)
     for (const e of jogadorVivo ? [...world.enemies, jogadorVivo] : world.enemies) desenharPreparo(ctx, e, this.movimentoReduzido)
+    if (!this.movimentoReduzido) for (const e of emCena) if (!e.nascendo) desenharEnergia(ctx, e, cena.get(e.id))
     desenharGolpesAtrasados(ctx, world, this.movimentoReduzido)
     let temGolpe = false
     for (const effect of world.effects) {
