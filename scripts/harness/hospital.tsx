@@ -1,6 +1,7 @@
-// Bancada do Hospital andável: o GameCanvas de verdade, sem conta e com a rede
+// Bancada do treinador andável: o GameCanvas de verdade, sem conta e com a rede
 // externa bloqueada. #grade pinta em vermelho o que bloqueia o passo; ?painel
-// abre uma janela que fecha ao tocar fora.
+// abre uma janela que fecha ao tocar fora; ?hunt=route_46 entra numa hunt em vez do
+// Hospital, com o motor de verdade rodando.
 // `window.bancada` expõe o renderer pra conferir posição e caminho.
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -10,6 +11,10 @@ import { GameWindow } from '@/components/game/GameWindow'
 import { bloqueadoNoHospital } from '@/data/chaoDoHospital'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useRendererStore } from '@/stores/rendererStore'
+import { useWorldStore } from '@/stores/worldStore'
+import { createRng } from '@/core/rng'
+import { createPokeInstance } from '@/data/pokes'
+import { buildMapWorld } from '@/engine/simulation'
 
 const fetchLocal = window.fetch.bind(window)
 const externas: string[] = []
@@ -23,6 +28,16 @@ window.fetch = (input, init) => {
 }
 const parametros = new URLSearchParams(location.search)
 useGameStateStore.setState((s) => ({ trainer: { ...s.trainer, name: 'Vinny' } }))
+
+const hunt = parametros.get('hunt')
+if (hunt) {
+  const poke = createPokeInstance(createRng(11), 'charizard', 40)
+  useGameStateStore.getState().addPokeToTeam(poke)
+  useGameStateStore.getState().setActiveIndex(0)
+  useWorldStore.getState().setWorld(buildMapWorld(hunt, useGameStateStore.getState().team[0], {
+    seed: 7, rng: createRng(7), counters: { entity: 1, effect: 1, pendingHit: 1 },
+  }))
+}
 
 /** Grade por cima da cena, com a mesma câmera do quadro. */
 function Grade() {
@@ -61,4 +76,4 @@ function Bancada() {
 }
 
 createRoot(document.getElementById('root')!).render(<Bancada />)
-Object.assign(window, { bancada: { externas, get renderer() { return useRendererStore.getState().renderer } } })
+Object.assign(window, { bancada: { externas, get mundo() { return useWorldStore.getState() }, get renderer() { return useRendererStore.getState().renderer } } })

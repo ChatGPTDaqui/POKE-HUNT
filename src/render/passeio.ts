@@ -1,5 +1,5 @@
-// PASSEIO: o treinador controlado pelo jogador numa cena sem combate
-// (22/12/2026). Hoje so o Hospital; a praca sera outra cena da mesma classe.
+// PASSEIO: o treinador controlado pelo jogador numa cena (22/12/2026): o Hospital e a exploracao da hunt (`exploracao.ts`). A praca sera
+// outra cena da mesma classe.
 //
 // SO DESENHO, como `treinadorEmCampo.ts`: a posicao vive na memoria desta cena.
 // Nao entra no `WorldState`, nao e salva e nao gera requisicao nenhuma.
@@ -64,9 +64,12 @@ export function acharCaminho(cena: CenaDePasseio, de: Ponto, alvo: Ponto): Ponto
     let melhor = Infinity
     for (const i of custo.keys()) {
       const p = centro(i)
+      // A celula de partida entra na busca mesmo bloqueada; nunca e destino.
+      if (cena.bloqueado(p.x, p.y)) continue
       const d = Math.hypot(p.x - alvo.x, p.y - alvo.y)
       if (d < melhor) { melhor = d; fim = i }
     }
+    if (melhor === Infinity) return []
   }
 
   const pontos: Ponto[] = [exato ? { x: alvo.x, y: alvo.y } : centro(fim)]
