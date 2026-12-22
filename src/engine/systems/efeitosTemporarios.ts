@@ -58,9 +58,16 @@ export function limparEfeitosTemporarios(entity: WorldEntity): void {
 let campoAtual: WorldState['campo'] = undefined
 let bancoAtual: WorldState['banco'] = undefined
 
+// COPIAS, nunca o objeto do mundo: no cliente o mundo passa por `produce` do
+// immer, e guardar a referencia de um rascunho deixa aqui um proxy revogado
+// que derruba qualquer leitura fora do combate (a tela travou na 9.44).
+function copiarCampo(campo: WorldState['campo']): WorldState['campo'] {
+  return campo ? { ...campo } : undefined
+}
+
 export function definirCampoAtual(world: WorldState): void {
-  campoAtual = world.campo
-  bancoAtual = world.banco
+  campoAtual = copiarCampo(world.campo)
+  bancoAtual = world.banco ? { traits: [...world.banco.traits], vivos: world.banco.vivos } : undefined
 }
 
 /**
@@ -83,7 +90,7 @@ export function campoAtivo(chave: string): boolean {
 
 export function darCampo(world: WorldState, chave: string, segundos: number): void {
   (world.campo ??= {})[chave] = segundos
-  campoAtual = world.campo
+  campoAtual = copiarCampo(world.campo)
 }
 
 export function decairCampo(world: WorldState, dt: number): void {
