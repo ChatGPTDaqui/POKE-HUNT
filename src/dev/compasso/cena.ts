@@ -217,8 +217,8 @@ export class Cena {
         if (carga > 0) q.silhueta = { cor: PELES[ator.ability.type].base, alpha: carga * (reduz ? 0.45 : 0.3 + 0.1 * Math.sin(s / 28)) }
         if (reduz && carga > 0.3) q.contorno = PELES[ator.ability.type].nucleo
         // Terceiro tempo do nocaute: quem venceu comemora.
-        const vitoria = a.peso === 'climax' ? f - p.ultimo - REACAO_DO_VENCEDOR : -1
-        if (vitoria >= 0 && vitoria < 500) pose = { nome: 'Hop', ticks: vitoria * 0.06, volta: false }
+        const comemora = a.peso === 'climax' ? f - p.ultimo - REACAO_DO_VENCEDOR : -1
+        if (comemora >= 0 && comemora < 500) pose = { nome: 'Hop', ticks: comemora * 0.06, volta: false }
       }
       if (a.alvo === ator) {
         const c = corpoDeQuemLeva(p, a.peso === 'climax' ? Math.min(f, p.fim - 1) : f)
