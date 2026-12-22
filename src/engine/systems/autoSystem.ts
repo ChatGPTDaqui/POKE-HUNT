@@ -337,18 +337,19 @@ export function maybeAutoCatch(
   // precedencia por especie, a bola de shiny e a bola padrao continuam iguais.
   // O protetor e mais dificil de pegar, nao um caso especial do bot.
   ehProtetor = false,
+  multiplicadorDeCaptura = 1,
 ): CaptureResult | null {
   if (!gameState.autoToggles.autoCatch) return null
 
   const rule = gameState.autoCatchRules.find((r) => r.speciesId === defeatedPoke.speciesId)
   if (rule) {
     if (!rule.ballItemId || !gameState.hasItem(rule.ballItemId, 1)) return null
-    return attemptCapture(rng, gameState, defeatedPoke, rule.ballItemId, ehProtetor)
+    return attemptCapture(rng, gameState, defeatedPoke, rule.ballItemId, ehProtetor, multiplicadorDeCaptura)
   }
 
   const config = gameState.autoCatchConfig
   const isShiny = Boolean(defeatedPoke.isShiny)
   const ballId = isShiny && config.catchShinyEnabled ? config.shinyBallId : config.ballId
   if (!ballId || !gameState.hasItem(ballId, 1)) return null
-  return attemptCapture(rng, gameState, defeatedPoke, ballId, ehProtetor)
+  return attemptCapture(rng, gameState, defeatedPoke, ballId, ehProtetor, multiplicadorDeCaptura)
 }

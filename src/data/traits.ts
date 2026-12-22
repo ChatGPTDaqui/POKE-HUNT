@@ -86,8 +86,14 @@ export function sortearTrait(rng: Rng, speciesId: string): string | null {
  * e a habilidade e invisivel no combate (ninguem "ve" o Intimidate faltando),
  * entao o sintoma seria so "o jogo ficou mais fraco".
  */
+/** Marcador de habilidade anulada por Gastro Acid. Nunca vai pro save. */
+export const TRAIT_ANULADA = '__anulada'
+
 export function traitDoPoke(poke: { speciesId: string; trait?: string | null } | null | undefined): TraitId | null {
   if (!poke) return null
+  // Gastro Acid: habilidade ANULADA ate o fim da luta (combatSystem grava o
+  // marcador pelo mesmo caminho do Trace e limparEstadoVolatil o desfaz).
+  if (poke.trait === TRAIT_ANULADA) return null
   if (poke.trait && TRAITS[poke.trait]) return poke.trait
   return traitsDaEspecie(poke.speciesId)?.normais[0] ?? null
 }

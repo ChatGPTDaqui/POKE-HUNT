@@ -13,6 +13,7 @@
 // fixo. Nada aqui consome RNG fora de `world.rng` (movimento deriva o seu de
 // ids; ver movementSystem/encaradaSystem), e `silent` so cala toast/VFX —
 // `arena.test.ts` prova que silencioso e ao vivo terminam identicos.
+import { decairCampo } from './systems/efeitosTemporarios'
 import { ESPERA_DE_TROCA_SEGUNDOS } from '@/data/huntTypes'
 import { mapDefParaSala } from '@/data/maps'
 import { colisaoDaArenaDeDuelo, escolherArenaDeDuelo } from '@/data/arenasDeDuelo'
@@ -214,6 +215,7 @@ export function stepArena(world: WorldState, dt: number, opts: { silent?: boolea
 
   tickClimaDeGolpe(world, dt)
   if (world.trickRoomRestante) world.trickRoomRestante = Math.max(0, world.trickRoomRestante - dt)
+  decairCampo(world, dt)
 
   if (world.countdownRemaining != null) {
     world.countdownRemaining -= dt

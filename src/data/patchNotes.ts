@@ -13,6 +13,20 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.44',
+    date: '2026-12-21',
+    title: 'Todas as habilidades e quase todos os golpes funcionam',
+    highlights: [
+      'As 36 habilidades que estavam sem efeito agora funcionam, adaptadas a este jogo. A Wiki e a ficha do POKE explicam cada uma.',
+      'Pickup, Honey Gather, Frisk e Pickpocket rendem itens a mais nos abates, e Illuminate faz os selvagens reaparecerem mais rápido.',
+      'Imposter: o Ditto entra em campo já transformado no oponente. O golpe Transform faz o mesmo no meio da luta.',
+      'Regenerator e Natural Cure curam a cada inimigo derrotado. Friend Guard, Healer, Telepathy, Plus e Minus agem também da reserva da equipe.',
+      'Arena Trap, Shadow Tag, Magnet Pull, Mean Look, Block e Spider Web aumentam a chance de captura.',
+      'Mais 59 golpes ganharam efeito: Metronome, Mimic, Mirror Move, Baton Pass, Healing Wish, Tailwind, terrenos, Gravity, Trick, Beat Up e muitos outros.',
+      'Novos itens seguráveis: Oran Berry, Sitrus Berry e Lum Berry. Cada uma é comida uma vez por luta e volta na luta seguinte.',
+    ],
+  },
+  {
     version: '9.43',
     date: '2026-12-20',
     title: 'Evento de Natal: a Estrela que sorteia IVs',
