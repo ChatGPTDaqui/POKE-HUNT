@@ -67624,9 +67624,15 @@ function limparEfeitosTemporarios(entity) {
 }
 var campoAtual = void 0;
 var bancoAtual = void 0;
+function copiarCampo(campo) {
+	return campo ? { ...campo } : void 0;
+}
 function definirCampoAtual(world) {
-	campoAtual = world.campo;
-	bancoAtual = world.banco;
+	campoAtual = copiarCampo(world.campo);
+	bancoAtual = world.banco ? {
+		traits: [...world.banco.traits],
+		vivos: world.banco.vivos
+	} : void 0;
 }
 /**
 * Alguma RESERVA viva da equipe do jogador tem esta habilidade? (Friend
@@ -67645,7 +67651,7 @@ function campoAtivo(chave) {
 }
 function darCampo(world, chave, segundos) {
 	(world.campo ??= {})[chave] = segundos;
-	campoAtual = world.campo;
+	campoAtual = copiarCampo(world.campo);
 }
 function decairCampo(world, dt) {
 	const campo = world.campo;
