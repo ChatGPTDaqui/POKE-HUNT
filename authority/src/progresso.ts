@@ -561,7 +561,7 @@ export interface OpcoesDeLeitura {
    * respondia por praticamente todo o egress de PostgREST do projeto.
    *
    * Vale porque a simulacao NAO precisa dos totais: `recordPokedexKill` so
-   * acumula, e quem le contagem (`pokedexKillCount`) e tela, nao motor. O que a
+   * acumula, e quem le contagem (a Pokedex) e tela, nao motor. O que a
    * gravacao precisa saber — o total anterior das especies que MUDARAM — e lido
    * na hora de gravar, e sao 2 a 5 especies por janela em vez de centenas.
    *

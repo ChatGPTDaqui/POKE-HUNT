@@ -177,7 +177,7 @@ describe('o anúncio do próprio jogador não vira link (PH-119)', () => {
   const fonte = Object.values(FONTE)[0]
 
   it('compara o vendedor com o jogador antes de linkar', () => {
-    // `mercadoPokes` lê `mercado_anuncios_ativos` sem excluir `seller_id = eu`,
+    // A vitrine lê `mercado_anuncios_ativos` sem excluir `seller_id = eu`,
     // então o próprio anúncio aparece na vitrine. Sem esta checagem o nome
     // viraria link para o próprio perfil, e de lá para um "Conversar" que o
     // servidor recusa — erro depois do clique, numa situação que dava para não

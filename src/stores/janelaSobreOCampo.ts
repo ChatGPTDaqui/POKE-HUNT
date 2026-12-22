@@ -9,8 +9,7 @@
 // pra manter em sincronia — e a proxima janela do jogo entraria em uma e nao na
 // outra, sem erro nenhum aparecendo.
 //
-// E o mesmo raciocinio de `salaNoTrilho` (dois componentes que precisam
-// concordar) e de `ehAlvoPrioritario` (a regra de prioridade que o lure copiou
+// E o mesmo raciocinio de `ehAlvoPrioritario` (a regra de prioridade que o lure copiou
 // olhando so metade dela, e virou o bug PH-394).
 //
 // O QUE ENTRA, E POR QUE CADA UM

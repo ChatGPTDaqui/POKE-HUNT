@@ -44,8 +44,6 @@ export function regionOfSpecies(speciesId: string): Region {
   return pokedexNumber(speciesId) <= LAST_KANTO_DEX ? 'kanto' : 'johto'
 }
 
-export const REGIONS: Region[] = ['johto', 'kanto']
-
 export const REGION_LABEL: Record<Region, string> = { johto: 'Johto', kanto: 'Kanto' }
 
 // Especies que nunca sao encontro selvagem, por pedido explicito do usuario

@@ -25,7 +25,6 @@ import { SPECIES, type PokeInstance } from '@/data/pokes'
 import { RARITIES, rarityOf, realceDaRaridade } from '@/data/rarity'
 import { useCelebracaoStore } from '@/stores/celebracaoStore'
 import { preloadEspecies } from '@/data/preload'
-import { solicitarAvancoDeSala } from '@/engine/systems/salaSystem'
 import { adotarProtetorDaAutoridade, shinyPrefix } from '@/engine/simulation'
 import { apagarTodosOsEstagios } from '@/engine/systems/statusSystem'
 import { agendarMesmoEmSegundoPlano, type TemporizadorCancelavel } from '@/core/temporizadorDeSegundoPlano'
@@ -57,8 +56,8 @@ function reconciliarExpAntesDeAplicar(doServidor: GameStateData, resumo: Respost
   // Treinador: nao existe NENHUM mecanismo de queda legitima de exp de
   // treinador no motor inteiro (so `grantTrainerExp`, que so soma) — uma
   // resposta menor so pode ser descompasso de janela. Piso incondicional,
-  // funciona mesmo sem `resumo` (ex: recarregarEstado(), que so busca
-  // `/estado` sem rodar resim nenhuma).
+  // funciona mesmo sem `resumo` (resposta de `/estado`, que nao roda
+  // resim nenhuma).
   if (doServidor.trainer && local.trainer.exp > doServidor.trainer.exp) {
     doServidor.trainer = {
       ...doServidor.trainer,
@@ -615,30 +614,6 @@ export async function abrirSessaoDeHunt(
 }
 
 /**
- * Recarrega o estado do servidor e aplica no cliente.
- *
- * Existe pro caso "o servidor me deve alguma coisa que so e creditada no
- * proximo request que grava" — entrega do Mercado, anexo de Social coletado.
- * `GET /estado` e justamente esse request (ele carrega PARA ESCRITA e grava,
- * apesar de ser um GET; ver app.ts).
- *
- * `liquidar()` NAO serve aqui: ela chama `/sessao/flush`, que responde 409
- * quando nao ha hunt aberta — e coletar um item do Social no Hospital e
- * exatamente esse caso. Foi assim que a primeira versao ficou: a coleta
- * carimbava a mensagem como recebida e o item so aparecia quando o jogador
- * entrasse numa hunt.
- */
-export async function recarregarEstado(): Promise<void> {
-  if (!servidorAtivo()) return
-  try {
-    const r = await servidor.estado()
-    aplicarEstadoDoServidor(r.estado, r.estadoParcial === true)
-  } catch (erro) {
-    reportarErro(erro)
-  }
-}
-
-/**
  * O que fazer quando o SERVIDOR encerra a cacada sozinho.
  *
  * Registrado de fora (GameShell) em vez de chamado direto porque `controller`
@@ -994,46 +969,6 @@ function observarQuotaDeSala(): void {
   })
 }
 
-/**
- * PH-179. Clique do jogador no botao "Proximo Nivel" (PH-180), sala travada
- * em 30/30 com o toggle de avanco manual ligado.
- *
- * Mesmo padrao de `abrirSessaoDeHunt`/`liquidar`: com sessao autoritativa,
- * chama o endpoint (PH-178) e aplica o estado que ele devolve — o cliente
- * nunca decide sozinho qual e a sala nova. Sem servidor (modo local), chama
- * a mesma funcao do motor direto no world local.
- */
-export async function avancarSalaManualmente(): Promise<void> {
-  if (!servidorAtivo()) {
-    useWorldStore.getState().update((draft) => {
-      if (draft.mapDef) solicitarAvancoDeSala(draft, draft.mapDef.id)
-    })
-    return
-  }
-  try {
-    const r = await servidor.avancarSalaManual()
-    const itensAntes = useGameStateStore.getState().items
-    aplicarEstadoDoServidor(r.estado, r.estadoParcial === true, r.resumo)
-    anunciarItensConfirmados(itensAntes, r.estado)
-    useConquistasStore.getState().receberNovas(r.conquistasNovas)
-    if (r.sala !== undefined) useWorldStore.getState().definirSala(r.sala, r.clima)
-    tratarEncerramento(r.sessaoEncerrada)
-    if (r.truncado) {
-      useToastStore.getState().pushToast(
-        'Você ficou fora tempo demais — parte do período não foi creditada.', 'error', 'world',
-      )
-    }
-    // `false`: a sala ja nao estava mais travada quando o servidor processou
-    // (corrida rara — outro flush avancou primeiro). Nao e erro, so nao ha
-    // sala nova pra mostrar; o toast evita um clique "mudo" sem explicacao.
-    if (!r.avancoAplicado) {
-      useToastStore.getState().pushToast('A sala já tinha avançado.', 'info', 'world')
-    }
-  } catch (erro) {
-    reportarErro(erro)
-  }
-}
-
 // Intervalo minimo entre dois commits FORCADOS (level-up, aba sendo ocultada).
 // Sem ele, um POKE de nivel baixo — que sobe de nivel a cada poucos abates —
 // dispararia uma chamada de rede por segundo.
@@ -1180,8 +1115,7 @@ export function sincronizarLure(): void {
  * exatamente o "toggle desligado captura mesmo assim" reproduzido ao vivo.
  *
  * `fetch` com `keepalive` em vez do client do supabase-js (que nao expoe essa
- * opcao): mesma decisao de `flushAoSair()` em servidor.ts, raw fetch direto no
- * endpoint RPC do PostgREST pra sobreviver ao unload.
+ * opcao): raw fetch direto no endpoint RPC do PostgREST pra sobreviver ao unload.
  */
 export function sincronizarAutoAoSair(): void {
   if (!servidorAtivo()) return

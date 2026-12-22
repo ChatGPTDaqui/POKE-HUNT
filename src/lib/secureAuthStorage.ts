@@ -51,8 +51,7 @@ function refDoProjetoAtual(): string | null {
 
 // `novo-poke-idle:save` era o save do adaptador de localStorage puro, antes
 // da Fase 4 trocar pro `postgresStorage` (ver gameStateStore.ts). Nenhum
-// caminho de leitura hoje consulta essa chave (`lerSaveLocalLegado` existe
-// mas nao tem chamador — confirmado antes de escrever isto).
+// caminho de leitura hoje consulta essa chave.
 const CHAVE_SAVE_LEGADO = 'novo-poke-idle:save'
 
 /**

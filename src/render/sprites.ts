@@ -895,7 +895,7 @@ const PROTETOR_HP_BAR_HEIGHT_MULTIPLIER = 2
 
 /**
  * Cor do numero de porcentagem. Branco puro em cima do contorno preto — a COR
- * ja e canal da barra atras (`hpBarFillColor` vai de verde a vermelho), e
+ * ja e canal da barra atras (`tonsDaBarraDeHp` vai de verde a vermelho), e
  * repetir o mesmo canal no numero nao acrescenta leitura nenhuma; o numero esta
  * ali pra dar a quantidade EXATA que o comprimento de um traco de 32px nao da.
  */

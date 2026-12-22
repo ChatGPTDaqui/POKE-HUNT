@@ -21,8 +21,6 @@ export const saida = (t: number) => 1 - (1 - t) ** 3
 export const entrada = (t: number) => t * t * t
 /** Passa do alvo e volta: o "pop" da estrela de impacto. */
 export const recuo = (t: number) => { const c = 1.9; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2 }
-/** 0 -> 1 -> 0 com subida rapida e descida longa. */
-export const vidaCurta = (t: number, subida = 0.25) => t < subida ? saida(t / subida) : 1 - entrada((t - subida) / (1 - subida))
 export const entre = (rng: () => number, a: number, b: number) => a + rng() * (b - a)
 
 // ---------------------------------------------------------------------------
@@ -208,23 +206,3 @@ export function estilhacos(ctx: CanvasRenderingContext2D, p: Ponto, n: number, a
   }
 }
 
-// ---------------------------------------------------------------------------
-// Marca de area no chao — SO para AoE
-// ---------------------------------------------------------------------------
-
-/**
- * Elipse achatada no chao que marca a AREA de um golpe AoE.
- *
- * NUNCA como enfeite de impacto em volta de um alvo unico: o dono vetou o anel
- * redondo no chao em volta do POKE no laboratorio (2026-09-28). Aqui ela existe
- * porque em area ela e informacao — mostra ate onde o golpe pega.
- */
-export function marcaDeArea(ctx: CanvasRenderingContext2D, c: Ponto, raio: number, t: number, pele: Pele): void {
-  const r = raio * saida(limitar(t * 1.6))
-  const e = 2.4 * (1 - t)
-  if (r <= 1 || e <= 0.2) return
-  ctx.strokeStyle = pele.contorno; ctx.lineWidth = e + 1.2
-  ctx.beginPath(); ctx.ellipse(c.x, c.y, r, r * 0.35, 0, 0, TAU); ctx.stroke()
-  ctx.strokeStyle = pele.meio; ctx.lineWidth = e
-  ctx.beginPath(); ctx.ellipse(c.x, c.y, r, r * 0.35, 0, 0, TAU); ctx.stroke()
-}
