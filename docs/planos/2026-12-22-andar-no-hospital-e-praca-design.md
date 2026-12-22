@@ -56,6 +56,21 @@ imagem única. A praça, com árvores e postes, vai precisar de camadas.
 - Curar, abrir menus e entrar na hunt funcionam como antes.
 - Nenhuma requisição de rede nova ao andar.
 
+## Fase 1b: explorar a hunt
+
+Pedido do dono no mesmo dia: o POKE continua caçando sozinho e o treinador passeia pelo
+mapa, sem efeito nenhum no jogo. Peça: `src/render/exploracao.ts`.
+
+- Mesmo controle do hospital: toque no chão ou WASD/setas.
+- Parado por mais de 3 s, volta andando pelo caminho livre até o POKE e retoma o
+  automático. Qualquer comando durante a volta devolve o controle.
+- A câmera acompanha o treinador enquanto ele explora e volta, e desliza para o POKE
+  quando ele chega.
+- Trocar de sala encerra a exploração: ele reaparece atrás do POKE.
+- Desligado em duelo (PvP e Campeão), onde o treinador tem lugar fixo.
+- Longe do POKE, a captura toca sem o gesto de arremesso.
+- Só desenho: combate, spawn, recompensa e autoridade não mudam.
+
 ## Próximos passos, ainda sem rede
 
 1. POKE ativo seguindo o treinador no hospital.

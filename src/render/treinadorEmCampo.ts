@@ -66,9 +66,9 @@ const SUAVIZA_OLHAR = 0.08
 /** Meia largura do corpo do boneco (px de mundo), pra o espaco ser entre os corpos. */
 const RAIO_DO_TREINADOR = 6
 /** Do centro do POKE ate o chao — o boneco pisa no mesmo chao que ele. */
-const DO_CENTRO_AO_CHAO = 8
+export const DO_CENTRO_AO_CHAO = 8
 /** Salto maior que isto num quadro (troca de sala, reconstrucao) reposiciona sem andar. */
-const SALTO = 120
+export const SALTO = 120
 
 /**
  * Altura do boneco (px de mundo), do pe ao topo do bone. Era 30 — maior que
@@ -179,6 +179,8 @@ interface Estado {
   vel: number
   /** Segundos querendo andar sem caminho nenhum (encurralado). */
   travado: number
+  /** Voltando de uma exploracao do jogador: longe do POKE de proposito. */
+  voltando: boolean
 }
 
 /** Distancia de conforto: do centro do POKE ate o centro do treinador. */
@@ -319,7 +321,12 @@ export class TreinadorEmCampo {
     }
   }
 
-  private e: Estado = { rastro: [], pos: null, facing: { x: 0, y: 1 }, anim: 'Idle', quadro: 0, ticks: 0, parado: 0, seguindo: false, vel: 0, travado: 0 }
+  private e: Estado = { rastro: [], pos: null, facing: { x: 0, y: 1 }, anim: 'Idle', quadro: 0, ticks: 0, parado: 0, seguindo: false, vel: 0, travado: 0, voltando: false }
+
+  /** Caminhando de volta pro POKE depois de uma exploracao. */
+  get voltando(): boolean {
+    return this.e.voltando
+  }
 
   /** Pe do treinador agora (px de mundo), ou `null` se ele nao esta em campo. */
   get pe(): Ponto | null {
@@ -353,7 +360,7 @@ export class TreinadorEmCampo {
       rastro: [atras, { x: poke.x, y: poke.y }],
       pos: { x: atras.x, y: atras.y + DO_CENTRO_AO_CHAO },
       facing: { x: f.x / n, y: f.y / n },
-      anim: 'Idle', quadro: 0, ticks: 0, parado: 0, seguindo: false, vel: 0, travado: 0,
+      anim: 'Idle', quadro: 0, ticks: 0, parado: 0, seguindo: false, vel: 0, travado: 0, voltando: false,
     }
   }
 
@@ -390,7 +397,7 @@ export class TreinadorEmCampo {
     this.passarTempo(dt)
     const ultimo = e.rastro[e.rastro.length - 1]
     if (!e.pos || !ultimo || Math.hypot(poke.x - ultimo.x, poke.y - ultimo.y) > SALTO
-      || Math.hypot(poke.x - e.pos.x, poke.y - (e.pos.y - DO_CENTRO_AO_CHAO)) > LONGE_DEMAIS) {
+      || (!e.voltando && Math.hypot(poke.x - e.pos.x, poke.y - (e.pos.y - DO_CENTRO_AO_CHAO)) > LONGE_DEMAIS)) {
       this.reposicionar(poke, bloqueado)
       return
     }
@@ -398,7 +405,8 @@ export class TreinadorEmCampo {
     // Parado vendo uma luta longa, o rastro so cresce: teto de ~900 px de caminho
     // (quem precisar de mais esta alem de LONGE_DEMAIS e reaparece atras do POKE).
     // O primeiro ponto fica: e a ancora do caminho de volta (ver a poda abaixo).
-    if (e.rastro.length > MAX_PONTOS_NO_RASTRO) e.rastro.splice(1, e.rastro.length - MAX_PONTOS_NO_RASTRO)
+    // Voltando nao poda: o miolo do rastro e o caminho em volta das paredes.
+    if (!e.voltando && e.rastro.length > MAX_PONTOS_NO_RASTRO) e.rastro.splice(1, e.rastro.length - MAX_PONTOS_NO_RASTRO)
 
     // Tudo em coordenada de CENTRO (a do POKE e a da grade); o pe fica 8 px abaixo.
     const antes = e.pos
@@ -407,6 +415,7 @@ export class TreinadorEmCampo {
     const longe = Math.hypot(poke.x - c.x, poke.y - c.y)
     if (e.seguindo && longe <= d) e.seguindo = false
     else if (!e.seguindo && longe > d + FOLGA_PRA_SEGUIR) e.seguindo = true
+    if (!e.seguindo) e.voltando = false
 
     const velAlvo = e.seguindo ? Math.min(VEL_MAX, VEL_MIN + Math.max(0, longe - d) * VEL_POR_PX_DE_ATRASO) : 0
     e.vel = velAlvo > e.vel ? Math.min(velAlvo, e.vel + ACELERACAO * dt) : Math.max(velAlvo, e.vel - ACELERACAO * 2 * dt)
@@ -519,13 +528,15 @@ export class TreinadorEmCampo {
   }
 
   /**
-   * Passeio (22/12/2026): o jogador conduz o boneco, e nao o POKE. `passo` e a
+   * Hospital e exploracao da hunt (22/12/2026): o jogador conduz o boneco, e nao o POKE. `passo` e a
    * distancia andada na escala do BONECO (`ALTURA_DO_BONECO`), pra caminhada
    * cobrir o mesmo chao que cobre na hunt. Zera o rastro, como `parado`.
    */
   conduzir(pe: Ponto, olhando: Ponto, passo: number, dt: number): void {
     const e = this.e
     e.rastro = []
+    e.voltando = false
+    e.seguindo = false
     this.arremesso = null
     e.pos = { x: pe.x, y: pe.y }
     e.facing = { x: olhando.x, y: olhando.y }
@@ -537,6 +548,19 @@ export class TreinadorEmCampo {
       if (e.anim === 'Walk' && e.quadro % 2 === 1) { e.quadro -= 1; e.ticks = 0 }
     }
     this.animar(andou, passo, dt)
+  }
+
+  /**
+   * Fim da exploracao: volta pro POKE andando. `caminho` contorna as paredes ate
+   * ele e vira o rastro; o seguidor de sempre faz o resto.
+   */
+  voltar(caminho: readonly Ponto[], poke: Ponto): void {
+    const e = this.e
+    if (!e.pos) return
+    e.rastro = [{ x: e.pos.x, y: e.pos.y - DO_CENTRO_AO_CHAO }, ...caminho, { x: poke.x, y: poke.y }]
+    e.voltando = true
+    e.vel = 0
+    e.travado = 0
   }
 
   /** Escolhe Walk/Idle e avanca o quadro: Walk pela distancia, Idle pelo relogio. */

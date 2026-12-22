@@ -5676,7 +5676,8 @@ const ES: Dicionario = {
   "Troca de lugar num piscar: o próximo golpe de alvo único que vier nos próximos três turnos passa no vazio.": "Cambia de lugar en un parpadeo: el próximo movimiento de objetivo único en los próximos tres turnos da en el vacío.",
   "A equipe inteira ajuda: # de poder por POKE vivo da equipe.": "Todo el equipo ayuda: # de potencia por cada POKE vivo del equipo.",
   "Cede a vez e volta logo: zera a recarga dos próprios golpes de dano.": "Cede el turno y vuelve enseguida: reinicia la recarga de sus propios movimientos de daño.",
-  "Ande pelo Hospital": "Camina por el Hospital",
+  "Ande pelo Hospital e pelas caçadas": "Camina por el Hospital y las cacerías",
+  "Na caçada, também dá para explorar o mapa com o treinador. Seu POKE continua caçando, e depois de 3 segundos parado o treinador volta para perto dele.": "En la cacería también puedes explorar el mapa con tu entrenador. Tu POKE sigue cazando y, tras 3 segundos quieto, el entrenador vuelve a su lado.",
   "No Hospital, toque no chão para o treinador andar até lá. No teclado, use WASD ou as setas.": "En el Hospital, toca el suelo y tu entrenador caminará hasta allí. Con teclado, usa WASD o las flechas.",
   "Para curar, continue tocando na enfermeira de qualquer lugar da sala.": "Para curar, sigue tocando a la enfermera desde cualquier lugar de la sala.",
 }
