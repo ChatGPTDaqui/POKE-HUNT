@@ -62,6 +62,8 @@ export interface CreateWorldEffectParams {
    * `combatSystem` e types.ts#WorldEffect.apontarParaId.
    */
   apontarPara?: BaseEntity | null
+  /** Ver types.ts#WorldEffect.lado. */
+  lado?: 1 | -1
 }
 
 export function createWorldEffect(counters: WorldCounters, params: CreateWorldEffectParams): WorldEffect {
@@ -70,7 +72,7 @@ export function createWorldEffect(counters: WorldCounters, params: CreateWorldEf
     value, effectiveness, effectivenessLabel, isCrit, text, unit, isAoe, owner = null, laneSize = 1,
     worldSize, elementType, abilityId, acertosVisuais, anguloDeAtaque, origemX, origemY, ballItemId, success, statusDirection,
     statusStat, statusMudancas, itemId, estilo,
-    seguir = null, apontarPara = null,
+    seguir = null, apontarPara = null, lado,
   } = params
 
   const id = `effect-${counters.effect++}`
@@ -94,6 +96,7 @@ export function createWorldEffect(counters: WorldCounters, params: CreateWorldEf
     seguirId: seguir ? seguir.id : undefined,
     seguirUltimoX: seguir ? seguir.x : undefined,
     seguirUltimoY: seguir ? seguir.y : undefined,
+    lado,
     apontarParaId: apontarPara ? apontarPara.id : undefined,
   }
 }

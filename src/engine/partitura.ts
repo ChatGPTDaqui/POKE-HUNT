@@ -1,6 +1,9 @@
-// A PARTITURA DO GOLPE — prova do conceito "Compasso"
-// (docs/planos/2026-12-22-batalha-do-zero-brainstorm.md). SO DO LAB: o jogo
-// ainda nao le nada daqui.
+// A PARTITURA DO GOLPE — conceito "Compasso", aprovado pelo dono em 22/12/2026
+// (docs/planos/2026-12-22-batalha-do-zero-brainstorm.md).
+//
+// O motor le os INSTANTES (engine/tempoDoGolpe.ts: dano no contato, trava do
+// corpo); o desenho le o resto (render/encenacao.ts). Sem DOM nem `render/`:
+// roda no servidor igual ao cliente.
 //
 // Todo golpe e uma frase de cinco tempos:
 //
@@ -14,7 +17,10 @@
 // Tudo puro: mesmo instante, mesmo quadro.
 
 export type Modo = 'duelo' | 'campo'
-export type Arquetipo = 'contato' | 'projetil' | 'feixe' | 'rajada'
+/** `canal` = canaliza sem sair do lugar: status e golpe em area. */
+export type Arquetipo = 'contato' | 'projetil' | 'feixe' | 'rajada' | 'canal'
+/** Bate encostado no alvo; os outros soltam o golpe de onde estao. */
+export const encosta = (a: Arquetipo) => a === 'contato' || a === 'rajada'
 export type Peso = 'comum' | 'forte' | 'climax'
 
 /** O que o VFX do golpe diz sobre si (ms desde o nascimento dele). */
@@ -52,32 +58,62 @@ export const PAUSA_POR_PESO: Record<Modo, Record<Peso, number>> = {
   campo: { comum: 60, forte: 110, climax: 190 },
 }
 /** Impacto do meio de um golpe de varios acertos. */
-const PAUSA_DO_MEIO = 60
+export const PAUSA_DO_MEIO = 60
+/** Chuva de impactos (Eruption) nao para a cada um: viraria camera lenta. */
+const PAUSAS_DO_MEIO_NO_MAXIMO = 4
+/** ms da frase sem as pausas: o turno (3 s) menos a maior soma delas, com folga. */
+const FRASE_MAXIMA = 2460
 /** A pausa congela a faisca ja aberta, dois quadros depois do toque — no quadro do toque o VFX ainda esta vazio. */
 export const FAISCA_ABRE = 35
 
-export function escreverPartitura(modo: Modo, arquetipo: Arquetipo, peso: Peso, vfx: VfxDoGolpe): Partitura {
+/**
+ * A frase como ela sai no DISPARO: sem pausa, porque ainda nao se sabe se o
+ * golpe acerta nem com que forca. Quem resolve o golpe chama `comPeso`.
+ */
+export function escreverPartitura(modo: Modo, arquetipo: Arquetipo, vfx: VfxDoGolpe): Partitura {
   const T = TEMPOS[modo]
   const voo = vfx.impactos[0] ?? 0
   // Projetil lento: o contato atrasa, pra intencao nunca sumir.
   const contato = Math.max(T.contato, voo + T.preparoMinimo)
   const soltura = contato - voo
-  const deLonge = arquetipo === 'projetil' || arquetipo === 'feixe'
+  const deLonge = !encosta(arquetipo)
   const entrega = deLonge ? soltura : contato - (T.contato - T.entrega)
   const impactos = (vfx.impactos.length ? vfx.impactos : [0]).map((i) => contato + i - voo)
   const ultimo = impactos[impactos.length - 1]
-  const pausas = impactos.map((em) => ({ em: em + FAISCA_ABRE, dura: em === ultimo ? PAUSA_POR_PESO[modo][peso] : PAUSA_DO_MEIO }))
   // O feixe continua queimando depois de bater: a consequencia espera ele.
-  const fimDaConsequencia = Math.max(ultimo + T.consequencia, arquetipo === 'feixe' ? soltura + vfx.duracao * 0.75 : 0)
+  const queima = arquetipo === 'feixe' ? soltura + vfx.duracao * 0.75 : 0
+  // Golpe de impactos espalhados (Outrage) encurta a consequencia: a frase
+  // inteira, com as pausas, acaba antes de o turno do outro comecar.
+  const fimDaConsequencia = Math.max(ultimo + 150, Math.min(Math.max(ultimo + T.consequencia, queima), FRASE_MAXIMA - T.retomada))
   const fim = fimDaConsequencia + T.retomada
   return {
-    modo, arquetipo, peso, entrega, soltura, contato, impactos, ultimo, fimDaConsequencia, fim, pausas,
-    duracao: fim + pausas.reduce((s, p) => s + p.dura, 0),
+    modo, arquetipo, peso: 'comum', entrega, soltura, contato, impactos, ultimo, fimDaConsequencia, fim, pausas: [],
+    duracao: fim,
   }
 }
 
+/**
+ * O golpe acertou: entram as pausas de contato. `acertos` corta a sequencia
+ * quando o alvo cai antes do ultimo.
+ */
+export function comPeso(p: Partitura, peso: Peso, acertos = p.impactos.length): Partitura {
+  const impactos = p.impactos.slice(0, Math.max(1, acertos))
+  const ultimo = impactos[impactos.length - 1]
+  const comMeio = impactos.length - 1 <= PAUSAS_DO_MEIO_NO_MAXIMO
+  const pausas = impactos.filter((em) => comMeio || em === ultimo)
+    .map((em) => ({ em: em + FAISCA_ABRE, dura: em === ultimo ? PAUSA_POR_PESO[p.modo][peso] : PAUSA_DO_MEIO }))
+  return { ...p, peso, impactos, ultimo, pausas, duracao: p.fim + pausas.reduce((s, q) => s + q.dura, 0) }
+}
+
+/** Instante da frase em que o corpo de quem bate volta ao lugar. */
+export function corpoLivre(p: Partitura): number {
+  if (encosta(p.arquetipo)) return p.ultimo + SEGURA_O_CONTATO + VOLTA[p.modo]
+  if (p.arquetipo === 'feixe') return p.fim
+  return Math.max(p.soltura + SOLTA_DE_LONGE, p.ultimo) + VOLTA[p.modo] * 0.5
+}
+
 /** Relogio da tela → tempo da frase. `pausa` = 0..1 dentro da pausa em curso. */
-export function relogioDaFrase(p: Partitura, real: number): { t: number; pausa: number | null } {
+export function relogioDaFrase(p: Pick<Partitura, 'pausas'>, real: number): { t: number; pausa: number | null } {
   let atraso = 0
   for (const { em, dura } of p.pausas) {
     if (real < em + atraso) break
@@ -111,6 +147,8 @@ const PARADO: Readonly<Corpo> = Object.freeze({ ao: 0, salto: 0, sx: 1, sy: 1 })
 const RECUO_DO_PREPARO: Record<Modo, number> = { duelo: 9, campo: 6 }
 /** Quanto quem encostou segura a pose depois do ultimo impacto. */
 export const SEGURA_O_CONTATO = 170
+/** Quanto a pose de quem solta de longe fica aberta depois da soltura. */
+const SOLTA_DE_LONGE = 220
 const VOLTA: Record<Modo, number> = { duelo: 420, campo: 300 }
 const ATERRISSAGEM = 130
 
@@ -124,7 +162,18 @@ function amassoDoPouso(desde: number): { sx: number; sy: number } {
 export function corpoDeQuemBate(p: Partitura, t: number, alcance: number): Corpo {
   if (t <= 0 || t >= p.fim) return PARADO
   const recuo = RECUO_DO_PREPARO[p.modo]
-  if (p.arquetipo === 'projetil' || p.arquetipo === 'feixe') {
+  if (p.arquetipo === 'canal') {
+    // Junta no lugar e explode pra cima: nada de coice num golpe sem direcao.
+    if (t < p.soltura) {
+      const u = saida(limitar(t / (p.soltura * 0.7)))
+      return { ao: 0, salto: 0, sx: 1 + 0.08 * u, sy: 1 - 0.1 * u }
+    }
+    const d = limitar((t - p.soltura) / 240)
+    const k = Math.sin(Math.PI * d)
+    const resto = 1 - suave(limitar((t - p.soltura) / 80))
+    return { ao: 0, salto: 5 * k, sx: 1 + 0.08 * resto - 0.05 * k, sy: 1 - 0.1 * resto + 0.07 * k }
+  }
+  if (!encosta(p.arquetipo)) {
     if (t < p.soltura) {
       const u = saida(limitar(t / (p.soltura * 0.7)))
       return { ao: -recuo * 0.6 * u, salto: 0, sx: 1 + 0.08 * u, sy: 1 - 0.1 * u }
@@ -204,7 +253,7 @@ export const REACAO_DO_VENCEDOR = 700
 /** Em que trecho da arte de ataque o corpo esta. `u` = 0..1 dentro do trecho. */
 export function trechoDaPose(p: Partitura, t: number): { trecho: 'preparo' | 'entrega' | 'contato' | 'volta'; u: number } | null {
   if (t < 0 || t >= p.fim) return null
-  const deLonge = p.arquetipo === 'projetil' || p.arquetipo === 'feixe'
+  const deLonge = !encosta(p.arquetipo)
   const bate = deLonge ? p.soltura : p.contato
   const arma = deLonge ? p.soltura - 60 : p.entrega
   if (t < arma) return { trecho: 'preparo', u: limitar(t / (arma * 0.5)) }
@@ -215,7 +264,7 @@ export function trechoDaPose(p: Partitura, t: number): { trecho: 'preparo' | 'en
     const u = (t - p.impactos[k]) / (p.impactos[k + 1] - p.impactos[k])
     return u < 0.55 ? { trecho: 'contato', u: u / 0.55 } : { trecho: 'entrega', u: (u - 0.55) / 0.45 }
   }
-  const segura = p.arquetipo === 'feixe' ? p.fimDaConsequencia : (deLonge ? bate + 220 : p.ultimo + SEGURA_O_CONTATO)
+  const segura = p.arquetipo === 'feixe' ? p.fimDaConsequencia : (deLonge ? bate + SOLTA_DE_LONGE : p.ultimo + SEGURA_O_CONTATO)
   if (t < segura) return { trecho: 'contato', u: (t - (deLonge ? bate : p.ultimo)) / (segura - (deLonge ? bate : p.ultimo)) }
   const u = (t - segura) / VOLTA[p.modo]
   return u >= 1 ? null : { trecho: 'volta', u }

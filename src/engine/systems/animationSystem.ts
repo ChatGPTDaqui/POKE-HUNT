@@ -3,6 +3,7 @@ import { resolveBattleAnim } from '@/data/battleSprites'
 import type { AnimName } from '@/data/battleSpriteAnims'
 import type { AttackAnimKind, ImpactoVisual, PlayerEntity, EnemyEntity, Point, WorldState, WorldEntity } from '../types'
 import { poseBaseDoModo } from '@/data/poseDoGolpe'
+import { instanteNaTela, REACAO_DO_VENCEDOR, relogioDaFrase, SILENCIO_DO_NOCAUTE, type Partitura } from '../partitura'
 import { getSpecies, isDead } from '../entity'
 import { imobilizadoPorStatus } from './statusSystem'
 
@@ -22,27 +23,11 @@ export const HURT_ANIM_DURATION = 0.45
 // 20% do HP). A fracao e do HP MAXIMO de quem levou, por acerto:
 //   1 leve  (< 10%)  so o brilho e um tremor curto — sem pose
 //   2 medio (10–25%) pose Hurt e um recuo pequeno
-//   3 forte (>= 25%) pose Hurt, recuo maior e hitstop (o alvo congela no impacto)
+//   3 forte (>= 25%) pose Hurt, recuo maior e pausa de contato mais longa (engine/partitura.ts)
 // Critico e super efetivo sobem um grau (no maximo 3).
 export const FRACAO_DO_IMPACTO_MEDIO = 0.1
 export const FRACAO_DO_IMPACTO_FORTE = 0.25
 export type GrauDoImpacto = 1 | 2 | 3
-
-/**
- * Hitstop: quanto o alvo de um impacto forte fica congelado no quadro em que
- * foi atingido. So DESENHO — a simulacao nao para (ver `updateAnimations`). O
- * Hurt de quem congelou ganha o mesmo tanto, pra pose nao perder o fim.
- */
-export const HITSTOP_FORTE = 0.09
-export const HITSTOP_CRITICO = 0.12
-export const HITSTOP_DE_DERROTA = 0.15
-/**
- * Duelo treinador x treinador (04/12/2026): TODO acerto que tira HP congela o
- * alvo ao menos isto — a coreografia de luta (render/coreografiaDoDuelo.ts)
- * precisa do instante de contato pra o golpe "pesar". So `impactoVisual`
- * (desenho); o Hurt e os timers que o servidor desconta nao mudam.
- */
-export const HITSTOP_NO_DUELO = 0.07
 
 export interface DetalheDoImpacto {
   critico?: boolean
@@ -62,12 +47,6 @@ export const DURACAO_DA_ESQUIVA = 0.4
 export function estaEsquivando(e: { esquivaVisual?: { espera: number; idade: number } }): boolean {
   const v = e.esquivaVisual
   return v != null && v.idade >= v.espera && v.idade < v.espera + DURACAO_DA_ESQUIVA
-}
-
-export function hitstopDoImpacto(grau: GrauDoImpacto, critico: boolean, derrota: boolean): number {
-  if (derrota) return HITSTOP_DE_DERROTA
-  if (grau < 3) return 0
-  return critico ? HITSTOP_CRITICO : HITSTOP_FORTE
 }
 
 /**
@@ -97,7 +76,8 @@ export function desiredAnimName(entity: PlayerEntity | EnemyEntity): AnimName {
   // Golpe de varios acertos: o motor ja derrubou o HP, mas a cena ainda mostra
   // acertos por cair. O desmaio espera o ultimo numero, senao o POKE caia
   // com a barra ainda cheia e levava os acertos restantes ja no chao.
-  if (isDead(entity)) return danoAindaPorMostrar(entity.impactoVisual) > 0 ? 'Hurt' : 'Faint'
+  // E o golpe que derruba tem um instante de silencio antes da queda.
+  if (isDead(entity)) return danoAindaPorMostrar(entity.impactoVisual) > 0 || noSilencioDoNocaute(entity.impactoVisual) ? 'Hurt' : 'Faint'
   // PH-552: pose da abertura do duelo (ameaca/habilidade de entrada). Acima
   // do sono de proposito: quem acabou de sair da bola esta se apresentando, e
   // a apresentacao e o que o jogador esta olhando.
@@ -119,6 +99,7 @@ export function desiredAnimName(entity: PlayerEntity | EnemyEntity): AnimName {
   // Esquiva de um golpe que errou: pulinho pro lado no instante do impacto
   // (`Hop` esta nas 380 especies). So desenho; ver combatSystem#golpeErrouNaCena.
   if (estaEsquivando(entity)) return 'Hop'
+  if (comemorandoNocaute(entity)) return 'Hop'
   // Imobilizado por status (hoje congelamento — o sono ja saiu acima, com
   // animacao propria): o estado continua 'chase'/'wander' pra o combate
   // seguir funcionando (movementSystem.ts explica por que), entao sem esta
@@ -173,11 +154,18 @@ export function tickAttackAnimTimers(world: WorldState, dt: number): void {
     if (entity.attackAnimTimer > 0) {
       entity.attackAnimTimer = Math.max(0, entity.attackAnimTimer - dt)
       // A pose de golpe acabou: o flinch que chegou durante ela toca agora.
+      if (entity.attackAnimTimer === 0 && entity.reacaoNaFila) {
+        soltarReacaoNaFila(entity)
+      }
       if (entity.attackAnimTimer === 0 && entity.hurtNaFila) {
         entity.hurtAnimTimer = entity.hurtNaFila
         delete entity.hurtNaFila
         reiniciarQuadros(entity)
       }
+    }
+    if (entity.frase) {
+      entity.frase.idade += dt
+      if (entity.frase.idade * 1000 >= entity.frase.partitura.duracao) delete entity.frase
     }
     // Mesmo motivo: movementSystem le, e a trava tem que descer no servidor.
     if (entity.preparando) entity.preparando.idade += dt
@@ -197,7 +185,8 @@ export function tickAttackAnimTimers(world: WorldState, dt: number): void {
     }
     if (entity.impactoVisual) {
       entity.impactoVisual.idade += dt
-      if (entity.impactoVisual.idade >= duracaoDoImpactoVisual(entity.impactoVisual)) delete entity.impactoVisual
+      // Derrotado fica onde o golpe o jogou: apagar aqui devolveria o corpo ao lugar.
+      if (!isDead(entity) && entity.impactoVisual.idade >= duracaoDoImpactoVisual(entity.impactoVisual)) delete entity.impactoVisual
     }
     // Faiscas de cura (HP e status). Descontadas aqui e nao em `updateAnimations`
     // pelo mesmo motivo do `attackAnimTimer`: esta funcao roda tambem no modo
@@ -242,8 +231,8 @@ export function updateAnimations(world: WorldState, dt: number): void {
     const holdOnLastFrame = (wantedName === 'Faint' || wantedName === 'Hurt') && frameOnLastFrame
     if (holdOnLastFrame) continue
 
-    // Hitstop: o alvo de um impacto forte segura o quadro em que foi atingido.
-    if (entity.impactoVisual && entity.impactoVisual.idade < entity.impactoVisual.hitstop) continue
+    // Hitstop: o alvo segura o quadro em que foi atingido.
+    if (entity.impactoVisual && !entity.impactoVisual.adiado && fraseDoImpacto(entity.impactoVisual).pausa !== null) continue
 
     entity.animElapsed += dt
     const frameDuration = resolved.durations[entity.animFrame] / 60
@@ -299,6 +288,7 @@ export function poseDeAtaque(isAoe: boolean, duelo = false): AttackAnimKind {
 export function triggerAttackAnim(entity: PlayerEntity | EnemyEntity, isAoe: boolean, target?: Point, duelo = false, duracao = ATTACK_ANIM_DURATION, pose?: AttackAnimKind): void {
   entity.attackAnim = pose ?? poseDeAtaque(isAoe, duelo)
   entity.attackAnimTimer = duracao
+  delete entity.frase // a pose nova encerra a frase anterior; quem tem partitura arma a sua depois
   if (target) faceToward(entity, target)
 }
 
@@ -324,12 +314,12 @@ function reiniciarQuadros(entity: PlayerEntity | EnemyEntity): void {
  */
 export function registrarDanoParaHurt(
   alvo: PlayerEntity | EnemyEntity, dano: number,
-  detalhe: DetalheDoImpacto & { hitstop?: number } = {},
+  detalhe: DetalheDoImpacto = {},
 ): GrauDoImpacto | 0 {
   if (dano <= 0) return 0
   const grau = grauDoImpacto(dano, alvo.poke.stats.hp, detalhe)
   if (isDead(alvo) || grau < 2) return grau
-  const duracao = duracaoDoHurt(alvo.poke.speciesId) + (detalhe.hitstop ?? 0)
+  const duracao = duracaoDoHurt(alvo.poke.speciesId)
   if (alvo.attackAnimTimer > 0) {
     alvo.hurtNaFila = Math.max(alvo.hurtNaFila ?? 0, duracao)
     return grau
@@ -339,10 +329,53 @@ export function registrarDanoParaHurt(
   return grau
 }
 
-/** Quanto tempo o tremor/recuo de UM pulso fica vivo. */
-export const DURACAO_DO_TREMOR = 0.28
-export function duracaoDoImpactoVisual(i: ImpactoVisual): number {
-  return i.hitstop + (i.pulsos - 1) * i.intervalo + DURACAO_DO_TREMOR
+/** Segundos do contato ate o fim da frase, na tela. */
+export function duracaoDoImpactoVisual(i: Pick<ImpactoVisual, 'frase'>): number {
+  return (i.frase.duracao - i.frase.contato) / 1000
+}
+
+/** Em que instante da frase o corpo de quem levou esta. */
+export function fraseDoImpacto(i: Pick<ImpactoVisual, 'frase' | 'idade'>): { t: number; pausa: number | null } {
+  return relogioDaFrase(i.frase, i.frase.contato + i.idade * 1000)
+}
+
+function noSilencioDoNocaute(i: ImpactoVisual | undefined): boolean {
+  return i !== undefined && i.frase.peso === 'climax' && fraseDoImpacto(i).t < i.frase.ultimo + SILENCIO_DO_NOCAUTE
+}
+
+/** Duelo: quem derrubou o rival pula, depois que ele cai. */
+const COMEMORACAO_MS = 500
+function comemorandoNocaute(e: PlayerEntity | EnemyEntity): boolean {
+  const p = e.frase?.partitura
+  if (!p || p.modo !== 'duelo' || p.peso !== 'climax') return false
+  const desde = relogioDaFrase(p, e.frase!.idade * 1000).t - p.ultimo - REACAO_DO_VENCEDOR
+  return desde >= 0 && desde < COMEMORACAO_MS
+}
+
+/**
+ * O flinch dura a consequencia inteira do golpe, e nao so a arte curta de Hurt.
+ * Quem esta no proprio golpe nao entra: o dele espera na fila.
+ */
+export function esticarHurtPelaFrase(alvo: PlayerEntity | EnemyEntity, p: Partitura): void {
+  if (!alvo.hurtAnimTimer || alvo.attackAnimTimer > 0) return
+  alvo.hurtAnimTimer = Math.max(alvo.hurtAnimTimer, (instanteNaTela(p, p.fimDaConsequencia - 60) - p.contato) / 1000)
+}
+
+/** O golpe dele acabou: agora o corpo acusa o que levou no meio. Sem pausa nem segundo clarao. */
+function soltarReacaoNaFila(e: PlayerEntity | EnemyEntity): void {
+  const { grau, angulo, frase } = e.reacaoNaFila!
+  delete e.reacaoNaFila
+  if (isDead(e)) return
+  const ultimo = frase.contato
+  const curta: Partitura = {
+    ...frase, impactos: [ultimo], ultimo, pausas: [],
+    fimDaConsequencia: ultimo + (frase.fimDaConsequencia - frase.ultimo), fim: ultimo + (frase.fim - frase.ultimo), duracao: ultimo + (frase.fim - frase.ultimo),
+  }
+  // Acertos do golpe multiplo ainda por aparecer seguem na barra.
+  const resta = danoAindaPorMostrar(e.impactoVisual)
+  e.impactoVisual = resta > 0
+    ? { ...e.impactoVisual!, adiado: undefined }
+    : { grau, angulo, idade: 0, pulsos: 1, intervalo: 0, frase: curta }
 }
 
 /**
@@ -369,17 +402,22 @@ export function hpEmCena(entity: { poke: { hp: number; stats: { hp: number } }; 
 
 export function registrarImpactoVisual(
   alvo: PlayerEntity | EnemyEntity, origem: Point | null, grau: GrauDoImpacto,
-  opcoes: { pulsos?: number; intervalo?: number; hitstop?: number; danos?: number[] } = {},
+  frase: Partitura, opcoes: { pulsos?: number; intervalo?: number; danos?: number[] } = {},
 ): void {
   const dx = origem ? alvo.x - origem.x : 0
   const dy = origem ? alvo.y - origem.y : 0
+  const angulo = dx === 0 && dy === 0 ? null : Math.atan2(dy, dx)
+  const adiado = alvo.attackAnimTimer > 0 && !isDead(alvo)
+  // Varios golpes na fila viram UMA reacao, a do mais forte.
+  if (adiado && grau >= (alvo.reacaoNaFila?.grau ?? 0)) alvo.reacaoNaFila = { grau, angulo, frase }
   alvo.impactoVisual = {
     grau,
-    angulo: dx === 0 && dy === 0 ? null : Math.atan2(dy, dx),
+    angulo,
     idade: 0,
     pulsos: Math.max(1, opcoes.pulsos ?? 1),
     intervalo: opcoes.intervalo ?? 0,
-    hitstop: opcoes.hitstop ?? 0,
+    frase,
+    adiado: adiado || undefined,
     danos: opcoes.danos && opcoes.danos.length > 1 ? opcoes.danos : undefined,
   }
 }

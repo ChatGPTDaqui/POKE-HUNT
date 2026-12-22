@@ -37,6 +37,7 @@ function ctxEspiao() {
     globalAlpha: 1,
     save() {},
     restore() {},
+    translate() {}, scale() {},
     measureText: (t: string) => ({ width: t.length * 7 }),
     fillText(texto: string) {
       escritas.push({

@@ -72,7 +72,7 @@ function serveGameAssets(): Plugin {
   }
 }
 
-// Os labs de VFX (lab-vfx.html), de duelo (lab-duelo.html) e do Compasso (lab-compasso.html) entram no build SO no staging: o Cloudflare Pages
+// Os labs de VFX (lab-vfx.html) e de batalha (lab-duelo.html) entram no build SO no staging: o Cloudflare Pages
 // define CF_PAGES_BRANCH com a branch que esta publicando, e a branch `dev` e a
 // que vira dev.poke-hunt-euj.pages.dev. Lista de permissao, e nao "tudo menos
 // main": build local, CI, preview de PR e producao ficam so com o jogo. O dono
@@ -151,7 +151,7 @@ export default defineConfig({
     assetsDir: 'build',
     rolldownOptions: {
       ...(LAB_NO_BUILD
-        ? { input: { main: path.resolve(import.meta.dirname, 'index.html'), labVfx: path.resolve(import.meta.dirname, 'lab-vfx.html'), labDuelo: path.resolve(import.meta.dirname, 'lab-duelo.html'), labCompasso: path.resolve(import.meta.dirname, 'lab-compasso.html') } }
+        ? { input: { main: path.resolve(import.meta.dirname, 'index.html'), labVfx: path.resolve(import.meta.dirname, 'lab-vfx.html'), labDuelo: path.resolve(import.meta.dirname, 'lab-duelo.html') } }
         : {}),
       // Tabelas geradas num chunk proprio (ver scripts/dados-gerados-como-json.mts):
       // mudam pouco, entao o navegador as mantem em cache entre deploys de codigo.

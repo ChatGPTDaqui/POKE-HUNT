@@ -68283,7 +68283,7 @@ function findEntityById(player, enemies, id) {
 //#endregion
 //#region src/engine/effect.ts
 function createWorldEffect(counters, params) {
-	const { type, x, y, targetX, targetY, radius = 10, color = "#fff", duration = .25, delay = 0, value, effectiveness, effectivenessLabel, isCrit, text, unit, isAoe, owner = null, laneSize = 1, worldSize, elementType, abilityId, acertosVisuais, anguloDeAtaque, origemX, origemY, ballItemId, success, statusDirection, statusStat, statusMudancas, itemId, estilo, seguir = null, apontarPara = null } = params;
+	const { type, x, y, targetX, targetY, radius = 10, color = "#fff", duration = .25, delay = 0, value, effectiveness, effectivenessLabel, isCrit, text, unit, isAoe, owner = null, laneSize = 1, worldSize, elementType, abilityId, acertosVisuais, anguloDeAtaque, origemX, origemY, ballItemId, success, statusDirection, statusStat, statusMudancas, itemId, estilo, seguir = null, apontarPara = null, lado } = params;
 	const id = `effect-${counters.effect++}`;
 	const lane = owner ? claimEffectLane(owner, id, laneSize) : 0;
 	return {
@@ -68325,6 +68325,7 @@ function createWorldEffect(counters, params) {
 		seguirId: seguir ? seguir.id : void 0,
 		seguirUltimoX: seguir ? seguir.x : void 0,
 		seguirUltimoY: seguir ? seguir.y : void 0,
+		lado,
 		apontarParaId: apontarPara ? apontarPara.id : void 0
 	};
 }
@@ -145402,6 +145403,10 @@ var FISICO_A_DISTANCIA = /* @__PURE__ */ new Set([
 	"ice_ball",
 	"rollout"
 ]);
+/** O corpo vai ate o alvo? Fisico de alvo unico que nao e arremesso. */
+function golpeDeContato(ability) {
+	return ability.category === "physical" && ability.target !== "aoe" && !FISICO_A_DISTANCIA.has(ability.id);
+}
 function familiaDoGolpe(ability) {
 	for (const [familia, re] of REGRAS) if (re.test(ability.id)) return familia;
 	if (ability.category === "physical") return FISICO_A_DISTANCIA.has(ability.id) ? "padrao" : "contato";
@@ -145412,34 +145417,149 @@ function familiaDoGolpe(ability) {
 function poseBaseDoModo(isAoe, duelo) {
 	return duelo ? "Attack" : isAoe ? "Charge" : "Shoot";
 }
-/** A pose que esta especie toca com este golpe. Deterministica (ver o topo). */
+/**
+* A pose que esta especie toca com este golpe. Deterministica (ver o topo).
+* No duelo so o golpe de CONTATO cai em Attack: essa arte ja pula em cima do
+* alvo, e um projetil lancado nela nascia longe de quem o lancou (22/12/2026).
+*/
 function poseDoGolpe(speciesId, ability, duelo) {
 	const arte = BATTLE_SPRITE_ANIMS[speciesId];
 	if (arte) {
 		for (const pose of POSES_DA_FAMILIA[familiaDoGolpe(ability)]) if (arte[pose]) return pose;
 	}
-	return poseBaseDoModo(ability.target === "aoe", duelo);
+	return poseBaseDoModo(ability.target === "aoe", duelo && golpeDeContato(ability));
 }
 new Set(Object.values(POSES_DA_FAMILIA).flat().filter((p) => p !== "Swing"));
+//#endregion
+//#region src/engine/partitura.ts
+/** Bate encostado no alvo; os outros soltam o golpe de onde estao. */
+var encosta = (a) => a === "contato" || a === "rajada";
+/** ms. No duelo a acao tem os 3 s so pra ela; no campo os lados os dividem. */
+var TEMPOS = {
+	duelo: {
+		entrega: 700,
+		contato: 1e3,
+		consequencia: 850,
+		retomada: 400,
+		preparoMinimo: 500
+	},
+	campo: {
+		entrega: 350,
+		contato: 550,
+		consequencia: 450,
+		retomada: 300,
+		preparoMinimo: 220
+	}
+};
+var PAUSA_POR_PESO = {
+	duelo: {
+		comum: 80,
+		forte: 140,
+		climax: 200
+	},
+	campo: {
+		comum: 60,
+		forte: 110,
+		climax: 190
+	}
+};
+/** Chuva de impactos (Eruption) nao para a cada um: viraria camera lenta. */
+var PAUSAS_DO_MEIO_NO_MAXIMO = 4;
+/** ms da frase sem as pausas: o turno (3 s) menos a maior soma delas, com folga. */
+var FRASE_MAXIMA = 2460;
+/**
+* A frase como ela sai no DISPARO: sem pausa, porque ainda nao se sabe se o
+* golpe acerta nem com que forca. Quem resolve o golpe chama `comPeso`.
+*/
+function escreverPartitura(modo, arquetipo, vfx) {
+	const T = TEMPOS[modo];
+	const voo = vfx.impactos[0] ?? 0;
+	const contato = Math.max(T.contato, voo + T.preparoMinimo);
+	const soltura = contato - voo;
+	const entrega = !encosta(arquetipo) ? soltura : contato - (T.contato - T.entrega);
+	const impactos = (vfx.impactos.length ? vfx.impactos : [0]).map((i) => contato + i - voo);
+	const ultimo = impactos[impactos.length - 1];
+	const queima = arquetipo === "feixe" ? soltura + vfx.duracao * .75 : 0;
+	const fimDaConsequencia = Math.max(ultimo + 150, Math.min(Math.max(ultimo + T.consequencia, queima), FRASE_MAXIMA - T.retomada));
+	const fim = fimDaConsequencia + T.retomada;
+	return {
+		modo,
+		arquetipo,
+		peso: "comum",
+		entrega,
+		soltura,
+		contato,
+		impactos,
+		ultimo,
+		fimDaConsequencia,
+		fim,
+		pausas: [],
+		duracao: fim
+	};
+}
+/**
+* O golpe acertou: entram as pausas de contato. `acertos` corta a sequencia
+* quando o alvo cai antes do ultimo.
+*/
+function comPeso(p, peso, acertos = p.impactos.length) {
+	const impactos = p.impactos.slice(0, Math.max(1, acertos));
+	const ultimo = impactos[impactos.length - 1];
+	const comMeio = impactos.length - 1 <= PAUSAS_DO_MEIO_NO_MAXIMO;
+	const pausas = impactos.filter((em) => comMeio || em === ultimo).map((em) => ({
+		em: em + 35,
+		dura: em === ultimo ? PAUSA_POR_PESO[p.modo][peso] : 60
+	}));
+	return {
+		...p,
+		peso,
+		impactos,
+		ultimo,
+		pausas,
+		duracao: p.fim + pausas.reduce((s, q) => s + q.dura, 0)
+	};
+}
+/** Instante da frase em que o corpo de quem bate volta ao lugar. */
+function corpoLivre(p) {
+	if (encosta(p.arquetipo)) return p.ultimo + 170 + VOLTA[p.modo];
+	if (p.arquetipo === "feixe") return p.fim;
+	return Math.max(p.soltura + SOLTA_DE_LONGE, p.ultimo) + VOLTA[p.modo] * .5;
+}
+/** Relogio da tela → tempo da frase. `pausa` = 0..1 dentro da pausa em curso. */
+function relogioDaFrase(p, real) {
+	let atraso = 0;
+	for (const { em, dura } of p.pausas) {
+		if (real < em + atraso) break;
+		if (real < em + atraso + dura) return {
+			t: em,
+			pausa: (real - em - atraso) / dura
+		};
+		atraso += dura;
+	}
+	return {
+		t: real - atraso,
+		pausa: null
+	};
+}
+/** Tempo da frase → relogio da tela (o comeco da pausa, quando cai nela). */
+function instanteNaTela(p, t) {
+	return t + p.pausas.reduce((s, q) => s + (q.em < t ? q.dura : 0), 0);
+}
+Object.freeze({
+	ao: 0,
+	salto: 0,
+	sx: 1,
+	sy: 1
+});
+/** Quanto a pose de quem solta de longe fica aberta depois da soltura. */
+var SOLTA_DE_LONGE = 220;
+var VOLTA = {
+	duelo: 420,
+	campo: 300
+};
 //#endregion
 //#region src/engine/systems/animationSystem.ts
 var ATTACK_ANIM_DURATION = .5;
 var HURT_ANIM_DURATION = .45;
-/**
-* Hitstop: quanto o alvo de um impacto forte fica congelado no quadro em que
-* foi atingido. So DESENHO — a simulacao nao para (ver `updateAnimations`). O
-* Hurt de quem congelou ganha o mesmo tanto, pra pose nao perder o fim.
-*/
-var HITSTOP_FORTE = .09;
-var HITSTOP_CRITICO = .12;
-var HITSTOP_DE_DERROTA = .15;
-/**
-* Duelo treinador x treinador (04/12/2026): TODO acerto que tira HP congela o
-* alvo ao menos isto — a coreografia de luta (render/coreografiaDoDuelo.ts)
-* precisa do instante de contato pra o golpe "pesar". So `impactoVisual`
-* (desenho); o Hurt e os timers que o servidor desconta nao mudam.
-*/
-var HITSTOP_NO_DUELO = .07;
 function grauDoImpacto(dano, hpMaximo, detalhe = {}) {
 	const fracao = hpMaximo > 0 ? dano / hpMaximo : 1;
 	let grau = fracao >= .25 ? 3 : fracao >= .1 ? 2 : 1;
@@ -145449,11 +145569,6 @@ function grauDoImpacto(dano, hpMaximo, detalhe = {}) {
 function estaEsquivando(e) {
 	const v = e.esquivaVisual;
 	return v != null && v.idade >= v.espera && v.idade < v.espera + .4;
-}
-function hitstopDoImpacto(grau, critico, derrota) {
-	if (derrota) return HITSTOP_DE_DERROTA;
-	if (grau < 3) return 0;
-	return critico ? HITSTOP_CRITICO : HITSTOP_FORTE;
 }
 /**
 * Segundos que o flinch fica na tela. Toda arte de Hurt do acervo PMD tem 2
@@ -145468,12 +145583,13 @@ function duracaoDoHurt(speciesId) {
 	return Math.max(HURT_ANIM_DURATION, arte.durations.reduce((s, d) => s + d, 0) / 60);
 }
 function desiredAnimName(entity) {
-	if (isDead(entity)) return danoAindaPorMostrar(entity.impactoVisual) > 0 ? "Hurt" : "Faint";
+	if (isDead(entity)) return danoAindaPorMostrar(entity.impactoVisual) > 0 || noSilencioDoNocaute(entity.impactoVisual) ? "Hurt" : "Faint";
 	if (entity.animOverride) return entity.animOverride;
 	if (entity.attackAnimTimer > 0) return entity.attackAnim;
 	if (entity.poke.status?.tipo === "sleep") return "Sleep";
 	if ((entity.hurtAnimTimer ?? 0) > 0) return "Hurt";
 	if (estaEsquivando(entity)) return "Hop";
+	if (comemorandoNocaute(entity)) return "Hop";
 	if (imobilizadoPorStatus(entity)) return "Idle";
 	if (entity.encarando) return "Walk";
 	if ((entity.travaDoGolpe ?? 0) > 0) return "Idle";
@@ -145498,11 +145614,16 @@ function tickAttackAnimTimers(world, dt) {
 		if (!entity) continue;
 		if (entity.attackAnimTimer > 0) {
 			entity.attackAnimTimer = Math.max(0, entity.attackAnimTimer - dt);
+			if (entity.attackAnimTimer === 0 && entity.reacaoNaFila) soltarReacaoNaFila(entity);
 			if (entity.attackAnimTimer === 0 && entity.hurtNaFila) {
 				entity.hurtAnimTimer = entity.hurtNaFila;
 				delete entity.hurtNaFila;
 				reiniciarQuadros(entity);
 			}
+		}
+		if (entity.frase) {
+			entity.frase.idade += dt;
+			if (entity.frase.idade * 1e3 >= entity.frase.partitura.duracao) delete entity.frase;
 		}
 		if (entity.preparando) entity.preparando.idade += dt;
 		if (entity.travaDoGolpe) {
@@ -145521,7 +145642,7 @@ function tickAttackAnimTimers(world, dt) {
 		}
 		if (entity.impactoVisual) {
 			entity.impactoVisual.idade += dt;
-			if (entity.impactoVisual.idade >= duracaoDoImpactoVisual(entity.impactoVisual)) delete entity.impactoVisual;
+			if (!isDead(entity) && entity.impactoVisual.idade >= duracaoDoImpactoVisual(entity.impactoVisual)) delete entity.impactoVisual;
 		}
 		tickCuraTimers(entity, dt);
 	}
@@ -145542,7 +145663,7 @@ function updateAnimations(world, dt) {
 		}
 		const frameOnLastFrame = entity.animFrame >= resolved.durations.length - 1;
 		if ((wantedName === "Faint" || wantedName === "Hurt") && frameOnLastFrame) continue;
-		if (entity.impactoVisual && entity.impactoVisual.idade < entity.impactoVisual.hitstop) continue;
+		if (entity.impactoVisual && !entity.impactoVisual.adiado && fraseDoImpacto(entity.impactoVisual).pausa !== null) continue;
 		entity.animElapsed += dt;
 		const frameDuration = resolved.durations[entity.animFrame] / 60;
 		if (entity.animElapsed >= frameDuration) {
@@ -145567,6 +145688,7 @@ function poseDeAtaque(isAoe, duelo = false) {
 function triggerAttackAnim(entity, isAoe, target, duelo = false, duracao = ATTACK_ANIM_DURATION, pose) {
 	entity.attackAnim = pose ?? poseDeAtaque(isAoe, duelo);
 	entity.attackAnimTimer = duracao;
+	delete entity.frase;
 	if (target) faceToward(entity, target);
 }
 /** Volta a arte do quadro 0 — o Hurt seguinte recomeca o flinch, nao continua o anterior. */
@@ -145591,7 +145713,7 @@ function registrarDanoParaHurt(alvo, dano, detalhe = {}) {
 	if (dano <= 0) return 0;
 	const grau = grauDoImpacto(dano, alvo.poke.stats.hp, detalhe);
 	if (isDead(alvo) || grau < 2) return grau;
-	const duracao = duracaoDoHurt(alvo.poke.speciesId) + (detalhe.hitstop ?? 0);
+	const duracao = duracaoDoHurt(alvo.poke.speciesId);
 	if (alvo.attackAnimTimer > 0) {
 		alvo.hurtNaFila = Math.max(alvo.hurtNaFila ?? 0, duracao);
 		return grau;
@@ -145600,10 +145722,59 @@ function registrarDanoParaHurt(alvo, dano, detalhe = {}) {
 	alvo.hurtAnimTimer = duracao;
 	return grau;
 }
-/** Quanto tempo o tremor/recuo de UM pulso fica vivo. */
-var DURACAO_DO_TREMOR = .28;
+/** Segundos do contato ate o fim da frase, na tela. */
 function duracaoDoImpactoVisual(i) {
-	return i.hitstop + (i.pulsos - 1) * i.intervalo + DURACAO_DO_TREMOR;
+	return (i.frase.duracao - i.frase.contato) / 1e3;
+}
+/** Em que instante da frase o corpo de quem levou esta. */
+function fraseDoImpacto(i) {
+	return relogioDaFrase(i.frase, i.frase.contato + i.idade * 1e3);
+}
+function noSilencioDoNocaute(i) {
+	return i !== void 0 && i.frase.peso === "climax" && fraseDoImpacto(i).t < i.frase.ultimo + 280;
+}
+/** Duelo: quem derrubou o rival pula, depois que ele cai. */
+var COMEMORACAO_MS = 500;
+function comemorandoNocaute(e) {
+	const p = e.frase?.partitura;
+	if (!p || p.modo !== "duelo" || p.peso !== "climax") return false;
+	const desde = relogioDaFrase(p, e.frase.idade * 1e3).t - p.ultimo - 700;
+	return desde >= 0 && desde < COMEMORACAO_MS;
+}
+/**
+* O flinch dura a consequencia inteira do golpe, e nao so a arte curta de Hurt.
+* Quem esta no proprio golpe nao entra: o dele espera na fila.
+*/
+function esticarHurtPelaFrase(alvo, p) {
+	if (!alvo.hurtAnimTimer || alvo.attackAnimTimer > 0) return;
+	alvo.hurtAnimTimer = Math.max(alvo.hurtAnimTimer, (instanteNaTela(p, p.fimDaConsequencia - 60) - p.contato) / 1e3);
+}
+/** O golpe dele acabou: agora o corpo acusa o que levou no meio. Sem pausa nem segundo clarao. */
+function soltarReacaoNaFila(e) {
+	const { grau, angulo, frase } = e.reacaoNaFila;
+	delete e.reacaoNaFila;
+	if (isDead(e)) return;
+	const ultimo = frase.contato;
+	const curta = {
+		...frase,
+		impactos: [ultimo],
+		ultimo,
+		pausas: [],
+		fimDaConsequencia: ultimo + (frase.fimDaConsequencia - frase.ultimo),
+		fim: ultimo + (frase.fim - frase.ultimo),
+		duracao: ultimo + (frase.fim - frase.ultimo)
+	};
+	e.impactoVisual = danoAindaPorMostrar(e.impactoVisual) > 0 ? {
+		...e.impactoVisual,
+		adiado: void 0
+	} : {
+		grau,
+		angulo,
+		idade: 0,
+		pulsos: 1,
+		intervalo: 0,
+		frase: curta
+	};
 }
 /**
 * Arma o tremor/recuo/hitstop do acerto em quem levou. So desenho: o combate
@@ -145618,16 +145789,24 @@ function danoAindaPorMostrar(i) {
 	for (let k = 1; k < i.danos.length; k++) if (k * i.intervalo > i.idade) resta += i.danos[k];
 	return resta;
 }
-function registrarImpactoVisual(alvo, origem, grau, opcoes = {}) {
+function registrarImpactoVisual(alvo, origem, grau, frase, opcoes = {}) {
 	const dx = origem ? alvo.x - origem.x : 0;
 	const dy = origem ? alvo.y - origem.y : 0;
+	const angulo = dx === 0 && dy === 0 ? null : Math.atan2(dy, dx);
+	const adiado = alvo.attackAnimTimer > 0 && !isDead(alvo);
+	if (adiado && grau >= (alvo.reacaoNaFila?.grau ?? 0)) alvo.reacaoNaFila = {
+		grau,
+		angulo,
+		frase
+	};
 	alvo.impactoVisual = {
 		grau,
-		angulo: dx === 0 && dy === 0 ? null : Math.atan2(dy, dx),
+		angulo,
 		idade: 0,
 		pulsos: Math.max(1, opcoes.pulsos ?? 1),
 		intervalo: opcoes.intervalo ?? 0,
-		hitstop: opcoes.hitstop ?? 0,
+		frase,
+		adiado: adiado || void 0,
 		danos: opcoes.danos && opcoes.danos.length > 1 ? opcoes.danos : void 0
 	};
 }
@@ -145746,3759 +145925,466 @@ function gastarPpDeCura(entity, ability, semGolpeDeDano = false) {
 	usos[ability.id] = (usos[ability.id] ?? 0) + 1;
 }
 //#endregion
-//#region src/data/generated/apiceDoAtaque.generated.ts
-var APICE_DO_ATAQUE = {
-	"abra": {
-		"Shoot": 7,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 5,
-		"Rotate": 8,
-		"Jab": 3
-	},
-	"absol": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"SpAttack": 2,
-		"Rotate": 8,
-		"QuickStrike": 3
-	},
-	"aerodactyl": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"aggron": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Dance": 4,
-		"Rumble": 4
-	},
-	"aipom": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Dance": 7
-	},
-	"alakazam": {
-		"Shoot": 6,
-		"Charge": 5,
-		"Attack": 2,
-		"Swing": 5,
-		"Strike": 2,
-		"SpAttack": 2,
-		"Rotate": 8
-	},
-	"altaria": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"ampharos": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Strike": 6,
-		"SpAttack": 1,
-		"Rotate": 8
-	},
-	"anorith": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Scratch": 3,
-		"Twirl": 8
-	},
-	"arbok": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"arcanine": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"SpAttack": 4,
-		"Rotate": 8,
-		"QuickStrike": 5,
-		"Rumble": 4
-	},
-	"ariados": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 2,
-		"Swing": 5,
-		"Strike": 2,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"armaldo": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Scratch": 3,
-		"Twirl": 8
-	},
-	"aron": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Dance": 6,
-		"Rumble": 6
-	},
-	"articuno": {
-		"Shoot": 12,
-		"Charge": 5,
-		"Attack": 2,
-		"Swing": 5,
-		"Strike": 2,
-		"SpAttack": 10,
-		"Rotate": 8
-	},
-	"azumarill": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 12,
-		"Rotate": 8,
-		"Twirl": 12
-	},
-	"azurill": {
-		"Shoot": 0,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8
-	},
-	"bagon": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Bite": 3,
-		"Rumble": 1
-	},
-	"baltoy": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"SpAttack": 4,
-		"Rotate": 8,
-		"QuickStrike": 4
-	},
-	"banette": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 10,
-		"Rotate": 8
-	},
-	"barboach": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Dance": 6,
-		"Rumble": 6
-	},
-	"bayleef": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 2,
-		"Swing": 5,
-		"Strike": 2,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"beautifly": {
-		"Shoot": 6,
-		"Charge": 5,
-		"Attack": 7,
-		"Swing": 5,
-		"Strike": 7,
-		"Rotate": 8
-	},
-	"beedrill": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 10,
-		"Swing": 5,
-		"Rotate": 8,
-		"Jab": 3
-	},
-	"beldum": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 9,
-		"Swing": 5,
-		"Strike": 9,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"bellossom": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 11
-	},
-	"bellsprout": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 2,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"blastoise": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 7,
-		"Swing": 5,
-		"Rotate": 8,
-		"Withdraw": 1
-	},
-	"blaziken": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 2,
-		"Swing": 5,
-		"Strike": 6,
-		"Rotate": 8,
-		"Kick": 3,
-		"Slam": 6
-	},
-	"breloom": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Punch": 4,
-		"MultiStrike": 4,
-		"Twirl": 8
-	},
-	"bulbasaur": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8,
-		"Dance": 0
-	},
-	"butterfree": {
-		"Shoot": 10,
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Strike": 6,
-		"Rotate": 8
-	},
-	"cacnea": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 9,
-		"Rotate": 8
-	},
-	"cacturne": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 8,
-		"Rotate": 8
-	},
-	"camerupt": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Rumble": 5
-	},
-	"carvanha": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Bite": 4
-	},
-	"cascoon": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Withdraw": 7
-	},
-	"castform": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 5
-	},
-	"caterpie": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"celebi": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 9,
-		"Swing": 5,
-		"Strike": 9,
-		"Rotate": 8,
-		"Twirl": 7
-	},
-	"charizard": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 4,
-		"SpAttack": 2,
-		"Rotate": 8
-	},
-	"charmander": {
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Kick": 3
-	},
-	"charmeleon": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 4,
-		"SpAttack": 2,
-		"Rotate": 8
-	},
-	"chikorita": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 2,
-		"Rotate": 8,
-		"Slam": 3
-	},
-	"chimecho": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 10
-	},
-	"chinchou": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"clamperl": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Withdraw": 2
-	},
-	"claydol": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"SpAttack": 4,
-		"Rotate": 8,
-		"QuickStrike": 4
-	},
-	"clefable": {
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Dance": 3,
-		"Withdraw": 15
-	},
-	"clefairy": {
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Dance": 3,
-		"Withdraw": 2
-	},
-	"cleffa": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Sing": 3,
-		"Dance": 1
-	},
-	"cloyster": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Withdraw": 2
-	},
-	"combusken": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"corphish": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Bite": 4
-	},
-	"corsola": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"cradily": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 2,
-		"Swing": 5,
-		"Strike": 2,
-		"SpAttack": 4,
-		"Rotate": 8
-	},
-	"crawdaunt": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Bite": 4
-	},
-	"crobat": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"croconaw": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"cubone": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 4,
-		"SpAttack": 1,
-		"Rotate": 8
-	},
-	"cyndaquil": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"delcatty": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"delibird": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 5,
-		"Rotate": 8
-	},
-	"deoxys": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 3,
-		"Rotate": 8
-	},
-	"dewgong": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"diglett": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 2,
-		"Swing": 5,
-		"Strike": 2,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"ditto": {
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"dodrio": {
-		"Charge": 5,
-		"Attack": 7,
-		"Swing": 5,
-		"Rotate": 8,
-		"Jab": 2,
-		"MultiStrike": 6
-	},
-	"doduo": {
-		"Charge": 5,
-		"Attack": 7,
-		"Swing": 5,
-		"Rotate": 8,
-		"Jab": 2,
-		"MultiStrike": 6
-	},
-	"donphan": {
-		"Shoot": 0,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Withdraw": 2,
-		"Rumble": 2
-	},
-	"dragonair": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"MultiStrike": 3
-	},
-	"dragonite": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Withdraw": 5
-	},
-	"dratini": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 1,
-		"Rotate": 8
-	},
-	"drowzee": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Rotate": 8,
-		"Slam": 5,
-		"Twirl": 8
-	},
-	"dugtrio": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 2,
-		"Swing": 5,
-		"Strike": 2,
-		"SpAttack": 5,
-		"Rotate": 8
-	},
-	"dunsparce": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"SpAttack": 2,
-		"Rotate": 8
-	},
-	"dusclops": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"SpAttack": 4,
-		"Rotate": 8,
-		"Punch": 3
-	},
-	"duskull": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 5,
-		"Rotate": 8
-	},
-	"dustox": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8
-	},
-	"eevee": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"ekans": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"SpAttack": 5,
-		"Rotate": 8
-	},
-	"electabuzz": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Punch": 4,
-		"Twirl": 8
-	},
-	"electrike": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Rotate": 8,
-		"QuickStrike": 5,
-		"Shock": 9
-	},
-	"electrode": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 15
-	},
-	"elekid": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Punch": 3,
-		"Shock": 8
-	},
-	"entei": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"SpAttack": 3,
-		"Rotate": 8,
-		"Rumble": 3
-	},
-	"espeon": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"exeggcute": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 5
-	},
-	"exeggutor": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Dance": 6
-	},
-	"exploud": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Dance": 3
-	},
-	"farfetch_d": {
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"fearow": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Strike": 6,
-		"Rotate": 8
-	},
-	"feebas": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 7,
-		"Swing": 5,
-		"Strike": 7,
-		"Rotate": 8,
-		"Dance": 3
-	},
-	"feraligatr": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 2,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"flaaffy": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"flareon": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8
-	},
-	"flygon": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8
-	},
-	"forretress": {
-		"Shoot": 7,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"furret": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 2,
-		"Rotate": 8
-	},
-	"gardevoir": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 4,
-		"Rotate": 8
-	},
-	"gastly": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Strike": 6,
-		"Rotate": 8,
-		"Lick": 8
-	},
-	"gengar": {
-		"Shoot": 6,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Lick": 6,
-		"Twirl": 8
-	},
-	"geodude": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Rotate": 8,
-		"Punch": 2,
-		"Twirl": 8
-	},
-	"girafarig": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 8,
-		"Swing": 5,
-		"Rotate": 8,
-		"Stomp": 1,
-		"Bite": 7
-	},
-	"glalie": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Bite": 5,
-		"Twirl": 8
-	},
-	"gligar": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 2,
-		"Rotate": 8,
-		"MultiStrike": 4
-	},
-	"gloom": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 7,
-		"Swing": 5,
-		"Strike": 7,
-		"Rotate": 8,
-		"Twirl": 5
-	},
-	"golbat": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8
-	},
-	"goldeen": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"golduck": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Rotate": 8,
-		"MultiScratch": 1,
-		"Twirl": 8
-	},
-	"golem": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Strike": 6,
-		"Rotate": 8,
-		"Withdraw": 1
-	},
-	"gorebyss": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"SpAttack": 8,
-		"Rotate": 8,
-		"QuickStrike": 3,
-		"Twirl": 8
-	},
-	"granbull": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 5
-	},
-	"graveler": {
-		"Shoot": 8,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"SpAttack": 5,
-		"Rotate": 8,
-		"Slam": 2,
-		"Rumble": 8
-	},
-	"grimer": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"groudon": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Rumble": 6
-	},
-	"grovyle": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 2,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"growlithe": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"SpAttack": 4,
-		"Rotate": 8,
-		"Rumble": 4
-	},
-	"grumpig": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Twirl": 3
-	},
-	"gulpin": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Strike": 6,
-		"Rotate": 8,
-		"Sound": 5
-	},
-	"gyarados": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Rumble": 3
-	},
-	"hariyama": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"haunter": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Rotate": 8,
-		"MultiStrike": 3,
-		"Lick": 7
-	},
-	"heracross": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Slam": 5
-	},
-	"hitmonchan": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Punch": 3,
-		"Uppercut": 3
-	},
-	"hitmonlee": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Kick": 2,
-		"Withdraw": 8
-	},
-	"hitmontop": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Rotate": 8,
-		"QuickStrike": 7,
-		"Twirl": 7
-	},
-	"ho_oh": {
-		"Shoot": 8,
-		"Charge": 5,
-		"Attack": 8,
-		"Swing": 5,
-		"Rotate": 8,
-		"Jab": 8
-	},
-	"hoothoot": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"hoppip": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 8,
-		"Swing": 5,
-		"Strike": 8,
-		"Rotate": 8,
-		"Twirl": 9
-	},
-	"horsea": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"houndoom": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"houndour": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"huntail": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"hypno": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"SpAttack": 6,
-		"Rotate": 8,
-		"Punch": 4
-	},
-	"igglybuff": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8,
-		"Sing": 3,
-		"Withdraw": 2
-	},
-	"illumise": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"SpAttack": 7,
-		"Rotate": 8,
-		"QuickStrike": 5
-	},
-	"ivysaur": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Dance": 2
-	},
-	"jigglypuff": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Slam": 4,
-		"Withdraw": 2
-	},
-	"jirachi": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"jolteon": {
-		"Shoot": 0,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Shock": 3
-	},
-	"jumpluff": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 8,
-		"Swing": 5,
-		"Strike": 8,
-		"Rotate": 8
-	},
-	"jynx": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"kabuto": {
-		"Shoot": 6,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"kabutops": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Rotate": 8,
-		"MultiStrike": 3,
-		"Twirl": 8
-	},
-	"kadabra": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 4,
-		"Rotate": 8
-	},
-	"kakuna": {
-		"Charge": 5,
-		"Attack": 7,
-		"Swing": 5,
-		"Strike": 7,
-		"Rotate": 8,
-		"Twirl": 4
-	},
-	"kangaskhan": {
-		"Shoot": 8,
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 8,
-		"Rotate": 8
-	},
-	"kecleon": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"kingdra": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"kingler": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 7,
-		"Swing": 5,
-		"Strike": 6,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"kirlia": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"SpAttack": 8,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"koffing": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Rotate": 8,
-		"Gas": 6,
-		"Twirl": 8
-	},
-	"krabby": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 7,
-		"Swing": 5,
-		"Rotate": 8,
-		"Slam": 6,
-		"Twirl": 8
-	},
-	"kyogre": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Rotate": 8,
-		"Stomp": 2
-	},
-	"lairon": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Dance": 6,
-		"Rumble": 6
-	},
-	"lanturn": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"lapras": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Sound": 3
-	},
-	"larvitar": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"latias": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"SpAttack": 3,
-		"Rotate": 8,
-		"Rumble": 3
-	},
-	"latios": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"SpAttack": 5,
-		"Rotate": 8,
-		"Rumble": 5
-	},
-	"ledian": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 2,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"ledyba": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 2,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"lickitung": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Lick": 7
-	},
-	"lileep": {
-		"Shoot": 0,
-		"Charge": 5,
-		"Attack": 1,
-		"Swing": 5,
-		"Strike": 1,
-		"SpAttack": 4,
-		"Rotate": 8
-	},
-	"linoone": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8
-	},
-	"lombre": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"MultiScratch": 3,
-		"QuickStrike": 3
-	},
-	"lotad": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Dance": 6
-	},
-	"loudred": {
-		"Shoot": 7,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Dance": 7
-	},
-	"ludicolo": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"QuickStrike": 3
-	},
-	"lugia": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"lunatone": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 2,
-		"Rotate": 8
-	},
-	"luvdisc": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Rotate": 8,
-		"QuickStrike": 4,
-		"Twirl": 7
-	},
-	"machamp": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Rotate": 8,
-		"Kick": 3,
-		"Punch": 3
-	},
-	"machoke": {
-		"Charge": 5,
-		"Attack": 7,
-		"Swing": 5,
-		"Rotate": 8,
-		"Kick": 6,
-		"Punch": 2
-	},
-	"machop": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Kick": 5
-	},
-	"magby": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"magcargo": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Rumble": 7
-	},
-	"magikarp": {
-		"Shoot": 11,
-		"Charge": 5,
-		"Attack": 7,
-		"Swing": 5,
-		"Strike": 7,
-		"SpAttack": 11,
-		"Rotate": 8
-	},
-	"magmar": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"magnemite": {
-		"Shoot": 0,
-		"Charge": 5,
-		"Attack": 12,
-		"Swing": 5,
-		"Strike": 12,
-		"SpAttack": 5,
-		"Rotate": 8
-	},
-	"magneton": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 5,
-		"Rotate": 8
-	},
-	"makuhita": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"manectric": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Rotate": 8,
-		"QuickStrike": 5,
-		"Shock": 6
-	},
-	"mankey": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 7,
-		"Swing": 5,
-		"Rotate": 8,
-		"Chop": 5,
-		"MultiStrike": 5,
-		"Twirl": 10
-	},
-	"mantine": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8
-	},
-	"mareep": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Rumble": 3
-	},
-	"marill": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Withdraw": 8
-	},
-	"marowak": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 2,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Punch": 3
-	},
-	"marshtomp": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 6,
-		"Rotate": 8,
-		"Withdraw": 6,
-		"Rumble": 6
-	},
-	"masquerain": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"QuickStrike": 3
-	},
-	"mawile": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Bite": 5,
-		"Twirl": 8
-	},
-	"medicham": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"SpAttack": 8,
-		"Rotate": 8,
-		"Punch": 2
-	},
-	"meditite": {
-		"Shoot": 6,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 15,
-		"Rotate": 8
-	},
-	"meganium": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"meowth": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 2,
-		"Rotate": 8,
-		"MultiStrike": 1
-	},
-	"metagross": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"metang": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Rotate": 8,
-		"MultiScratch": 3,
-		"Twirl": 8
-	},
-	"metapod": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 4,
-		"Rotate": 8
-	},
-	"mew": {
-		"Shoot": 7,
-		"Charge": 5,
-		"Attack": 7,
-		"Swing": 5,
-		"Strike": 7,
-		"Rotate": 8,
-		"Twirl": 5
-	},
-	"mewtwo": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"SpAttack": 4,
-		"Rotate": 8,
-		"Punch": 7
-	},
-	"mightyena": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 2,
-		"Swing": 5,
-		"Strike": 2,
-		"Rotate": 8
-	},
-	"milotic": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"miltank": {
-		"Shoot": 6,
-		"Charge": 5,
-		"Attack": 8,
-		"Swing": 5,
-		"Rotate": 8,
-		"Stomp": 7,
-		"Twirl": 9
-	},
-	"minun": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Rotate": 8,
-		"QuickStrike": 4,
-		"Shock": 6
-	},
-	"misdreavus": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 4,
-		"Rotate": 8
-	},
-	"moltres": {
-		"Shoot": 6,
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8
-	},
-	"mudkip": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Twirl": 10
-	},
-	"muk": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"murkrow": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"natu": {
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Jab": 5
-	},
-	"nidoking": {
-		"Shoot": 6,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Sound": 11,
-		"Rumble": 11
-	},
-	"nidoqueen": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 2,
-		"Swing": 5,
-		"Rotate": 8,
-		"MultiScratch": 3,
-		"Twirl": 8
-	},
-	"nidoran_f": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"MultiScratch": 2,
-		"Twirl": 8
-	},
-	"nidoran_m": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 3,
-		"Rotate": 8
-	},
-	"nidorina": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"MultiScratch": 3,
-		"Twirl": 8
-	},
-	"nidorino": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 8,
-		"Rotate": 8
-	},
-	"nincada": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Rotate": 8,
-		"MultiScratch": 2,
-		"Twirl": 8
-	},
-	"ninjask": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"MultiScratch": 2
-	},
-	"noctowl": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 1,
-		"Rotate": 8
-	},
-	"nosepass": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 6,
-		"Rotate": 8,
-		"Rumble": 6
-	},
-	"numel": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8,
-		"Rumble": 0
-	},
-	"nuzleaf": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"SpAttack": 3,
-		"Rotate": 8,
-		"QuickStrike": 3
-	},
-	"octillery": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Withdraw": 7
-	},
-	"oddish": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 7,
-		"Swing": 5,
-		"Strike": 7,
-		"Rotate": 8,
-		"Twirl": 10
-	},
-	"omanyte": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Withdraw": 9
-	},
-	"omastar": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Withdraw": 9
-	},
-	"onix": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Slam": 3,
-		"Twirl": 8
-	},
-	"paras": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"parasect": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"pelipper": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"SpAttack": 3,
-		"Rotate": 8,
-		"QuickStrike": 5
-	},
-	"persian": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 5,
-		"Rotate": 8
-	},
-	"phanpy": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Strike": 6,
-		"Rotate": 8,
-		"Withdraw": 2,
-		"Rumble": 2
-	},
-	"pichu": {
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"QuickStrike": 3,
-		"Sing": 2,
-		"Shock": 2
-	},
-	"pidgeot": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8
-	},
-	"pidgeotto": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8
-	},
-	"pidgey": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8
-	},
-	"pikachu": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"QuickStrike": 3,
-		"Shock": 6
-	},
-	"piloswine": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"pineco": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8
-	},
-	"pinsir": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Slice": 4,
-		"Twirl": 8
-	},
-	"plusle": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Rotate": 8,
-		"QuickStrike": 4,
-		"Shock": 6
-	},
-	"politoed": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8
-	},
-	"poliwag": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8
-	},
-	"poliwhirl": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"poliwrath": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 2,
-		"Swing": 5,
-		"Strike": 2,
-		"Rotate": 8
-	},
-	"ponyta": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"poochyena": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8
-	},
-	"porygon": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 5,
-		"Rotate": 8
-	},
-	"porygon2": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 3,
-		"Rotate": 8
-	},
-	"primeape": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"MultiStrike": 3
-	},
-	"psyduck": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Rotate": 8,
-		"MultiScratch": 2,
-		"Twirl": 8
-	},
-	"pupitar": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8
-	},
-	"quagsire": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 1
-	},
-	"quilava": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"qwilfish": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8,
-		"Withdraw": 7
-	},
-	"raichu": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"QuickStrike": 3,
-		"Shock": 6
-	},
-	"raikou": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Rotate": 8,
-		"QuickStrike": 5,
-		"Shock": 3
-	},
-	"ralts": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"rapidash": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"raticate": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8
-	},
-	"rattata": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"rayquaza": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"SpAttack": 5,
-		"Rotate": 8,
-		"QuickStrike": 3,
-		"Rumble": 5
-	},
-	"regice": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 3,
-		"Rotate": 8,
-		"Withdraw": 3
-	},
-	"regirock": {
-		"Shoot": 0,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 5,
-		"Rotate": 8,
-		"Withdraw": 5
-	},
-	"registeel": {
-		"Shoot": 0,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 5,
-		"Rotate": 8,
-		"Withdraw": 5
-	},
-	"relicanth": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"remoraid": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"rhydon": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Stomp": 5,
-		"Twirl": 8
-	},
-	"rhyhorn": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Stomp": 4,
-		"Twirl": 8
-	},
-	"roselia": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"SpAttack": 11,
-		"Rotate": 8,
-		"Twirl": 11
-	},
-	"sableye": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"SpAttack": 8,
-		"Rotate": 8,
-		"MultiStrike": 3
-	},
-	"salamence": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Rumble": 4
-	},
-	"sandshrew": {
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Withdraw": 1
-	},
-	"sandslash": {
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Withdraw": 1
-	},
-	"sceptile": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 1,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"scizor": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"SpAttack": 5,
-		"Rotate": 8,
-		"MultiScratch": 4
-	},
-	"scyther": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Slice": 3,
-		"Twirl": 8
-	},
-	"seadra": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"seaking": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"sealeo": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 1,
-		"Rotate": 8,
-		"Rumble": 1
-	},
-	"seedot": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Withdraw": 2
-	},
-	"seel": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"sentret": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"seviper": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Bite": 2
-	},
-	"sharpedo": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Bite": 2
-	},
-	"shedinja": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"SpAttack": 8,
-		"Rotate": 8,
-		"Scratch": 3,
-		"Twirl": 8
-	},
-	"shelgon": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Rumble": 7
-	},
-	"shellder": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Withdraw": 2
-	},
-	"shiftry": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"MultiStrike": 4,
-		"QuickStrike": 3
-	},
-	"shroomish": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 6
-	},
-	"shuppet": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Strike": 6,
-		"SpAttack": 5,
-		"Rotate": 8
-	},
-	"silcoon": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 2,
-		"Swing": 5,
-		"Strike": 2,
-		"Rotate": 8,
-		"Withdraw": 7
-	},
-	"skarmory": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Strike": 6,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"skiploom": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 8,
-		"Swing": 5,
-		"Strike": 8,
-		"Rotate": 8,
-		"Twirl": 9
-	},
-	"skitty": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8
-	},
-	"slaking": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Punch": 3,
-		"Dance": 5
-	},
-	"slakoth": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Rotate": 8,
-		"Rumble": 4
-	},
-	"slowbro": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 11,
-		"Swing": 5,
-		"Strike": 11,
-		"Rotate": 8
-	},
-	"slowking": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"slowpoke": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"slugma": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Rumble": 7
-	},
-	"smeargle": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 5,
-		"Rotate": 8
-	},
-	"smoochum": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Sing": 7,
-		"Twirl": 7
-	},
-	"sneasel": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"MultiScratch": 3,
-		"Twirl": 8
-	},
-	"snorlax": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Stomp": 4,
-		"Twirl": 8
-	},
-	"snorunt": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"snubbull": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 5
-	},
-	"solrock": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 2,
-		"Rotate": 8
-	},
-	"spearow": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8
-	},
-	"spheal": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"SpAttack": 1,
-		"Rotate": 8,
-		"Rumble": 1
-	},
-	"spinarak": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"spinda": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Rotate": 8,
-		"Slam": 5,
-		"Twirl": 6
-	},
-	"spoink": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8,
-		"Twirl": 14
-	},
-	"squirtle": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Withdraw": 1
-	},
-	"stantler": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8
-	},
-	"starmie": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"staryu": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"steelix": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Dance": 2
-	},
-	"sudowoodo": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Rotate": 8,
-		"Slam": 4,
-		"Twirl": 7
-	},
-	"suicune": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"SpAttack": 4,
-		"Rotate": 8
-	},
-	"sunflora": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"MultiStrike": 3,
-		"Twirl": 8
-	},
-	"sunkern": {
-		"Shoot": 10,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8,
-		"Chop": 5,
-		"Twirl": 8
-	},
-	"surskit": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Rotate": 8,
-		"QuickStrike": 4,
-		"Twirl": 8
-	},
-	"swablu": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"swalot": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Sound": 5
-	},
-	"swampert": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Strike": 6,
-		"SpAttack": 2,
-		"Rotate": 8,
-		"Rumble": 2
-	},
-	"swellow": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Rotate": 8,
-		"QuickStrike": 4
-	},
-	"swinub": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"taillow": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Rotate": 8,
-		"QuickStrike": 4
-	},
-	"tangela": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8
-	},
-	"tauros": {
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Rotate": 8,
-		"Stomp": 2,
-		"Twirl": 8
-	},
-	"teddiursa": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"MultiScratch": 4
-	},
-	"tentacool": {
-		"Shoot": 0,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Slam": 3,
-		"Twirl": 6
-	},
-	"tentacruel": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Slam": 3,
-		"Twirl": 8
-	},
-	"togepi": {
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Dance": 7
-	},
-	"togetic": {
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Dance": 4
-	},
-	"torchic": {
-		"Shoot": 7,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8,
-		"Dance": 3
-	},
-	"torkoal": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Rotate": 8,
-		"Twirl": 10,
-		"Withdraw": 10
-	},
-	"totodile": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 4,
-		"Rotate": 8
-	},
-	"trapinch": {
-		"Shoot": 7,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Bite": 3,
-		"Twirl": 8
-	},
-	"treecko": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 6,
-		"Rotate": 8
-	},
-	"tropius": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8
-	},
-	"typhlosion": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"tyranitar": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"tyrogue": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Punch": 3,
-		"Twirl": 8
-	},
-	"umbreon": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 2,
-		"Swing": 5,
-		"Strike": 2,
-		"Rotate": 8,
-		"Withdraw": 2
-	},
-	"unown": {
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"ursaring": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"MultiStrike": 3,
-		"Twirl": 8
-	},
-	"vaporeon": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 3,
-		"Rotate": 8
-	},
-	"venomoth": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Strike": 6,
-		"Rotate": 8
-	},
-	"venonat": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Twirl": 6
-	},
-	"venusaur": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8,
-		"Dance": 2
-	},
-	"vibrava": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"victreebel": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"vigoroth": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Scratch": 3,
-		"Dance": 5
-	},
-	"vileplume": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 7,
-		"Swing": 5,
-		"Strike": 7,
-		"Rotate": 8,
-		"Twirl": 5
-	},
-	"volbeat": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Rotate": 8,
-		"QuickStrike": 5
-	},
-	"voltorb": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Strike": 6,
-		"Rotate": 8,
-		"Twirl": 15
-	},
-	"wailmer": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Rumble": 5
-	},
-	"wailord": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8,
-		"Rumble": 3
-	},
-	"walrein": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 1,
-		"Rotate": 8,
-		"Rumble": 1
-	},
-	"wartortle": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Rotate": 8,
-		"Withdraw": 1
-	},
-	"weedle": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8,
-		"Jab": 5
-	},
-	"weepinbell": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"MultiStrike": 4,
-		"Twirl": 8
-	},
-	"weezing": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Gas": 7
-	},
-	"whiscash": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Dance": 6,
-		"Rumble": 6
-	},
-	"whismur": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Dance": 13
-	},
-	"wigglytuff": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Rotate": 8,
-		"Slam": 5,
-		"Withdraw": 2
-	},
-	"wingull": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Rotate": 8,
-		"QuickStrike": 5
-	},
-	"wobbuffet": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 6,
-		"Rotate": 8,
-		"Withdraw": 6
-	},
-	"wooper": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 1
-	},
-	"wurmple": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"wynaut": {
-		"Shoot": 7,
-		"Charge": 5,
-		"Attack": 5,
-		"Swing": 5,
-		"Strike": 5,
-		"SpAttack": 6,
-		"Rotate": 8,
-		"Withdraw": 6
-	},
-	"xatu": {
-		"Shoot": 2,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"SpAttack": 8,
-		"Rotate": 8
-	},
-	"yanma": {
-		"Shoot": 4,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"Strike": 3,
-		"Rotate": 8,
-		"Twirl": 8
-	},
-	"zangoose": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 3,
-		"Swing": 5,
-		"SpAttack": 6,
-		"Rotate": 8,
-		"MultiScratch": 4
-	},
-	"zapdos": {
-		"Shoot": 3,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"SpAttack": 3,
-		"Rotate": 8
-	},
-	"zigzagoon": {
-		"Shoot": 1,
-		"Charge": 5,
-		"Attack": 6,
-		"Swing": 5,
-		"Strike": 6,
-		"Rotate": 8
-	},
-	"zubat": {
-		"Shoot": 5,
-		"Charge": 5,
-		"Attack": 4,
-		"Swing": 5,
-		"Strike": 4,
-		"Rotate": 8
-	}
-};
-//#endregion
 //#region src/data/generated/impactosDosGolpes.generated.ts
 var IMPACTOS_DOS_GOLPES = {
-	absorb: [160, 160],
-	acid: [300, 300],
-	acid_spray: [220, 220],
-	acrobatics: [260, 260],
-	aerial_ace: [150, 150],
-	aeroblast: [280, 280],
-	air_cutter: [216, 216],
-	air_slash: [210, 390],
-	ancient_power: [320, 320],
-	aoe50_bug: [530, 530],
-	aoe50_dark: [350, 350],
-	aoe50_dragon: [300, 300],
-	aoe50_electric: [200, 200],
-	aoe50_fairy: [360, 360],
-	aoe50_fighting: [198.28991909384766, 198.28991909384766],
-	aoe50_fire: [200, 200],
-	aoe50_flying: [300, 300],
-	aoe50_ghost: [300, 300],
-	aoe50_grass: [200, 200],
-	aoe50_ground: [280, 280],
-	aoe50_ice: [300, 300],
-	aoe50_normal: [200, 200],
-	aoe50_poison: [370, 370],
-	aoe50_psychic: [320, 320],
-	aoe50_rock: [420, 420],
-	aoe50_steel: [300, 300],
-	aoe50_water: [200, 200],
-	aqua_jet: [80, 80],
-	aqua_tail: [220, 220],
-	arm_thrust: [90, 90],
-	assurance: [220, 220],
-	astonish: [180, 180],
-	aura_sphere: [260, 260],
-	aurora_beam: [200, 200],
-	avalanche: [260, 260],
-	barrage: [160, 160],
-	belch: [260, 260],
-	bide: [240, 240],
-	bind: [220, 220],
-	bite: [170, 170],
-	blaze_kick: [160, 160],
+	absorb: [160],
+	acid: [300],
+	acid_spray: [220],
+	acrobatics: [260],
+	aerial_ace: [150],
+	aeroblast: [280],
+	air_cutter: [216],
+	air_slash: [
+		210,
+		300,
+		390
+	],
+	ancient_power: [320],
+	aoe50_bug: [530],
+	aoe50_dark: [350],
+	aoe50_dragon: [300],
+	aoe50_electric: [200],
+	aoe50_fairy: [360],
+	aoe50_fighting: [198.28991909384766],
+	aoe50_fire: [200],
+	aoe50_flying: [300],
+	aoe50_ghost: [300],
+	aoe50_grass: [200],
+	aoe50_ground: [280],
+	aoe50_ice: [300],
+	aoe50_normal: [200],
+	aoe50_poison: [370],
+	aoe50_psychic: [320],
+	aoe50_rock: [420],
+	aoe50_steel: [300],
+	aoe50_water: [200],
+	aqua_jet: [80],
+	aqua_tail: [220],
+	arm_thrust: [90],
+	assurance: [220],
+	astonish: [180],
+	aura_sphere: [260],
+	aurora_beam: [200],
+	avalanche: [260],
+	barrage: [160],
+	belch: [260],
+	bide: [240],
+	bind: [220],
+	bite: [170],
+	blaze_kick: [160],
 	blizzard: [500, 1e3],
-	body_slam: [260, 260],
-	bone_club: [200, 200],
-	bone_rush: [120, 120],
-	bonemerang: [180, 180],
-	boomburst: [160, 160],
-	bounce: [320, 320],
-	brave_bird: [230, 230],
-	brick_break: [220, 220],
-	brine: [220, 220],
-	brutal_swing: [200, 200],
-	bubble: [400, 400],
-	bubble_beam: [190, 190],
-	bug_bite: [130, 130],
-	bug_buzz: [240, 240],
-	bulldoze: [270, 270],
-	bullet_seed: [120, 120],
-	burn_up: [300, 300],
-	charge_beam: [220, 220],
-	chip_away: [160, 160],
-	circle_throw: [300, 300],
-	clamp: [200, 200],
-	clear_smog: [220, 220],
-	close_combat: [120, 120],
-	comet_punch: [90, 90],
-	confusion: [300, 300],
-	constrict: [240, 240],
-	counter: [260, 260],
-	covet: [230, 230],
-	crabhammer: [220, 220],
-	cross_chop: [150, 150],
-	cross_poison: [140, 140],
-	crunch: [190, 190],
-	crush_claw: [170, 170],
-	dark_pulse: [340, 340],
-	dazzling_gleam: [160, 160],
-	dig: [320, 320],
-	disarming_voice: [280, 280],
+	body_slam: [260],
+	bone_club: [200],
+	bone_rush: [120],
+	bonemerang: [180],
+	boomburst: [160],
+	bounce: [320],
+	brave_bird: [230],
+	brick_break: [220],
+	brine: [220],
+	brutal_swing: [200],
+	bubble: [400],
+	bubble_beam: [190],
+	bug_bite: [130],
+	bug_buzz: [240],
+	bulldoze: [270],
+	bullet_seed: [120],
+	burn_up: [300],
+	charge_beam: [220],
+	chip_away: [160],
+	circle_throw: [300],
+	clamp: [200],
+	clear_smog: [220],
+	close_combat: [120],
+	comet_punch: [90],
+	confusion: [300],
+	constrict: [240],
+	counter: [260],
+	covet: [230],
+	crabhammer: [220],
+	cross_chop: [150],
+	cross_poison: [140],
+	crunch: [190],
+	crush_claw: [170],
+	dark_pulse: [340],
+	dazzling_gleam: [160],
+	dig: [320],
+	disarming_voice: [280],
 	discharge: [140, 410],
-	dive: [300, 300],
-	dizzy_punch: [160, 160],
-	doom_desire: [440, 440],
-	double_edge: [260, 260],
-	double_hit: [160, 160],
+	dive: [300],
+	dizzy_punch: [160],
+	doom_desire: [440],
+	double_edge: [260],
+	double_hit: [160],
 	double_kick: [170, 360],
-	double_slap: [110, 110],
-	dragon_breath: [300, 300],
-	dragon_claw: [160, 160],
-	dragon_pulse: [380, 380],
-	dragon_rage: [240, 240],
-	dragon_rush: [310, 310],
-	dragon_tail: [200, 200],
-	draining_kiss: [300, 300],
-	dream_eater: [240, 240],
+	double_slap: [110],
+	dragon_breath: [300],
+	dragon_claw: [160],
+	dragon_pulse: [380],
+	dragon_rage: [240],
+	dragon_rush: [310],
+	dragon_tail: [200],
+	draining_kiss: [300],
+	dream_eater: [240],
 	drill_peck: [300, 520],
-	drill_run: [230, 230],
+	drill_run: [230],
 	dual_chop: [180, 320],
-	dynamic_punch: [200, 200],
-	earth_power: [340, 340],
-	earthquake: [230, 910],
-	echoed_voice: [200, 200],
-	egg_bomb: [300, 300],
-	electro_ball: [220, 220],
-	ember: [170, 350],
-	endeavor: [200, 200],
-	energy_ball: [300, 300],
-	eruption: [500, 1040],
-	explosion: [180, 180],
-	extrasensory: [260, 260],
-	extreme_speed: [120, 120],
-	facade: [260, 260],
-	fairy_wind: [300, 300],
-	fake_out: [140, 140],
-	false_swipe: [120, 120],
-	feint: [200, 200],
-	feint_attack: [260, 260],
-	fell_stinger: [150, 150],
-	final_gambit: [300, 300],
-	fire_blast: [620, 620],
-	fire_fang: [160, 160],
-	fire_punch: [140, 140],
-	fire_spin: [180, 180],
-	flail: [260, 260],
-	flame_burst: [260, 260],
-	flame_charge: [200, 200],
-	flame_wheel: [250, 250],
-	flamethrower: [250, 250],
-	flare_blitz: [280, 280],
-	flash_cannon: [320, 320],
-	fling: [220, 220],
-	fly: [300, 300],
-	focus_blast: [340, 340],
-	focus_punch: [240, 240],
-	force_palm: [270, 270],
-	foul_play: [280, 280],
-	freeze_dry: [260, 260],
-	frost_breath: [240, 240],
-	frustration: [240, 240],
-	fury_attack: [110, 110],
-	fury_cutter: [100, 100],
-	fury_swipes: [100, 100],
-	future_sight: [420, 420],
-	giga_drain: [200, 200],
-	giga_impact: [340, 340],
-	grass_knot: [220, 220],
-	gunk_shot: [640, 640],
-	gust: [470, 470],
-	gyro_ball: [260, 260],
-	hammer_arm: [280, 280],
-	head_smash: [320, 320],
-	headbutt: [240, 240],
-	heart_stamp: [260, 260],
-	heat_wave: [350, 350],
-	heavy_slam: [280, 280],
-	hex: [260, 260],
-	hidden_power: [300, 300],
-	high_horsepower: [250, 250],
-	high_jump_kick: [230, 230],
-	horn_attack: [170, 170],
-	hurricane: [220, 220],
-	hydro_pump: [470, 470],
-	hyper_beam: [300, 300],
-	hyper_fang: [140, 140],
-	hyper_voice: [230, 230],
-	ice_ball: [220, 220],
-	ice_beam: [200, 200],
-	ice_fang: [160, 160],
-	ice_punch: [140, 140],
-	ice_shard: [180, 340],
-	icicle_crash: [240, 240],
-	icicle_spear: [130, 130],
-	icy_wind: [300, 300],
-	incinerate: [200, 200],
-	inferno: [260, 260],
-	infestation: [180, 180],
-	iron_head: [220, 220],
-	iron_tail: [520, 520],
-	jump_kick: [170, 170],
-	karate_chop: [110, 110],
-	knock_off: [140, 140],
-	last_resort: [380, 380],
-	lava_plume: [220, 220],
+	dynamic_punch: [200],
+	earth_power: [340],
+	earthquake: [
+		230,
+		570,
+		910
+	],
+	echoed_voice: [200],
+	egg_bomb: [300],
+	electro_ball: [220],
+	ember: [
+		170,
+		260,
+		350
+	],
+	endeavor: [200],
+	energy_ball: [300],
+	eruption: [
+		500,
+		560,
+		620,
+		680,
+		740,
+		800,
+		860,
+		920,
+		980,
+		1040
+	],
+	explosion: [180],
+	extrasensory: [260],
+	extreme_speed: [120],
+	facade: [260],
+	fairy_wind: [300],
+	fake_out: [140],
+	false_swipe: [120],
+	feint: [200],
+	feint_attack: [260],
+	fell_stinger: [150],
+	final_gambit: [300],
+	fire_blast: [620],
+	fire_fang: [160],
+	fire_punch: [140],
+	fire_spin: [180],
+	flail: [260],
+	flame_burst: [260],
+	flame_charge: [200],
+	flame_wheel: [250],
+	flamethrower: [250],
+	flare_blitz: [280],
+	flash_cannon: [320],
+	fling: [220],
+	fly: [300],
+	focus_blast: [340],
+	focus_punch: [240],
+	force_palm: [270],
+	foul_play: [280],
+	freeze_dry: [260],
+	frost_breath: [240],
+	frustration: [240],
+	fury_attack: [110],
+	fury_cutter: [100],
+	fury_swipes: [100],
+	future_sight: [420],
+	giga_drain: [200],
+	giga_impact: [340],
+	grass_knot: [220],
+	gunk_shot: [640],
+	gust: [470],
+	gyro_ball: [260],
+	hammer_arm: [280],
+	head_smash: [320],
+	headbutt: [240],
+	heart_stamp: [260],
+	heat_wave: [350],
+	heavy_slam: [280],
+	hex: [260],
+	hidden_power: [300],
+	high_horsepower: [250],
+	high_jump_kick: [230],
+	horn_attack: [170],
+	hurricane: [220],
+	hydro_pump: [470],
+	hyper_beam: [300],
+	hyper_fang: [140],
+	hyper_voice: [230],
+	ice_ball: [220],
+	ice_beam: [200],
+	ice_fang: [160],
+	ice_punch: [140],
+	ice_shard: [
+		180,
+		260,
+		340
+	],
+	icicle_crash: [240],
+	icicle_spear: [130],
+	icy_wind: [300],
+	incinerate: [200],
+	inferno: [260],
+	infestation: [180],
+	iron_head: [220],
+	iron_tail: [520],
+	jump_kick: [170],
+	karate_chop: [110],
+	knock_off: [140],
+	last_resort: [380],
+	lava_plume: [220],
 	leaf_blade: [260, 390],
-	leaf_storm: [620, 1100],
-	leaf_tornado: [200, 200],
-	leech_life: [150, 150],
-	lick: [300, 300],
-	low_kick: [130, 130],
-	low_sweep: [150, 150],
-	luster_purge: [280, 280],
-	mach_punch: [100, 100],
-	magical_leaf: [480, 480],
-	magnet_bomb: [400, 400],
-	magnitude: [160, 160],
-	mega_drain: [180, 180],
-	mega_kick: [220, 220],
-	mega_punch: [180, 180],
-	megahorn: [480, 480],
-	metal_burst: [300, 300],
-	metal_claw: [140, 140],
-	meteor_mash: [300, 300],
-	mirror_coat: [300, 300],
-	mirror_shot: [220, 220],
-	mist_ball: [260, 260],
-	moonblast: [560, 560],
-	mud_bomb: [260, 260],
-	mud_shot: [260, 260],
-	mud_slap: [220, 380],
-	muddy_water: [220, 220],
-	needle_arm: [160, 160],
-	night_shade: [300, 300],
-	night_slash: [120, 120],
-	nuzzle: [200, 200],
-	octazooka: [220, 220],
-	ominous_wind: [220, 220],
-	origin_pulse: [260, 260],
-	outrage: [200, 760],
-	overheat: [300, 300],
-	pay_day: [200, 200],
-	payback: [260, 260],
-	peck: [110, 110],
-	petal_blizzard: [350, 350],
-	petal_dance: [240, 240],
-	phantom_force: [460, 460],
-	pin_missile: [190, 430],
-	play_rough: [560, 560],
-	pluck: [130, 130],
-	poison_fang: [160, 160],
-	poison_jab: [160, 160],
-	poison_sting: [180, 180],
-	poison_tail: [180, 180],
+	leaf_storm: [
+		620,
+		700,
+		900,
+		1100
+	],
+	leaf_tornado: [200],
+	leech_life: [150],
+	lick: [300],
+	low_kick: [130],
+	low_sweep: [150],
+	luster_purge: [280],
+	mach_punch: [100],
+	magical_leaf: [480],
+	magnet_bomb: [400],
+	magnitude: [160],
+	mega_drain: [180],
+	mega_kick: [220],
+	mega_punch: [180],
+	megahorn: [480],
+	metal_burst: [300],
+	metal_claw: [140],
+	meteor_mash: [300],
+	mirror_coat: [300],
+	mirror_shot: [220],
+	mist_ball: [260],
+	moonblast: [560],
+	mud_bomb: [260],
+	mud_shot: [260],
+	mud_slap: [
+		220,
+		300,
+		380
+	],
+	muddy_water: [220],
+	needle_arm: [160],
+	night_shade: [300],
+	night_slash: [120],
+	nuzzle: [200],
+	octazooka: [220],
+	ominous_wind: [220],
+	origin_pulse: [260],
+	outrage: [
+		200,
+		480,
+		760
+	],
+	overheat: [300],
+	pay_day: [200],
+	payback: [260],
+	peck: [110],
+	petal_blizzard: [350],
+	petal_dance: [240],
+	phantom_force: [460],
+	pin_missile: [
+		190,
+		250,
+		310,
+		370,
+		430
+	],
+	play_rough: [560],
+	pluck: [130],
+	poison_fang: [160],
+	poison_jab: [160],
+	poison_sting: [180],
+	poison_tail: [180],
 	pound: [110, 270],
-	powder_snow: [200, 200],
-	power_gem: [420, 420],
-	power_whip: [300, 300],
-	precipice_blades: [300, 300],
-	present: [280, 280],
-	psybeam: [220, 220],
-	psychic: [560, 560],
-	psycho_boost: [340, 340],
-	psycho_cut: [200, 200],
-	psyshock: [260, 260],
-	psystrike: [840, 840],
-	psywave: [280, 280],
-	punishment: [230, 230],
-	pursuit: [260, 260],
-	quick_attack: [80, 80],
-	rage: [220, 220],
-	rapid_spin: [260, 260],
-	razor_leaf: [360, 360],
-	razor_shell: [140, 140],
-	razor_wind: [260, 260],
-	retaliate: [280, 280],
-	return: [260, 260],
-	revenge: [230, 230],
-	reversal: [240, 240],
-	rock_blast: [160, 160],
-	rock_slide: [420, 420],
+	powder_snow: [200],
+	power_gem: [420],
+	power_whip: [300],
+	precipice_blades: [300],
+	present: [280],
+	psybeam: [220],
+	psychic: [560],
+	psycho_boost: [340],
+	psycho_cut: [200],
+	psyshock: [260],
+	psystrike: [840],
+	psywave: [280],
+	punishment: [230],
+	pursuit: [260],
+	quick_attack: [80],
+	rage: [220],
+	rapid_spin: [260],
+	razor_leaf: [360],
+	razor_shell: [140],
+	razor_wind: [260],
+	retaliate: [280],
+	return: [260],
+	revenge: [230],
+	reversal: [240],
+	rock_blast: [160],
+	rock_slide: [420],
 	rock_throw: [280, 400],
-	rock_tomb: [300, 300],
-	rolling_kick: [160, 160],
-	rollout: [190, 190],
-	round: [300, 300],
-	sacred_fire: [240, 240],
-	sand_tomb: [180, 180],
-	scald: [260, 260],
-	scratch: [110, 110],
-	seed_bomb: [240, 240],
-	seismic_toss: [380, 380],
-	self_destruct: [260, 260],
-	shadow_ball: [460, 460],
-	shadow_claw: [190, 190],
-	shadow_punch: [130, 130],
-	shadow_sneak: [220, 220],
-	shock_wave: [375, 375],
-	signal_beam: [170, 170],
-	silver_wind: [220, 220],
-	skull_bash: [370, 370],
-	sky_attack: [960, 960],
-	sky_drop: [360, 360],
-	sky_uppercut: [300, 300],
-	slam: [240, 240],
-	slash: [130, 130],
-	sludge: [380, 380],
-	sludge_bomb: [360, 360],
-	sludge_wave: [370, 370],
-	smack_down: [200, 200],
-	smart_strike: [260, 260],
-	smelling_salts: [200, 200],
-	smog: [220, 220],
-	snarl: [280, 280],
-	snore: [260, 260],
-	solar_beam: [360, 360],
-	sonic_boom: [200, 200],
-	spark: [160, 160],
-	spike_cannon: [110, 110],
-	steamroller: [250, 250],
-	steel_wing: [200, 200],
-	stomp: [170, 170],
-	stomping_tantrum: [150, 150],
-	stone_edge: [440, 440],
-	stored_power: [300, 300],
-	storm_throw: [260, 260],
-	strength: [300, 300],
-	struggle_bug: [280, 280],
-	submission: [300, 300],
-	sucker_punch: [100, 100],
-	super_fang: [200, 200],
-	superpower: [260, 260],
-	surf: [320, 320],
-	swift: [312, 312],
-	synchronoise: [380, 1100],
-	tackle: [180, 180],
-	take_down: [230, 230],
-	thief: [150, 150],
-	thrash: [120, 120],
-	thunder: [620, 620],
-	thunder_fang: [160, 160],
-	thunder_punch: [120, 120],
-	thunder_shock: [110, 110],
-	thunderbolt: [275, 275],
-	tri_attack: [260, 260],
-	triple_kick: [100, 100],
-	twineedle: [130, 130],
-	twister: [300, 300],
-	u_turn: [160, 160],
-	uproar: [220, 220],
-	vacuum_wave: [120, 120],
-	venoshock: [220, 220],
-	vice_grip: [200, 200],
+	rock_tomb: [300],
+	rolling_kick: [160],
+	rollout: [190],
+	round: [300],
+	sacred_fire: [240],
+	sand_tomb: [180],
+	scald: [260],
+	scratch: [110],
+	seed_bomb: [240],
+	seismic_toss: [380],
+	self_destruct: [260],
+	shadow_ball: [460],
+	shadow_claw: [190],
+	shadow_punch: [130],
+	shadow_sneak: [220],
+	shock_wave: [375],
+	signal_beam: [170],
+	silver_wind: [220],
+	skull_bash: [370],
+	sky_attack: [960],
+	sky_drop: [360],
+	sky_uppercut: [300],
+	slam: [240],
+	slash: [130],
+	sludge: [380],
+	sludge_bomb: [360],
+	sludge_wave: [370],
+	smack_down: [200],
+	smart_strike: [260],
+	smelling_salts: [200],
+	smog: [220],
+	snarl: [280],
+	snore: [260],
+	solar_beam: [360],
+	sonic_boom: [200],
+	spark: [160],
+	spike_cannon: [110],
+	steamroller: [250],
+	steel_wing: [200],
+	stomp: [170],
+	stomping_tantrum: [150],
+	stone_edge: [440],
+	stored_power: [300],
+	storm_throw: [260],
+	strength: [300],
+	struggle_bug: [280],
+	submission: [300],
+	sucker_punch: [100],
+	super_fang: [200],
+	superpower: [260],
+	surf: [320],
+	swift: [312],
+	synchronoise: [
+		380,
+		740,
+		1100
+	],
+	tackle: [180],
+	take_down: [230],
+	thief: [150],
+	thrash: [120],
+	thunder: [620],
+	thunder_fang: [160],
+	thunder_punch: [120],
+	thunder_shock: [110],
+	thunderbolt: [275],
+	tri_attack: [260],
+	triple_kick: [100],
+	twineedle: [130],
+	twister: [300],
+	u_turn: [160],
+	uproar: [220],
+	vacuum_wave: [120],
+	venoshock: [220],
+	vice_grip: [200],
 	vine_whip: [260, 430],
-	vital_throw: [300, 300],
-	volt_switch: [150, 150],
-	wake_up_slap: [220, 220],
-	water_gun: [150, 370],
-	water_pulse: [360, 360],
-	water_spout: [680, 780],
-	waterfall: [260, 260],
-	weather_ball: [260, 260],
-	whirlpool: [180, 180],
-	wild_charge: [260, 260],
-	wing_attack: [220, 220],
-	wood_hammer: [290, 290],
-	wrap: [220, 220],
-	wring_out: [260, 260],
-	x_scissor: [260, 260],
-	zap_cannon: [360, 360],
-	zen_headbutt: [310, 310]
+	vital_throw: [300],
+	volt_switch: [150],
+	wake_up_slap: [220],
+	water_gun: [
+		150,
+		260,
+		370
+	],
+	water_pulse: [360],
+	water_spout: [
+		600,
+		630,
+		660,
+		680,
+		690,
+		720,
+		750,
+		780
+	],
+	waterfall: [260],
+	weather_ball: [260],
+	whirlpool: [180],
+	wild_charge: [260],
+	wing_attack: [220],
+	wood_hammer: [290],
+	wrap: [220],
+	wring_out: [260],
+	x_scissor: [260],
+	zap_cannon: [360],
+	zen_headbutt: [310]
+};
+var DURACAO_DOS_FEIXES = {
+	aurora_beam: 820,
+	bubble_beam: 750,
+	charge_beam: 700,
+	flamethrower: 1450,
+	hydro_pump: 1600,
+	hyper_beam: 1050,
+	ice_beam: 800,
+	psybeam: 760,
+	signal_beam: 720,
+	solar_beam: 1e3
 };
 //#endregion
 //#region src/engine/tempoDoGolpe.ts
-/** Pose de quem nao tem arte nenhuma (placeholder geometrico): o valor antigo. */
-var POSE_SEM_ARTE = .5;
-/** Onde cai o apice quando o acervo nao marca `HitFrame`: fracao da pose. */
-var APICE_ESTIMADO = .4;
 /**
-* Quanto o POKE ainda espera depois do ULTIMO impacto antes de andar. O dono
-* escolheu "ate o ultimo impacto" (nao a coreografia inteira com rescaldo): a
-* folga so evita que o passo comece no mesmo quadro da faisca.
+* Dois acertos seguidos de um golpe de 2 a 5: as coreografias repetem o contato
+* a cada ~85-100 ms (render/vfx/coreografias/lutaCorpo.ts, perfurar.ts...).
 */
-var FOLGA_DEPOIS_DO_IMPACTO = .15;
-var somaEmSegundos = (duracoes, quadros) => duracoes.slice(0, quadros).reduce((s, d) => s + d, 0) / 60;
-/**
-* `kind` e a pose que `triggerAttackAnim` vai tocar. A especie pode nao ter
-* essa arte (ANIM_FALLBACKS troca Shoot por Charge etc.): o apice e o da pose
-* que REALMENTE toca.
-*/
-function tempoDoGolpe(speciesId, kind, abilityId) {
-	const arte = resolveBattleAnim(speciesId, kind);
-	let duracao = POSE_SEM_ARTE;
-	let apice = POSE_SEM_ARTE * APICE_ESTIMADO;
-	if (arte && arte.durations.length > 0) {
-		duracao = somaEmSegundos(arte.durations, arte.durations.length);
-		const quadro = APICE_DO_ATAQUE[speciesId]?.[arte.name];
-		apice = quadro !== void 0 ? somaEmSegundos(arte.durations, quadro) : duracao * APICE_ESTIMADO;
-	}
-	const [primeiro, derradeiro] = IMPACTOS_DOS_GOLPES[abilityId] ?? [0, 0];
-	const impacto = apice + primeiro / 1e3;
-	const pose = arte?.name === "Charge" ? Math.max(duracao, impacto) : duracao;
+var INTERVALO_ENTRE_ACERTOS_MS = 100;
+function arquetipoDoGolpe(ability) {
+	if (ability.target === "aoe" || !isDamagingAbility(ability)) return "canal";
+	if (golpeDeContato(ability)) return (ability.maxHits ?? 1) > 1 ? "rajada" : "contato";
+	return DURACAO_DOS_FEIXES[ability.id] ? "feixe" : "projetil";
+}
+/** Os impactos que a cena mostra: um por acerto no golpe multiplo, os da coreografia no resto. */
+function impactosDaCena(id, acertos) {
+	const lista = IMPACTOS_DOS_GOLPES[id] ?? [0];
+	if (acertos <= 1) return lista;
+	const vao = lista.length > 1 ? (lista[lista.length - 1] - lista[0]) / (lista.length - 1) : INTERVALO_ENTRE_ACERTOS_MS;
+	return Array.from({ length: acertos }, (_, k) => lista[0] + k * vao);
+}
+function tempoDoGolpe(ability, duelo, acertos = 1) {
+	const modo = duelo ? "duelo" : "campo";
+	const partitura = escreverPartitura(modo, arquetipoDoGolpe(ability), {
+		impactos: impactosDaCena(ability.id, acertos),
+		duracao: DURACAO_DOS_FEIXES[ability.id] ?? 0
+	});
+	const reserva = PAUSA_POR_PESO[modo].forte;
+	const pose = (corpoLivre(partitura) + reserva) / 1e3;
 	return {
-		apice,
-		impacto,
+		apice: partitura.soltura / 1e3,
+		impacto: partitura.contato / 1e3,
 		pose,
-		soltura: Math.max(pose, apice + derradeiro / 1e3 + FOLGA_DEPOIS_DO_IMPACTO)
+		soltura: duelo ? Math.max(pose, (partitura.fim + reserva) / 1e3) : pose,
+		partitura
 	};
 }
 //#endregion
@@ -152190,24 +149076,12 @@ var EFFECTIVENESS_COLORS = {
 };
 var DURACAO_DO_NUMERO_DE_DANO_S = 2.8;
 /**
-* Espaco (s) entre os numeros de dano de um golpe de varios acertos. A tabela
-* do motor guarda so [primeiro, ultimo] impacto da coreografia; quando os dois
-* diferem (Double Kick, Pin Missile), o espaco e esse. Quando nao, as
-* coreografias de 2–5 acertos repetem o contato a cada ~85–100 ms
-* (render/vfx/coreografias/lutaCorpo.ts, perfurar.ts…) — dai o padrao.
-*/
-var INTERVALO_PADRAO_ENTRE_ACERTOS = .1;
-function intervaloEntreAcertos(abilityId) {
-	const [primeiro, ultimo] = IMPACTOS_DOS_GOLPES[abilityId] ?? [0, 0];
-	return ultimo > primeiro ? (ultimo - primeiro) / 1e3 : INTERVALO_PADRAO_ENTRE_ACERTOS;
-}
-/**
 * Dois numeros que nascem quase juntos no MESMO alvo (varios selvagens batendo
 * no jogador no mesmo instante) se espaçam por esta folga — so no desenho. Sem
 * ela, os golpes de quem atacou junto liam como um borrao unico.
 */
 var FOLGA_ENTRE_NUMEROS_DO_MESMO_ALVO = .12;
-function spawnDamageNumber(world, target, result, abilityId, atraso = 0) {
+function spawnDamageNumber(world, target, result, abilityId, atraso = 0, lado) {
 	let delay = atraso;
 	if (atraso === 0) for (const e of world.effects) {
 		if (e.type !== "damageNumber" || e.ownerId !== target.id) continue;
@@ -152229,7 +149103,8 @@ function spawnDamageNumber(world, target, result, abilityId, atraso = 0) {
 		isCrit: result.isCrit || void 0,
 		owner: target,
 		laneSize: result.effectivenessLabel ? 2 : 1,
-		abilityId
+		abilityId,
+		lado
 	}));
 }
 /** Struggle pronto? So e chamado quando o POKE nao tem golpe de dano e esgotou o PP. */
@@ -152309,8 +149184,19 @@ function iniciarPoseDoGolpe(world, atacante, ability, alvo) {
 	const duelo = world.mapDef?.encarada === true;
 	const area = ability.target === "aoe";
 	const pose = poseDoGolpe(atacante.poke.speciesId, ability, duelo);
-	const tempo = tempoDoGolpe(atacante.poke.speciesId, pose, ability.id);
+	const tempo = tempoDoGolpe(ability, duelo);
+	const n = atacante.frasesDadas = (atacante.frasesDadas ?? 0) + 1;
 	triggerAttackAnim(atacante, area, alvo, duelo, tempo.pose, pose);
+	const dx = alvo ? alvo.x - atacante.x : 0, dy = alvo ? alvo.y - atacante.y : 0;
+	atacante.frase = {
+		n,
+		partitura: tempo.partitura,
+		idade: 0,
+		tipo: ability.type,
+		alvoId: alvo?.id ?? null,
+		angulo: dx === 0 && dy === 0 ? null : Math.atan2(dy, dx),
+		distancia: Math.hypot(dx, dy)
+	};
 	return tempo;
 }
 /**
@@ -152323,6 +149209,43 @@ function iniciarPoseDoGolpe(world, atacante, ability, alvo) {
 */
 function travarAteOGolpeAcabar(atacante, ability, tempo) {
 	if ((ability.target === "aoe" ? isDamagingAbility(ability) : ability.power > 0) && tempo.soltura > (atacante.travaDoGolpe ?? 0)) atacante.travaDoGolpe = tempo.soltura;
+}
+/** Saiu o sorteio de quantos acertos o golpe multiplo tem: a frase cresce junto. */
+function ajustarFraseAosAcertos(world, atacante, ability, acertos) {
+	if (!atacante.frase || acertos <= 1) return;
+	const antes = tempoDoGolpe(ability, world.mapDef?.encarada === true);
+	const agora = tempoDoGolpe(ability, world.mapDef?.encarada === true, acertos);
+	atacante.frase.partitura = agora.partitura;
+	atacante.attackAnimTimer += agora.pose - antes.pose;
+	if (atacante.travaDoGolpe) atacante.travaDoGolpe += agora.soltura - antes.soltura;
+}
+/** Segundos entre um acerto e o outro na tela, com a pausa de contato do meio. */
+function intervaloEntreAcertos(p) {
+	return p.impactos.length > 1 ? (p.impactos[1] - p.impactos[0] + 60) / 1e3 : .1;
+}
+/** O golpe acertou: a frase ganha peso, e o VFX congela nas mesmas pausas que os corpos. */
+function darPesoAFrase(world, atacante, p) {
+	const frase = atacante.frase;
+	const ordem = {
+		comum: 0,
+		forte: 1,
+		climax: 2
+	};
+	if (frase.partitura.pausas.length > 0 && ordem[frase.partitura.peso] >= ordem[p.peso]) return;
+	if (frase.idade * 1e3 > p.contato + 35) {
+		frase.partitura = {
+			...p,
+			pausas: [],
+			duracao: p.fim
+		};
+		return;
+	}
+	frase.partitura = p;
+	const efeito = frase.efeitoId ? world.effects.find((e) => e.id === frase.efeitoId) : void 0;
+	if (efeito) efeito.pausas = p.pausas.map((q) => ({
+		em: (q.em - p.soltura) / 1e3,
+		dura: q.dura / 1e3
+	}));
 }
 function removerEfeitoDoGolpe(world, efeitoId) {
 	if (efeitoId) world.effects = world.effects.filter((e) => e.id !== efeitoId);
@@ -152386,6 +149309,7 @@ function anelDoGolpeEmArea(attacker, ability, delay) {
 function queueHit(world, attacker, target, ability, tempo, silent) {
 	const unico = ability.target !== "aoe";
 	const acertos = unico ? quantidadeDeAcertos(world.rng, ability, traitDoPoke(attacker.poke)) : void 0;
+	if (acertos) ajustarFraseAosAcertos(world, attacker, ability, acertos);
 	const atraso = (GOLPES_COM_ATRASO[ability.id] ?? 0) * TURNO_SEGUNDOS;
 	if (atraso > 0) {
 		armarCooldown(attacker, ability, world);
@@ -152410,6 +149334,7 @@ function queueHit(world, attacker, target, ability, tempo, silent) {
 		}));
 		world.effects.push(efeito);
 		efeitoId = efeito.id;
+		if (attacker.frase) attacker.frase.efeitoId = efeitoId;
 	}
 	world.pendingHits.push({
 		id: `hit-${world.counters.pendingHit++}`,
@@ -152419,6 +149344,7 @@ function queueHit(world, attacker, target, ability, tempo, silent) {
 		ability,
 		acertos,
 		efeitoId,
+		frase: attacker.frase?.n,
 		pouso: tempo.impacto,
 		uso: attacker.usosDeGolpe,
 		naFrente: attacker.garraNesteUso
@@ -152430,6 +149356,7 @@ function queueAoeVisual(world, attacker, ability, tempo, silent) {
 		const efeito = createWorldEffect(world.counters, anelDoGolpeEmArea(attacker, ability, tempo.apice));
 		world.effects.push(efeito);
 		efeitoId = efeito.id;
+		if (attacker.frase) attacker.frase.efeitoId = efeitoId;
 	}
 	world.pendingHits.push({
 		id: `hit-${world.counters.pendingHit++}`,
@@ -152515,7 +149442,7 @@ function announceAbility(world, attacker, ability) {
 		targetY: attacker.y + getGroundOffset(attacker) + 14,
 		text: ability.name,
 		color: colorForType(ability.type),
-		duration: .8,
+		duration: Math.max(.8, (attacker.frase?.partitura.contato ?? 0) / 1e3 + .35),
 		owner: attacker
 	}));
 }
@@ -153568,10 +150495,15 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 	let houveCritico = false;
 	let acertosVisuais = 0;
 	let grauVisual = 0;
-	let hitstopVisual = 0;
 	let pulsosVisuais = 0;
 	const danosDosPulsos = [];
-	const intervaloDosAcertos = intervaloEntreAcertos(ability.id);
+	const fraseDoAtacante = hit.frase !== void 0 && attacker.frase?.n === hit.frase ? attacker.frase : void 0;
+	const partituraDoHit = fraseDoAtacante?.partitura ?? escreverPartitura(world.mapDef?.encarada ? "duelo" : "campo", "canal", {
+		impactos: [0],
+		duracao: 0
+	});
+	const intervaloDosAcertos = intervaloEntreAcertos(partituraDoHit);
+	const ladoDoNumero = target.x - attacker.x < -Math.abs(target.y - attacker.y) * .2 ? -1 : 1;
 	for (let acerto = 0; acerto < acertos; acerto++) {
 		if (acerto > 0 && isDead(target)) break;
 		const result = computeDamage(world.rng, attacker, target, ability, world.pessimista, world.clima?.tipo ?? null, world.especialidadeNiveis);
@@ -153603,28 +150535,28 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 				superEfetivo: result.effectiveness === "super" || result.effectiveness === "effective"
 			};
 			const grau = grauDoImpacto(danoDoAcerto, target.poke.stats.hp, detalhe);
-			const hitstop = hitstopDoImpacto(grau, result.isCrit, isDead(target));
-			registrarDanoParaHurt(target, danoDoAcerto, {
-				...detalhe,
-				hitstop
-			});
+			registrarDanoParaHurt(target, danoDoAcerto, detalhe);
 			if (grau > grauVisual) grauVisual = grau;
-			if (hitstop > hitstopVisual) hitstopVisual = hitstop;
 			if (!silent) spawnDamageNumber(world, target, {
 				...result,
 				amount: danoDoAcerto
-			}, ability.id, pulsosVisuais * intervaloDosAcertos);
+			}, ability.id, pulsosVisuais * intervaloDosAcertos, ladoDoNumero);
 			pulsosVisuais++;
 			if (aguentou && !silent) anunciarAguentou(world, target);
 		}
 	}
 	if (acertosVisuais > 0) consumirGolpeDosBuffs(attacker);
-	if (!silent && grauVisual !== 0) registrarImpactoVisual(target, attacker, grauVisual, {
-		pulsos: pulsosVisuais,
-		intervalo: intervaloDosAcertos,
-		hitstop: world.mapDef?.encarada ? Math.max(hitstopVisual, HITSTOP_NO_DUELO) : hitstopVisual,
-		danos: danosDosPulsos
-	});
+	if (grauVisual !== 0) {
+		const partitura = comPeso(partituraDoHit, isDead(target) ? "climax" : grauVisual === 3 ? "forte" : "comum", acertos > 1 ? pulsosVisuais : void 0);
+		if (fraseDoAtacante) darPesoAFrase(world, attacker, partitura);
+		esticarHurtPelaFrase(target, partitura);
+		if (isDead(target) && attacker.travaDoGolpe) attacker.travaDoGolpe = Math.min(attacker.travaDoGolpe, attacker.attackAnimTimer);
+		if (!silent) registrarImpactoVisual(target, attacker, grauVisual, partitura, {
+			pulsos: pulsosVisuais,
+			intervalo: intervaloDosAcertos,
+			danos: danosDosPulsos
+		});
+	}
 	if (danoFinal > 0 && !isDead(target)) {
 		const traitDoAlvo = traitsDoConfronto(attacker, target).defensor;
 		const reacao = traitDoAlvo ? REACAO_A_HIT[traitDoAlvo] : void 0;

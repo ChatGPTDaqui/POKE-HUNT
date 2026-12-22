@@ -147,11 +147,11 @@ describe('PH-307: HP da sequencia atravessa a janela do servidor', () => {
     let world = mundo(progresso)
     const hpCheio = world.enemies.find((e) => e.poke.hp > 0)!.poke.stats.hp
 
-    // Janelas CURTAS de proposito: 3 segundos nao derrubam ninguem, entao o
+    // Janelas CURTAS de proposito: 5 segundos nao derrubam ninguem, entao o
     // unico jeito de o HP chegar a zero e o dano se acumular entre elas.
     const hps: Array<number | null> = []
     for (let janela = 0; janela < 25; janela++) {
-      for (let t = 0; t < 30; t++) stepWorld(world, 0.1, gameState, { silent: true })
+      for (let t = 0; t < 50; t++) stepWorld(world, 0.1, gameState, { silent: true })
       const hp = hpDaSequencia(world)
       hps.push(hp)
       progresso = { sequenceIndex: world.sequenceIndex, sequenceCleared: world.sequenceCleared, sequenceHp: hp }
