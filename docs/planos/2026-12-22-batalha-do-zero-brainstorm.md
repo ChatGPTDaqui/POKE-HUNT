@@ -1,6 +1,6 @@
 # Batalha do zero: brainstorm de direção (22/12/2026)
 
-Estado: **brainstorm, nada implementado**. Continua o de 23/11 (`2026-11-23-coreografia-de-batalha-brainstorm.md`), que melhorou as peças (fila de poses, hurt, hitstop, investida). Este troca a estrutura: quem age quando, e o que acontece dentro dos 3 s.
+Estado: **aprovado e implementado em 22/12/2026** (duelo como no lab; na hunt o dono dispensou a alternância: sem fila, e a reação espera o fim do próprio golpe). Continua o de 23/11 (`2026-11-23-coreografia-de-batalha-brainstorm.md`), que melhorou as peças (fila de poses, hurt, hitstop, investida). Este troca a estrutura: quem age quando, e o que acontece dentro dos 3 s.
 
 ## 1. Diagnóstico
 

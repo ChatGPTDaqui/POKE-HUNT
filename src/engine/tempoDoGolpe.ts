@@ -1,68 +1,68 @@
-// A LINHA DO TEMPO DE UM GOLPE (11/10), pedido do dono:
+// A LINHA DO TEMPO DE UM GOLPE. Desde 22/12/2026 ela sai da PARTITURA
+// (engine/partitura.ts), e nao mais da duracao da arte de cada especie:
 //
-//   t0 ── pose de ataque comeca no quadro 0
-//    ├─ APICE (quadro <HitFrame> da arte PMD) ── o VFX do golpe nasce
-//    ├─ apice + PRIMEIRO impacto da coreografia ── dano, numero, Hurt, derrota
-//    └─ apice + ULTIMO impacto + folga ── o POKE pode voltar a andar
+//   intencao -> entrega -> CONTATO (dano, numero) -> consequencia -> retomada
 //
-// Antes, a pose durava 0,5 s fixos (sem relacao com os quadros do sprite), o
-// VFX so nascia quando ela acabava, o dano caia junto do nascimento (antes de o
-// golpe chegar no alvo) e o POKE andava 0,7 s depois — com coreografias de ate
-// 2 s, saia andando com o golpe ainda no ar.
+// A arte de ataque e que se ajusta a frase (render/encenacao.ts prende o
+// RushFrame, o HitFrame e o ReturnFrame do PMD nos tempos dela). Antes o golpe
+// tipico batia em 0,4 s e o corpo voltava em 0,55 s, com o VFX ainda batendo.
 //
 // Puro e sem `render/`: roda no servidor (simulateWorldSeconds) igual ao
-// cliente. Os instantes vem de duas tabelas de dados:
-//   - quadros e duracoes da pose: data/battleSpriteAnims.ts (via resolveBattleAnim)
-//   - apice: data/generated/apiceDoAtaque.generated.ts (scripts/extrair-apice-dos-ataques.mjs)
-//   - impactos: data/generated/impactosDosGolpes.generated.ts (teste em render/vfx)
-import { resolveBattleAnim } from '@/data/battleSprites'
-import { APICE_DO_ATAQUE } from '@/data/generated/apiceDoAtaque.generated'
-import { IMPACTOS_DOS_GOLPES } from '@/data/generated/impactosDosGolpes.generated'
-import type { AttackAnimKind } from './types'
-
-/** Pose de quem nao tem arte nenhuma (placeholder geometrico): o valor antigo. */
-export const POSE_SEM_ARTE = 0.5
-/** Onde cai o apice quando o acervo nao marca `HitFrame`: fracao da pose. */
-export const APICE_ESTIMADO = 0.4
-/**
- * Quanto o POKE ainda espera depois do ULTIMO impacto antes de andar. O dono
- * escolheu "ate o ultimo impacto" (nao a coreografia inteira com rescaldo): a
- * folga so evita que o passo comece no mesmo quadro da faisca.
- */
-export const FOLGA_DEPOIS_DO_IMPACTO = 0.15
+// cliente. Os impactos vem de data/generated/impactosDosGolpes.generated.ts.
+import { isDamagingAbility, type Ability } from '@/data/abilities'
+import { DURACAO_DOS_FEIXES, IMPACTOS_DOS_GOLPES } from '@/data/generated/impactosDosGolpes.generated'
+import { golpeDeContato } from '@/data/poseDoGolpe'
+import { corpoLivre, escreverPartitura, PAUSA_POR_PESO, type Arquetipo, type Partitura } from './partitura'
 
 export interface TempoDoGolpe {
-  /** Segundos desde o disparo ate o apice da pose (VFX nasce aqui). */
+  /** Segundos desde o disparo ate o VFX nascer. */
   apice: number
   /** Segundos desde o disparo ate o primeiro impacto (dano). */
   impacto: number
-  /** Quanto a pose fica na tela. Charge repete em loop ate o impacto. */
+  /** Quanto o corpo fica no golpe: nada o interrompe, e ele nao anda. */
   pose: number
   /** Desde o disparo, quando o POKE pode voltar a andar (golpe de dano). */
   soltura: number
+  partitura: Partitura
 }
 
-const somaEmSegundos = (duracoes: readonly number[], quadros: number) =>
-  duracoes.slice(0, quadros).reduce((s, d) => s + d, 0) / 60
-
 /**
- * `kind` e a pose que `triggerAttackAnim` vai tocar. A especie pode nao ter
- * essa arte (ANIM_FALLBACKS troca Shoot por Charge etc.): o apice e o da pose
- * que REALMENTE toca.
+ * Dois acertos seguidos de um golpe de 2 a 5: as coreografias repetem o contato
+ * a cada ~85-100 ms (render/vfx/coreografias/lutaCorpo.ts, perfurar.ts...).
  */
-export function tempoDoGolpe(speciesId: string, kind: AttackAnimKind, abilityId: string): TempoDoGolpe {
-  const arte = resolveBattleAnim(speciesId, kind)
-  let duracao = POSE_SEM_ARTE
-  let apice = POSE_SEM_ARTE * APICE_ESTIMADO
-  if (arte && arte.durations.length > 0) {
-    duracao = somaEmSegundos(arte.durations, arte.durations.length)
-    const quadro = (APICE_DO_ATAQUE[speciesId] as Record<string, number | undefined> | undefined)?.[arte.name]
-    apice = quadro !== undefined ? somaEmSegundos(arte.durations, quadro) : duracao * APICE_ESTIMADO
+const INTERVALO_ENTRE_ACERTOS_MS = 100
+
+type Golpe = Pick<Ability, 'id' | 'category' | 'target' | 'power' | 'maxHits'>
+
+export function arquetipoDoGolpe(ability: Golpe): Arquetipo {
+  if (ability.target === 'aoe' || !isDamagingAbility(ability as Ability)) return 'canal'
+  if (golpeDeContato(ability)) return (ability.maxHits ?? 1) > 1 ? 'rajada' : 'contato'
+  return DURACAO_DOS_FEIXES[ability.id] ? 'feixe' : 'projetil'
+}
+
+/** Os impactos que a cena mostra: um por acerto no golpe multiplo, os da coreografia no resto. */
+function impactosDaCena(id: string, acertos: number): readonly number[] {
+  const lista = IMPACTOS_DOS_GOLPES[id] ?? [0]
+  if (acertos <= 1) return lista
+  const vao = lista.length > 1 ? (lista[lista.length - 1] - lista[0]) / (lista.length - 1) : INTERVALO_ENTRE_ACERTOS_MS
+  return Array.from({ length: acertos }, (_, k) => lista[0] + k * vao)
+}
+
+export function tempoDoGolpe(ability: Golpe, duelo: boolean, acertos = 1): TempoDoGolpe {
+  const modo = duelo ? 'duelo' : 'campo'
+  const partitura = escreverPartitura(modo, arquetipoDoGolpe(ability), {
+    impactos: impactosDaCena(ability.id, acertos), duracao: DURACAO_DOS_FEIXES[ability.id] ?? 0,
+  })
+  // A pausa de contato so se sabe na resolucao e so existe na tela; a reserva
+  // fixa deixa a trava igual no servidor e no cliente.
+  const reserva = PAUSA_POR_PESO[modo].forte
+  const pose = (corpoLivre(partitura) + reserva) / 1000
+  return {
+    apice: partitura.soltura / 1000,
+    impacto: partitura.contato / 1000,
+    pose,
+    // No duelo o par espera a frase inteira antes de voltar a se mexer.
+    soltura: duelo ? Math.max(pose, (partitura.fim + reserva) / 1000) : pose,
+    partitura,
   }
-  const [primeiro, derradeiro] = IMPACTOS_DOS_GOLPES[abilityId] ?? [0, 0]
-  const impacto = apice + primeiro / 1000
-  // Charge e uma pose de canalizar: o dono liberou repetir em loop enquanto o
-  // golpe nao bateu (a arte PMD dela e curta, ~0,33 s em todas as especies).
-  const pose = arte?.name === 'Charge' ? Math.max(duracao, impacto) : duracao
-  return { apice, impacto, pose, soltura: Math.max(pose, apice + derradeiro / 1000 + FOLGA_DEPOIS_DO_IMPACTO) }
 }

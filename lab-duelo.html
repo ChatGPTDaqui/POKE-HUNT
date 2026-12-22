@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Lab Duelo</title>
+  <title>Lab Batalha</title>
   <!--
-    Bancada de DESENVOLVIMENTO da coreografia do duelo (04/12/2026). Roda o
-    motor real da arena (criarMundoArena + stepArena) e o Renderer real, sem
+    Bancada de DESENVOLVIMENTO da coreografia de batalha. Roda o motor
+    real da arena (criarMundoArena + stepArena) e o da hunt (stepWorld) e o Renderer real, sem
     conta nem servidor. Servida pelo `vite dev` e pelo build do STAGING, como
     o lab-vfx (vite.config.ts); o build de producao nao a empacota.
   -->
@@ -20,7 +20,7 @@
 </head>
 <body>
   <div class="barra">
-    <label>duelo <select id="duelo"></select></label>
+    <label>batalha <select id="duelo"></select></label>
     <label>velocidade <select id="velocidade"><option value="1">1×</option><option value="0.5">0,5×</option><option value="0.25">0,25×</option></select></label>
     <label><input type="checkbox" id="reduzido" /> reduzir movimento</label>
     <button id="reiniciar">Reiniciar</button>

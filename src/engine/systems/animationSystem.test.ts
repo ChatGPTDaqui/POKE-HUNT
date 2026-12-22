@@ -10,8 +10,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
   triggerAttackAnim, directionRowFromFacing, desiredAnimName,
-  registrarDanoParaHurt, tickAttackAnimTimers, HURT_ANIM_DURATION, grauDoImpacto,
+  registrarDanoParaHurt, esticarHurtPelaFrase, tickAttackAnimTimers, HURT_ANIM_DURATION, grauDoImpacto,
 } from './animationSystem'
+import { escreverPartitura } from '../partitura'
 import type { EnemyEntity, PlayerEntity, WorldState } from '../types'
 
 function atacante(): PlayerEntity {
@@ -110,10 +111,17 @@ describe('reacao a dano e fila de poses', () => {
     expect(leve.hurtAnimTimer).toBeUndefined()
   })
 
-  it('hitstop estende o Hurt, pra pose nao perder o fim', () => {
+  it('o Hurt dura a consequencia do golpe; quem esta no proprio golpe nao entra', () => {
+    const p = escreverPartitura('duelo', 'contato', { impactos: [160], duracao: 440 })
     const e = alvo()
-    registrarDanoParaHurt(e, 50, { hitstop: 0.09 })
-    expect(e.hurtAnimTimer).toBeCloseTo(HURT_ANIM_DURATION + 0.09)
+    registrarDanoParaHurt(e, 50)
+    esticarHurtPelaFrase(e, p)
+    expect(e.hurtAnimTimer).toBeGreaterThan(HURT_ANIM_DURATION)
+    const batendo = alvo()
+    batendo.hurtAnimTimer = 0.1
+    batendo.attackAnimTimer = 0.5
+    esticarHurtPelaFrase(batendo, p)
+    expect(batendo.hurtAnimTimer).toBe(0.1)
   })
 
   it('acerto no meio da propria pose: o golpe termina e o Hurt toca DEPOIS', () => {

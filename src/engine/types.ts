@@ -13,6 +13,7 @@
 // mesma logica, forma diferente de apontar. Ability em pendingHit continua
 // referencia direta porque `AbilityDataEntry` e dado estatico (nunca muda
 // depois de carregado), sem risco de staleness.
+import type { Partitura } from './partitura'
 import type { PokeInstance, StatBlock } from '@/data/pokes'
 import type { RarityKey } from '@/data/rarity'
 import type { NatureKey } from '@/data/natures'
@@ -158,6 +159,19 @@ export interface BaseEntity {
    * corta a outra (coreografia de batalha, 23/11/2026).
    */
   hurtNaFila?: number
+  /**
+   * O golpe que este POKE esta dando, como frase (engine/partitura.ts). Vive ate
+   * o fim da frase, alem da trava do corpo. Quase so desenho: a unica regra que
+   * le daqui e a duracao do flinch de quem levou, igual nos dois lados.
+   */
+  frase?: FraseEmCena
+  /** Quantas frases ja deu: a `frase` some ao acabar, o numero da proxima nao pode repetir. */
+  frasesDadas?: number
+  /**
+   * Levou um golpe no meio do PROPRIO golpe: o HP e o numero caem na hora, o
+   * corpo so reage quando o golpe dele termina (pedido do dono, 22/12/2026).
+   */
+  reacaoNaFila?: Pick<ImpactoVisual, 'grau' | 'angulo' | 'frase'>
   /**
    * So desenho: tremor, recuo e hitstop do ultimo acerto recebido. Armado fora
    * do modo silent (combatSystem#resolveHit) e lido so por render/sprites.ts e
@@ -747,6 +761,26 @@ export interface WorldEffect {
   // recebe este campo, entao o congelamento (decisao registrada no call-site)
   // continua valendo pra ela.
   apontarParaId?: string
+  /** Pausas de contato, em segundos de vida do VFX: a arte congela nelas (render/sprites.ts). */
+  pausas?: { em: number; dura: number }[]
+  /** Numero de dano: o lado de FORA do alvo (+1 direita, -1 esquerda), longe de quem bateu. */
+  lado?: 1 | -1
+}
+
+/** Ver `BaseEntity.frase`. */
+export interface FraseEmCena {
+  /** Numero do golpe na entidade: distingue uma frase da seguinte. */
+  n: number
+  partitura: Partitura
+  /** Segundos na tela desde o disparo. */
+  idade: number
+  /** Direcao e distancia ate o alvo no disparo. `null` = golpe em si mesmo. */
+  angulo: number | null
+  distancia: number
+  alvoId: string | null
+  tipo: ElementType
+  /** VFX do golpe, pra pausar junto no contato. */
+  efeitoId?: string
 }
 
 /** Ver `BaseEntity.impactoVisual`. `angulo` = direcao do golpe (de quem bateu pra quem levou). */
@@ -757,13 +791,16 @@ export interface ImpactoVisual {
   idade: number
   pulsos: number
   intervalo: number
-  hitstop: number
   /**
    * HP que cada acerto tirou, na ordem. O motor aplica a sequencia inteira no
    * primeiro impacto; o desenho mostra o acerto `i` so em `i * intervalo` —
    * barra de HP e numero caem no ritmo dos impactos (`hpEmCena`).
    */
   danos?: number[]
+  /** A frase do golpe recebido, contada do contato: o corpo segue a consequencia dela. */
+  frase: Partitura
+  /** Chegou no meio do proprio golpe: a barra le, o corpo ignora (ver `reacaoNaFila`). */
+  adiado?: boolean
 }
 
 export interface PendingHit {
@@ -784,6 +821,8 @@ export interface PendingHit {
   acertos?: number
   /** VFX do golpe criado no disparo; some junto se o golpe for cancelado. */
   efeitoId?: string
+  /** `FraseEmCena.n` do atacante no disparo: so a frase deste uso recebe o peso. */
+  frase?: number
   /** Golpe atrasado (Future Sight): `uid` de quem usou; acerta quem estiver na frente. */
   atrasadoDe?: string
   /**

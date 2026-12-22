@@ -5680,6 +5680,11 @@ const ES: Dicionario = {
   "Na caçada, também dá para explorar o mapa com o treinador. Seu POKE continua caçando, e depois de 3 segundos parado o treinador volta para perto dele.": "En la cacería también puedes explorar el mapa con tu entrenador. Tu POKE sigue cazando y, tras 3 segundos quieto, el entrenador vuelve a su lado.",
   "No Hospital, toque no chão para o treinador andar até lá. No teclado, use WASD ou as setas.": "En el Hospital, toca el suelo y tu entrenador caminará hasta allí. Con teclado, usa WASD o las flechas.",
   "Para curar, continue tocando na enfermeira de qualquer lugar da sala.": "Para curar, sigue tocando a la enfermera desde cualquier lugar de la sala.",
+  "Batalhas com nova coreografia": "Batallas con nueva coreografía",
+  "Todo golpe agora tem começo, meio e fim: o POKE junta energia, ataca, o dano aparece no instante do contato e ele volta para o lugar.": "Cada movimiento tiene ahora principio, medio y final: el POKE reúne energía, ataca, el daño aparece en el instante del contacto y vuelve a su lugar.",
+  "Golpes de contato vão até o alvo e saltam de volta. Projéteis e raios são soltos de onde o POKE está.": "Los movimientos de contacto llegan hasta el objetivo y saltan de vuelta. Los proyectiles y rayos salen desde donde está el POKE.",
+  "Nos duelos, o nocaute ganhou um momento só dele, e o vencedor comemora.": "En los duelos, el nocaut tiene su propio momento, y el ganador celebra.",
+  "Na caçada, seu POKE não interrompe mais o próprio ataque ao ser atingido: ele termina o golpe e só depois reage.": "En la cacería, tu POKE ya no interrumpe su propio ataque al recibir un golpe: termina el movimiento y solo después reacciona.",
 }
 
 export default ES

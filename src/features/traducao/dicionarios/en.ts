@@ -5680,6 +5680,11 @@ const EN: Dicionario = {
   "Na caçada, também dá para explorar o mapa com o treinador. Seu POKE continua caçando, e depois de 3 segundos parado o treinador volta para perto dele.": "On hunts, you can also explore the map with your trainer. Your POKE keeps hunting, and after standing still for 3 seconds the trainer walks back to it.",
   "No Hospital, toque no chão para o treinador andar até lá. No teclado, use WASD ou as setas.": "In the Hospital, tap the floor and your trainer walks there. On a keyboard, use WASD or the arrow keys.",
   "Para curar, continue tocando na enfermeira de qualquer lugar da sala.": "To heal, keep tapping the nurse from anywhere in the room.",
+  "Batalhas com nova coreografia": "Battles with new choreography",
+  "Todo golpe agora tem começo, meio e fim: o POKE junta energia, ataca, o dano aparece no instante do contato e ele volta para o lugar.": "Every move now has a beginning, a middle and an end: the POKE gathers energy, attacks, the damage shows at the moment of contact and it returns to its place.",
+  "Golpes de contato vão até o alvo e saltam de volta. Projéteis e raios são soltos de onde o POKE está.": "Contact moves reach the target and leap back. Projectiles and beams are fired from where the POKE stands.",
+  "Nos duelos, o nocaute ganhou um momento só dele, e o vencedor comemora.": "In duels, the knockout gets a moment of its own, and the winner celebrates.",
+  "Na caçada, seu POKE não interrompe mais o próprio ataque ao ser atingido: ele termina o golpe e só depois reage.": "On hunts, your POKE no longer interrupts its own attack when hit: it finishes the move and only then reacts.",
 }
 
 export default EN

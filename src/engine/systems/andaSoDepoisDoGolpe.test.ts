@@ -19,9 +19,9 @@ import { golpesUtilizaveis } from '@/data/activeAbilities'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { createEnemyEntity } from '../entity'
 import { buildMapWorld, stepWorld } from '../simulation'
-import { tempoDoGolpe, FOLGA_DEPOIS_DO_IMPACTO } from '../tempoDoGolpe'
+import { tempoDoGolpe } from '../tempoDoGolpe'
 import { IMPACTOS_DOS_GOLPES } from '@/data/generated/impactosDosGolpes.generated'
-import { poseDeAtaque } from './animationSystem'
+import { getAbility } from '@/data/abilities'
 
 const PASSO = 1 / 60
 const GOLPE = 'ember'
@@ -85,14 +85,15 @@ function ateAndar(silent: boolean): number {
 }
 
 describe('o POKE so anda depois do ultimo impacto do golpe (11/10)', () => {
-  const tempo = tempoDoGolpe('charmander', poseDeAtaque(false), GOLPE)
+  const tempo = tempoDoGolpe(getAbility(GOLPE)!, false)
 
   it('o golpe tem impacto depois do primeiro (anti-teste-vacuo)', () => {
     // Ember: duas brasas, a ultima bem depois da primeira — o caso em que o
     // POKE saia andando com o golpe ainda no ar.
-    const [primeiro, derradeiro] = IMPACTOS_DOS_GOLPES[GOLPE]
+    const impactos = IMPACTOS_DOS_GOLPES[GOLPE]
+    const primeiro = impactos[0], derradeiro = impactos[impactos.length - 1]
     expect(derradeiro).toBeGreaterThan(primeiro)
-    expect(tempo.soltura).toBeCloseTo(tempo.apice + derradeiro / 1000 + FOLGA_DEPOIS_DO_IMPACTO, 6)
+    expect(tempo.soltura).toBeGreaterThan(tempo.apice + derradeiro / 1000)
   })
 
   it.each([
