@@ -42,6 +42,8 @@ quadros originais há na caminhada. Vistas ausentes são espelhadas, sem gerar a
 No Hospital, o treinador com a skin selecionada ocupa o tapete, virado para a
 câmera, no lugar do Pokémon. Nome legível independe da escala da cena; cura e
 Pokémon ativo do cabeçalho continuam usando a entidade original, sem mutação.
+O jogador conduz o treinador por toque no chão ou WASD/setas (render/passeio.ts). A posição
+é só da cena: não vai para save, WorldState nem rede. Chão e móveis: data/chaoDoHospital.ts.
 
 Cor de destaque (--journey-primary) é de ação e de "você está aqui"; abas usam
 SegmentedTabs (trilho + aba levantada), nunca botão primário. Lista vazia de verdade

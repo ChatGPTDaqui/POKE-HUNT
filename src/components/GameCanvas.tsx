@@ -13,6 +13,7 @@
 //    mais — ver "Decisao de implementacao: estado do motor" no plano.
 import { useEffect, useRef } from 'react'
 import { Renderer } from '@/render/renderer'
+import { ouvirDirecao, painelAberto } from '@/render/direcaoDoTeclado'
 import { desenharVfx, registrarPintor } from '@/render/camadaVfx'
 import { converterRecompensasNovas, pintorDeRecompensa } from '@/render/vooDeRecompensa'
 import { converterItensNovos, pintorDeItemNoChao, soltarDropsConfirmados } from '@/render/itemNoChao'
@@ -130,10 +131,18 @@ export function GameCanvas() {
       return 14 * (canvas.width / rect.width)
     }
 
+    // O toque fora de um painel serve pra fecha-lo, e ele ja sumiu quando o
+    // `click` chega: a pergunta tem que ser feita no `pointerdown`.
+    let toqueFechouPainel = false
+    function handlePointerDown() {
+      toqueFechouPainel = painelAberto()
+    }
+
     function handleClick(event: MouseEvent) {
       if (useWorldStore.getState().mapDef) return // enfermeira so existe na cena do Hospital
       const { x, y } = canvasPointFromEvent(event)
       if (renderer.hospitalClickOnNurse(x, y, folgaDoAlvo())) controller.healTeam()
+      else if (!toqueFechouPainel) renderer.hospitalAndarAte(x, y)
     }
 
     function handleMouseMove(event: MouseEvent) {
@@ -159,6 +168,11 @@ export function GameCanvas() {
       useRendererStore.getState().setZoomPercent(Math.round(renderer.zoom * 100))
     }
 
+    const pararDeOuvirDirecao = ouvirDirecao(
+      () => !useWorldStore.getState().mapDef,
+      (x, y) => renderer.passeio.dirigir(x, y),
+    )
+    canvas.addEventListener('pointerdown', handlePointerDown)
     canvas.addEventListener('click', handleClick)
     canvas.addEventListener('mousemove', handleMouseMove)
     canvas.addEventListener('mouseleave', handleMouseLeave)
@@ -231,6 +245,8 @@ export function GameCanvas() {
     return () => {
       preferenciaDeMovimento?.removeEventListener('change', atualizarMovimento)
       window.removeEventListener('resize', resize)
+      pararDeOuvirDirecao()
+      canvas.removeEventListener('pointerdown', handlePointerDown)
       canvas.removeEventListener('click', handleClick)
       canvas.removeEventListener('mousemove', handleMouseMove)
       canvas.removeEventListener('mouseleave', handleMouseLeave)

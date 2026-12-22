@@ -173,6 +173,7 @@ export function GameWindow({
       <div
         ref={aplicarLarguraInicial}
         data-window={winKey}
+        data-fecha-fora={fechaFora ? '' : undefined}
         data-appearance={appearance}
         style={{ ...style, zIndex, ...(painelJornada ? {
           ...(!pos ? { top: `calc(${topoProtegido}px + .5em)` } : {}),

@@ -189,6 +189,7 @@ export function Sheet({
 
       <div
         data-window={winKey}
+        data-fecha-fora=""
         data-appearance={appearance}
         data-journey-rail-reserved={appearance === 'journey' && zIndex <= 35 ? '' : undefined}
         style={{
