@@ -1,4 +1,4 @@
-// Os 61 itens seguraveis, um a um, no combate de verdade (16/12/2026).
+// Os 64 itens seguraveis (61 de 16/12/2026 + 3 Berries da leva de 12/2026), um a um, no combate de verdade (16/12/2026).
 //
 // Item que para de ser consultado falha calado: o POKE so bate um pouco menos.
 // Por isso cada item tem a SUA prova aqui, com o numero exato, e o primeiro
@@ -142,7 +142,7 @@ function provaDeFlinch(item: string) {
   expect(acertou(item, 'growl')).toBe(0)
 }
 const PROVAS: Record<string, () => void> = {
-  ...Object.fromEntries(Object.values(ITENS_SEGURAVEIS).filter((i) => i.degrau === 'comum').map((i) => [i.id, () => provaDeTipo(i.id)])),
+  ...Object.fromEntries(Object.values(ITENS_SEGURAVEIS).filter((i) => i.degrau === 'comum' && i.efeito.poderPorTipo).map((i) => [i.id, () => provaDeTipo(i.id)])),
   muscle_band: () => { esperar('body_slam', { item: 'muscle_band' }, 1.1); expect(razao('surf', { item: 'muscle_band' })).toBe(1) },
   wise_glasses: () => { esperar('surf', { item: 'wise_glasses' }, 1.1); expect(razao('body_slam', { item: 'wise_glasses' })).toBe(1) },
   wide_lens: () => {
@@ -362,11 +362,39 @@ const PROVAS: Record<string, () => void> = {
   // Os dois de recompensa provam o numero em economySystem / simulation.
   amulet_coin: () => expect(ITENS_SEGURAVEIS.amulet_coin.efeito.ouro).toBe(1.25),
   lucky_egg: () => expect(ITENS_SEGURAVEIS.lucky_egg.efeito.expDoPoke).toBe(1.5),
+  // Berries (leva 12/2026): uma mordida por luta, com metade do HP ou menos.
+  oran_berry: () => provaDeBerry('oran_berry', 12_000),
+  sitrus_berry: () => provaDeBerry('sitrus_berry', 20_000),
+  lum_berry: () => {
+    const { world, player } = cenario({ item: 'lum_berry' })
+    player.poke.status = { tipo: 'burn', turnosRestantes: 5 }
+    tickStatus(world.rng, player, TURNO_SEGUNDOS + 0.01, null)
+    expect(player.poke.status).toBeNull()
+    // Comeu: o segundo status da mesma luta fica.
+    player.poke.status = { tipo: 'paralysis', turnosRestantes: 5 }
+    tickStatus(world.rng, player, TURNO_SEGUNDOS + 0.01, null)
+    expect(player.poke.status?.tipo).toBe('paralysis')
+  },
+}
+
+function provaDeBerry(item: string, cura: number) {
+  const { world, player } = cenario({ item })
+  player.poke.hp = 40_000
+  tickStatus(world.rng, player, TURNO_SEGUNDOS + 0.01, null)
+  expect(player.poke.hp).toBe(40_000 + cura)
+  // Acima da metade nao come; e depois de comer nao come de novo.
+  player.poke.hp = 40_000
+  tickStatus(world.rng, player, TURNO_SEGUNDOS + 0.01, null)
+  expect(player.poke.hp).toBe(40_000)
+  const acima = cenario({ item })
+  acima.player.poke.hp = 60_000
+  tickStatus(acima.world.rng, acima.player, TURNO_SEGUNDOS + 0.01, null)
+  expect(acima.player.poke.hp).toBe(60_000)
 }
 
 describe('cada item seguravel faz o que a descricao diz', () => {
-  it('o catalogo tem 61 itens e nenhum sem prova', () => {
-    expect(Object.keys(ITENS_SEGURAVEIS)).toHaveLength(61)
+  it('o catalogo tem 64 itens e nenhum sem prova', () => {
+    expect(Object.keys(ITENS_SEGURAVEIS)).toHaveLength(64)
     expect(Object.keys(ITENS_SEGURAVEIS).filter((id) => !PROVAS[id])).toEqual([])
   })
   for (const [id, prova] of Object.entries(PROVAS)) it(id, prova)

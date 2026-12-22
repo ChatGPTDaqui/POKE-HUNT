@@ -33339,8 +33339,11 @@ function sortearTrait(rng, speciesId) {
 * e a habilidade e invisivel no combate (ninguem "ve" o Intimidate faltando),
 * entao o sintoma seria so "o jogo ficou mais fraco".
 */
+/** Marcador de habilidade anulada por Gastro Acid. Nunca vai pro save. */
+var TRAIT_ANULADA = "__anulada";
 function traitDoPoke(poke) {
 	if (!poke) return null;
+	if (poke.trait === "__anulada") return null;
 	if (poke.trait && TRAITS[poke.trait]) return poke.trait;
 	return traitsDaEspecie(poke.speciesId)?.normais[0] ?? null;
 }
@@ -39913,7 +39916,8 @@ var DANO_SEM_PODER_BASE = /* @__PURE__ */ new Set([
 	"endeavor",
 	"final_gambit",
 	"low_kick",
-	"heavy_slam"
+	"heavy_slam",
+	"metal_burst"
 ]);
 function isDamagingAbility(ability) {
 	if (!ability) return false;
@@ -67016,6 +67020,47 @@ var LINHAS = {
 		onde: { subBiomas: ["cycling-road"] },
 		description: "Aumenta a Velocidade em 50%, mas impede golpes de status."
 	},
+	oran_berry: {
+		name: "Oran Berry",
+		degrau: "comum",
+		efeito: { berry: {
+			cura: .15,
+			limiar: .5,
+			tipoDoPresente: "POISON"
+		} },
+		onde: { biomas: ["campo_aberto", "mata"] },
+		description: "Uma vez por luta, com metade do HP ou menos, recupera 15% do HP máximo."
+	},
+	sitrus_berry: {
+		name: "Sitrus Berry",
+		degrau: "incomum",
+		efeito: { berry: {
+			cura: .25,
+			limiar: .5,
+			tipoDoPresente: "PSYCHIC"
+		} },
+		onde: { biomas: [
+			"mata",
+			"aguas_interiores",
+			"sagrado"
+		] },
+		description: "Uma vez por luta, com metade do HP ou menos, recupera 25% do HP máximo."
+	},
+	lum_berry: {
+		name: "Lum Berry",
+		degrau: "raro",
+		efeito: { berry: {
+			curaStatus: true,
+			limiar: 1,
+			tipoDoPresente: "FLYING"
+		} },
+		onde: { biomas: [
+			"sagrado",
+			"gelido",
+			"igneo"
+		] },
+		description: "Uma vez por luta, cura qualquer problema de status assim que ele aparece."
+	},
 	leftovers: {
 		name: "Leftovers",
 		degrau: "epico",
@@ -67133,6 +67178,23 @@ var ITEMS = {
 };
 function getItem(id) {
 	return ITEMS[id] || null;
+}
+var HONEY_GATHER_ITEM = "potion";
+/** Frisk: as chances da tabela de loot sobem nesta proporcao. */
+var FRISK_MULTIPLICADOR = 1.25;
+/** Illuminate: o respawn de selvagem fica neste fator do tempo normal. */
+var ILLUMINATE_FATOR_DE_RESPAWN = .8;
+/** A tabela de loot como o portador a ve (Frisk sobe todas as chances). */
+function dropsComTrait(drops, trait) {
+	if (trait !== "frisk") return drops;
+	return drops.map((d) => ({
+		...d,
+		chance: Math.min(1, d.chance * FRISK_MULTIPLICADOR)
+	}));
+}
+/** Fator do tempo de respawn de selvagem com o portador em campo. */
+function fatorDeRespawnPorTrait(trait) {
+	return trait === "illuminate" ? ILLUMINATE_FATOR_DE_RESPAWN : 1;
 }
 //#endregion
 //#region src/data/generated/typeChart.generated.ts
@@ -67530,6 +67592,99 @@ function bolaPendente(efeitoId) {
 }
 function esquecerBola(efeitoId) {
 	bolas.delete(efeitoId);
+}
+//#endregion
+//#region src/engine/systems/efeitosTemporarios.ts
+function temEfeito(entity, chave) {
+	return (entity.efeitosTemporarios?.[chave] ?? 0) > 0;
+}
+function darEfeito(entity, chave, segundos) {
+	(entity.efeitosTemporarios ??= {})[chave] = segundos;
+}
+function tirarEfeito(entity, chave) {
+	if (entity.efeitosTemporarios) delete entity.efeitosTemporarios[chave];
+}
+/** Decai todos os prazos. Chamado por statusSystem#tickStatus. */
+function decairEfeitos(entity, dt) {
+	const efeitos = entity.efeitosTemporarios;
+	if (!efeitos) return;
+	for (const chave of Object.keys(efeitos)) {
+		const resto = (efeitos[chave] ?? 0) - dt;
+		if (resto <= 0) delete efeitos[chave];
+		else efeitos[chave] = resto;
+	}
+}
+/** Fim de luta: some tudo, inclusive a copia do Transform. */
+function limparEfeitosTemporarios(entity) {
+	entity.efeitosTemporarios = void 0;
+	entity.golpesCopiados = void 0;
+	entity.razaoDeAtributos = void 0;
+	entity.tiposEmBatalha = void 0;
+	entity.itemDaLuta = void 0;
+}
+var campoAtual = void 0;
+var bancoAtual = void 0;
+function definirCampoAtual(world) {
+	campoAtual = world.campo;
+	bancoAtual = world.banco;
+}
+/**
+* Alguma RESERVA viva da equipe do jogador tem esta habilidade? (Friend
+* Guard, Healer, Telepathy, Plus/Minus agem do banco.) So o lado do jogador
+* tem banco: selvagem luta sozinho.
+*/
+function bancoTem(trait) {
+	return bancoAtual?.traits.includes(trait) ?? false;
+}
+/** Quantos POKE vivos a equipe do jogador tem, o ativo incluido (Beat Up). */
+function vivosNaEquipe() {
+	return bancoAtual?.vivos ?? 1;
+}
+function campoAtivo(chave) {
+	return (campoAtual?.[chave] ?? 0) > 0;
+}
+function darCampo(world, chave, segundos) {
+	(world.campo ??= {})[chave] = segundos;
+	campoAtual = world.campo;
+}
+function decairCampo(world, dt) {
+	const campo = world.campo;
+	if (!campo) return;
+	for (const chave of Object.keys(campo)) {
+		const resto = (campo[chave] ?? 0) - dt;
+		if (resto <= 0) delete campo[chave];
+		else campo[chave] = resto;
+	}
+}
+/**
+* Multiplicador do ATRIBUTO cru vindo destes efeitos: Transform/Imposter e
+* Power/Guard Split (razao gravada), Power Trick (Atk Fis <-> Def), Wonder Room
+* (Def <-> Def Esp, campo) e Tailwind (Velocidade x2).
+*
+* Multiplicador e nao atributo substituto: o motor inteiro multiplica a stat
+* crua (estagio, habilidade, item), entao este entra na mesma conta sem tocar
+* em `poke.stats` — que e o objeto que vai pro save.
+*/
+function multiplicadorDeAtributoTemporario(entity, stat) {
+	const stats = entity.poke.stats;
+	let fonte = stat;
+	if (temEfeito(entity, "power_trick")) {
+		if (fonte === "atkFis") fonte = "def";
+		else if (fonte === "def") fonte = "atkFis";
+	}
+	if (campoAtivo("wonder_room")) {
+		if (fonte === "def") fonte = "defEsp";
+		else if (fonte === "defEsp") fonte = "def";
+	}
+	let mult = fonte === stat ? 1 : (stats[fonte] || 1) / Math.max(1, stats[stat] || 1);
+	mult *= entity.razaoDeAtributos?.[fonte] ?? 1;
+	if (stat === "speed" && temEfeito(entity, "tailwind")) mult *= 2;
+	if (stat === "speed" && temEfeito(entity, "unburden")) mult *= 2;
+	return mult;
+}
+/** Os tipos que valem em batalha (Transform, Protean, Conversion...). */
+function tiposEmBatalha(entity, especie) {
+	return entity.tiposEmBatalha ?? [especie.type, especie.type2];
 }
 //#endregion
 //#region src/data/spriteFootOffsets.ts
@@ -68611,8 +68766,13 @@ function efeitoDoItemDoPoke(poke) {
 }
 /** O efeito valendo em combate: Embargo desliga o item enquanto dura. */
 function efeitoDoItem(entity) {
-	if (!entity.poke.itemSegurado || (entity.embargoRestante ?? 0) > 0) return null;
-	return efeitoDoItemDoPoke(entity.poke);
+	const item = entity.itemDaLuta !== void 0 ? entity.itemDaLuta : entity.poke.itemSegurado;
+	if (!item || (entity.embargoRestante ?? 0) > 0) return null;
+	if (campoAtivo("magic_room")) return null;
+	return efeitoDoItemDoPoke(item === entity.poke.itemSegurado ? entity.poke : {
+		...entity.poke,
+		itemSegurado: item
+	});
 }
 function poderDoItem(efeito, ability, fisico) {
 	if (!efeito) return 1;
@@ -69002,6 +69162,7 @@ function imobilizadoPorStatus(entity) {
 function statusVaiPegar(alvo, tipo, abilityId, clima) {
 	if (alvo.imunidadeDeStatus > 0) return false;
 	if ((alvo.escudos?.safeguard ?? 0) > 0) return false;
+	if (tipo === "sleep" && campoAtivo("electric_terrain")) return false;
 	if (ehVolatil(tipo) && alvo.statusVolatil) return false;
 	if (traitBloqueiaStatus(alvo, tipo)) return false;
 	if (clima === "sol" && traitDoPoke(alvo.poke) === "leaf_guard") return false;
@@ -69023,6 +69184,7 @@ function statusVaiPegar(alvo, tipo, abilityId, clima) {
 function aplicarStatus(rng, alvo, tipo, chance, abilityId, clima) {
 	if (alvo.imunidadeDeStatus > 0) return null;
 	if ((alvo.escudos?.safeguard ?? 0) > 0) return null;
+	if (tipo === "sleep" && campoAtivo("electric_terrain")) return null;
 	if (traitBloqueiaStatus(alvo, tipo)) return null;
 	if (clima === "sol" && traitDoPoke(alvo.poke) === "leaf_guard") return null;
 	const especie = SPECIES[alvo.poke.speciesId];
@@ -69372,6 +69534,7 @@ function limparEstadoVolatil(entity) {
 	entity.tipoForcado = void 0;
 	entity.perishCountdown = null;
 	entity.yawnTurnos = null;
+	limparEfeitosTemporarios(entity);
 }
 var AREIA_TIPOS_IMUNES = /* @__PURE__ */ new Set([
 	"ROCK",
@@ -69394,6 +69557,7 @@ function danoDeClimaPorTurno(clima, hpMax, tipo1, tipo2) {
 function tickStatus(rng, entity, dt, clima = null) {
 	entity.atracaoRestante = Math.max(0, (entity.atracaoRestante ?? 0) - dt);
 	entity.embargoRestante = Math.max(0, (entity.embargoRestante ?? 0) - dt);
+	decairEfeitos(entity, dt);
 	if (entity.imunidadeDeStatus > 0) entity.imunidadeDeStatus = Math.max(0, entity.imunidadeDeStatus - dt);
 	if (entity.curaBloqueadaAte && entity.curaBloqueadaAte > 0) entity.curaBloqueadaAte = Math.max(0, entity.curaBloqueadaAte - dt);
 	if (entity.estagiosFonte) for (const chave of Object.keys(entity.estagiosFonte)) {
@@ -69516,6 +69680,9 @@ function tickStatus(rng, entity, dt, clima = null) {
 	if (entity.curseDot) dano += Math.max(1, Math.round(entity.poke.stats.hp * CURSE_DOT_PERCENT));
 	if (entity.nightmareDot && entity.poke.status?.tipo === "sleep") dano += Math.max(1, Math.round(entity.poke.stats.hp * NIGHTMARE_DOT_PERCENT));
 	if (entity.regenPercent) heal(entity, Math.max(1, Math.round(entity.poke.stats.hp * entity.regenPercent)));
+	if (campoAtivo("grassy_terrain") && !((entity.curaBloqueadaAte ?? 0) > 0) && entity.poke.hp > 0) heal(entity, Math.max(1, Math.round(entity.poke.stats.hp / 16)));
+	if (entity.kind === "player" && entity.poke.status && bancoTem("healer") && nextFloat(rng) < .3) curarStatus(entity);
+	comerBerrySePrecisar(rng, entity, clima);
 	const item = efeitoDoItem(entity);
 	if (item?.curaPorTurno) {
 		const { fracao, soTipo, danoNosOutros } = item.curaPorTurno;
@@ -69638,6 +69805,32 @@ function consumirGolpeDosBuffs(entity) {
 		mapa[stat] = lista.filter((f) => f.golpesRestantes == null || f.golpesRestantes > 0);
 		recalcularEstagio(entity, stat);
 	}
+}
+/**
+* Berry do item segurado (leva 12/2026). Ver EfeitoSeguravel.berry: uma vez por
+* luta, sem sair do save. O "comeu" e um efeito que dura a luta inteira e some
+* em limparEstadoVolatil, entao a luta seguinte tem a Berry de novo.
+*/
+function comerBerrySePrecisar(rng, entity, clima) {
+	const trait = traitDoPoke(entity.poke);
+	if (temEfeito(entity, "berry_comida")) {
+		if (trait === "harvest" && (clima === "sol" || nextFloat(rng) < .5)) tirarEfeito(entity, "berry_comida");
+		return;
+	}
+	if (temEfeito(entity, "unnerve")) return;
+	const berry = efeitoDoItem(entity)?.berry;
+	if (!berry || entity.poke.hp <= 0) return;
+	const limiar = trait === "gluttony" && berry.limiar < 1 ? Math.max(berry.limiar, .75) : berry.limiar;
+	const precisaCurar = berry.cura != null && entity.poke.hp <= entity.poke.stats.hp * limiar && entity.poke.hp < entity.poke.stats.hp;
+	const precisaStatus = berry.curaStatus && (entity.poke.status || entity.statusVolatil);
+	if (!precisaCurar && !precisaStatus) return;
+	if (precisaCurar && !((entity.curaBloqueadaAte ?? 0) > 0)) heal(entity, Math.max(1, Math.round(entity.poke.stats.hp * berry.cura)));
+	if (precisaStatus) {
+		curarStatus(entity);
+		entity.statusVolatil = null;
+	}
+	darEfeito(entity, "berry_comida", 1e6);
+	if (trait === "unburden") darEfeito(entity, "unburden", 1e6);
 }
 //#endregion
 //#region src/data/especialidades.ts
@@ -149114,6 +149307,7 @@ var IMPACTOS_DOS_GOLPES = {
 	mega_kick: [220, 220],
 	mega_punch: [180, 180],
 	megahorn: [480, 480],
+	metal_burst: [300, 300],
 	metal_claw: [140, 140],
 	meteor_mash: [300, 300],
 	mirror_coat: [300, 300],
@@ -151219,7 +151413,13 @@ function climaEfetivo(clima, traits) {
 }
 function tiposEfetivosParaEfetividade(entity, species) {
 	if (entity.tipoForcado) return [entity.tipoForcado, null];
-	return [species.type, species.type2];
+	return tiposEmBatalha(entity, species);
+}
+function ehStab(entity, species, ability, trait) {
+	if (!ability.type) return false;
+	if (trait === "protean") return true;
+	const [t1, t2] = tiposEmBatalha(entity, species);
+	return ability.type === t1 || ability.type === t2;
 }
 var SELF_DESTRUCT_ABILITY_KEYS = /* @__PURE__ */ new Set(["explosion", "self_destruct"]);
 var SELF_DESTRUCT_HP_LOSS_PERCENT = .5;
@@ -151272,7 +151472,7 @@ function engageRangeFor(attacker, defender) {
 *     e pulam. Cobre o caso comum (1 alvo) e a area sem repetir a chamada.
 */
 function armarCooldown(entity, ability, world) {
-	startCooldown(entity, ability.id, scaledCooldown(ability, velocidadeEfetiva(entity, world.clima?.tipo ?? null)));
+	startCooldown(entity, ability.id, scaledCooldown(ability, velocidadeEfetiva(entity, world.clima?.tipo ?? null)) * fatorDeRecarga(world, entity, ability));
 }
 /**
 * Quanto a Velocidade pode encurtar ou alongar a parte da recarga que passa do
@@ -151290,7 +151490,7 @@ function scaledCooldown(ability, speed) {
 }
 function velocidadeEfetiva(entity, clima = null) {
 	const trait = traitDoPoke(entity.poke);
-	const porClima = multiplicadorDeVelocidadePorTrait(trait, clima) * (efeitoDoItem(entity)?.atributos?.speed ?? 1);
+	const porClima = multiplicadorDeVelocidadePorTrait(trait, clima) * (efeitoDoItem(entity)?.atributos?.speed ?? 1) * multiplicadorDeAtributoTemporario(entity, "speed");
 	if (trait === "quick_feet" && entity.poke.status) return entity.poke.stats.speed * 1.5 * porClima * multiplicadorDeStat(entity.estagios, "speed");
 	return entity.poke.stats.speed * multiplicadorDeVelocidade(entity.poke.status?.tipo ?? null) * porClima * multiplicadorDeStat(entity.estagios, "speed");
 }
@@ -151446,6 +151646,14 @@ var FIXED_DAMAGE_ABILITIES = {
 	psywave: (attackerPoke, _d, _e, rng) => psywaveDamage(rng, attackerPoke),
 	counter: (_a, _d, attackerEntity) => counterDamage(attackerEntity, "physical"),
 	mirror_coat: (_a, _d, attackerEntity) => counterDamage(attackerEntity, "special"),
+	metal_burst: (_a, _d, attackerEntity) => {
+		const f = attackerEntity.lastDamageTaken.physical;
+		const e = attackerEntity.lastDamageTaken.special;
+		const recente = Math.max(f.age <= COUNTER_MEMORY_WINDOW ? f.amount : 0, e.age <= COUNTER_MEMORY_WINDOW ? e.amount : 0);
+		return recente > 0 ? Math.round(recente * 1.5) : null;
+	},
+	guillotine: (_a, defenderPoke) => defenderPoke.hp,
+	sheer_cold: (_a, defenderPoke) => defenderPoke.hp,
 	sonic_boom: () => 20,
 	bide: (_a, _d, attackerEntity) => (attackerEntity.danoDoBide ?? 0) * 2,
 	endeavor: (attackerPoke, defenderPoke) => Math.max(0, defenderPoke.hp - attackerPoke.hp),
@@ -151457,11 +151665,12 @@ var CHANCE_ACUMULADA_DE_ACERTOS = [
 	[4, 7 / 8],
 	[5, 1]
 ];
-function quantidadeDeAcertos(rng, ability) {
+function quantidadeDeAcertos(rng, ability, trait = null) {
 	const min = ability.minHits ?? 1;
 	const max = ability.maxHits ?? 1;
 	if (max <= 1) return 1;
 	if (min === max) return min;
+	if (trait === "skill_link") return max;
 	const sorteio = nextFloat(rng);
 	for (const [acertos, limite] of CHANCE_ACUMULADA_DE_ACERTOS) if (acertos >= min && acertos <= max && sorteio < limite) return acertos;
 	return max;
@@ -151569,8 +151778,8 @@ function estimateDamage(rng, attackerEntity, defenderEntity, ability) {
 	const isPhysical = resolveAbilityCategory(ability, attackerPoke) === "physical";
 	const { atacante: attackerTraitEstimate, defensor: defenderTraitEstimate } = traitsDoConfronto(attackerEntity, defenderEntity);
 	const itemAtk = efeitoDoItem(attackerEntity);
-	const atk = (isPhysical ? attackerPoke.stats.atkFis : attackerPoke.stats.atkEsp) * multiplicadorDeAtaquePorTrait(attackerTraitEstimate, isPhysical, Boolean(attackerPoke.status), attackerPoke.status?.tipo === "poison") * (itemAtk?.atributos?.[isPhysical ? "atkFis" : "atkEsp"] ?? 1);
-	const def = (isPhysical ? defenderPoke.stats.def : defenderPoke.stats.defEsp) * multiplicadorDeDefesaPorTrait(defenderTraitEstimate, isPhysical, Boolean(defenderPoke.status));
+	const atk = (isPhysical ? attackerPoke.stats.atkFis : attackerPoke.stats.atkEsp) * multiplicadorDeAtaquePorTrait(attackerTraitEstimate, isPhysical, Boolean(attackerPoke.status), attackerPoke.status?.tipo === "poison") * (itemAtk?.atributos?.[isPhysical ? "atkFis" : "atkEsp"] ?? 1) * multiplicadorDeAtributoTemporario(attackerEntity, isPhysical ? "atkFis" : "atkEsp");
+	const def = (isPhysical ? defenderPoke.stats.def : defenderPoke.stats.defEsp) * multiplicadorDeDefesaPorTrait(defenderTraitEstimate, isPhysical, Boolean(defenderPoke.status)) * multiplicadorDeAtributoTemporario(defenderEntity, isPhysical ? "def" : "defEsp");
 	const power = (special && special.mode === "dynamicPower" ? special.power : ability.power) * multiplicadorDePoderPorTrait(attackerTraitEstimate, ability, null) * poderDoItem(itemAtk, ability, isPhysical) * multiplicadorCondicional(ability, defenderEntity);
 	if (power === 0) return 0;
 	let dmg = formulaEngine$4.eval("DAMAGE_BASE", {
@@ -151579,7 +151788,9 @@ function estimateDamage(rng, attackerEntity, defenderEntity, ability) {
 		atk,
 		def
 	});
-	if (Boolean(ability.type) && (ability.type === attackerSpecies.type || ability.type === attackerSpecies.type2)) dmg *= stabPorTrait(attackerTraitEstimate, STAB_MULTIPLIER);
+	const isStab = ehStab(attackerEntity, attackerSpecies, ability, attackerTraitEstimate);
+	dmg *= multiplicadorDaLeva(attackerEntity, defenderEntity, ability, attackerTraitEstimate, effectivenessMultiplier, !isPhysical, false);
+	if (isStab) dmg *= stabPorTrait(attackerTraitEstimate, STAB_MULTIPLIER);
 	if (attackerTraitEstimate && LOW_HP_TRAIT_TYPE_MULTIPLIER[attackerTraitEstimate] === ability.type && attackerPoke.hp / attackerPoke.stats.hp < LOW_HP_TRAIT_HP_FRACTION) dmg *= LOW_HP_TRAIT_MULTIPLIER;
 	if (attackerEntity.flashFireAtivo && ability.type === "FIRE") dmg *= FLASH_FIRE_MULTIPLIER;
 	dmg *= effectivenessMultiplier;
@@ -151741,8 +151952,98 @@ function golpeDeApoioUtil(world, entity, defenderEntity, ability, golpesDeDanoPr
 		case "psych_up": return somaDeEstagios(defenderEntity) > somaDeEstagios(entity);
 		case "haze": return somaDeEstagios(entity) < 0 || somaDeEstagios(defenderEntity) > 0;
 		case "pain_split": return defenderEntity.poke.hp > entity.poke.hp;
+		case "rage_powder":
+		case "follow_me": return entity.kind === "enemy" && !temEfeito(entity, "follow_me") && entity.poke.hp / entity.poke.stats.hp > .5;
+		case "transform": return !temEfeito(entity, "transformado") && golpesDaEntidade(defenderEntity).some((id) => id !== "transform");
+		case "mimic":
+		case "sketch": {
+			const ultimo = defenderEntity.lastUsedAbilityId;
+			return !!ultimo && !GOLPES_FORA_DA_COPIA.has(ultimo) && !golpesDaEntidade(entity).includes(ultimo) && isDamagingAbility(getAbility(ultimo));
+		}
+		case "mirror_move":
+		case "copycat":
+		case "me_first": {
+			const ultimo = defenderEntity.lastUsedAbilityId ? getAbility(defenderEntity.lastUsedAbilityId) : null;
+			return !!ultimo && ultimo.power > 0 && !GOLPES_FORA_DA_COPIA.has(ultimo.id);
+		}
+		case "metronome":
+		case "assist":
+		case "trump_card": return golpesDeDanoProntos.length === 0;
+		case "beat_up": return golpesDeDanoProntos.length === 0 || entity.kind === "player" && vivosNaEquipe() >= 3;
+		case "spit_up": return (entity.estagiosFonte?.def ?? []).some((f) => f.id === "stockpile");
+		case "natural_gift": return berryDisponivel(entity) != null && golpesDeDanoProntos.length === 0;
+		case "role_play": {
+			const t = traitDoPoke(defenderEntity.poke);
+			return !!t && !TRACE_NAO_COPIA.has(t) && t !== traitDoPoke(entity.poke) && entity.traitOriginal === void 0;
+		}
+		case "entrainment": return defenderEntity.traitOriginal === void 0 && traitDoPoke(entity.poke) !== traitDoPoke(defenderEntity.poke);
+		case "gastro_acid": return defenderEntity.poke.trait !== "__anulada" && traitDoPoke(defenderEntity.poke) != null;
+		case "worry_seed": return traitDoPoke(defenderEntity.poke) !== "insomnia" && defenderEntity.traitOriginal === void 0;
+		case "imprison": return !temEfeito(entity, "imprison");
+		case "reflect_type":
+		case "conversion":
+		case "conversion_2":
+		case "camouflage": return entity.tiposEmBatalha == null && (ability.id !== "conversion_2" || !!defenderEntity.lastUsedAbilityId);
+		case "power_split": return defenderEntity.poke.stats.atkFis + defenderEntity.poke.stats.atkEsp > (entity.poke.stats.atkFis + entity.poke.stats.atkEsp) * 1.15 && !entity.razaoDeAtributos?.atkFis;
+		case "guard_split": return defenderEntity.poke.stats.def + defenderEntity.poke.stats.defEsp > (entity.poke.stats.def + entity.poke.stats.defEsp) * 1.15 && !entity.razaoDeAtributos?.def;
+		case "power_trick": return !temEfeito(entity, "power_trick") && entity.poke.stats.def > entity.poke.stats.atkFis * 1.2;
+		case "tailwind":
+		case "telekinesis":
+		case "helping_hand":
+		case "ally_switch":
+		case "spiky_shield":
+		case "quick_guard":
+		case "magic_coat":
+		case "snatch": return !temEfeito(entity, ability.id);
+		case "grudge": return !temEfeito(entity, "grudge") && entity.poke.hp / entity.poke.stats.hp <= .3;
+		case "refresh": return [
+			"burn",
+			"poison",
+			"paralysis"
+		].includes(entity.poke.status?.tipo ?? "");
+		case "spotlight": return !temEfeito(defenderEntity, "spotlight");
+		case "after_you": return golpesDeDanoProntos.length === 0;
+		case "spider_web":
+		case "block":
+		case "mean_look": return entity.kind === "player" && !temEfeito(defenderEntity, "sem_fuga");
+		case "baton_pass": return entity.kind === "player" && vivosNaEquipe() > 1 && somaDeEstagios(entity) >= 2;
+		case "healing_wish": return entity.kind === "player" && vivosNaEquipe() > 1 && entity.poke.hp / entity.poke.stats.hp <= .15;
+		case "gravity":
+		case "magic_room":
+		case "wonder_room":
+		case "water_sport":
+		case "mud_sport":
+		case "ion_deluge":
+		case "grassy_terrain":
+		case "electric_terrain": return !campoAtivo(ability.id) && campoVale(ability.id, entity, defenderEntity);
+		case "trick":
+		case "switcheroo": return entity.itemDaLuta === void 0 && itemNaLuta(entity) !== itemNaLuta(defenderEntity) && traitDoPoke(defenderEntity.poke) !== "sticky_hold" && entity.kind === "enemy";
+		case "bestow": return false;
+		case "recycle": return temEfeito(entity, "berry_comida");
+		case "flash": return (defenderEntity.estagios.accuracy ?? 0) > -2;
 		default: return false;
 	}
+}
+/** O efeito de campo ajuda quem o usa agora? Cada um pelo que faz. */
+function campoVale(id, entity, oponente) {
+	const meus = golpesDaEntidade(entity).map(getAbility);
+	const tipos = (lista) => new Set(lista.filter((a) => !!a && a.power > 0).map((a) => a.type));
+	switch (id) {
+		case "grassy_terrain": return tipos(meus).has("GRASS") || entity.poke.hp < entity.poke.stats.hp * .7;
+		case "electric_terrain": return tipos(meus).has("ELECTRIC");
+		case "water_sport": return tipos(golpesDaEntidade(oponente).map(getAbility)).has("FIRE");
+		case "mud_sport": return tipos(golpesDaEntidade(oponente).map(getAbility)).has("ELECTRIC");
+		case "ion_deluge": return tipos(meus).has("NORMAL") && tipos(meus).has("ELECTRIC");
+		case "magic_room": return efeitoDoItem(oponente) != null;
+		case "wonder_room": return entity.poke.stats.defEsp > entity.poke.stats.def * 1.2;
+		case "gravity": return meus.some((a) => a != null && a.power > 0 && (a.accuracy ?? 100) < 90);
+		default: return false;
+	}
+}
+/** A Berry que este POKE pode comer agora (nao comeu, ninguem o impede). */
+function berryDisponivel(entity) {
+	if (temEfeito(entity, "berry_comida") || temEfeito(entity, "unnerve")) return null;
+	return efeitoDoItem(entity)?.berry ?? null;
 }
 /**
 * Dano estimado JA DESCONTADA a chance de errar.
@@ -151784,7 +152085,7 @@ function computeDamage(rng, attackerEntity, defenderEntity, abilityBase, pessimi
 		atacante: attackerTrait,
 		defensor: defenderTrait
 	});
-	const ability = golpeAjustadoPeloClima(abilityBase, climaAtivo);
+	const ability = golpeComTipoDaLeva(golpeAjustadoPeloClima(abilityBase, climaAtivo), attackerTrait);
 	const [defType1, defType2] = tiposEfetivosParaEfetividade(defenderEntity, defenderSpecies);
 	let effectivenessMultiplier = efetividadeConsiderandoRevelado(getEffectiveness(ability.type, defType1, defType2), ability, defenderEntity, defenderSpecies);
 	if (resolverImunidadeDeTipo(rng, ability.type, defenderEntity, true, defenderTrait).imune) effectivenessMultiplier = 0;
@@ -151801,8 +152102,8 @@ function computeDamage(rng, attackerEntity, defenderEntity, abilityBase, pessimi
 		const isPhysical = resolveAbilityCategory(ability, attackerPoke) === "physical";
 		const estagiosDoDefensorValem = attackerTrait !== TRAIT_UNAWARE;
 		const estagiosDoAtacanteValem = defenderTrait !== TRAIT_UNAWARE;
-		const atk = (isPhysical ? attackerPoke.stats.atkFis : attackerPoke.stats.atkEsp) * (estagiosDoAtacanteValem ? multiplicadorDeStat(attackerEntity.estagios, isPhysical ? "atkFis" : "atkEsp") : 1) * multiplicadorDeAtaquePorTrait(attackerTrait, isPhysical, Boolean(attackerPoke.status), attackerPoke.status?.tipo === "poison") * (attackerTrait === "solar_power" && !isPhysical && climaAtivo === "sol" ? SOLAR_POWER_BONUS : 1) * (itemDoAtacante?.atributos?.[isPhysical ? "atkFis" : "atkEsp"] ?? 1);
-		const def = (isPhysical ? defenderPoke.stats.def : defenderPoke.stats.defEsp) * (estagiosDoDefensorValem ? multiplicadorDeStat(defenderEntity.estagios, isPhysical ? "def" : "defEsp") : 1) * multiplicadorDeDefesaPorTrait(defenderTrait, isPhysical, Boolean(defenderPoke.status)) * (efeitoDoItem(defenderEntity)?.atributos?.[isPhysical ? "def" : "defEsp"] ?? 1);
+		const atk = (isPhysical ? attackerPoke.stats.atkFis : attackerPoke.stats.atkEsp) * (estagiosDoAtacanteValem ? multiplicadorDeStat(attackerEntity.estagios, isPhysical ? "atkFis" : "atkEsp") : 1) * multiplicadorDeAtaquePorTrait(attackerTrait, isPhysical, Boolean(attackerPoke.status), attackerPoke.status?.tipo === "poison") * (attackerTrait === "solar_power" && !isPhysical && climaAtivo === "sol" ? SOLAR_POWER_BONUS : 1) * (itemDoAtacante?.atributos?.[isPhysical ? "atkFis" : "atkEsp"] ?? 1) * multiplicadorDeAtributoTemporario(attackerEntity, isPhysical ? "atkFis" : "atkEsp");
+		const def = (isPhysical ? defenderPoke.stats.def : defenderPoke.stats.defEsp) * (estagiosDoDefensorValem ? multiplicadorDeStat(defenderEntity.estagios, isPhysical ? "def" : "defEsp") : 1) * multiplicadorDeDefesaPorTrait(defenderTrait, isPhysical, Boolean(defenderPoke.status)) * (efeitoDoItem(defenderEntity)?.atributos?.[isPhysical ? "def" : "defEsp"] ?? 1) * multiplicadorDeAtributoTemporario(defenderEntity, isPhysical ? "def" : "defEsp");
 		const power = (special && special.mode === "dynamicPower" ? special.power : ability.power) * multiplicadorDePoderPorTrait(attackerTrait, ability, climaAtivo) * poderDoItem(itemDoAtacante, ability, isPhysical) * multiplicadorCondicional(ability, defenderEntity) * (ability.id === "facade" && [
 			"burn",
 			"poison",
@@ -151815,7 +152116,9 @@ function computeDamage(rng, attackerEntity, defenderEntity, abilityBase, pessimi
 			def
 		});
 		if (isPhysical && ability.id !== "facade" && attackerTrait !== "guts") dmg *= multiplicadorDeDanoFisico(attackerPoke.status?.tipo ?? null);
-		if (Boolean(ability.type) && (ability.type === attackerSpecies.type || ability.type === attackerSpecies.type2)) dmg *= stabPorTrait(attackerTrait, STAB_MULTIPLIER);
+		const isStab = ehStab(attackerEntity, attackerSpecies, ability, attackerTrait);
+		dmg *= multiplicadorDaLeva(attackerEntity, defenderEntity, ability, attackerTrait, effectivenessMultiplier, !isPhysical, true);
+		if (isStab) dmg *= stabPorTrait(attackerTrait, STAB_MULTIPLIER);
 		if (attackerTrait && LOW_HP_TRAIT_TYPE_MULTIPLIER[attackerTrait] === ability.type && attackerPoke.hp / attackerPoke.stats.hp < LOW_HP_TRAIT_HP_FRACTION) dmg *= LOW_HP_TRAIT_MULTIPLIER;
 		if (attackerEntity.flashFireAtivo && ability.type === "FIRE") dmg *= FLASH_FIRE_MULTIPLIER;
 		dmg *= effectivenessMultiplier;
@@ -151978,7 +152281,8 @@ function pickAbility(world, entity, defenderEntity, aoeTargetCounter) {
 	const attackerSpecies = SPECIES[entity.poke.speciesId];
 	const disabled = entity.poke.disabledAbilities || {};
 	sincronizarAlvoDaCura(entity, defenderEntity.id);
-	const candidateIds = golpesUtilizaveis(entity.poke, attackerSpecies, usaKitDeSelvagem(entity)).filter((id) => !disabled[id]).filter((id) => {
+	const aprisionados = temEfeito(defenderEntity, "imprison") ? new Set(golpesDaEntidade(defenderEntity)) : null;
+	const candidateIds = golpesDaEntidade(entity).filter((id) => !disabled[id]).filter((id) => !aprisionados?.has(id)).filter((id) => {
 		const a = getAbility(id);
 		return !a || temPpDeCura(entity, a);
 	}).filter((id) => !(entity.disabledAbilityUntil && entity.disabledAbilityUntil > 0 && id === entity.disabledAbilityId)).filter((id) => !(entity.tormentedUntil && entity.tormentedUntil > 0 && id === entity.lastUsedAbilityId)).filter((id) => id !== "curse" || attackerSpecies.type === "GHOST" || attackerSpecies.type2 === "GHOST");
@@ -152075,7 +152379,7 @@ function anelDoGolpeEmArea(attacker, ability, delay) {
 }
 function queueHit(world, attacker, target, ability, tempo, silent) {
 	const unico = ability.target !== "aoe";
-	const acertos = unico ? quantidadeDeAcertos(world.rng, ability) : void 0;
+	const acertos = unico ? quantidadeDeAcertos(world.rng, ability, traitDoPoke(attacker.poke)) : void 0;
 	const atraso = (GOLPES_COM_ATRASO[ability.id] ?? 0) * TURNO_SEGUNDOS;
 	if (atraso > 0) {
 		armarCooldown(attacker, ability, world);
@@ -152253,6 +152557,7 @@ function nearbyAliveEnemies(world) {
 */
 function golpeErrou(rng, ability, atacante, defensor, clima = null) {
 	if (ability.id === "smart_strike") return false;
+	if (temEfeito(atacante, "telekinesis")) return false;
 	const { atacante: traitAtk, defensor: traitDef } = traitsDoConfronto(atacante, defensor);
 	if (traitAtk === "no_guard" || traitDef === "no_guard") return false;
 	if (ability.target !== "aoe" && foraDeAlcance(defensor, ability)) return true;
@@ -152272,7 +152577,7 @@ function golpeErrou(rng, ability, atacante, defensor, clima = null) {
 		if (traitDef && clima && EVASAO_POR_CLIMA[traitDef]?.includes(clima)) multDefensor *= 1.25;
 		if (traitDef === "tangled_feet" && defensor.statusVolatil?.tipo === "confusion") multDefensor *= 2;
 	}
-	const multClima = climaAtivo === "nevoa" ? NEVOA_PRECISAO : 1;
+	const multClima = (climaAtivo === "nevoa" ? NEVOA_PRECISAO : 1) * (campoAtivo("gravity") ? 5 / 3 : 1);
 	let multItem = 1;
 	if (ability.accuracy != null && golpeAtingeOAlvo(ability)) {
 		const doAtacante = efeitoDoItem(atacante);
@@ -152733,6 +153038,207 @@ function trocarEstagios(a, b, stats) {
 		} else (b.estagiosFonte ??= {})[stat] = af;
 	}
 }
+var EFEITO_CURTO_S = 3 * TURNO_SEGUNDOS;
+var EFEITO_DE_CAMPO_S = 5 * TURNO_SEGUNDOS;
+/** Dura a luta inteira: limparEstadoVolatil apaga no fim. */
+var ATE_O_FIM_DA_LUTA_S = 1e6;
+var TAILWIND_S = 4 * TURNO_SEGUNDOS;
+var PRANKSTER_FATOR_DE_RECARGA = .7;
+var STALL_FATOR_DE_RECARGA = 1.25;
+var PRESSURE_FATOR_DE_RECARGA = 1.2;
+var GRUDGE_RECARGA_EXTRA_S = 5 * TURNO_SEGUNDOS;
+/** Os golpes que esta entidade usa agora: os copiados (Transform/Mimic) ou os dela. */
+function golpesDaEntidade(entity) {
+	return entity.golpesCopiados ?? golpesUtilizaveis(entity.poke, SPECIES[entity.poke.speciesId], usaKitDeSelvagem(entity));
+}
+/** Troca a habilidade ate o fim da luta, pelo mesmo caminho do Trace. */
+function trocarTraitNaLuta(entity, nova) {
+	if (entity.traitOriginal === void 0) entity.traitOriginal = entity.poke.trait ?? null;
+	entity.poke.trait = nova;
+}
+var STATS_COPIAVEIS = [
+	"atkFis",
+	"atkEsp",
+	"def",
+	"defEsp",
+	"speed"
+];
+/**
+* TRANSFORM / IMPOSTER: vira uma copia do oponente ate o fim da luta — os
+* golpes, os atributos (menos HP), os tipos, os estagios e a habilidade.
+*
+* Nada disso toca em `poke`: os golpes vao pra `golpesCopiados`, os atributos
+* viram razao em `razaoDeAtributos` e os tipos em `tiposEmBatalha`. O `poke` do
+* jogador e o mesmo objeto da equipe, e o que for escrito nele chega ao save
+* no proximo abate. A habilidade e a excecao, pelo caminho que o Trace ja usa
+* (`traitOriginal`), que limparEstadoVolatil desfaz.
+*/
+function transformarEm(self, alvo) {
+	if (temEfeito(self, "transformado")) return false;
+	const golpes = golpesDaEntidade(alvo).filter((id) => id !== "transform");
+	if (!golpes.length) return false;
+	self.golpesCopiados = golpes;
+	const razao = {};
+	for (const st of STATS_COPIAVEIS) razao[st] = (alvo.poke.stats[st] || 1) * (alvo.razaoDeAtributos?.[st] ?? 1) / Math.max(1, self.poke.stats[st] || 1);
+	self.razaoDeAtributos = razao;
+	self.tiposEmBatalha = tiposEmBatalha(alvo, SPECIES[alvo.poke.speciesId]);
+	copiarEstagiosComPrazoCheio(alvo, self);
+	const traitDoAlvo = traitDoPoke(alvo.poke);
+	if (traitDoAlvo && !TRACE_NAO_COPIA.has(traitDoAlvo)) trocarTraitNaLuta(self, traitDoAlvo);
+	darEfeito(self, "transformado", ATE_O_FIM_DA_LUTA_S);
+	return true;
+}
+/** Power Split / Guard Split: os dois ficam com a MEDIA dos atributos. */
+function dividirAtributos(a, b, stats) {
+	for (const st of stats) {
+		const media = (a.poke.stats[st] * (a.razaoDeAtributos?.[st] ?? 1) + b.poke.stats[st] * (b.razaoDeAtributos?.[st] ?? 1)) / 2;
+		(a.razaoDeAtributos ??= {})[st] = media / Math.max(1, a.poke.stats[st]);
+		(b.razaoDeAtributos ??= {})[st] = media / Math.max(1, b.poke.stats[st]);
+	}
+}
+/** Golpes que repetem o ultimo golpe do alvo (Mirror Move, Copycat, Me First). */
+var GOLPES_QUE_COPIAM_O_ULTIMO = /* @__PURE__ */ new Set([
+	"mirror_move",
+	"copycat",
+	"me_first"
+]);
+/** Nunca copiados nem sorteados: os proprios copiadores e os que dependem de preparo. */
+var GOLPES_FORA_DA_COPIA = /* @__PURE__ */ new Set([
+	...GOLPES_QUE_COPIAM_O_ULTIMO,
+	"metronome",
+	"assist",
+	"mimic",
+	"sketch",
+	"transform",
+	"struggle",
+	"explosion",
+	"self_destruct",
+	"final_gambit",
+	"horn_drill",
+	"fissure",
+	"guillotine",
+	"sheer_cold"
+]);
+var poolDoMetronome = null;
+/** METRONOME: um golpe de dano qualquer do catalogo, sorteado com o RNG do mundo. */
+function golpeDoMetronome(rng) {
+	poolDoMetronome ??= Object.values(ABILITIES).filter((a) => a.power > 0 && !GOLPES_FORA_DA_COPIA.has(a.id) && !GOLPES_COM_PREPARO[a.id] && !GOLPES_COM_ATRASO[a.id] && !GOLPES_COM_RECARGA.has(a.id)).sort((x, y) => x.id.localeCompare(y.id));
+	if (!poolDoMetronome.length) return null;
+	return poolDoMetronome[Math.floor(nextFloat(rng) * poolDoMetronome.length)];
+}
+/** Golpes de VENTO, marcados a mao (o catalogo nao tem o campo). Wind Rider. */
+var GOLPES_DE_VENTO = /* @__PURE__ */ new Set([
+	"gust",
+	"whirlwind",
+	"hurricane",
+	"air_cutter",
+	"twister",
+	"tailwind",
+	"petal_blizzard",
+	"fairy_wind",
+	"icy_wind",
+	"heat_wave",
+	"razor_wind",
+	"ominous_wind",
+	"silver_wind",
+	"blizzard",
+	"air_slash"
+]);
+/** Os 18 tipos, na ordem da tabela (Conversion 2 escolhe o primeiro que resiste). */
+var ORDEM_DOS_TIPOS = [
+	"NORMAL",
+	"FIRE",
+	"WATER",
+	"ELECTRIC",
+	"GRASS",
+	"ICE",
+	"FIGHTING",
+	"POISON",
+	"GROUND",
+	"FLYING",
+	"PSYCHIC",
+	"BUG",
+	"ROCK",
+	"GHOST",
+	"DRAGON",
+	"DARK",
+	"STEEL",
+	"FAIRY"
+];
+/** CAMOUFLAGE: o tipo que o ambiente da. Sem chao de batalha, quem manda e o clima. */
+function tipoDaCamuflagem(clima) {
+	switch (clima) {
+		case "chuva": return "WATER";
+		case "sol": return "FIRE";
+		case "areia": return "GROUND";
+		case "granizo":
+		case "neve": return "ICE";
+		case "nevoa": return "FAIRY";
+		default: return "NORMAL";
+	}
+}
+/** Fator da recarga: Prankster, Stall e a Pressure do oponente. */
+function fatorDeRecarga(world, entity, ability) {
+	if (ability.id === STRUGGLE.id) return 1;
+	const trait = traitDoPoke(entity.poke);
+	let fator = 1;
+	if (trait === "prankster" && !isDamagingAbility(ability)) fator *= PRANKSTER_FATOR_DE_RECARGA;
+	if (trait === "stall") fator *= STALL_FATOR_DE_RECARGA;
+	if ((entity.kind === "player" ? world.enemies.filter((e) => !isDead(e) && e.id === entity.targetId) : world.player && !isDead(world.player) ? [world.player] : []).some((o) => traitDoPoke(o.poke) === "pressure")) fator *= PRESSURE_FATOR_DE_RECARGA;
+	return fator;
+}
+/**
+* Multiplicadores de DANO desta leva, todos no dano final: Helping Hand,
+* Spotlight, Analytic, Rivalry, Plus/Minus, Friend Guard e Telepathy (do banco),
+* Forewarn/Anticipation, Mud/Water Sport e os terrenos.
+*
+* `consumir` e falso na estimativa da IA: Forewarn e Anticipation se gastam no
+* primeiro golpe de verdade, nunca numa conta de "quanto isso tiraria".
+*/
+function multiplicadorDaLeva(atk, def, ability, traitAtk, efetividade, especial, consumir) {
+	let m = 1;
+	if (temEfeito(atk, "helping_hand")) m *= 1.5;
+	if (temEfeito(def, "spotlight")) m *= 1.2;
+	if (traitAtk === "analytic" && velocidadeEfetiva(atk) < velocidadeEfetiva(def)) m *= 1.3;
+	if (traitAtk === "rivalry") {
+		const [a1, a2] = tiposEmBatalha(atk, SPECIES[atk.poke.speciesId]);
+		const [d1, d2] = tiposEmBatalha(def, SPECIES[def.poke.speciesId]);
+		if (a1 === d1 || a1 === d2 || a2 != null && (a2 === d1 || a2 === d2)) m *= 1.25;
+	}
+	if (especial && atk.kind === "player" && (traitAtk === "plus" || traitAtk === "minus") && (bancoTem("plus") || bancoTem("minus"))) m *= 1.5;
+	if (def.kind === "player" && bancoTem("friend_guard")) m *= .75;
+	if (def.kind === "player" && ability.target === "aoe" && (bancoTem("telepathy") || traitDoPoke(def.poke) === "telepathy")) m *= .75;
+	if (ability.type === "FIRE" && campoAtivo("water_sport")) m *= .5;
+	if (ability.type === "ELECTRIC" && campoAtivo("mud_sport")) m *= .5;
+	if (ability.type === "GRASS" && campoAtivo("grassy_terrain")) m *= 1.3;
+	if (ability.type === "ELECTRIC" && campoAtivo("electric_terrain")) m *= 1.3;
+	if (temEfeito(def, "forewarn")) {
+		m *= .75;
+		if (consumir) tirarEfeito(def, "forewarn");
+	}
+	if (efetividade > 1 && temEfeito(def, "anticipation")) {
+		m *= .5;
+		if (consumir) tirarEfeito(def, "anticipation");
+	}
+	return m;
+}
+/** Normalize e Ion Deluge mudam o TIPO do golpe antes de tudo. */
+function golpeComTipoDaLeva(ability, traitAtk) {
+	if (traitAtk === "normalize" && ability.type !== "NORMAL" && ability.power > 0) return {
+		...ability,
+		type: "NORMAL",
+		power: Math.round(ability.power * 1.2)
+	};
+	if (ability.type === "NORMAL" && campoAtivo("ion_deluge")) return {
+		...ability,
+		type: "ELECTRIC"
+	};
+	return ability;
+}
+/** O item que vale na luta: Trick/Switcheroo/Bestow trocam so ate o fim dela. */
+function itemNaLuta(entity) {
+	return entity.itemDaLuta !== void 0 ? entity.itemDaLuta : entity.poke.itemSegurado ?? null;
+}
 /**
 * A ORDEM EM QUE OS GOLPES DO MESMO INSTANTE RESOLVEM: o mais RAPIDO primeiro.
 *
@@ -152827,6 +153333,90 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 		power: 30
 	};
 	if (ability.id === "nature_power") ability = getAbility("tri_attack");
+	{
+		const previsto = findEntityById(world.player, world.enemies, hit.targetId);
+		if (GOLPES_QUE_COPIAM_O_ULTIMO.has(ability.id)) {
+			const copiado = previsto?.lastUsedAbilityId ? getAbility(previsto.lastUsedAbilityId) : null;
+			if (!copiado || copiado.power <= 0 || GOLPES_FORA_DA_COPIA.has(copiado.id)) {
+				if (!silent) anunciarFalhou(world, attacker);
+				return;
+			}
+			ability = {
+				...copiado,
+				target: "single",
+				power: ability.id === "me_first" ? Math.round(copiado.power * 1.5) : copiado.power
+			};
+		} else if (ability.id === "metronome") {
+			const sorteado = golpeDoMetronome(world.rng);
+			if (!sorteado) return;
+			ability = {
+				...sorteado,
+				target: "single"
+			};
+		} else if (ability.id === "assist") {
+			const opcoes = golpesDaEntidade(attacker).map(getAbility).filter((a) => a != null && a.power > 0 && !GOLPES_FORA_DA_COPIA.has(a.id));
+			if (!opcoes.length) return;
+			ability = {
+				...opcoes[Math.floor(nextFloat(world.rng) * opcoes.length)],
+				target: "single"
+			};
+		} else if (ability.id === "natural_gift") {
+			const berry = berryDisponivel(attacker);
+			if (!berry) {
+				if (!silent) anunciarFalhou(world, attacker);
+				return;
+			}
+			darEfeito(attacker, "berry_comida", ATE_O_FIM_DA_LUTA_S);
+			ability = {
+				...ability,
+				power: 80,
+				type: berry.tipoDoPresente,
+				category: "physical",
+				target: "single"
+			};
+		} else if (ability.id === "beat_up") {
+			const membros = attacker.kind === "player" ? vivosNaEquipe() : 1;
+			ability = {
+				...ability,
+				power: 15 * Math.max(1, membros),
+				category: "physical",
+				target: "single"
+			};
+		} else if (ability.id === "spit_up") {
+			const camadas = (attacker.estagiosFonte?.def ?? []).filter((f) => f.id === "stockpile").reduce((t, f) => t + f.estagios, 0);
+			if (camadas <= 0) {
+				if (!silent) anunciarFalhou(world, attacker);
+				return;
+			}
+			for (const st of ["def", "defEsp"]) {
+				const fontes = attacker.estagiosFonte?.[st];
+				if (!fontes) continue;
+				attacker.estagiosFonte[st] = fontes.filter((f) => f.id !== "stockpile");
+				attacker.estagios[st] = totalDeEstagio(attacker.estagiosFonte[st]);
+			}
+			ability = {
+				...ability,
+				power: 100 * camadas,
+				category: "special",
+				target: "single"
+			};
+		} else if (ability.id === "trump_card") {
+			const emRecarga = golpesDaEntidade(attacker).filter((id) => id !== "trump_card" && (attacker.cooldowns[id] ?? 0) > 0).length;
+			ability = {
+				...ability,
+				power: 40 + 40 * Math.min(3, emRecarga),
+				category: "special",
+				target: "single"
+			};
+		} else if (ability.id === "flash" && !ability.statChanges?.length) ability = {
+			...ability,
+			statChanges: [{
+				stat: "accuracy",
+				estagios: -1
+			}]
+		};
+	}
+	if (traitDoPoke(attacker.poke) === "protean" && ability.power > 0 && ability.type) attacker.tiposEmBatalha = [ability.type, null];
 	if (ability.id === "sleep_talk") {
 		if (attacker.poke.status?.tipo !== "sleep") return;
 		const opcoes = golpesUtilizaveis(attacker.poke, SPECIES[attacker.poke.speciesId], usaKitDeSelvagem(attacker)).filter((id) => !["sleep_talk", "rest"].includes(id) && !attacker.poke.disabledAbilities?.[id]).map(getAbility).filter((a) => a != null && a.target !== "aoe");
@@ -152864,13 +153454,68 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 	if (!alvoDoHit || isDead(alvoDoHit)) return;
 	if (traitDoPoke(alvoDoHit.poke) === "soundproof" && ehGolpeDeSom(ability.id)) return;
 	if (ehGolpeDePo(ability.id) && golpeAtingeOAlvo(ability) && efeitoDoItem(alvoDoHit)?.imuneAClimaEPo) return;
-	const target = ability.power <= 0 && golpeAtingeOAlvo(ability) && traitDoPoke(alvoDoHit.poke) === "magic_bounce" && alvoDoHit.id !== attacker.id ? attacker : alvoDoHit;
+	const refletido = ability.power <= 0 && golpeAtingeOAlvo(ability) && (traitDoPoke(alvoDoHit.poke) === "magic_bounce" || temEfeito(alvoDoHit, "magic_coat")) && alvoDoHit.id !== attacker.id;
+	if (refletido) tirarEfeito(alvoDoHit, "magic_coat");
+	const target = refletido ? attacker : alvoDoHit;
 	if (isDead(target)) return;
 	if (ability.target === "aoe" && (target.escudos?.wideGuard ?? 0) > 0) return;
 	if (target.protegida && golpeAtingeOAlvo(ability)) {
 		target.protegida = false;
 		if (!silent) anunciarProtegido(world, target);
 		return;
+	}
+	if (golpeAtingeOAlvo(ability) && target !== attacker) {
+		if (GOLPES_DE_VENTO.has(ability.id) && traitDoPoke(target.poke) === "wind_rider") {
+			const mudanca = aplicarEstagioUnico(target, "atkFis", 1, fonteDeTrait(target, "wind_rider"));
+			if (!silent) {
+				anunciarHabilidade(world, target, "wind_rider");
+				if (mudanca) anunciarEstagios(world, target, [mudanca]);
+			}
+			return;
+		}
+		if (temEfeito(target, "spiky_shield")) {
+			tirarEfeito(target, "spiky_shield");
+			if (!silent) anunciarProtegido(world, target);
+			if (ability.category === "physical" && !isDead(attacker)) {
+				const recoil = Math.max(1, Math.round(attacker.poke.stats.hp / 8));
+				takeDamage(attacker, recoil);
+				if (!silent) spawnDamageNumber(world, attacker, {
+					amount: recoil,
+					effectiveness: "normal",
+					effectivenessLabel: null,
+					isCrit: false
+				});
+				creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted);
+			}
+			return;
+		}
+		if (ability.target === "aoe" && temEfeito(target, "quick_guard")) {
+			tirarEfeito(target, "quick_guard");
+			if (!silent) anunciarProtegido(world, target);
+			return;
+		}
+		if (ability.target !== "aoe" && temEfeito(target, "ally_switch")) {
+			tirarEfeito(target, "ally_switch");
+			if (!silent) anunciarErro(world, target, 0);
+			return;
+		}
+	}
+	if (ability.statTarget === "self" && ability.power <= 0 && ability.statChanges?.some((m) => m.estagios > 0)) {
+		const ladrao = attacker.kind === "enemy" ? world.player && !isDead(world.player) && temEfeito(world.player, "snatch") ? world.player : null : world.enemies.find((e) => !isDead(e) && temEfeito(e, "snatch")) ?? null;
+		if (ladrao) {
+			tirarEfeito(ladrao, "snatch");
+			for (const m of ability.statChanges) {
+				if (m.estagios <= 0) continue;
+				const mudanca = aplicarEstagioUnico(ladrao, m.stat, m.estagios, {
+					id: "snatch",
+					tipo: "golpe",
+					proprio: true,
+					deQuem: SPECIES[ladrao.poke.speciesId]?.name ?? ladrao.poke.speciesId
+				});
+				if (mudanca && !silent) anunciarEstagios(world, ladrao, [mudanca]);
+			}
+			return;
+		}
 	}
 	const protegidoPorSubstituto = (target.substitutoHp ?? 0) > 0 && golpeAtingeOAlvo(ability) && !ehGolpeDeSom(ability.id);
 	if (protegidoPorSubstituto && !isDamagingAbility(ability)) return;
@@ -152894,7 +153539,16 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 		target.globalCooldown = Math.max(target.globalCooldown, TURNO_SEGUNDOS);
 		for (const pendente of world.pendingHits) if (pendente.attackerId === target.id) pendente.timer += TURNO_SEGUNDOS;
 	}
-	if (ability.id === "roar") {
+	if (ability.id === "teleport") {
+		desenhoDeSuporte = attacker;
+		const dx = attacker.x - target.x, dy = attacker.y - target.y;
+		const distancia = Math.hypot(dx, dy) || 1;
+		attacker.x = clamp$1(attacker.x + (dx || 1) / distancia * 120, attacker.radius, (world.mapDef?.bounds.width ?? 1400) - attacker.radius);
+		attacker.y = clamp$1(attacker.y + dy / distancia * 120, attacker.radius, (world.mapDef?.bounds.height ?? 900) - attacker.radius);
+	}
+	if ((ability.id === "roar" || ability.id === "whirlwind") && traitDoPoke(target.poke) === "suction_cups") {
+		if (!silent) anunciarHabilidade(world, target, "suction_cups");
+	} else if (ability.id === "roar" || ability.id === "whirlwind") {
 		desenhoDeSuporte = target;
 		const dx = target.x - attacker.x, dy = target.y - attacker.y;
 		const distancia = Math.hypot(dx, dy) || 1;
@@ -152902,7 +153556,7 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 		target.y = clamp$1(target.y + dy / distancia * 100, target.radius, (world.mapDef?.bounds.height ?? 900) - target.radius);
 		target.globalCooldown = Math.max(target.globalCooldown, TURNO_SEGUNDOS);
 	}
-	const acertos = hit.acertos ?? quantidadeDeAcertos(world.rng, ability);
+	const acertos = hit.acertos ?? quantidadeDeAcertos(world.rng, ability, traitDoPoke(attacker.poke));
 	let danoFinal = 0;
 	let danoCausado = 0;
 	let houveCritico = false;
@@ -153035,6 +153689,9 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 			creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted);
 		}
 		switch (trait) {
+			case "cute_charm":
+				aplicarStatus(world.rng, attacker, "confusion", 30);
+				break;
 			case "static":
 				aplicarStatus(world.rng, attacker, "paralysis", 30);
 				break;
@@ -153193,7 +153850,7 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 			target.nightmareDot = true;
 			statusRecebeuEm = target;
 		}
-		if (GOLPES_QUE_PRENDEM.has(ability.id) && !(target.presoAte && target.presoAte > 0)) target.presoAte = PRESO_DURACAO_SEGUNDOS(world.rng);
+		if (GOLPES_QUE_PRENDEM.has(ability.id) && !(target.presoAte && target.presoAte > 0) && traitDoPoke(target.poke) !== "run_away") target.presoAte = PRESO_DURACAO_SEGUNDOS(world.rng);
 	}
 	if (ability.id === "focus_energy") {
 		attacker.estagioDeCritico = (attacker.estagioDeCritico ?? 0) + 2;
@@ -153359,6 +154016,11 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 		});
 		creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted);
 	}
+	if (danoCausado > 0) {
+		tirarEfeito(attacker, "helping_hand");
+		if (!isDead(target) && target !== attacker && ability.type && traitDoPoke(target.poke) === "color_change") target.tiposEmBatalha = [ability.type, null];
+		if (isDead(target) && temEfeito(target, "grudge") && !isDead(attacker)) attacker.cooldowns[hit.ability.id] = (attacker.cooldowns[hit.ability.id] ?? 0) + GRUDGE_RECARGA_EXTRA_S;
+	}
 	if (ability.id === "final_gambit" && danoCausado > 0 && !isDead(attacker)) {
 		const custo = Math.max(1, Math.round(attacker.poke.hp * SELF_DESTRUCT_HP_LOSS_PERCENT));
 		takeDamage(attacker, custo);
@@ -153471,7 +154133,205 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 				statusRecebeuEm = target;
 			}
 			break;
-		case "rage_powder": break;
+		case "rage_powder":
+		case "follow_me":
+			darEfeito(attacker, "follow_me", EFEITO_CURTO_S);
+			statusRecebeuEm = attacker;
+			break;
+		case "transform":
+			if (!isDead(target) && transformarEm(attacker, target)) statusRecebeuEm = attacker;
+			else if (!silent) anunciarFalhou(world, attacker);
+			break;
+		case "mimic":
+		case "sketch": {
+			const novo = target.lastUsedAbilityId;
+			if (!novo || GOLPES_FORA_DA_COPIA.has(novo) || !getAbility(novo)) {
+				if (!silent) anunciarFalhou(world, attacker);
+				break;
+			}
+			const lista = golpesDaEntidade(attacker);
+			if (!lista.includes(novo)) attacker.golpesCopiados = lista.map((id) => id === ability.id ? novo : id);
+			statusRecebeuEm = attacker;
+			break;
+		}
+		case "role_play": {
+			const copiada = traitDoPoke(target.poke);
+			if (copiada && !TRACE_NAO_COPIA.has(copiada)) {
+				trocarTraitNaLuta(attacker, copiada);
+				statusRecebeuEm = attacker;
+			}
+			break;
+		}
+		case "entrainment": {
+			const propria = traitDoPoke(attacker.poke);
+			if (propria && !isDead(target)) {
+				trocarTraitNaLuta(target, propria);
+				statusRecebeuEm = target;
+			}
+			break;
+		}
+		case "gastro_acid":
+			if (!isDead(target)) {
+				trocarTraitNaLuta(target, TRAIT_ANULADA);
+				statusRecebeuEm = target;
+			}
+			break;
+		case "worry_seed":
+			if (!isDead(target)) {
+				trocarTraitNaLuta(target, "insomnia");
+				if (target.poke.status?.tipo === "sleep") curarStatus(target, "sleep");
+				statusRecebeuEm = target;
+			}
+			break;
+		case "imprison":
+			darEfeito(attacker, "imprison", ATE_O_FIM_DA_LUTA_S);
+			statusRecebeuEm = attacker;
+			break;
+		case "reflect_type":
+			if (!isDead(target)) {
+				attacker.tiposEmBatalha = tiposEmBatalha(target, SPECIES[target.poke.speciesId]);
+				statusRecebeuEm = attacker;
+			}
+			break;
+		case "conversion": {
+			const primeiro = getAbility(golpesDaEntidade(attacker)[0] ?? "");
+			if (primeiro?.type) {
+				attacker.tiposEmBatalha = [primeiro.type, null];
+				statusRecebeuEm = attacker;
+			}
+			break;
+		}
+		case "conversion_2": {
+			const ultimo = target.lastUsedAbilityId ? getAbility(target.lastUsedAbilityId) : null;
+			const resiste = ultimo?.type ? ORDEM_DOS_TIPOS.find((t) => getEffectiveness(ultimo.type, t, null) < 1) : void 0;
+			if (resiste) {
+				attacker.tiposEmBatalha = [resiste, null];
+				statusRecebeuEm = attacker;
+			}
+			break;
+		}
+		case "camouflage":
+			attacker.tiposEmBatalha = [tipoDaCamuflagem(world.clima?.tipo ?? null), null];
+			statusRecebeuEm = attacker;
+			break;
+		case "power_split":
+			if (!isDead(target)) {
+				dividirAtributos(attacker, target, ["atkFis", "atkEsp"]);
+				statusRecebeuEm = attacker;
+			}
+			break;
+		case "guard_split":
+			if (!isDead(target)) {
+				dividirAtributos(attacker, target, ["def", "defEsp"]);
+				statusRecebeuEm = attacker;
+			}
+			break;
+		case "power_trick":
+			if (temEfeito(attacker, "power_trick")) tirarEfeito(attacker, "power_trick");
+			else darEfeito(attacker, "power_trick", ATE_O_FIM_DA_LUTA_S);
+			statusRecebeuEm = attacker;
+			break;
+		case "tailwind":
+			darEfeito(attacker, "tailwind", TAILWIND_S);
+			statusRecebeuEm = attacker;
+			break;
+		case "telekinesis":
+			darEfeito(attacker, "telekinesis", EFEITO_CURTO_S);
+			statusRecebeuEm = attacker;
+			break;
+		case "refresh":
+			if ([
+				"burn",
+				"poison",
+				"paralysis"
+			].includes(attacker.poke.status?.tipo ?? "")) {
+				curarStatus(attacker);
+				statusRecebeuEm = attacker;
+			}
+			break;
+		case "helping_hand":
+			darEfeito(attacker, "helping_hand", EFEITO_CURTO_S);
+			statusRecebeuEm = attacker;
+			break;
+		case "spotlight":
+			if (!isDead(target)) {
+				darEfeito(target, "spotlight", EFEITO_CURTO_S);
+				statusRecebeuEm = target;
+			}
+			break;
+		case "ally_switch":
+		case "spiky_shield":
+		case "quick_guard":
+		case "magic_coat":
+		case "snatch":
+		case "grudge":
+			darEfeito(attacker, ability.id, EFEITO_CURTO_S);
+			statusRecebeuEm = attacker;
+			break;
+		case "after_you":
+			for (const id of golpesDaEntidade(attacker)) {
+				const golpe = getAbility(id);
+				if (golpe && isDamagingAbility(golpe) && id !== ability.id) attacker.cooldowns[id] = 0;
+			}
+			statusRecebeuEm = attacker;
+			break;
+		case "spider_web":
+		case "block":
+		case "mean_look":
+			if (!isDead(target)) {
+				darEfeito(target, "sem_fuga", ATE_O_FIM_DA_LUTA_S);
+				statusRecebeuEm = target;
+			}
+			break;
+		case "baton_pass":
+			if (attacker.kind === "player" && attacker.estagiosFonte) {
+				world.bastao = structuredClone(attacker.estagiosFonte);
+				statusRecebeuEm = attacker;
+			}
+			break;
+		case "healing_wish":
+			if (attacker.kind === "player" && vivosNaEquipe() > 1 && !isDead(attacker)) {
+				world.desejoDeCura = true;
+				takeDamage(attacker, attacker.poke.hp);
+				creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted);
+			}
+			break;
+		case "gravity":
+		case "magic_room":
+		case "wonder_room":
+		case "water_sport":
+		case "mud_sport":
+		case "ion_deluge":
+		case "grassy_terrain":
+		case "electric_terrain":
+			darCampo(world, ability.id, EFEITO_DE_CAMPO_S);
+			statusRecebeuEm = attacker;
+			break;
+		case "trick":
+		case "switcheroo": {
+			if (isDead(target) || traitDoPoke(target.poke) === "sticky_hold") break;
+			const meu = itemNaLuta(attacker);
+			const dele = itemNaLuta(target);
+			if (meu === dele) break;
+			attacker.itemDaLuta = dele;
+			target.itemDaLuta = meu;
+			statusRecebeuEm = target;
+			break;
+		}
+		case "bestow": {
+			const meu = itemNaLuta(attacker);
+			if (!meu || itemNaLuta(target) || isDead(target)) break;
+			target.itemDaLuta = meu;
+			attacker.itemDaLuta = null;
+			statusRecebeuEm = target;
+			break;
+		}
+		case "recycle":
+			if (temEfeito(attacker, "berry_comida")) {
+				tirarEfeito(attacker, "berry_comida");
+				statusRecebeuEm = attacker;
+			}
+			break;
 		case "soak":
 			if (!isDead(target)) {
 				target.tipoForcado = "WATER";
@@ -153547,7 +154407,7 @@ var TRAIT_CLIMA = {
 function traitTemHookDeEntrada(poke) {
 	const trait = traitDoPoke(poke);
 	if (!trait) return false;
-	return TRAIT_CLIMA[trait] != null || trait === "intimidate" || trait === "trace" || trait === "download";
+	return TRAIT_CLIMA[trait] != null || trait === "intimidate" || trait === "trace" || trait === "download" || trait === "imposter" || trait === "forewarn" || trait === "anticipation" || trait === "unnerve";
 }
 var CLIMA_DE_TRAIT_TURNOS = 10;
 /**
@@ -153582,6 +154442,20 @@ function resolveEntryHook(world, self, opponent, silent) {
 			self.traitOriginal ??= self.poke.trait ?? null;
 			self.poke.trait = alvo;
 		}
+		return;
+	}
+	if (trait === "imposter") {
+		if (transformarEm(self, opponent) && !silent) anunciarHabilidade(world, self, "imposter");
+		return;
+	}
+	if (trait === "forewarn" || trait === "anticipation") {
+		darEfeito(self, trait, ATE_O_FIM_DA_LUTA_S);
+		if (!silent) anunciarHabilidade(world, self, trait);
+		return;
+	}
+	if (trait === "unnerve") {
+		darEfeito(opponent, "unnerve", ATE_O_FIM_DA_LUTA_S);
+		if (!silent) anunciarHabilidade(world, self, "unnerve");
 		return;
 	}
 	if (trait === "download") {
@@ -153647,6 +154521,7 @@ function tickEffects(world, dt) {
 * deterministica dos dois lados.
 */
 function ordenarPorPrioridade(player, engajados) {
+	if (engajados.some((e) => temEfeito(e, "follow_me"))) engajados = [...engajados.filter((e) => temEfeito(e, "follow_me")), ...engajados.filter((e) => !temEfeito(e, "follow_me"))];
 	const prioritarios = [];
 	const resto = [];
 	for (const enemy of engajados) (ehAlvoPrioritario(enemy) ? prioritarios : resto).push(enemy);
@@ -153661,6 +154536,7 @@ function updateCombat(world, dt, opts = {}) {
 		defeatedEnemyIds: [],
 		playerJustFainted: false
 	};
+	definirCampoAtual(world);
 	const defeatedEnemyIds = [];
 	let playerJustFainted = false;
 	tickCooldowns(player, dt);
@@ -154121,6 +154997,7 @@ function stepArena(world, dt, opts = {}) {
 	arena.ticks++;
 	tickClimaDeGolpe(world, dt);
 	if (world.trickRoomRestante) world.trickRoomRestante = Math.max(0, world.trickRoomRestante - dt);
+	decairCampo(world, dt);
 	if (world.countdownRemaining != null) {
 		world.countdownRemaining -= dt;
 		if (world.countdownRemaining <= 0) world.countdownRemaining = null;
@@ -154323,7 +155200,15 @@ function awardKillLoot(rng, gameState, enemy, mapDef, drops = mapDef.itemDrops, 
 		gameState.addItem(itemId, 1);
 		droppedItems.push(itemId);
 	};
-	for (const drop of drops) if (rollChance(rng, drop.chance)) creditar(drop.itemId);
+	const trait = seguraveis.trait ?? null;
+	const tabela = dropsComTrait(drops, trait);
+	for (const drop of tabela) if (rollChance(rng, drop.chance)) creditar(drop.itemId);
+	if (trait === "pickup" && tabela.length > 0 && rollChance(rng, .1)) creditar(tabela[Math.floor(nextFloat(rng) * tabela.length)].itemId);
+	if (trait === "honey_gather" && rollChance(rng, .1)) creditar(HONEY_GATHER_ITEM);
+	if (trait === "pickpocket" && rollChance(rng, .15)) {
+		const roubado = droppedItems[0] ?? tabela[0]?.itemId;
+		if (roubado) creditar(roubado);
+	}
 	if (rollChance(rng, STONE_DROP_CHANCE)) creditar(stoneItemId(species.type2 && rollChance(rng, .5) ? species.type2 : species.type));
 	if (pedraTematica && rollChance(rng, .05)) creditar(stoneItemId(pedraTematica));
 	const tm = sortearTm(enemy.poke.speciesId, rng.state);
@@ -154423,7 +155308,7 @@ function autoVendeEstaCaptura(config, poke) {
 	if (poke.isShiny) return false;
 	return config.raridades.includes(poke.rarity);
 }
-function attemptCapture(rng, gameState, defeatedPoke, ballItemId, ehProtetor = false) {
+function attemptCapture(rng, gameState, defeatedPoke, ballItemId, ehProtetor = false, multiplicadorDeCaptura = 1) {
 	const ball = getItem(ballItemId);
 	if (!ball || ball.kind !== "ball" || ball.captureRate == null) return {
 		success: false,
@@ -154434,7 +155319,7 @@ function attemptCapture(rng, gameState, defeatedPoke, ballItemId, ehProtetor = f
 		reason: "no_ball"
 	};
 	const species = SPECIES[defeatedPoke.speciesId];
-	const chance = catchChance(species.catchRate, ball.captureRate, defeatedPoke.hp, defeatedPoke.stats.hp, ehProtetor);
+	const chance = Math.min(1, catchChance(species.catchRate, ball.captureRate, defeatedPoke.hp, defeatedPoke.stats.hp, ehProtetor) * multiplicadorDeCaptura);
 	if (!rollChance(rng, chance)) return {
 		success: false,
 		reason: "roll_failed",
@@ -154474,6 +155359,19 @@ function attemptCapture(rng, gameState, defeatedPoke, ballItemId, ehProtetor = f
 		poke: newPoke,
 		ballItemId
 	};
+}
+/**
+* Bonus de captura da leva de 12/2026. Ninguem foge neste jogo, entao as
+* habilidades e golpes que "impedem a fuga" viram chance de captura maior:
+* Arena Trap e Shadow Tag do POKE ativo (+25%), Magnet Pull contra AÇO (+50%)
+* e o alvo preso por Mean Look, Block ou Spider Web (+25%). Somam.
+*/
+function bonusDeCaptura(traitDoAtivo, tiposDoAlvo, alvoPreso) {
+	let bonus = 0;
+	if (traitDoAtivo === "arena_trap" || traitDoAtivo === "shadow_tag") bonus += .25;
+	if (traitDoAtivo === "magnet_pull" && tiposDoAlvo.includes("STEEL")) bonus += .5;
+	if (alvoPreso) bonus += .25;
+	return 1 + bonus;
 }
 //#endregion
 //#region src/engine/systems/autoSystem.ts
@@ -154666,17 +155564,17 @@ function bolaDoAutoCatch(gameState, defeatedPoke) {
 	const ballId = defeatedPoke.isShiny && config.catchShinyEnabled ? config.shinyBallId : config.ballId;
 	return ballId && gameState.hasItem(ballId, 1) ? ballId : null;
 }
-function maybeAutoCatch(rng, gameState, defeatedPoke, ehProtetor = false) {
+function maybeAutoCatch(rng, gameState, defeatedPoke, ehProtetor = false, multiplicadorDeCaptura = 1) {
 	if (!gameState.autoToggles.autoCatch) return null;
 	const rule = gameState.autoCatchRules.find((r) => r.speciesId === defeatedPoke.speciesId);
 	if (rule) {
 		if (!rule.ballItemId || !gameState.hasItem(rule.ballItemId, 1)) return null;
-		return attemptCapture(rng, gameState, defeatedPoke, rule.ballItemId, ehProtetor);
+		return attemptCapture(rng, gameState, defeatedPoke, rule.ballItemId, ehProtetor, multiplicadorDeCaptura);
 	}
 	const config = gameState.autoCatchConfig;
 	const ballId = Boolean(defeatedPoke.isShiny) && config.catchShinyEnabled ? config.shinyBallId : config.ballId;
 	if (!ballId || !gameState.hasItem(ballId, 1)) return null;
-	return attemptCapture(rng, gameState, defeatedPoke, ballId, ehProtetor);
+	return attemptCapture(rng, gameState, defeatedPoke, ballId, ehProtetor, multiplicadorDeCaptura);
 }
 function comForcaDeChefe(poke) {
 	const s = poke.stats;
@@ -156397,6 +157295,11 @@ function trocarPorDesmaio(world, gameState, dt, silent) {
 	if (world.trocaEmCampo > 0) return;
 	world.trocaEmCampo = null;
 	const nextPoke = gameState.team[proximo];
+	if (player.traitOriginal !== void 0) {
+		player.poke.trait = player.traitOriginal ?? void 0;
+		player.traitOriginal = void 0;
+	}
+	limparEfeitosTemporarios(player);
 	gameState.moveTeamIndexToFront(proximo);
 	player.poke = nextPoke;
 	player.cooldowns = {};
@@ -156405,6 +157308,16 @@ function trocarPorDesmaio(world, gameState, dt, silent) {
 	player.state = "wander";
 	player.targetId = null;
 	apagarTodosOsEstagios(player);
+	if (world.bastao) {
+		player.estagiosFonte = world.bastao;
+		for (const chave of Object.keys(world.bastao)) recalcularEstagio(player, chave);
+		world.bastao = void 0;
+	}
+	if (world.desejoDeCura) {
+		heal(player, player.poke.stats.hp - player.poke.hp);
+		curarStatus(player);
+		world.desejoDeCura = false;
+	}
 	const entrada = spawnPointParaSala(world.mapDef.id, world.sala);
 	if (entrada) {
 		player.x = entrada.x;
@@ -156563,12 +157476,16 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 	gameState.updatePokeInstance(grantResult.poke.uid, () => grantResult.poke);
 	const trainerResult = grantTrainerExp(gameState.trainer, expDoTreinador);
 	gameState.setTrainer(trainerResult.trainer);
+	const traitDoAtivo = traitDoPoke(player.poke);
+	if (traitDoAtivo === "regenerator" && !isDead(player)) heal(player, Math.max(1, Math.round(player.poke.stats.hp / 8)));
+	if (traitDoAtivo === "natural_cure" && player.poke.status) curarStatus(player);
 	const loot = awardKillLoot(world.rng, gameState, enemy, world.mapDef, lootAtivo(world.sala, world.mapDef.itemDrops), pedraTematicaDaSala(world.sala), Boolean(world.salaSobAutoridade), {
 		sala: opts.offline ? null : world.sala?.chave,
 		ouro: efeitoNaMao?.ouro,
-		evento: !opts.offline
+		evento: !opts.offline,
+		trait: traitDoPoke(player.poke)
 	});
-	const captureResult = world.mapDef.noCatch || world.salaSobAutoridade ? null : maybeAutoCatch(world.rng, gameState, enemy.poke, Boolean(enemy.isProtetor));
+	const captureResult = world.mapDef.noCatch || world.salaSobAutoridade ? null : maybeAutoCatch(world.rng, gameState, enemy.poke, Boolean(enemy.isProtetor), bonusDeCaptura(traitDoAtivo, [SPECIES[enemy.poke.speciesId]?.type ?? null, SPECIES[enemy.poke.speciesId]?.type2 ?? null], (enemy.efeitosTemporarios?.sem_fuga ?? 0) > 0));
 	recordPokedexKill(gameState, enemy.poke.speciesId, Boolean(enemy.poke.isShiny));
 	const ouroDeAutoVenda = captureResult?.success && captureResult.location === "vendido" ? captureResult.vendidoPor : 0;
 	if (!silent) {
@@ -156772,6 +157689,7 @@ function stepWorld(world, dt, gameState, opts = {}) {
 	}
 	tickClimaDeGolpe(world, dt);
 	if (world.trickRoomRestante) world.trickRoomRestante = Math.max(0, world.trickRoomRestante - dt);
+	decairCampo(world, dt);
 	if (world.countdownRemaining != null) {
 		world.countdownRemaining -= dt;
 		if (world.countdownRemaining <= 0) {
@@ -156826,6 +157744,10 @@ function stepWorld(world, dt, gameState, opts = {}) {
 	atualizarLure(world, gameState, dt);
 	tickVitoriaDoDuelo(world);
 	updateMovement(world, dt);
+	world.banco = {
+		traits: gameState.team.slice(1).filter((p) => p.hp > 0).map((p) => traitDoPoke(p)).filter((t) => t != null),
+		vivos: gameState.team.filter((p) => p.hp > 0).length
+	};
 	const { defeatedEnemyIds, playerJustFainted } = updateCombat(world, dt, { silent });
 	tickAttackAnimTimers(world, dt);
 	if (!silent) updateAnimations(world, dt);
@@ -156891,7 +157813,7 @@ function stepWorld(world, dt, gameState, opts = {}) {
 			const enemy = spawnEnemyAt(world, world.mapDef, ctx, world.player, entradaDoInimigo(world.mapDef, world.sala), world.enemies);
 			aplicarHazardsAoInimigo(world.rng, world.enemyHazards, enemy);
 			world.enemies.push(enemy);
-			world.respawnTimer = world.mapDef.respawnDelay;
+			world.respawnTimer = world.mapDef.respawnDelay * fatorDeRespawnPorTrait(world.player ? traitDoPoke(world.player.poke) : null);
 		}
 	} else if (world.mapDef.sequence && aliveCount === 0 && world.sequenceIndex < world.mapDef.sequence.length - 1) {
 		world.respawnTimer = (world.respawnTimer ?? 0) - dt;

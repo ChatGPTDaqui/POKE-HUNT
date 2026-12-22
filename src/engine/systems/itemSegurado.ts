@@ -7,6 +7,7 @@ import { resolveAbilityCategory } from '@/data/abilityCategory'
 import { itemSeguravel, PROLONGAMENTO, type EfeitoSeguravel } from '@/data/itensSeguraveis'
 import { SPECIES, opcoesDeEvolucao, type PokeInstance } from '@/data/pokes'
 import type { ClimaTipo, WorldEntity } from '../types'
+import { campoAtivo } from './efeitosTemporarios'
 
 /** O efeito do item deste POKE, se a especie dele aproveita. */
 export function efeitoDoItemDoPoke(poke: PokeInstance): EfeitoSeguravel | null {
@@ -22,8 +23,12 @@ export function efeitoDoItemDoPoke(poke: PokeInstance): EfeitoSeguravel | null {
 
 /** O efeito valendo em combate: Embargo desliga o item enquanto dura. */
 export function efeitoDoItem(entity: WorldEntity): EfeitoSeguravel | null {
-  if (!entity.poke.itemSegurado || (entity.embargoRestante ?? 0) > 0) return null
-  return efeitoDoItemDoPoke(entity.poke)
+  // Trick/Switcheroo/Bestow trocam o item SO nesta luta (combatSystem#itemNaLuta).
+  const item = entity.itemDaLuta !== undefined ? entity.itemDaLuta : entity.poke.itemSegurado
+  if (!item || (entity.embargoRestante ?? 0) > 0) return null
+  // MAGIC ROOM (campo): nenhum item segurado funciona enquanto dura.
+  if (campoAtivo('magic_room')) return null
+  return efeitoDoItemDoPoke(item === entity.poke.itemSegurado ? entity.poke : { ...entity.poke, itemSegurado: item })
 }
 
 export function poderDoItem(efeito: EfeitoSeguravel | null, ability: Ability, fisico: boolean): number {

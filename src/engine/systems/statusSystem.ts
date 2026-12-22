@@ -10,6 +10,7 @@
 // nao age, mas o sono precisa continuar contando. Amarrar o tick de status ao
 // `globalCooldown` deixaria o sono eterno — o POKE nunca agiria, entao o
 // contador nunca desceria.
+import { decairEfeitos, limparEfeitosTemporarios, campoAtivo, bancoTem, temEfeito, darEfeito, tirarEfeito } from './efeitosTemporarios'
 import { nextFloat, type Rng } from '@/core/rng'
 import { SPECIES } from '@/data/pokes'
 import { TURNO_SEGUNDOS } from '@/data/abilities'
@@ -107,6 +108,7 @@ export function statusVaiPegar(
 ): boolean {
   if (alvo.imunidadeDeStatus > 0) return false
   if ((alvo.escudos?.safeguard ?? 0) > 0) return false
+  if (tipo === 'sleep' && campoAtivo('electric_terrain')) return false
   if (ehVolatil(tipo) && alvo.statusVolatil) return false
   if (traitBloqueiaStatus(alvo, tipo)) return false
   // LEAF GUARD: imune a QUALQUER status nao-volatil enquanto o sol estiver
@@ -147,6 +149,8 @@ export function aplicarStatus(
   // status que o alvo ja tinha antes de ativar o escudo — este guard so
   // impede a ENTRADA de um status daqui pra frente.
   if ((alvo.escudos?.safeguard ?? 0) > 0) return null
+  // ELECTRIC TERRAIN (campo, leva 12/2026): ninguem dorme enquanto dura.
+  if (tipo === 'sleep' && campoAtivo('electric_terrain')) return null
   // Traits de imunidade (Fase 12): Immunity/Limber/Insomnia/Vital Spirit/
   // Water Veil/Magma Armor/Own Tempo. Cada uma bloqueia so o SEU status —
   // ver TRAIT_STATUS_IMUNIDADE no topo do arquivo.
@@ -651,6 +655,7 @@ export function limparEstadoVolatil(entity: WorldEntity): void {
   entity.tipoForcado = undefined
   entity.perishCountdown = null
   entity.yawnTurnos = null
+  limparEfeitosTemporarios(entity)
 }
 
 // Dano de clima por turno (Gen3+): 1/16 do HP MAXIMO, minimo 1, pra quem nao
@@ -702,6 +707,7 @@ export interface TickDeStatus {
 export function tickStatus(rng: Rng, entity: WorldEntity, dt: number, clima: ClimaTipo | null = null): TickDeStatus {
   entity.atracaoRestante = Math.max(0, (entity.atracaoRestante ?? 0) - dt)
   entity.embargoRestante = Math.max(0, (entity.embargoRestante ?? 0) - dt)
+  decairEfeitos(entity, dt)
   if (entity.imunidadeDeStatus > 0) {
     entity.imunidadeDeStatus = Math.max(0, entity.imunidadeDeStatus - dt)
   }
@@ -929,6 +935,21 @@ export function tickStatus(rng: Rng, entity: WorldEntity, dt: number, clima: Cli
   if (entity.regenPercent) {
     heal(entity, Math.max(1, Math.round(entity.poke.stats.hp * entity.regenPercent)))
   }
+  // GRASSY TERRAIN (campo, leva 12/2026): todo mundo em campo cura 1/16 por turno.
+  if (campoAtivo('grassy_terrain') && !((entity.curaBloqueadaAte ?? 0) > 0) && entity.poke.hp > 0) {
+    heal(entity, Math.max(1, Math.round(entity.poke.stats.hp / 16)))
+  }
+  // HEALER do banco (leva 12/2026): uma reserva da equipe tem 30% de chance
+  // por turno de curar o status do POKE do jogador em campo.
+  if (entity.kind === 'player' && entity.poke.status && bancoTem('healer') && nextFloat(rng) < 0.3) {
+    curarStatus(entity)
+  }
+
+  // BERRY (leva 12/2026): uma mordida por luta. Gluttony come mais cedo (75%
+  // em vez de 50%); Unburden dobra a Velocidade depois de comer; Harvest tem
+  // 50% de chance por turno (100% no sol) de a Berry crescer de novo; Unnerve
+  // do oponente impede de comer.
+  comerBerrySePrecisar(rng, entity, clima)
 
   // ITEM SEGURAVEL de fim de turno: Leftovers e Black Sludge (que fere quem nao
   // e do tipo dela). Antes do Magic Guard, que zera o dano de turno.
@@ -1077,4 +1098,28 @@ export function consumirGolpeDosBuffs(entity: WorldEntity): void {
     mapa[stat] = lista.filter((f) => f.golpesRestantes == null || f.golpesRestantes > 0)
     recalcularEstagio(entity, stat)
   }
+}
+
+/**
+ * Berry do item segurado (leva 12/2026). Ver EfeitoSeguravel.berry: uma vez por
+ * luta, sem sair do save. O "comeu" e um efeito que dura a luta inteira e some
+ * em limparEstadoVolatil, entao a luta seguinte tem a Berry de novo.
+ */
+function comerBerrySePrecisar(rng: Rng, entity: WorldEntity, clima: ClimaTipo | null): void {
+  const trait = traitDoPoke(entity.poke)
+  if (temEfeito(entity, 'berry_comida')) {
+    if (trait === 'harvest' && (clima === 'sol' || nextFloat(rng) < 0.5)) tirarEfeito(entity, 'berry_comida')
+    return
+  }
+  if (temEfeito(entity, 'unnerve')) return
+  const berry = efeitoDoItem(entity)?.berry
+  if (!berry || entity.poke.hp <= 0) return
+  const limiar = trait === 'gluttony' && berry.limiar < 1 ? Math.max(berry.limiar, 0.75) : berry.limiar
+  const precisaCurar = berry.cura != null && entity.poke.hp <= entity.poke.stats.hp * limiar && entity.poke.hp < entity.poke.stats.hp
+  const precisaStatus = berry.curaStatus && (entity.poke.status || entity.statusVolatil)
+  if (!precisaCurar && !precisaStatus) return
+  if (precisaCurar && !((entity.curaBloqueadaAte ?? 0) > 0)) heal(entity, Math.max(1, Math.round(entity.poke.stats.hp * berry.cura!)))
+  if (precisaStatus) { curarStatus(entity); entity.statusVolatil = null }
+  darEfeito(entity, 'berry_comida', 1e6)
+  if (trait === 'unburden') darEfeito(entity, 'unburden', 1e6)
 }

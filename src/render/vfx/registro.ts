@@ -158,6 +158,9 @@ export const REGISTRO_POR_GOLPE: Record<string, EntradaDeCoreografia> = {
   ...VENTOS_POR_GOLPE,
   ...PUNHOS_PESADOS_POR_GOLPE,
 }
+// Metal Burst (leva 12/2026) ganhou dano: e o mesmo gesto do Mirror Coat — o
+// golpe recebido volta mais forte —, na pele de Aco que o tipo do golpe da.
+REGISTRO_POR_GOLPE.metal_burst = REGISTRO_POR_GOLPE.mirror_coat
 export const REGISTRO_POR_GOLPE_DE_AREA: Record<string, EntradaDeCoreografia> = {
   ...LUTA_EM_AREA_POR_GOLPE,  ...PEDRAS_EM_AREA_POR_GOLPE,  ...NEVOAS_EM_AREA_POR_GOLPE,  ...SONS_EM_AREA_POR_GOLPE,  ...LUZES_EM_AREA_POR_GOLPE,  ...EXPLOSOES_EM_AREA_POR_GOLPE,  ...ONDAS_EM_AREA_POR_GOLPE,  ...VENTOS_EM_AREA_POR_GOLPE,
   // Fogo em area no modelo do Effekseer (07/12/2026): Lava Plume saiu da familia Explosao.

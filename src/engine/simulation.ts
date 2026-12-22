@@ -24,6 +24,7 @@ import { getEncounter } from '@/data/enemies'
 import { getItem } from '@/data/items'
 import { isDamagingAbility } from '@/data/abilities'
 import { traitDoPoke } from '@/data/traits'
+import { fatorDeRespawnPorTrait } from '@/data/traitsDeHunt'
 import { getEffectiveness } from '@/data/generated/typeChart.generated'
 import { createFormulaEngine } from '@/core/formulaEngine'
 import { FORMULAS } from '@/data/generated/formulas.generated'
@@ -40,18 +41,20 @@ import { SUB_BIOMA_POR_CHAVE } from '@/data/biomas'
 import { parseEstagioIdOuEspelho, quantidadeDeSalas } from '@/data/estagios'
 import type { ProgressoPorBioma } from '@/data/progressoDeBioma'
 
-import { createPlayerEntity, createEnemyEntity, isDead, takeDamage } from './entity'
+import { createPlayerEntity, createEnemyEntity, isDead, takeDamage, heal } from './entity'
 import { createWorldEffect } from './effect'
 import { updateMovement } from './systems/movementSystem'
 import { atualizarLure } from './systems/lureSystem'
 import { updateCombat, podeDanificar, tickEffects } from './systems/combatSystem'
 import { apresentarEntrada, tickAberturaDoDuelo } from './systems/aberturaDoDuelo'
 import { tickVitoriaDoDuelo } from './systems/vitoriaDoDuelo'
-import { aplicarStatus, apagarTodosOsEstagios, limparEfeitosAoDesmaiar } from './systems/statusSystem'
+import { aplicarStatus, apagarTodosOsEstagios, limparEfeitosAoDesmaiar, curarStatus, recalcularEstagio } from './systems/statusSystem'
 import { bloqueiaAcaoSempre } from '@/data/statusEffects'
 import { climaAmbienteDaSala, climaDeAmbiente, tickClimaDeGolpe } from './systems/climaAmbiente'
 import { updateAnimations, tickAttackAnimTimers, tickCuraTimers } from './systems/animationSystem'
 import { updateAutoHeal, maybeAutoCatch, bolaDoAutoCatch, temSubstitutoDeEquipe } from './systems/autoSystem'
+import { bonusDeCaptura } from './systems/captureSystem'
+import { decairCampo, limparEfeitosTemporarios } from './systems/efeitosTemporarios'
 /** Arremesso sem resultado: quadros do comeco da tira (voo + balanco), antes de abrir. */
 import { efeitoDoItem } from './systems/itemSegurado'
 import { comForcaDeChefe } from './systems/forcaDoChefe'
@@ -993,6 +996,13 @@ function trocarPorDesmaio(world: WorldState, gameState: GameStateStore, dt: numb
   // lados (a rotacao preserva a identidade das instancias) e nao depende de
   // reler a store, que o motor headless nao tem como fazer.
   const nextPoke = gameState.team[proximo]
+  // Habilidade emprestada (Trace, Role Play, Transform...) volta pro dono
+  // ANTES de ele sair: a entidade continua, o POKE muda.
+  if (player.traitOriginal !== undefined) {
+    player.poke.trait = player.traitOriginal ?? undefined
+    player.traitOriginal = undefined
+  }
+  limparEfeitosTemporarios(player)
   gameState.moveTeamIndexToFront(proximo)
   player.poke = nextPoke
   player.cooldowns = {}
@@ -1008,6 +1018,17 @@ function trocarPorDesmaio(world: WorldState, gameState: GameStateStore, dt: numb
   // o anterior. Nos jogos, trocar zera; e o pedido era sobre mudar de ALVO, nao
   // de POKE.
   apagarTodosOsEstagios(player)
+  // BATON PASS / HEALING WISH (leva 12/2026): o que o anterior deixou pro proximo.
+  if (world.bastao) {
+    player.estagiosFonte = world.bastao
+    for (const chave of Object.keys(world.bastao) as (keyof typeof world.bastao)[]) recalcularEstagio(player, chave)
+    world.bastao = undefined
+  }
+  if (world.desejoDeCura) {
+    heal(player, player.poke.stats.hp - player.poke.hp)
+    curarStatus(player)
+    world.desejoDeCura = false
+  }
   // Entra pela BOLA AMARELA, nao no buraco onde o anterior caiu — e a mesma
   // regra que a bola verde da pro outro lado. Arte sem bola pintada nao move
   // ninguem: o substituto continua aparecendo no lugar do anterior, que e o
@@ -1400,9 +1421,16 @@ export function handleEnemyDefeated(
   const trainerResult = grantTrainerExp(gameState.trainer, expDoTreinador)
   gameState.setTrainer(trainerResult.trainer)
 
+  // REGENERATOR / NATURAL CURE (relidas, leva 12/2026): aqui o POKE so sai de
+  // campo desmaiado, entao o "ao sair" vira "ao vencer um inimigo".
+  const traitDoAtivo = traitDoPoke(player.poke)
+  if (traitDoAtivo === 'regenerator' && !isDead(player)) {
+    heal(player, Math.max(1, Math.round(player.poke.stats.hp / 8)))
+  }
+  if (traitDoAtivo === 'natural_cure' && player.poke.status) curarStatus(player)
   const loot = awardKillLoot(world.rng, gameState, enemy, world.mapDef!, lootAtivo(world.sala, world.mapDef!.itemDrops), pedraTematicaDaSala(world.sala), Boolean(world.salaSobAutoridade),
     // Item seguravel so cai jogando: o bau offline nao sorteia.
-    { sala: opts.offline ? null : world.sala?.chave, ouro: efeitoNaMao?.ouro, evento: !opts.offline })
+    { sala: opts.offline ? null : world.sala?.chave, ouro: efeitoNaMao?.ouro, evento: !opts.offline, trait: traitDoPoke(player.poke) })
   // Champion Lance (data/nightmareMaps.ts) proibe captura explicitamente —
   // seu `noCatch` e o unico lugar que isso e setado.
   //
@@ -1420,7 +1448,11 @@ export function handleEnemyDefeated(
   // reais que o flush devolve.
   const captureResult = world.mapDef!.noCatch || world.salaSobAutoridade
     ? null
-    : maybeAutoCatch(world.rng, gameState, enemy.poke, Boolean(enemy.isProtetor))
+    : maybeAutoCatch(world.rng, gameState, enemy.poke, Boolean(enemy.isProtetor), bonusDeCaptura(
+      traitDoAtivo,
+      [SPECIES[enemy.poke.speciesId]?.type ?? null, SPECIES[enemy.poke.speciesId]?.type2 ?? null],
+      (enemy.efeitosTemporarios?.sem_fuga ?? 0) > 0,
+    ))
   recordPokedexKill(gameState, enemy.poke.speciesId, Boolean(enemy.poke.isShiny))
 
   // Ouro que a auto-venda gerou neste abate. Ja esta na carteira (creditado
@@ -1774,6 +1806,7 @@ export function stepWorld(world: WorldState, dt: number, gameState: GameStateSto
   // lembrar: ao vivo, catch-up silencioso e resim da autoridade.
   tickClimaDeGolpe(world, dt)
   if (world.trickRoomRestante) world.trickRoomRestante = Math.max(0, world.trickRoomRestante - dt)
+  decairCampo(world, dt)
 
   // Contagem regressiva de intro da Champion Lance: movimento/combate/
   // respawn ficam congelados e nada nasceu ainda ate isso chegar a 0.
@@ -1912,6 +1945,12 @@ export function stepWorld(world: WorldState, dt: number, gameState: GameStateSto
   // le o mesmo `duelVencido` pra parar de vagar (ver vitoriaDoDuelo.ts).
   tickVitoriaDoDuelo(world)
   updateMovement(world, dt)
+  // O combate nao conhece a store: a equipe chega a ele por aqui (Friend
+  // Guard, Healer, Telepathy, Plus/Minus do banco, Beat Up, Baton Pass).
+  world.banco = {
+    traits: gameState.team.slice(1).filter((p) => p.hp > 0).map((p) => traitDoPoke(p)).filter((t): t is string => t != null),
+    vivos: gameState.team.filter((p) => p.hp > 0).length,
+  }
   const { defeatedEnemyIds, playerJustFainted } = updateCombat(world, dt, { silent })
   // attackAnimTimer precisa decrementar todo tick independente de `silent`
   // — MovementSystem trava movimento enquanto ele roda.
@@ -2080,7 +2119,8 @@ export function stepWorld(world: WorldState, dt: number, gameState: GameStateSto
       const enemy = spawnEnemyAt(world, world.mapDef, ctx, world.player, entradaDoInimigo(world.mapDef, world.sala), world.enemies)
       aplicarHazardsAoInimigo(world.rng, world.enemyHazards, enemy)
       world.enemies.push(enemy)
-      world.respawnTimer = world.mapDef.respawnDelay
+      // Illuminate (data/traitsDeHunt.ts): o portador ativo atrai selvagem.
+      world.respawnTimer = world.mapDef.respawnDelay * fatorDeRespawnPorTrait(world.player ? traitDoPoke(world.player.poke) : null)
     }
   } else if (world.mapDef.sequence && aliveCount === 0 && world.sequenceIndex < world.mapDef.sequence.length - 1) {
     world.respawnTimer = (world.respawnTimer ?? 0) - dt
