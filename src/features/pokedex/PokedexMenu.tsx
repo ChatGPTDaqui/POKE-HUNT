@@ -70,9 +70,8 @@ function huntsForSpecies(speciesId: string): HuntMapDef[] {
   })
 }
 
-// Mesma formula de engine/systems/pokedexSystem.ts#pokedexKillCount, so que
-// sobre o slice `pokedexKills` ja assinado por selector, em vez do store
-// inteiro: aquela versao recebe o GameStateStore completo, e chamar getState()
+// Recebe o slice `pokedexKills` ja assinado por selector, em vez do store
+// inteiro: chamar getState()
 // no meio do render leria o valor certo mas NAO re-renderizaria quando um abate
 // novo chegasse.
 function killCountFrom(kills: Record<string, PokedexKillCount>, speciesId: string, shinyOnly: boolean): number {

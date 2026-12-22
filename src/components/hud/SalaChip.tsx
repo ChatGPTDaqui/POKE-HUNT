@@ -23,19 +23,7 @@ import {
 } from '@/engine/systems/salaSystem'
 import { Explicacao, BolhaDoVerbete } from '@/components/shared/Explicacao'
 import { verbete } from '@/data/glossario'
-import type { DeviceMode } from '@/stores/uiStore'
 import { cn } from '@/lib/utils'
-
-/**
- * O chip de sala mora no trilho neste regime? (PH-272)
- *
- * Uma funcao exportada, e nao a condicao repetida nos dois lados: `StatusRail` e
- * `HudLayer` precisam concordar, e discordar aqui significa o chip aparecendo
- * DUAS vezes na tela ou nenhuma. Nenhum dos dois casos daria erro.
- */
-export function salaNoTrilho(mode: DeviceMode): boolean {
-  return mode !== 'compacto'
-}
 
 /**
  * `embutido`: versao pro trilho — sem a moldura de vidro (ele ja esta dentro de

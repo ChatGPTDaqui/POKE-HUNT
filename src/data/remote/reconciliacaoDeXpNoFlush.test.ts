@@ -41,7 +41,7 @@ beforeEach(() => {
 })
 
 describe('reconciliacao de XP no flush — treinador', () => {
-  it('nunca desce, mesmo sem resumo (recarregarEstado, so /estado)', () => {
+  it('nunca desce, mesmo sem resumo (so /estado)', () => {
     useGameStateStore.setState({ trainer: { name: 'T', level: 10, exp: 5000 } })
 
     aplicarEstadoDoServidor(estadoDoServidor({ trainer: { name: 'T', level: 9, exp: 4000 } }))

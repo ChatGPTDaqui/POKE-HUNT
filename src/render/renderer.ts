@@ -24,7 +24,10 @@ import { iniciarQuadroDeVfx } from './vfx/orcamento'
 import { novoQuadroDoPixelizador } from './vfx/pixelizador'
 import { desenharMoedasNoChao } from './vooDeRecompensa'
 import { desenharItensNoChao } from './itemNoChao'
-import { DURACAO_DO_ARREMESSO, TreinadorEmCampo, lugarNoDuelo } from './treinadorEmCampo'
+import { ALTURA_DO_BONECO, DURACAO_DO_ARREMESSO, TreinadorEmCampo, lugarNoDuelo } from './treinadorEmCampo'
+import { Passeio } from './passeio'
+import { Exploracao } from './exploracao'
+import { bloqueadoNoHospital } from '@/data/chaoDoHospital'
 import { itemIconUrl } from '@/data/sprites'
 import { LuzDeSurgimento } from './luzDeSurgimento'
 import { corpoPreparando, desenharGolpesAtrasados, desenharPreparo } from './preparoDoGolpe'
@@ -49,6 +52,15 @@ const HOSPITAL_FALLBACK = '#0d0d10'
 // zoom padrao com que a hunt desenha os mesmos elementos, entao o rotulo tem
 // ali a mesma legibilidade que tem no combate.
 const ESCALA_ROTULO_HOSPITAL = 1.5
+
+// Faixa da tela em que o pe do treinador fica no Hospital. Dentro dela a cena nao
+// se mexe; o tapete cabe nela nos formatos comuns, entao a entrada e a de sempre.
+const FAIXA_DO_TREINADOR = { x1: 0.2, x2: 0.8, y1: 0.35, y2: 0.76 }
+
+/** Quanto deslocar a cena pra `p` cair entre `min` e `max`. */
+function deslocarPraFaixa(p: number, min: number, max: number): number {
+  return p < min ? min - p : p > max ? max - p : 0
+}
 
 const ZOOM_SENSITIVITY = 0.0015
 const ZOOM_STEP = 0.1
@@ -99,6 +111,17 @@ export class Renderer {
   private readonly luzDeSurgimento = new LuzDeSurgimento()
   /** O boneco do treinador que anda atras do POKE (08/10). Um por cena. */
   readonly treinador = new TreinadorEmCampo()
+  /** O treinador andando pelo Hospital sob controle do jogador (22/12/2026). */
+  readonly passeio = new Passeio({
+    largura: CENA_HOSPITAL.largura,
+    altura: CENA_HOSPITAL.altura,
+    inicio: { x: CENA_HOSPITAL.tapete.x * CENA_HOSPITAL.largura, y: CENA_HOSPITAL.tapete.y * CENA_HOSPITAL.altura },
+    velocidade: CENA_HOSPITAL.velocidadeTreinador,
+    bloqueado: bloqueadoNoHospital,
+  })
+  private ultimoQuadroDoHospital = 0
+  /** O treinador andando pela hunt sob controle do jogador (22/12/2026). */
+  private readonly exploracao = new Exploracao()
   /** Treinador do RIVAL no duelo de PvP (09/10); fora da arena nao aparece. */
   readonly treinadorRival = new TreinadorEmCampo()
   /** Coreografia de luta do duelo (04/12/2026), so desenho. Uma por cena. */
@@ -166,11 +189,34 @@ export class Renderer {
     // de tirar o serrilhado do POKE sem mexer na proporcao dele com a cena.
     const cobrindo = Math.max(this.width / CENA_HOSPITAL.largura, this.height / CENA_HOSPITAL.altura)
     const escala = cobrindo * ZOOM_DA_CENA
+    const ox = (this.width - CENA_HOSPITAL.largura * escala) / 2
+    const oy = (this.height - CENA_HOSPITAL.altura * escala) / 2
+    // Tela estreita ou baixa corta a arte: a cena desliza so o necessario pro
+    // treinador conduzido pelo jogador nao sair da tela.
+    const f = FAIXA_DO_TREINADOR
     return {
       escala,
-      ox: (this.width - CENA_HOSPITAL.largura * escala) / 2,
-      oy: (this.height - CENA_HOSPITAL.altura * escala) / 2,
+      ox: ox + deslocarPraFaixa(ox + this.passeio.pos.x * escala, this.width * f.x1, this.width * f.x2),
+      oy: oy + deslocarPraFaixa(oy + this.passeio.pos.y * escala, this.height * f.y1, this.height * f.y2),
     }
+  }
+
+  /** Direcao segurada no teclado, valida na cena que estiver na tela. */
+  dirigir(x: number, y: number): void {
+    this.passeio.dirigir(x, y)
+    this.exploracao.dirigir(x, y)
+  }
+
+  /** Na hunt: o treinador explora ate este ponto da tela. O POKE nao muda nada. */
+  huntAndarAte(mapDef: MapDef, player: WorldEntity | null, x: number, y: number): void {
+    const camera = this._computeCamera(mapDef, player)
+    this.exploracao.irPara({ x: camera.x + x / this.zoom, y: camera.y + y / this.zoom })
+  }
+
+  /** O treinador anda ate este ponto da tela, ou ate o chao mais perto dele. */
+  hospitalAndarAte(x: number, y: number): void {
+    const { escala, ox, oy } = this._hospitalLayout()
+    if (escala > 0) this.passeio.irPara({ x: (x - ox) / escala, y: (y - oy) / escala })
   }
 
   /** Fracao da imagem -> pixel da tela. */
@@ -217,7 +263,14 @@ export class Renderer {
     ctx.fillStyle = HOSPITAL_FALLBACK
     ctx.fillRect(0, 0, this.width, this.height)
 
+    // Antes do layout: a camera acompanha a posicao deste quadro.
+    const agora = performance.now()
+    const dt = this.ultimoQuadroDoHospital ? Math.min(0.1, (agora - this.ultimoQuadroDoHospital) / 1000) : 0
+    this.ultimoQuadroDoHospital = agora
+    const andou = this.passeio.avancar(dt)
+
     const { escala, ox, oy } = this._hospitalLayout()
+    this.exploracao.cancelar()
     if (!(escala > 0)) return // canvas ainda sem tamanho (primeiro frame antes do resize)
     const fundo = readyImage(CENA_HOSPITAL.imagem)
 
@@ -229,7 +282,8 @@ export class Renderer {
     ctx.scale(escala, escala)
 
     if (fundo) ctx.drawImage(fundo, 0, 0, CENA_HOSPITAL.largura, CENA_HOSPITAL.altura)
-    this._drawHospitalTrainer(ctx, escala)
+    this._drawDestino(ctx, agora, this.passeio.destino, CENA_HOSPITAL.alturaTreinador)
+    this._drawHospitalTrainer(ctx, escala, andou, dt)
     this._drawHospitalHeal(ctx, playerEntity)
     this._drawHealLabel(ctx, nurseHovered)
 
@@ -251,15 +305,26 @@ export class Renderer {
     }
   }
 
-  private _drawHospitalTrainer(ctx: CanvasRenderingContext2D, escala: number): void {
-    const pes = {
-      x: CENA_HOSPITAL.tapete.x * CENA_HOSPITAL.largura,
-      y: CENA_HOSPITAL.tapete.y * CENA_HOSPITAL.altura,
-    }
+  /** Aro no chao onde o treinador vai parar: a resposta ao toque. */
+  private _drawDestino(ctx: CanvasRenderingContext2D, agora: number, alvo: ScreenPoint | null, alturaDoBoneco: number): void {
+    if (!alvo) return
+    const k = alturaDoBoneco / CENA_HOSPITAL.alturaTreinador
+    const pulso = (this.movimentoReduzido ? 1 : 0.85 + 0.15 * Math.sin(agora / 120)) * k
+    ctx.save()
+    ctx.lineWidth = 6 * k
+    ctx.strokeStyle = 'rgba(255, 243, 212, 0.9)'
+    ctx.beginPath()
+    ctx.ellipse(alvo.x, alvo.y, 34 * pulso, 14 * pulso, 0, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  private _drawHospitalTrainer(ctx: CanvasRenderingContext2D, escala: number, andou: number, dt: number): void {
     // Hospital é apresentação, nunca troca a entidade usada para curar/equipar.
     // Limpar o rastro evita carregar coordenadas da hunt para o saguão e vice-versa.
     this.ultimoQuadro = 0
-    this.treinador.parado(pes, { x: 0, y: 1 }, 0)
+    const { pos, olhando } = this.passeio
+    this.treinador.conduzir(pos, olhando, andou * (ALTURA_DO_BONECO / CENA_HOSPITAL.alturaTreinador), dt)
     this.treinador.desenhar(ctx, CENA_HOSPITAL.alturaTreinador, ESCALA_ROTULO_HOSPITAL / escala)
   }
 
@@ -296,6 +361,8 @@ export class Renderer {
   }
 
   renderMap(mapDef: MapDef, world: WorldState): void {
+    // A proxima ida ao Hospital comeca no tapete.
+    if (this.ultimoQuadroDoHospital) { this.passeio.reiniciar(); this.ultimoQuadroDoHospital = 0 }
     this.curaNoCentro = null // nada da confirmação da enfermeira atravessa a hunt
     const ctx = this.ctx
     this.clear()
@@ -317,6 +384,31 @@ export class Renderer {
     iniciarQuadroDeVfx()
     novoQuadroDoPixelizador()
 
+    // O treinador anda ANTES da camera: na exploracao e ele quem ela acompanha, e
+    // com a posicao do quadro anterior o boneco tremeria na tela.
+    const agora = typeof performance !== 'undefined' ? performance.now() : 0
+    const dtReal = this.ultimoQuadro ? (agora - this.ultimoQuadro) / 1000 : 0
+    const dtDoTreinador = Math.min(0.1, dtReal)
+    this.ultimoQuadro = agora
+    const arena = world.arena
+    // Duelo fora da arena (Campeao Lance, 04/12/2026): o treinador tambem fica
+    // parado atras da bola do proprio lado, olhando o duelo, em vez de seguir o
+    // POKE pela arena inteira. Sem bola pintada, segue como na hunt.
+    const lugaresDoDuelo = arena
+      ? { meu: arena.meuSpawn, dele: arena.rivalSpawn }
+      : lugaresDaBolaNoDuelo(mapDef, world.sala)
+    const fundo = backgroundParaSala(mapDef, world.sala)
+    if (lugaresDoDuelo) this.exploracao.cancelar()
+    else {
+      const { width: largura, height: altura } = mapDef.bounds
+      const conduzido = this.exploracao.atualizar(this.treinador, world.player, {
+        chave: `${mapDef.id}|${fundo.image}`, largura, altura,
+        // Grade antiga deixa passar fora do mapa; o treinador nao sai da arte.
+        bloqueado: (x, y) => x < 0 || y < 0 || x >= largura || y >= altura || isCellBlocked(mapDef, x, y),
+      }, dtDoTreinador, dtReal)
+      if (!conduzido) this.treinador.atualizar(world.player, dtDoTreinador, (x, y) => isCellBlocked(mapDef, x, y))
+    }
+
     const camera = this._computeCamera(mapDef, world.player)
     if (emDuelo && !this.movimentoReduzido) {
       // Tranco curto no sentido do golpe nos impactos fortes (forte, critico, KO).
@@ -328,7 +420,6 @@ export class Renderer {
     ctx.scale(this.zoom, this.zoom)
     ctx.translate(-camera.x, -camera.y)
 
-    const fundo = backgroundParaSala(mapDef, world.sala)
     const janela = { x: camera.x, y: camera.y, w: this.width / this.zoom, h: this.height / this.zoom }
 
     drawMapBackground(
@@ -379,6 +470,7 @@ export class Renderer {
     desenharMoedasNoChao(ctx)
     // Itens do abate (11/10): mesmo chao, depois das moedas pra o item ficar por cima delas.
     desenharItensNoChao(ctx)
+    this._drawDestino(ctx, agora, this.exploracao.destino, ALTURA_DO_BONECO)
 
     // PH-236: tipo do protetor (Guardian/Lord) vem da sala, nao da entidade
     // — `entity.isProtetor` so marca QUE e protetor. Resolvido uma vez por
@@ -394,16 +486,6 @@ export class Renderer {
     // proprio lado, olhando um pro outro, como nos jogos — nao seguem o POKE.
     // Desenhados antes de todos os corpos: o duelo acontece entre eles, e o
     // corpo do POKE tem prioridade visual (drawCorpoPorCima).
-    const agora = typeof performance !== 'undefined' ? performance.now() : 0
-    const dtDoTreinador = this.ultimoQuadro ? Math.min(0.1, (agora - this.ultimoQuadro) / 1000) : 0
-    this.ultimoQuadro = agora
-    const arena = world.arena
-    // Duelo fora da arena (Campeao Lance, 04/12/2026): o treinador tambem fica
-    // parado atras da bola do proprio lado, olhando o duelo, em vez de seguir o
-    // POKE pela arena inteira. Sem bola pintada, segue como na hunt.
-    const lugaresDoDuelo = arena
-      ? { meu: arena.meuSpawn, dele: arena.rivalSpawn }
-      : lugaresDaBolaNoDuelo(mapDef, world.sala)
     if (lugaresDoDuelo) {
       const meu = lugarNoDuelo(lugaresDoDuelo.meu, lugaresDoDuelo.dele)
       this.treinador.parado(meu.pe, meu.olhando, dtDoTreinador)
@@ -415,8 +497,6 @@ export class Renderer {
       }
       for (const t of treinadores.sort((a, b) => a.pe!.y - b.pe!.y)) t.desenhar(ctx)
     } else {
-      const mapa = world.mapDef
-      this.treinador.atualizar(world.player, dtDoTreinador, mapa ? (x, y) => isCellBlocked(mapa, x, y) : undefined)
       // ARREMESSO (29/10/2026): o treinador joga a Pokebola de captura. O efeito
       // da captura espera `delay` segundos antes de aparecer; o gesto comeca
       // DURACAO_DO_ARREMESSO antes disso, pra a bola chegar no POKE quando a
@@ -425,6 +505,8 @@ export class Renderer {
         if (ef.type !== 'captureAnim' || this.arremessosFeitos.has(ef.id)) continue
         if (ef.age < ef.delay - DURACAO_DO_ARREMESSO || ef.age >= ef.delay) continue
         this.arremessosFeitos.add(ef.id)
+        // Explorando ou voltando ele esta longe: a captura toca sem o gesto dele.
+        if (this.exploracao.ativa || this.treinador.voltando) continue
         this.treinador.arremessar(
           { x: ef.targetX ?? ef.x, y: (ef.targetY ?? ef.y) - 10 },
           ef.ballItemId ? itemIconUrl(ef.ballItemId) : null,
@@ -585,8 +667,9 @@ export class Renderer {
   }
 
   private _computeCamera(mapDef: MapDef, player: WorldEntity | null): ScreenPoint {
-    const px = player ? player.x : mapDef.bounds.width / 2
-    const py = player ? player.y : mapDef.bounds.height / 2
+    const foco = player ? this.exploracao.foco(player, this.treinador) : null
+    const px = foco ? foco.x : mapDef.bounds.width / 2
+    const py = foco ? foco.y : mapDef.bounds.height / 2
     return { x: px - this.width / 2 / this.zoom, y: py - (this.height * PLAYER_ANCHOR_Y) / this.zoom }
   }
 

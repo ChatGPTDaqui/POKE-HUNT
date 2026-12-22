@@ -245,7 +245,6 @@ export interface MapDataEntry {
   enemyPool: string[]
   itemDrops: MapItemDrop[]
 }
-export type MapsData = Record<string, MapDataEntry>
 
 export interface EncounterDataEntry {
   id: string
@@ -256,7 +255,6 @@ export interface EncounterDataEntry {
   wanderRadius: number
   weight: number
 }
-export type EncountersData = Record<string, EncounterDataEntry>
 
 // Escritos por `scripts/gerar-subbiomas.mjs` (tambem fora do pipeline da
 // planilha — cruza as pools do PokeRogue com o nosso catalogo).

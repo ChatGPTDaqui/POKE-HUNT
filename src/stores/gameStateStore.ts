@@ -203,52 +203,6 @@ aoFalharSave((mensagem) => {
     )
 })
 
-// O adaptador de localStorage foi substituido pelo `postgresStorage`. O que
-// sobra do localStorage e SO leitura: quem ja jogava antes do login existir
-// tem um save real gravado neste formato ({version, data, savedAt}, a mesma
-// chave que o js/core/SaveManager.js do vanilla usava), e ele precisa ser
-// importado pra conta no primeiro acesso — senao o jogador "perde" o
-// progresso ao criar conta.
-export interface SaveLocalLegado {
-  data: GameStateData
-  savedAt: number | null
-}
-
-export function lerSaveLocalLegado(): SaveLocalLegado | null {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY)
-    if (!raw) return null
-    const payload = JSON.parse(raw) as { version: number; data: GameStateData; savedAt?: number }
-    if (payload.version !== SAVE_VERSION) return null
-    if (!payload.data || !Array.isArray(payload.data.team)) return null
-    return { data: payload.data, savedAt: payload.savedAt ?? null }
-  } catch {
-    return null
-  }
-}
-
-// Nao apaga o save local depois de importar: se algo der errado no meio da
-// importacao, ele e a unica copia do progresso. Marca como importado, e a
-// tela de importacao usa isso pra nao oferecer de novo.
-const CHAVE_IMPORTADO = `${SAVE_KEY}:importado`
-
-export function marcarSaveLegadoImportado(): void {
-  try {
-    localStorage.setItem(CHAVE_IMPORTADO, new Date().toISOString())
-  } catch {
-    // localStorage bloqueado — a importacao seria oferecida de novo, o que e
-    // chato mas nao destrutivo (a tela deixa recusar).
-  }
-}
-
-export function saveLegadoJaImportado(): boolean {
-  try {
-    return localStorage.getItem(CHAVE_IMPORTADO) != null
-  } catch {
-    return false
-  }
-}
-
 // Escreve o save AGORA, sem esperar uma mudanca de estado disparar o
 // `persist`. Necessario nos pontos de saida da pagina: navegadores mobile
 // matam uma aba em segundo plano sem nunca disparar `beforeunload`, e
@@ -263,8 +217,7 @@ export function forceSave(): boolean {
   // falha pelo callback de `gameStatePersistence`, nao pelo retorno.
   //
   // O `true` aqui significa "flush disparado", nao "gravado" — diferente do
-  // tempo do localStorage, onde os dois eram a mesma coisa. Para o ponto onde
-  // isso importa de verdade (pagina fechando), ver `flushPlayerRowOnUnload`.
+  // tempo do localStorage, onde os dois eram a mesma coisa.
   void flushAgora()
   return true
 }

@@ -13,6 +13,16 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.45',
+    date: '2026-12-22',
+    title: 'Ande pelo Hospital e pelas caçadas',
+    highlights: [
+      'No Hospital, toque no chão para o treinador andar até lá. No teclado, use WASD ou as setas.',
+      'Na caçada, também dá para explorar o mapa com o treinador. Seu POKE continua caçando, e depois de 3 segundos parado o treinador volta para perto dele.',
+      'Para curar, continue tocando na enfermeira de qualquer lugar da sala.',
+    ],
+  },
+  {
     version: '9.44',
     date: '2026-12-21',
     title: 'Todas as habilidades e quase todos os golpes funcionam',

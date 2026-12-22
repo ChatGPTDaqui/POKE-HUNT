@@ -43,8 +43,3 @@ export function evolutionStage(speciesId: string): number {
   CACHE[speciesId] = estagio
   return estagio
 }
-
-/** "Pokemon de 3a evolucao" no sentido do jogador: o fim de uma cadeia de tres. */
-export function isTerceiraEvolucao(speciesId: string): boolean {
-  return evolutionStage(speciesId) >= 3
-}

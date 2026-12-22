@@ -37,7 +37,7 @@
 *.ico binary
 # `.svg` fica de FORA desta lista de proposito: e XML, e texto. Marcado como
 # `binary` ele para de ser normalizado, e o `git add --renormalize` gravaria no
-# repositorio o CRLF do disco — `public/icons.svg` engordava 24 bytes,
+# repositorio o CRLF do disco — um SVG engordava
 # exatamente uma linha a mais de `\r` por linha do arquivo. Ele cai na regra
 # `* text=auto eol=lf` la de cima, que e o certo.
 *.mp3 binary

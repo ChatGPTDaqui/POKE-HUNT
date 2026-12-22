@@ -380,35 +380,3 @@ export async function savePlayerState(userId: string, state: GameStateData): Pro
     reserva: conhecido?.reserva ? new Set(state.bagPokes.map((p) => p.uid)) : null,
   })
 }
-
-// Ultima tentativa de gravar quando a pagina esta fechando.
-//
-// `savePlayerState` nao serve aqui: sao ~5 requests sequenciais e o navegador
-// mata a pagina antes de terminarem. Este flush escreve UMA request, so a
-// linha de `players` (ouro, treinador, hunt atual, perfStats) e com
-// `keepalive: true`, que e o unico modo de uma request sobreviver ao unload.
-// (`navigator.sendBeacon` nao serve: nao aceita header customizado, e o
-// Supabase exige `Authorization`.)
-//
-// O que NAO cabe aqui — HP do POKE em campo, capturas recentes — fica por
-// conta do debounce periodico. E uma perda possivel de poucos segundos no
-// pior caso, o mesmo risco que o save a cada 10s do jogo vanilla ja tinha.
-export function flushPlayerRowOnUnload(userId: string, state: GameStateData, accessToken: string): void {
-  const url = import.meta.env.VITE_SUPABASE_URL
-  const anon = import.meta.env.VITE_SUPABASE_ANON_KEY
-  try {
-    void fetch(`${url}/rest/v1/players?user_id=eq.${userId}`, {
-      method: 'PATCH',
-      keepalive: true,
-      headers: {
-        apikey: anon,
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-        Prefer: 'return=minimal',
-      },
-      body: JSON.stringify(gameStateToPlayerRow(userId, state)),
-    })
-  } catch {
-    // Pagina fechando: nao ha como reportar nem repetir.
-  }
-}

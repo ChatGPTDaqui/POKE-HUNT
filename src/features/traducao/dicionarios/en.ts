@@ -5676,6 +5676,10 @@ const EN: Dicionario = {
   "Troca de lugar num piscar: o próximo golpe de alvo único que vier nos próximos três turnos passa no vazio.": "Switches places in a blink: the next single-target move within the next three turns hits empty air.",
   "A equipe inteira ajuda: # de poder por POKE vivo da equipe.": "The whole team helps: # power per living team POKE.",
   "Cede a vez e volta logo: zera a recarga dos próprios golpes de dano.": "Gives way and comes right back: resets the recharge of its own damaging moves.",
+  "Ande pelo Hospital e pelas caçadas": "Walk around the Hospital and the hunts",
+  "Na caçada, também dá para explorar o mapa com o treinador. Seu POKE continua caçando, e depois de 3 segundos parado o treinador volta para perto dele.": "On hunts, you can also explore the map with your trainer. Your POKE keeps hunting, and after standing still for 3 seconds the trainer walks back to it.",
+  "No Hospital, toque no chão para o treinador andar até lá. No teclado, use WASD ou as setas.": "In the Hospital, tap the floor and your trainer walks there. On a keyboard, use WASD or the arrow keys.",
+  "Para curar, continue tocando na enfermeira de qualquer lugar da sala.": "To heal, keep tapping the nurse from anywhere in the room.",
 }
 
 export default EN

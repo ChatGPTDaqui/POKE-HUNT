@@ -109,26 +109,6 @@ export async function nomeDoTreinador(userId: string): Promise<string | null> {
   return data?.trainer_name ?? null
 }
 
-export async function abrirPvp(convidadoId: string, meuPoke: PokeInstance): Promise<SessaoPvp> {
-  const { data, error } = await db.rpc('abrir_pvp', {
-    p_convidado_id: convidadoId,
-    p_pokemon_id: meuPoke.uid,
-    p_poke: meuPoke,
-  })
-  falhou(error)
-  return daLinha(data as LinhaPvp)
-}
-
-export async function aceitarPvp(sessaoId: string, meuPoke: PokeInstance): Promise<SessaoPvp> {
-  const { data, error } = await db.rpc('aceitar_pvp', {
-    p_sessao_id: sessaoId,
-    p_pokemon_id: meuPoke.uid,
-    p_poke: meuPoke,
-  })
-  falhou(error)
-  return daLinha(data as LinhaPvp)
-}
-
 // Amistoso com time completo (PH-531): anfitriao convida com o proprio time
 // de PvP salvo (aba Build); convidado aceita com o array explicito que
 // escolheu no client (time atual de aventura ou o salvo de PvP).
@@ -146,15 +126,6 @@ export async function aceitarPvpTime(sessaoId: string, pokemonIds: string[]): Pr
 
 export async function encerrarPvp(sessaoId: string): Promise<SessaoPvp> {
   const { data, error } = await db.rpc('encerrar_pvp', { p_sessao_id: sessaoId })
-  falhou(error)
-  return daLinha(data as LinhaPvp)
-}
-
-export async function registrarResultadoPvp(sessaoId: string, vencedorId: string | null): Promise<SessaoPvp> {
-  const { data, error } = await db.rpc('registrar_resultado_pvp', {
-    p_sessao_id: sessaoId,
-    p_vencedor_id: vencedorId,
-  })
   falhou(error)
   return daLinha(data as LinhaPvp)
 }

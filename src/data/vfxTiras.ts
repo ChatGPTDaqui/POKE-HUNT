@@ -1,8 +1,6 @@
 // Arte de efeito em TIRA — um arquivo por assunto, quadros ja montados lado a
 // lado. Substitui os dois lotes anteriores de impacto por tipo elemental —
 // PNG solto por quadro e um GIF por tipo —, cujos modulos foram REMOVIDOS.
-// A arte deles continua em disco (assets/move-vfx/<tipo>/ e
-// assets/move-vfx-gif/) sem nenhum consumidor: e sobra, nao fallback.
 //
 // POR QUE TIRA E NAO PNG SOLTO POR QUADRO
 //

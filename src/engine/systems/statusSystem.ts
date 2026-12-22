@@ -79,14 +79,6 @@ export function imobilizadoPorStatus(entity: WorldEntity): boolean {
   return imobiliza(entity.poke.status?.tipo)
 }
 
-export function statusAtivos(entity: WorldEntity): StatusAtivo[] {
-  const saida: StatusAtivo[] = []
-  const nv = statusNaoVolatil(entity)
-  if (nv) saida.push(nv)
-  if (entity.statusVolatil) saida.push(entity.statusVolatil)
-  return saida
-}
-
 /**
  * Vale a pena tentar este status neste alvo AGORA?
  *
