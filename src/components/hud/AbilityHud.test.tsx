@@ -184,4 +184,12 @@ describe('botao Tatica', () => {
     render(<AbilityHud />)
     expect(screen.queryByRole('button', { name: 'Tática' })).toBeNull()
   })
+
+  it('nao aparece no duelo: ali vale a escolha da equipe', () => {
+    emCampo(['growl', 'ember'])
+    useWorldStore.setState({ arena: {} as never })
+    render(<AbilityHud />)
+    expect(screen.queryByRole('button', { name: 'Tática' })).toBeNull()
+    useWorldStore.setState({ arena: null })
+  })
 })
