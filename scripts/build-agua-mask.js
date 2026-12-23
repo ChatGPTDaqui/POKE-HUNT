@@ -75,6 +75,7 @@ const path = require('path')
 const jpeg = require('jpeg-js')
 const { decodePng } = require('./lib/png')
 const { encodePng } = require('./lib/png-encode')
+const { lerColisaoPorArte } = require('./lib/colisao-gerada.js')
 
 const RAIZ = path.join(__dirname, '..')
 const DIR_REFS = path.join(RAIZ, 'scripts', 'agua-refs')
@@ -240,13 +241,6 @@ function lerArtesDeAgua() {
   return artes
 }
 
-/** Lê `COLISAO_POR_ARTE` do .ts gerado sem precisar compilar TypeScript. */
-function lerColisao() {
-  const fonte = fs.readFileSync(COLISAO, 'utf8')
-  const inicio = fonte.indexOf('= {', fonte.indexOf('COLISAO_POR_ARTE'))
-  return JSON.parse(fonte.slice(inicio + 2).replace(/;\s*$/, ''))
-}
-
 function nomeBase(arte) {
   return path.basename(arte).replace(/\.(jpg|png)$/i, '')
 }
@@ -398,7 +392,7 @@ function main() {
   const comDebug = process.argv.includes('--debug')
   const soRascunho = process.argv.includes('--rascunho')
 
-  const colisao = lerColisao()
+  const colisao = lerColisaoPorArte(COLISAO)
   const artesDeAgua = [...lerArtesDeAgua()]
   const saida = {}
   const linhas = []

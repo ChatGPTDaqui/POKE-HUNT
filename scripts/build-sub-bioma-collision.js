@@ -382,6 +382,15 @@ const RED_CELL_RATIO = 0.5;
 // `PINK_RATIO` no ambiente sobrescreve, so pra repetir essa medicao.
 const PINK_CELL_RATIO = Number(process.env.PINK_RATIO || 0.6);
 
+// Obstaculo DECLARADO (colisao-pelo-chao/aplicar-formas.cjs pinta esta cor
+// exata). Tem limiar proprio: pedra do tamanho de uma celula que cai na quina
+// entre quatro cobre so 25% de cada uma, e pela regra da tinta rosa nenhuma
+// delas bloqueava — a pedra ficava atravessavel conforme o alinhamento.
+function isObstaculoDeclarado(r, g, b) {
+  return r === 20 && g === 0 && b === 40;
+}
+const OBSTACULO_CELL_RATIO = 0.32;
+
 const refDir = path.join(__dirname, 'body-block-refs');
 const bgDir = path.join(__dirname, '..', 'assets', 'hunt-backgrounds');
 const outFile = path.join(__dirname, '..', 'src', 'data', 'generated', 'subBiomaCollision.generated.ts');
@@ -397,7 +406,7 @@ const outFile = path.join(__dirname, '..', 'src', 'data', 'generated', 'subBioma
 // cada um seria exatamente o tipo de passo que se esquece — e o esquecimento
 // falha em silencio (o circulo fica na imagem, ignorado, e ninguem percebe).
 const MANIFESTO = {
-  'abismo.png': { bg: 'abyss.jpg', modo: 'vermelho_bloqueia' },
+  'abismo.png': { bg: 'abyss.jpg', modo: 'rosa_anda' },
   'meadow.png': { bg: 'meadow.jpg', modo: 'rosa_anda' },
   'desert.png': { bg: 'desert.jpg', modo: 'rosa_anda' },
   'badlands.png': { bg: 'badlands.jpg', modo: 'rosa_anda' },
@@ -673,7 +682,7 @@ for (const [refFile, { bg, modo, duelo }] of Object.entries(MANIFESTO)) {
   for (let row = 0; row < rows; row++) {
     let line = '';
     for (let col = 0; col < cols; col++) {
-      let matchSamples = 0, samples = 0;
+      let matchSamples = 0, samples = 0, obstaculo = 0;
       for (let sy = 0; sy < SAMPLE_STRIDE; sy++) {
         for (let sx = 0; sx < SAMPLE_STRIDE; sx++) {
           const wx = col * CELL_SIZE + ((sx + 0.5) / SAMPLE_STRIDE) * CELL_SIZE;
@@ -690,6 +699,7 @@ for (const [refFile, { bg, modo, duelo }] of Object.entries(MANIFESTO)) {
           }
           const idx = (iy * width + ix) * 4;
           const r = rgba[idx], g = rgba[idx + 1], b = rgba[idx + 2], alpha = rgba[idx + 3];
+          if (isObstaculoDeclarado(r, g, b)) obstaculo++;
           if (modo === 'rosa_anda') {
             if (alpha >= 10 && (isPink(r, g, b) || isMarcador(r, g, b))) matchSamples++;
           } else if (alpha < 10 || isRed(r, g, b)) {
@@ -698,7 +708,8 @@ for (const [refFile, { bg, modo, duelo }] of Object.entries(MANIFESTO)) {
         }
       }
       const ratio = samples > 0 ? matchSamples / samples : 0;
-      const walkable = modo === 'rosa_anda' ? ratio >= PINK_CELL_RATIO : ratio < RED_CELL_RATIO;
+      const walkable = obstaculo / samples < OBSTACULO_CELL_RATIO
+        && (modo === 'rosa_anda' ? ratio >= PINK_CELL_RATIO : ratio < RED_CELL_RATIO);
       if (walkable) walkableCount++;
       line += walkable ? '0' : '1';
     }
