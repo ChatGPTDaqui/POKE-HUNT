@@ -15,7 +15,7 @@ export const TOPICOS_DO_PVP: { titulo: string; texto: string }[] = [
   },
   {
     titulo: 'Sua defesa',
-    texto: 'Monte e ative um time de defesa na aba Equipe PvP. Sem ele você não aparece como alvo. Quando alguém ataca, a defesa luta sozinha, mesmo com você fora do jogo.',
+    texto: 'Monte e ative um time de defesa na aba Equipe PvP. Sem ele, quem defende é o seu time de ataque ativo. Quando alguém ataca, a defesa luta sozinha, mesmo com você fora do jogo.',
   },
   {
     titulo: 'Equipe PvP',

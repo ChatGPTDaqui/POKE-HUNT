@@ -13,13 +13,16 @@ import { useState } from 'react'
 
 import { ATLAS_DOS_BIOMAS, type FichaDoBioma, type FichaDoSubBioma } from '@/data/atlasDosBiomas'
 import { CHANCE_DE_SALA_ESPECIAL, CHANCE_DA_PEDRA_TEMATICA } from '@/data/biomas'
+import { CHANCE_DROP_TM } from '@/data/maquinas'
+import { CHANCE_DE_STONE } from '@/data/ofertaDeStone'
 import { ESTAGIOS_POR_BIOMA, niveisDoEstagio } from '@/data/estagios'
-import { getItem } from '@/data/items'
+import { dropsDoLugar } from '@/data/fichaDeDrops'
 import { SPECIES } from '@/data/pokes'
 import { colorForType } from '@/data/typeColors'
 import { APARENCIA } from '@/components/hud/ClimaChip'
 import { PokeSwatch } from '@/components/shared/PokeSwatch'
 import { TypeChip } from '@/components/shared/TypeChip'
+import { DropsDoLugar } from './DropsDoLugar'
 import { WikiCard } from './WikiCard'
 
 // Uma cor por posicao do sub-bioma no bioma. Distintas entre si e legiveis no
@@ -54,10 +57,6 @@ function Climas({ climas }: { climas: FichaDoSubBioma['climas'] }) {
       })}
     </span>
   )
-}
-
-function Itens({ itens }: { itens: string[] }) {
-  return <span>{itens.map((id) => getItem(id)?.name ?? id).join(' · ')}</span>
 }
 
 function Rostos({ especies, destaque = [] }: { especies: readonly string[]; destaque?: readonly string[] }) {
@@ -130,7 +129,7 @@ function CartaoDoSubBioma({ ficha, cor }: { ficha: FichaDoSubBioma; cor: string 
       </div>
       <div className="mt-[.35em] flex flex-col gap-[.3em] text-[.8em]">
         <div><span className="text-menu-muted">Clima: </span><Climas climas={ficha.climas} /></div>
-        <div><span className="text-menu-muted">Itens: </span><Itens itens={ficha.itens} /></div>
+        <div><span className="text-menu-muted">Itens: </span><DropsDoLugar drops={dropsDoLugar(ficha.sub)} /></div>
         <div>
           <div className="mb-[.15em] text-menu-muted">Mais comuns no auge:</div>
           <Rostos especies={ficha.destaques} />
@@ -166,7 +165,7 @@ function SalasEspeciais({ ficha }: { ficha: FichaDoBioma }) {
               </div>
             )}
             <div><span className="text-menu-muted">Clima: </span><Climas climas={e.climas} /></div>
-            <div><span className="text-menu-muted">Itens: </span><Itens itens={e.itens} /></div>
+            <div><span className="text-menu-muted">Itens: </span><DropsDoLugar drops={dropsDoLugar(e.sala)} /></div>
             <div>
               <div className="mb-[.15em] text-menu-muted">
                 Quem aparece{e.exclusivas.length > 0 ? ' (em dourado: só existe nesta sala)' : ''}:
@@ -202,6 +201,9 @@ export function BiomasTab() {
         tem <b>{pct(CHANCE_DE_SALA_ESPECIAL)}</b> de chance de cair numa delas (nunca na primeira sala da
         caçada). Nelas cada vitória pode soltar uma <b>Pedra extra</b> do tipo do lugar
         ({pct(CHANCE_DA_PEDRA_TEMATICA)} a mais), e alguns Pokémon só existem lá.
+        <br />
+        <br />
+        {`Passe a seta (ou toque) em um item para ver a chance por vitória e os lugares em que ele cai mais. Em qualquer lugar, todo POKE derrotado tem ${pct(CHANCE_DE_STONE)} de chance de soltar uma Pedra de um tipo dele e ${CHANCE_DROP_TM * 100}% de soltar uma TM que ele aprende.`}
       </WikiCard>
 
       <div className="flex flex-wrap gap-[.35em]">

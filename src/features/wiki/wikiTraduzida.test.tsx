@@ -12,7 +12,7 @@ vi.mock('@/components/shared/IconeDeItemNaGrade', () => ({ IconeDeItemNaGrade: (
 afterEach(cleanup)
 
 const ABAS = [
-  ['Começando'], ['Mundo', 'Como funciona'],
+  ['Começando'], ['Mundo', 'Como funciona'], ['Mundo', 'Biomas e sub-biomas'],
   ['Combate', 'Tipos'], ['Combate', 'Em campo'], ['Combate', 'Dano'], ['Combate', 'Status'], ['Combate', 'Natureza'],
   ['Progresso', 'Progressão'], ['Progresso', 'Raridade e Shiny'], ['Jogadores'],
 ]

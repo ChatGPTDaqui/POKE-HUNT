@@ -14,6 +14,8 @@ import type { Confronto } from './TelaDeConfronto'
 export interface EstadoRankeado {
   rank: pvpRpc.RankPvp | null
   defesa: pvpRpc.PresetPvp | null
+  /** Time de ataque ativo: defende quem nao tem defesa (mesma regra do servidor). */
+  ataque: pvpRpc.PresetPvp | null
   defesasRecentes: pvpRpc.HistoricoPvp[]
   /** null enquanto carrega ou se o servidor ainda não tem temporadas. */
   temporada: pvpRpc.TemporadaPvp | null
@@ -36,6 +38,7 @@ export function usePvpRanked({ msDoConfronto = MS_DO_CONFRONTO }: { msDoConfront
   const meuId = useAuthStore((s) => s.user?.id ?? null)
   const [rank, setRank] = useState<pvpRpc.RankPvp | null>(null)
   const [defesa, setDefesa] = useState<pvpRpc.PresetPvp | null>(null)
+  const [ataque, setAtaque] = useState<pvpRpc.PresetPvp | null>(null)
   const [defesasRecentes, setDefesasRecentes] = useState<pvpRpc.HistoricoPvp[]>([])
   const [temporada, setTemporada] = useState<pvpRpc.TemporadaPvp | null>(null)
   const [carregando, setCarregando] = useState(true)
@@ -56,6 +59,7 @@ export function usePvpRanked({ msDoConfronto = MS_DO_CONFRONTO }: { msDoConfront
       setTemporada(t)
       setRank(r)
       setDefesa(presets.find((p) => p.tipo === 'defesa' && p.ativo) ?? null)
+      setAtaque(presets.find((p) => p.tipo === 'ataque' && p.ativo) ?? null)
       setDefesasRecentes(hist
         .filter((h) => h.modo === 'ranqueado' && h.convidadoId === meuId)
         .slice(0, DEFESAS_NO_CARTAO))
@@ -119,6 +123,7 @@ export function usePvpRanked({ msDoConfronto = MS_DO_CONFRONTO }: { msDoConfront
     temporada,
     equiparMoldura,
     defesa,
+    ataque,
     defesasRecentes,
     carregando,
     atacando,
