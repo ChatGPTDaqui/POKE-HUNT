@@ -14,6 +14,15 @@ export interface Post {
 
 export const POSTS: Post[] = [
   {
+    slug: 'melhores-jogos-idle-de-pokemon',
+    titulo: 'Melhores jogos idle de Pokémon no navegador em 2026',
+    descricao:
+      'Seis jogos idle de Pokémon grátis para navegador comparados: progresso com o jogo fechado, multiplayer, idiomas e o que a loja de cada um vende.',
+    data: '2026-12-23',
+    sprite: 'eevee',
+    resumo: 'Seis jogos de fãs lado a lado, incluindo o nosso, para você escolher sem testar todos.',
+  },
+  {
     slug: 'erros-de-iniciante',
     titulo: '7 erros que todo iniciante comete no Poke Inspiration',
     descricao:
