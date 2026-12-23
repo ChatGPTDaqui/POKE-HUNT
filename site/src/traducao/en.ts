@@ -694,6 +694,12 @@ const X: Dicionario = {
   "É passiva: não ocupa slot de golpe.": "It's passive: it doesn't take up a move slot.",
   "É sabor, mas a informação é real e sempre confere.": "It's flavor, but the information is real and always checks out.",
   "Ígneo — bioma do Poke Inspiration": "Igneous — Poke Inspiration biome",
+  "A Menta cai de qualquer POKE derrotado, # vez a cada # em média.": "The Mint drops from any defeated POKE, # in every # on average.",
+  "Destronar": "Dethrone",
+  "Ela pede # <b>Menta da Natureza</b> e ouro: # por nível do POKE, com mínimo de #. A Natureza nova é sempre outra.": "She asks for # <b>Nature Mint</b> and gold: # per POKE level, with a minimum of #. The new Nature is always a different one.",
+  "Insígnia": "Badge",
+  "Para destronar, os # POKEs precisam ser do tipo do ginásio e estar no nível dele ou acima. Assume quem vencer no menor tempo de luta; a troca de POKE não conta.": "To dethrone, all # POKEs must be of the gym's type and at its level or above. Whoever wins with the shortest fight time takes over; switching POKEs doesn't count.",
+  "Sorteada no nascimento. Só a Melissa, a herbalista do Hospital, troca.": "Rolled at birth. Only Melissa, the Hospital's herbalist, can change it.",
 }
 
 export default X

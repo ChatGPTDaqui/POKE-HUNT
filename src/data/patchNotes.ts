@@ -13,6 +13,24 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.51',
+    date: '2026-12-23',
+    title: 'Ginásios mais justos e uma herbalista no Hospital',
+    highlights: [
+      'Para destronar um líder, os 6 POKEs precisam ser do tipo do ginásio e estar no nível dele ou acima. Pela insígnia continua valendo qualquer equipe de 6.',
+      'Taxas novas: a insígnia custa 5 milhões de ouro na Liga Regional, e destronar custa 10 milhões. O valor dobra a cada liga.',
+      'O tempo do duelo agora conta só a luta: a abertura e a troca de POKE ficam de fora. Um relógio no placar mostra o tempo durante o duelo.',
+      'Venceu o líder para destronar? Uma tela especial mostra o seu tempo, a marca que você precisava bater e quando o ginásio pode ser seu.',
+      'Conheça a Melissa, a herbalista do Hospital: com uma Menta da Natureza e ouro, ela sorteia outra Natureza para o seu POKE. A Menta é muito rara e cai de qualquer POKE derrotado.',
+      'Nos duelos, os treinadores falam em um balão o golpe que o POKE deve usar.',
+      'POKE derrotado em duelo sai do meio da arena e fica na lateral, em coluna.',
+      'Quem desvia de um golpe agora dá um salto rápido para o lado, com rastro de velocidade.',
+      'O aviso de título ou visual novo no perfil leva até a seção certa, e o item liberado aparece primeiro, com o selo Novo.',
+      'No Mercado, os POKEs aparecem do mais raro para o mais comum, e os seus filtros ficam salvos até você fechar o jogo.',
+      'Os níveis 6 a 10 das Especialidades custam mais ouro. Quem já comprou mantém o que tem.',
+    ],
+  },
+  {
     version: '9.50',
     date: '2026-12-22',
     title: 'Seu POKE mostra na tela o que está valendo nele',

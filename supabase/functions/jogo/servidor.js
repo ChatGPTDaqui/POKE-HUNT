@@ -67186,6 +67186,24 @@ function sortearEstrela(protetor, estadoRng, agoraMs) {
 	return nextFloat(createRng(estadoRng ^ 621995386)) < chance ? ESTRELA_DE_NATAL : null;
 }
 //#endregion
+//#region src/data/mentaDaNatureza.ts
+var MENTA_DA_NATUREZA = "menta_da_natureza";
+/** `kind: 'evento'` no banco: item raro que nao vai no "vender tudo". */
+var ITENS_DA_HERBALISTA = { [MENTA_DA_NATUREZA]: {
+	id: MENTA_DA_NATUREZA,
+	name: "Menta da Natureza",
+	kind: "evento",
+	description: "Leve à herbalista Melissa, no Hospital, para sortear outra Natureza para um POKE.",
+	sellPrice: PRECO_VENDA_EVENTO
+} };
+/** Por POKE derrotado, em qualquer caçada: o degrau "raro" dos seguraveis. O bau offline nao sorteia. */
+var CHANCE_DA_MENTA = 1 / 25e3;
+/** Sequencia PROPRIA derivada do RNG do mundo, como `sortearEstrela`. */
+function sortearMenta(protetor, estadoRng) {
+	const chance = CHANCE_DA_MENTA * (protetor ? 5 : 1);
+	return nextFloat(createRng(estadoRng ^ 1042784541)) < chance ? MENTA_DA_NATUREZA : null;
+}
+//#endregion
 //#region src/data/items.ts
 var formulaEngine$5 = createFormulaEngine(FORMULAS);
 var SELL_FRACTION = formulaEngine$5.eval("SELL_ITEM_FRACTION");
@@ -67217,7 +67235,8 @@ var ITEMS = {
 	...STONE_ITEMS,
 	...TM_ITEMS,
 	...ITENS_SEGURAVEIS,
-	...ITENS_DE_EVENTO
+	...ITENS_DE_EVENTO,
+	...ITENS_DA_HERBALISTA
 };
 function getItem(id) {
 	return ITEMS[id] || null;
@@ -152216,6 +152235,8 @@ function awardKillLoot(rng, gameState, enemy, mapDef, drops = mapDef.itemDrops, 
 	if (seguravel) creditar(seguravel);
 	const estrela = seguraveis.evento ? sortearEstrela(Boolean(enemy.isProtetor), rng.state) : null;
 	if (estrela) creditar(estrela);
+	const menta = seguraveis.evento ? sortearMenta(Boolean(enemy.isProtetor), rng.state) : null;
+	if (menta) creditar(menta);
 	return {
 		gold,
 		droppedItems

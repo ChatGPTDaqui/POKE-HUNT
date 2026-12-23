@@ -11,7 +11,8 @@
 // A frase da planilha continua aparecendo como primeira linha.
 import { SPECIAL_EVOLUTION_LEVEL, SPECIAL_EVOLUTION_STONE_COUNT } from './pokes'
 import type { AnyItem } from './items'
-import { natalAtivo } from './eventoDeNatal'
+import { ESTRELA_DE_NATAL, natalAtivo } from './eventoDeNatal'
+import { MENTA_DA_NATUREZA } from './mentaDaNatureza'
 import { NOME_DO_DEGRAU } from './itensSeguraveis'
 import { lugaresDoSeguravel } from './dropDeSeguraveis'
 import { nomeDoStatus } from './statusEffects'
@@ -89,7 +90,13 @@ export function infoDoItem(item: AnyItem): InfoDeItem {
     efeitos.push('Um POKE segura um item por vez, e ele não se gasta. Não vale em PvP nem em ginásio.')
   }
 
-  if (item.kind === 'evento') {
+  if (item.id === MENTA_DA_NATUREZA) {
+    efeitos.push('Cai de qualquer POKE derrotado. É muito rara; Guardian e Lord têm 5 vezes mais chance.')
+    efeitos.push('A Melissa também cobra ouro, e o preço cresce com o nível do POKE.')
+    efeitos.push('A Natureza nova é sempre diferente da atual, e a antiga não volta.')
+  }
+
+  if (item.id === ESTRELA_DE_NATAL) {
     efeitos.push(natalAtivo()
       ? 'Cai de qualquer POKE derrotado até 31 de dezembro. É muito rara; Guardian e Lord têm 5 vezes mais chance.'
       : 'O evento de Natal acabou: ela não cai mais, mas continua funcionando.')

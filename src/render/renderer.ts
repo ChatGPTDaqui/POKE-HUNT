@@ -271,6 +271,15 @@ export class Renderer {
    * Errar por 5px nao devolve nada na tela, o que le como botao quebrado.
    */
   hospitalClickOnNurse(x: number, y: number, folga = 0): boolean {
+    return this._noAlvoDoHospital(CENA_HOSPITAL.alvo, x, y, folga)
+  }
+
+  /** O mesmo pra herbalista (Melissa). */
+  hospitalClickOnHerbalista(x: number, y: number, folga = 0): boolean {
+    return this._noAlvoDoHospital(CENA_HOSPITAL.herbalista.alvo, x, y, folga)
+  }
+
+  private _noAlvoDoHospital(a: { x1: number; y1: number; x2: number; y2: number }, x: number, y: number, folga: number): boolean {
     const { escala, ox, oy } = this._hospitalLayout()
     if (!(escala > 0)) return false
     const largura = CENA_HOSPITAL.largura * escala
@@ -281,7 +290,6 @@ export class Renderer {
     // mantem a area de toque constante na TELA, e nao proporcional ao zoom.
     const fgx = folga / largura
     const fgy = folga / altura
-    const a = CENA_HOSPITAL.alvo
     return fx >= a.x1 - fgx && fx <= a.x2 + fgx && fy >= a.y1 - fgy && fy <= a.y2 + fgy
   }
 
@@ -290,7 +298,7 @@ export class Renderer {
     this.curaNoCentro = equipe > 0 ? { inicio: performance.now(), equipe: Math.min(6, equipe) } : null
   }
 
-  renderHospital(playerEntity: WorldEntity | null, nurseHovered = false): void {
+  renderHospital(playerEntity: WorldEntity | null, emFoco: 'enfermeira' | 'herbalista' | null = null): void {
     const ctx = this.ctx
     this.clear()
     this._enquadrarDuelo(null)
@@ -317,9 +325,11 @@ export class Renderer {
 
     if (fundo) ctx.drawImage(fundo, 0, 0, CENA_HOSPITAL.largura, CENA_HOSPITAL.altura)
     this._drawDestino(ctx, agora, this.passeio.destino, CENA_HOSPITAL.alturaTreinador)
+    this._drawHerbalista(ctx, agora)
     this._drawHospitalTrainer(ctx, escala, andou, dt)
     this._drawHospitalHeal(ctx, playerEntity)
-    this._drawHealLabel(ctx, nurseHovered)
+    this._drawRotuloDoHospital(ctx, 'Curar', CENA_HOSPITAL.rotulo, emFoco === 'enfermeira')
+    this._drawRotuloDoHospital(ctx, 'Natureza', CENA_HOSPITAL.herbalista.rotulo, emFoco === 'herbalista')
 
     ctx.restore()
   }
@@ -362,13 +372,29 @@ export class Renderer {
     this.treinador.desenhar(ctx, CENA_HOSPITAL.alturaTreinador, ESCALA_ROTULO_HOSPITAL / escala)
   }
 
-  // "Curar" acima da cabeca da enfermeira. E o unico aviso de que ela e
+  /** Melissa: 2 quadros de respiracao, na grade de pixel da arte. */
+  private _drawHerbalista(ctx: CanvasRenderingContext2D, agora: number): void {
+    const { imagem, pe, largura, altura } = CENA_HOSPITAL.herbalista
+    const folha = readyImage(imagem)
+    if (!folha) return
+    const x = pe.x * CENA_HOSPITAL.largura, y = pe.y * CENA_HOSPITAL.altura
+    const quadro = this.movimentoReduzido ? 0 : Math.floor(agora / 700) % 2
+    ctx.save()
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)'
+    ctx.beginPath()
+    ctx.ellipse(x, y - 6, 46, 13, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.imageSmoothingEnabled = false
+    ctx.drawImage(folha, quadro * largura, 0, largura, altura, x - largura / 2, y - altura, largura, altura)
+    ctx.restore()
+  }
+
+  // Rotulo acima da cabeca de quem atende. E o unico aviso de que ela e
   // clicavel, entao vem numa pilula com contorno em vez de texto solto: o
   // balcao atras e cheio de detalhe e texto puro se perderia nele.
-  private _drawHealLabel(ctx: CanvasRenderingContext2D, hovered: boolean): void {
-    const x = CENA_HOSPITAL.rotulo.x * CENA_HOSPITAL.largura
-    const y = CENA_HOSPITAL.rotulo.y * CENA_HOSPITAL.altura
-    const texto = 'Curar'
+  private _drawRotuloDoHospital(ctx: CanvasRenderingContext2D, texto: string, onde: ScreenPoint, hovered: boolean): void {
+    const x = onde.x * CENA_HOSPITAL.largura
+    const y = onde.y * CENA_HOSPITAL.altura
 
     ctx.save()
     ctx.font = 'bold 26px "Poke Digitos", "Pixelify Sans", monospace'

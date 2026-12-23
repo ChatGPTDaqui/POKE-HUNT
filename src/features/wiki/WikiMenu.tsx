@@ -1,6 +1,7 @@
 // Port de js/ui/panels/WikiMenu.js — guia de referencia in-game, texto
 // autoral + pequenas ferramentas interativas sobre dado real do jogo
 // (TYPE_CHART, RARITIES). Nenhum estado do jogador e lido aqui.
+import { CHANCE_DA_MENTA, OURO_MINIMO_NA_TROCA, OURO_POR_NIVEL_NA_TROCA } from '@/data/mentaDaNatureza'
 import { useState, type ReactNode } from 'react'
 import {
   Backpack, BookOpen, Books, Drop, FirstAid, Fire, Gear, Lightning, MapTrifold, Moon,
@@ -1010,6 +1011,8 @@ function CombateTab() {
   )
 }
 
+const NUMERO = new Intl.NumberFormat('pt-BR')
+
 // A aba dos TRES tracos individuais. Existe porque os tres sao invisiveis no
 // combate: ninguem "ve" a Natureza mudando um atributo, nem a Habilidade
 // negando um golpe. Sem uma pagina que diga que eles existem, o jogador so
@@ -1032,7 +1035,9 @@ function TracosTab() {
         descem o mesmo, ou seja, não mexem em nada (a ficha marca essas como "neutra").
         <br /><br />
         <b>O HP nunca é afetado por natureza</b>, em nenhuma das 25. Ela é sorteada no nascimento
-        e não muda nunca: não há item nem NPC que troque a natureza de um POKE.
+        do POKE, e só a Melissa, a herbalista do Hospital, consegue trocar.
+        <br /><br />
+        {`Ela pede 1 Menta da Natureza e ouro: ${NUMERO.format(OURO_POR_NIVEL_NA_TROCA)} por nível do POKE, com mínimo de ${NUMERO.format(OURO_MINIMO_NA_TROCA)}. A Natureza nova é sorteada entre as outras 24, e a antiga não volta. A Menta cai de qualquer POKE derrotado, com chance de 1 em ${NUMERO.format(1 / CHANCE_DA_MENTA)} (cinco vezes mais no Guardião e no Lord), nunca do farm offline.`}
       </WikiCard>
 
       <WikiCard title="Habilidade">

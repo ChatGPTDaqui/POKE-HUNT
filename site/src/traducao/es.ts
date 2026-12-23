@@ -694,6 +694,12 @@ const X: Dicionario = {
   "É passiva: não ocupa slot de golpe.": "Es pasiva: no ocupa un espacio de movimiento.",
   "É sabor, mas a informação é real e sempre confere.": "Es sabor, pero la información es real y siempre coincide.",
   "Ígneo — bioma do Poke Inspiration": "Ígneo — bioma de Poke Inspiration",
+  "A Menta cai de qualquer POKE derrotado, # vez a cada # em média.": "La Menta cae de cualquier POKE derrotado, # vez cada # en promedio.",
+  "Destronar": "Destronar",
+  "Ela pede # <b>Menta da Natureza</b> e ouro: # por nível do POKE, com mínimo de #. A Natureza nova é sempre outra.": "Pide # <b>Menta de la Naturaleza</b> y oro: # por nivel del POKE, con un mínimo de #. La Naturaleza nueva siempre es otra.",
+  "Insígnia": "Medalla",
+  "Para destronar, os # POKEs precisam ser do tipo do ginásio e estar no nível dele ou acima. Assume quem vencer no menor tempo de luta; a troca de POKE não conta.": "Para destronar, los # POKEs deben ser del tipo del gimnasio y estar en su nivel o más. Asume quien venza en el menor tiempo de lucha; el cambio de POKE no cuenta.",
+  "Sorteada no nascimento. Só a Melissa, a herbalista do Hospital, troca.": "Se sortea al nacer. Solo Melissa, la herbolaria del Hospital, la cambia.",
 }
 
 export default X

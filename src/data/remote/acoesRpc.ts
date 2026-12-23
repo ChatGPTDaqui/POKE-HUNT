@@ -12,6 +12,7 @@ import { seSessaoAnteriorAoReset } from '@/lib/resetGlobal'
 import { chaveDaMissao } from '@/data/missoes'
 import { stoneItemId } from '@/data/stones'
 import { ESTRELA_DE_NATAL } from '@/data/eventoDeNatal'
+import { MENTA_DA_NATUREZA } from '@/data/mentaDaNatureza'
 import type { ElementType } from '@/data/generated/types'
 import { mochilaCarregada, useMochilaStore } from '@/stores/mochilaStore'
 import { COLUNAS_DE_POKE, rowToPoke } from './playerMapper'
@@ -297,6 +298,11 @@ const DESPACHO: Record<string, Despacho> = {
   resolverIvs: {
     chamar: rpc('resolver_ivs', a => ({ p_poke_id: a.pokeUid, p_aceitar: a.aceitar })),
     aoSucesso: async a => { if (a.aceitar) await refetchPoke(a.pokeUid as string) },
+  },
+  // Herbalista do Hospital (features/herbalista).
+  trocarNatureza: {
+    chamar: rpc('trocar_natureza', a => ({ p_poke_id: a.pokeUid, p_natureza: a.natureza ?? null, p_custo: a.custo })),
+    aoSucesso: async a => { await Promise.all([refetchPoke(a.pokeUid as string), refetchItem(MENTA_DA_NATUREZA), refetchGold()]) },
   },
   comprarItem: {
     chamar: rpc('comprar_item', (a) => ({ p_item_id: a.itemId, p_qtd: a.qtd })),

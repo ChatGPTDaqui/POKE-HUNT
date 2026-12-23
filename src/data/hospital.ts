@@ -49,6 +49,16 @@ export const CENA_HOSPITAL = {
   alvo: { x1: 0.454, y1: 0.334, x2: 0.552, y2: 0.472 },
 
   /**
+   * Melissa, a herbalista (23/12/2026): desenhada por cima da arte, a esquerda do
+   * tapete. `pe` em fracao; a folha tem 2 quadros de `largura` x `altura` px da arte.
+   */
+  herbalista: {
+    imagem: 'assets/hospital/herbalista.png', pe: { x: 0.355, y: 0.62 }, largura: 128, altura: 176,
+    rotulo: { x: 0.355, y: 0.517 },
+    alvo: { x1: 0.318, y1: 0.503, x2: 0.392, y2: 0.624 },
+  },
+
+  /**
    * Multiplicador do sprite do POKE, em unidades DA IMAGEM (nao da tela).
    *
    * Este numero controla SO A PROPORCAO entre o POKE e o resto da cena, e

@@ -1,6 +1,7 @@
 -- Ginasio justo (23/12/2026, pedido do dono).
 --
---  1. Os 6 POKEs de quem desafia precisam estar no nivel do ginasio (100, 200...).
+--  1. Para DESTRONAR, os 6 POKEs precisam estar no nivel do ginasio (100, 200...).
+--     Pela insignia continua valendo qualquer equipe de 6.
 --  2. Taxa nova: 5 milhoes pela insignia e 10 milhoes para destronar no nivel
 --     100, dobrando a cada liga. Os numeros repetem src/data/ginasios.ts;
 --     `ginasios.test.ts` tranca os dois.
@@ -126,7 +127,9 @@ begin
     v_equipe := public._defesa_viva(v_user, public._vagas_validas(v_user, p_slots));
   end if;
   v_motivo := public._motivo_de_equipe_invalida(v_equipe, case when p_tipo = 'destronar' then v_g.tipo end);
-  v_motivo := coalesce(v_motivo, public._motivo_de_nivel_no_ginasio(v_equipe, v_g.faixa));
+  if p_tipo = 'destronar' then
+    v_motivo := coalesce(v_motivo, public._motivo_de_nivel_no_ginasio(v_equipe, v_g.faixa));
+  end if;
   if v_motivo is not null then raise exception '%', v_motivo using errcode = 'P0001'; end if;
 
   -- Lider humano defende com a defesa VIVA; incompleta (POKE sumiu num reset)

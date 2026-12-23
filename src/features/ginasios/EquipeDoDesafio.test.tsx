@@ -88,13 +88,15 @@ describe('EquipeDoDesafio', () => {
     expect(aoDesafiar.mock.calls[0][1].map((s: { pokemonId: string }) => s.pokemonId).sort()).toEqual(insetos.map((p) => p.uid).sort())
   })
 
-  it('POKE abaixo do nivel do ginasio nao entra na equipe', () => {
-    const fraco = createPokeInstance(createRng(40), 'abra', 99, { uid: 'abra-1' })
-    useGameStateStore.setState({ team: [...outros.slice(0, 5), fraco] })
+  it('nivel do ginasio so vale para destronar', async () => {
+    const user = userEvent.setup()
+    const fraco = createPokeInstance(createRng(40), 'caterpie', 99, { uid: 'caterpie-1' })
+    useGameStateStore.setState({ team: [...insetos.slice(0, 5), fraco], bagPokes: [] })
     render(<EquipeDoDesafio tipo="BUG" teto={100} rivais={RIVAIS} bloqueios={LIVRE} taxas={TAXAS} ocupado={false} aoDesafiar={vi.fn()} />)
-    expect(screen.queryByText('Abra')).toBeNull()
-    expect(screen.getByText('Falta 1 POKE no nível 100 ou acima.')).toBeTruthy()
-    expect((screen.getByRole('button', { name: /Desafiar pela insígnia/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: /Desafiar pela insígnia/ }) as HTMLButtonElement).disabled).toBe(false)
+    await user.click(screen.getByRole('button', { name: /Para destronar/ }))
+    expect(screen.getByText('Falta 1 POKE BUG no nível 100 ou acima.')).toBeTruthy()
+    expect((screen.getByRole('button', { name: /Desafiar para destronar/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('bloqueio de fora (ouro, limite) trava o botao e aparece', () => {

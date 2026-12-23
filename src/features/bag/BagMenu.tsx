@@ -44,6 +44,8 @@ import { DarItemAoPoke, SeguraveisTab } from './SeguraveisTab'
 import { FichaDoItem } from './FichaDoItem'
 import { QuemAproveita } from './ListaDeQuemAproveita'
 import { GAVETAS, gavetaDe, ordemDaGaveta, type Gaveta } from './categoriasDaMochila'
+import { ESTRELA_DE_NATAL } from '@/data/eventoDeNatal'
+import { MENTA_DA_NATUREZA } from '@/data/mentaDaNatureza'
 import { valorDaMochila } from '@/features/shop/vitrine'
 import { fmtCurto } from '@/features/shop/utils'
 import './mochila.css'
@@ -347,6 +349,7 @@ export function PokemonsTab() {
 // que carrega a mochila do servidor na montagem. `BagMenu` continua sendo o
 // unico ponto de entrada de verdade.
 export function ItensTab() {
+  const naHunt = useGameStateStore((s) => s.currentMapId != null)
   const items = useGameStateStore((s) => s.items)
   const lockedItems = useGameStateStore((s) => s.lockedItems)
   const toggleItemLock = useGameStateStore((s) => s.toggleItemLock)
@@ -514,7 +517,10 @@ export function ItensTab() {
         ? <p className="text-[.85em] text-menu-muted">Nenhum item encontrado.</p>
         : <RevelacaoIncremental estado={revelacao} rotulo="itens" />}
       {itemEmFoco?.kind === 'held' && <DarItemAoPoke key={itemEmFoco.id} itemId={itemEmFoco.id} />}
-      {itemEmFoco?.kind === 'evento' && <UsarEstrela />}
+      {itemEmFoco?.id === ESTRELA_DE_NATAL && <UsarEstrela />}
+      {itemEmFoco?.id === MENTA_DA_NATUREZA && (naHunt
+        ? <p className="text-[.78em] text-menu-muted">A Melissa fica no Hospital. Volte da caçada para usar a Menta.</p>
+        : <GameButton block variant="primary" onClick={() => useUiStore.getState().openScreen('herbalista')}>Falar com a Melissa</GameButton>)}
       {itemEmFoco?.kind === 'tm' && <EnsinarTm key={itemEmFoco.id} itemId={itemEmFoco.id} />}
     </div>
   )

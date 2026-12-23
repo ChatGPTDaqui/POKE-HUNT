@@ -101,7 +101,7 @@ export function motivoDeEquipeInvalida(especies: readonly string[], tipo: Elemen
   return null
 }
 
-/** Todo POKE de quem desafia no nivel do ginasio? Devolve o motivo da recusa, ou null. */
+/** Pra DESTRONAR: todo POKE no nivel do ginasio? Devolve o motivo da recusa, ou null. */
 export function motivoDeNivelInsuficiente(niveis: readonly number[], nivel: number): string | null {
   return niveis.some((n) => n < nivel) ? `Os ${TAMANHO_DA_EQUIPE_DE_GINASIO} POKEs precisam estar no nível ${nivel} ou acima.` : null
 }
