@@ -9,6 +9,7 @@
 // Faixa fina no topo do campo, sem escurecer: o jogador precisa ver a bola
 // sendo jogada por baixo dele.
 import { useEffect, useState } from 'react'
+import { CAMADA_DOS_AVISOS } from '@/components/camadaDosAvisos'
 
 const DURACAO_MS = 1000
 
@@ -22,7 +23,7 @@ export function TituloDoDuelo({ titulo }: { titulo: string }) {
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 z-[55] flex justify-center px-[1em]"
+      className={`pointer-events-none fixed inset-x-0 ${CAMADA_DOS_AVISOS} flex justify-center px-[1em]`}
       style={{ top: 'calc(4.6em + var(--sa-top, 0px))' }}
     >
       <div className="vidro rounded-full border border-amber-500/70 px-[1.2em] py-[.4em] text-[1.05em] font-semibold text-amber-200 shadow-xl">

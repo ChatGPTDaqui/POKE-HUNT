@@ -16,6 +16,7 @@
 // dia em que o rodape mudar de altura. O porque de a conta ser medida e nao
 // chutada esta la, junto dela.
 import type { ReactNode } from 'react'
+import { CAMADA_DOS_AVISOS } from '@/components/camadaDosAvisos'
 import { useFaixaDoCampo } from '@/hooks/useFaixaDoCampo'
 import { cn } from '@/lib/utils'
 
@@ -33,7 +34,8 @@ export function CampoOverlay({
   return (
     <div
       className={cn(
-        'fixed left-0 right-0 z-[55] flex flex-col items-center justify-center gap-2',
+        'fixed left-0 right-0 flex flex-col items-center justify-center gap-2',
+        CAMADA_DOS_AVISOS,
         // O escurecimento fica DENTRO desta faixa: escurecer a tela inteira
         // (como era) e o que fazia o aviso "cobrir" o menu mesmo sem bloquear
         // o clique.

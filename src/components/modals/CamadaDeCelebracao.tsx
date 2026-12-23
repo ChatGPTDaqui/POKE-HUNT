@@ -11,11 +11,9 @@
 // quantas vezes por sessao o jogador ve a versao grande, e merecem teste sem
 // montar React.
 //
-// z-[45]: acima da camada de VFX (25) e dos paineis (30/33), abaixo do perfil
-// do POKE (45/46 — empatado de proposito, os dois nunca coexistem) e da
-// confirmacao (60). O `LevelUpSplash` usava `fixed z-[60]`, o mesmo da
-// confirmacao, e `fixed` em vez de `absolute` como o resto da HUD.
+// Camada: a dos avisos da batalha, atras dos menus (components/camadaDosAvisos.ts).
 import { useEffect, useRef, type ReactNode } from 'react'
+import { CAMADA_DOS_AVISOS } from '@/components/camadaDosAvisos'
 import { STAT_LABEL, STAT_ORDER } from '@/data/statLabels'
 import type { StatBlock } from '@/data/pokes'
 import { spriteUrl } from '@/data/sprites'
@@ -172,7 +170,7 @@ function ChipDeNivel({ c }: { c: Celebracao }) {
   if (c.tipo !== 'nivel' && c.tipo !== 'treinador') return null
   const ganhos = c.tipo === 'nivel' ? statsQueSubiram(c.ganhos) : []
   return (
-    <div className="pointer-events-none absolute left-1/2 top-[4.6em] z-[45] w-max max-w-[calc(100vw-1em)] -translate-x-1/2">
+    <div className={`pointer-events-none absolute left-1/2 top-[4.6em] ${CAMADA_DOS_AVISOS} w-max max-w-[calc(100vw-1em)] -translate-x-1/2`}>
       <div
         className="celeb-anima flex flex-col items-center gap-[.2em]"
         style={{ animation: `celeb-chip ${duracaoDe(c)}ms ease-out forwards` }}
@@ -211,7 +209,7 @@ function Cartao({ c, intensidade }: { c: Celebracao; intensidade: Intensidade })
   const duracao = duracaoDe(c)
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-[45] overflow-hidden">
+    <div className={`pointer-events-none absolute inset-0 ${CAMADA_DOS_AVISOS} overflow-hidden`}>
       {/* Raios: puro enfeite, entao `celeb-decorativo` (removido sob
           reduced-motion) esta certo aqui — diferente da seta de evolucao, que
           carrega significado. */}

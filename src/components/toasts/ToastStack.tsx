@@ -6,6 +6,7 @@
 // tela nao pode roubar um clique do jogador.
 import { useEffect } from 'react'
 import { useToastStore, type ToastEntry, type ToastType } from '@/stores/toastStore'
+import { CAMADA_DOS_AVISOS } from '@/components/camadaDosAvisos'
 import { useDeviceMode } from '@/stores/uiStore'
 import { TextoComRealce } from '@/components/shared/TextoComRealce'
 
@@ -46,7 +47,7 @@ export function ToastStack() {
       <div className="pointer-events-none absolute top-[7.5em] left-1/2 z-[70] flex -translate-x-1/2 flex-col items-center gap-[.4em]">
         {avisos.map((toast) => <Toast key={toast.id} toast={toast} />)}
       </div>
-      <div data-recompensas className="pointer-events-none absolute top-[15em] left-[.5em] z-[58] flex max-w-[17em] flex-col items-start gap-[.35em]">
+      <div data-recompensas className={`pointer-events-none absolute top-[15em] left-[.5em] ${CAMADA_DOS_AVISOS} flex max-w-[17em] flex-col items-start gap-[.35em]`}>
         {recompensas.map((toast) => <Toast key={toast.id} toast={toast} lateral />)}
       </div>
     </>
