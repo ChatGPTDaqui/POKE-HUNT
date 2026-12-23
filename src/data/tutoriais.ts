@@ -135,9 +135,8 @@ export const TUTORIAIS: Tutorial[] = [
         titulo: 'Auto-Revive nasce DESLIGADO',
         corpo:
           'Se o POKE em campo desmaia, o Bot espera 5 segundos e gasta um Revive pra colocá-lo de pé. Nasce ' +
-          'desligado porque sua conta começa com 50 Revives e desmaiar já custa 5% da EXP do nível atual — ' +
-          'ajustar a porcentagem do Auto-Pot rende mais que depender do Revive. O Hospital cura de graça; o ' +
-          'Revive, não.',
+          'desligado porque sua conta começa com 50 Revives: ajustar a porcentagem do Auto-Pot rende mais que ' +
+          'depender do Revive. O Hospital cura de graça; o Revive, não.',
       },
     ],
   },

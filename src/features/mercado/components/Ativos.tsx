@@ -9,6 +9,7 @@ import { SPECIES } from '@/data/pokes'
 import { faceIconUrl, itemIconUrl } from '@/data/sprites'
 import { GameButton, EstadoVazio } from '@/components/game/controls'
 import { useUiStore } from '@/stores/uiStore'
+import { RaridadeDoItem } from '@/components/shared/RaridadeDoItem'
 import { useAcaoMercado } from '../hooks/useAcaoMercado'
 import { useTaxaDoMercado, taxaDeVenda } from '../useTaxaDoMercado'
 import { anuncioParaConversa, fmt, STALE_MS } from '../utils'
@@ -157,6 +158,7 @@ export function Ativos() {
               <div className="mc-lote-meio">
                 <span className="flex flex-wrap items-center gap-[.35em]">
                   <b className="font-semibold">{ITEMS[o.item_id]?.name ?? o.item_id}</b>
+                  <RaridadeDoItem itemId={o.item_id} />
                   <span className="mc-lado" data-lado={o.side}>{o.side === 'venda' ? 'Vendendo' : 'Comprando'}</span>
                 </span>
                 <span className="mc-lote-sub">

@@ -286,7 +286,7 @@ export interface RespostaResolverPvp {
 
 export type CriterioPoke = 'level' | 'atkFis' | 'atkEsp' | 'hp' | 'def' | 'defEsp' | 'speed'
 
-export interface EntradaTreinador { userId: string; nome: string; nivel: number; exp: number }
+export interface EntradaTreinador { userId: string; nome: string; nivel: number; exp: number; titulo: string | null }
 export interface EntradaPoke {
   userId: string
   treinador: string
@@ -295,7 +295,7 @@ export interface EntradaPoke {
   /** POKE completo (mesmo formato do save) — alimenta o cartao de perfil. */
   poke: PokeInstance
 }
-export interface EntradaHall { userId: string; nome: string; conquistadoEm: string }
+export interface EntradaHall { userId: string; nome: string; conquistadoEm: string; titulo: string | null }
 export interface PerfilRemoto {
   rank: number
   totalJogadores: number

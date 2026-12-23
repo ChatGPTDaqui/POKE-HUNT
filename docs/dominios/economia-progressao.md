@@ -19,6 +19,8 @@ Se implementação divergir da intenção do produto, registre a divergência an
 - [Automação](../arquivo/2026-09-08/docs/05-regras-de-negocio.md#automação)
 - [Categoria de golpe ancorada no nível 50](../arquivo/2026-09-08/docs/05-regras-de-negocio.md#categoria-de-golpe-ancorada-no-nível-50)
 
+Desmaiar não tira EXP nem nível desde 23/12/2026; a seção arquivada sobre a perda de 5% está superada.
+
 As referências detalhadas preservam o texto anterior à reorganização. Leia somente a seção
 necessária; datas, medições, comandos operacionais e pendências antigas exigem confirmação
 no código/Jira. Regras de execução vêm exclusivamente do [processo](../PROCESSO.md).

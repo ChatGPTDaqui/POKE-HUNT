@@ -13,12 +13,14 @@
 import type { ElementType } from './generated/types'
 import type { ClimaTipo } from '@/engine/types'
 import { nomeDoTipo } from './nomesDosTipos'
+import { RARITIES } from './rarity'
 
 export type DegrauDoSeguravel = 'comum' | 'incomum' | 'raro' | 'epico'
 export const NOME_DO_DEGRAU: Record<DegrauDoSeguravel, string> = {
   comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico',
 }
 export const ORDEM_DOS_DEGRAUS: readonly DegrauDoSeguravel[] = ['comum', 'incomum', 'raro', 'epico']
+export const corDoDegrau = (d: DegrauDoSeguravel): string => RARITIES[d === 'epico' ? 'legendary' : d].color
 type Atributo = 'atkFis' | 'atkEsp' | 'def' | 'defEsp' | 'speed'
 
 export interface EfeitoSeguravel {

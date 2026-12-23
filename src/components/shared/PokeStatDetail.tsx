@@ -26,6 +26,7 @@ import {
   verbeteDoStat,
   verbeteDosTiposDaEspecie,
 } from '@/data/glossario'
+import { baseStatTotal } from '@/data/spawnStrength'
 import type { PokeInstance, Species } from '@/data/pokes'
 import { PokeNameTag } from './PokeNameTag'
 import { StatusBadge } from './StatusBadge'
@@ -252,6 +253,11 @@ export function StatDetail({ poke, weaknessSection }: { poke: PokeInstance; weak
             <b className="font-medium">{value}</b>
           </div>
         ))}
+        {/* Soma dos seis atributos base da ESPECIE: igual pra todo POKE dela. */}
+        <div className="flex justify-between rounded-[.4em] border border-menu-brand bg-menu-card px-[.55em] py-[.4em]" title="Soma dos seis status base da espécie">
+          <span className="text-[.85em] text-menu-muted">Total base</span>
+          <b className="font-medium">{baseStatTotal(poke.speciesId)}</b>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-[.3em]">

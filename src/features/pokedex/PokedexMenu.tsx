@@ -233,7 +233,10 @@ function SpeciesDetail({ species }: { species: Species }) {
       )}
 
       <div>
-        <div className="mb-[.4em] font-medium">Status base</div>
+        <div className="mb-[.4em] flex items-baseline justify-between font-medium">
+          <span>Status base</span>
+          <span className="text-[.85em]"><span className="font-normal text-menu-muted">Total base</span> <b>{bst}</b></span>
+        </div>
         <div className="grid grid-cols-3 gap-[.4em]">
           {BASE_STAT_ROWS.map(([label, key]) => (
             <div key={key} className="flex justify-between rounded-[.4em] border border-menu-line bg-menu-paper px-[.5em] py-[.35em] text-[.8em]">

@@ -24,12 +24,11 @@ function pokeAtivoNoHud() {
   return useWorldStore.getState().player?.poke
 }
 
-/** Resposta parcial do flush com um time. `expPerdidaPorMorte` opcional pra
- *  exercitar a Edge antiga que nao manda o campo. */
-function resposta(team: unknown[], expPerdidaPorMorte?: number): { estado: GameStateDataLike; resumo: RespostaFlush['resumo'] } {
+/** Resposta parcial do flush com um time. */
+function resposta(team: unknown[]): { estado: GameStateDataLike; resumo: RespostaFlush['resumo'] } {
   return {
     estado: { ...defaultGameStateData(), team } as GameStateDataLike,
-    resumo: { kills: 0, gold: 0, xp: 0, expPerdidaPorMorte } as unknown as RespostaFlush['resumo'],
+    resumo: { kills: 0, gold: 0, xp: 0 } as unknown as RespostaFlush['resumo'],
   }
 }
 type GameStateDataLike = ReturnType<typeof defaultGameStateData>
@@ -128,18 +127,17 @@ describe('reconciliarPokeAtivoNoWorld (PH-221)', () => {
   })
 })
 
-describe('reconciliarExpAntesDeAplicar — resumo sem expPerdidaPorMorte (Edge antiga)', () => {
-  it('queda espuria com orcamento ausente trava no local, nao grava NaN', () => {
+describe('reconciliarExpAntesDeAplicar — queda de EXP do servidor', () => {
+  it('queda espuria trava no local, nao grava NaN', () => {
     const emCampo = { ...createPokeInstance(rng, 'pikachu', 24), uid: 'p1', exp: 5000 }
     porEmCampo(emCampo)
     useGameStateStore.setState({ team: [{ ...emCampo }] })
     const doServ = { ...createPokeInstance(rng, 'pikachu', 22), uid: 'p1', exp: 3000 }
 
-    // resumo SEM expPerdidaPorMorte (campo undefined)
     aplicarEstadoDoServidor(resposta([doServ]).estado, true, resposta([doServ]).resumo)
 
     const noGameState = useGameStateStore.getState().team.find((p) => p.uid === 'p1')!
     expect(Number.isNaN(noGameState.exp)).toBe(false)
-    expect(noGameState.exp).toBe(5000) // travado no local (orcamento tratado como 0)
+    expect(noGameState.exp).toBe(5000) // travado no local
   })
 })

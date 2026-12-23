@@ -27,12 +27,12 @@ const COLUNA_POR_CRITERIO: Record<CriterioPoke, string> = {
 
 export async function rankingTreinadores(limite = 50): Promise<{ entradas: EntradaTreinador[] }> {
   const { data, error } = await db.from('treinadores_publico')
-    .select('user_id, trainer_name, trainer_level, trainer_exp')
+    .select('user_id, trainer_name, trainer_level, trainer_exp, titulo')
     .eq('eh_bot', false)
     .order('trainer_level', { ascending: false }).order('trainer_exp', { ascending: false }).limit(limite)
   if (error) throw new Error(error.message)
   const entradas: EntradaTreinador[] = (data ?? []).map((r: any) => ({
-    userId: r.user_id, nome: r.trainer_name, nivel: r.trainer_level, exp: r.trainer_exp,
+    userId: r.user_id, nome: r.trainer_name, nivel: r.trainer_level, exp: r.trainer_exp, titulo: r.titulo ?? null,
   }))
   return { entradas }
 }
@@ -62,17 +62,20 @@ export async function rankingPokemon(criterio: CriterioPoke, limite = TETO_POR_C
   return { entradas }
 }
 
+interface DonoDaLinha { user_id: string; trainer_name: string; titulo: string | null }
+
 export async function hallDaFama(limite = 50): Promise<{ entradas: EntradaHall[] }> {
   const { data, error } = await db.from('hall_da_fama').select('user_id, conquistado_em').order('conquistado_em', { ascending: true }).limit(limite)
   if (error) throw new Error(error.message)
   const linhas = (data ?? []) as { user_id: string; conquistado_em: string }[]
   const ids = linhas.map((r) => r.user_id)
   const { data: nomes } = ids.length
-    ? await db.from('treinadores_publico').select('user_id, trainer_name').in('user_id', ids)
-    : { data: [] as { user_id: string; trainer_name: string }[] }
-  const nomePorId = new Map<string, string>((nomes ?? []).map((n: { user_id: string; trainer_name: string }) => [n.user_id, n.trainer_name]))
+    ? await db.from('treinadores_publico').select('user_id, trainer_name, titulo').in('user_id', ids)
+    : { data: [] as DonoDaLinha[] }
+  const donoPorId = new Map<string, DonoDaLinha>((nomes ?? []).map((n: DonoDaLinha) => [n.user_id, n]))
   const entradas: EntradaHall[] = linhas.map((r) => ({
-    userId: r.user_id, nome: nomePorId.get(r.user_id) ?? '?', conquistadoEm: r.conquistado_em,
+    userId: r.user_id, nome: donoPorId.get(r.user_id)?.trainer_name ?? '?', conquistadoEm: r.conquistado_em,
+    titulo: donoPorId.get(r.user_id)?.titulo ?? null,
   }))
   return { entradas }
 }
