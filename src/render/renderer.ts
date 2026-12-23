@@ -8,7 +8,7 @@ import { corpoForaDaBola } from '@/data/captureAnim'
 import { drawFileiraDeEfeitos, VAO_ABAIXO_DA_BARRA } from './fileiraDeEfeitos'
 import {
   baseDaBarraDeHp, drawEntity, drawCorpoPorCima, drawCuraDaEntidade, drawHpBar, drawNameLevelTag, drawEffect, drawMapBackground, readyImage,
-  drawMarcaDoAlvo, drawMarcaDoJogador, planejarTextoDeCombate, definirMovimentoReduzidoNoCorpo, definirEncenacao,
+  corpoNoQuadro, drawMarcaDoAlvo, drawMarcaDoJogador, planejarTextoDeCombate, definirMovimentoReduzidoNoCorpo, definirEncenacao,
 } from './sprites'
 import { desenharAmbiente } from './ambiente'
 import { drawBalaoDaAbertura } from './balaoDaAbertura'
@@ -33,6 +33,7 @@ import { colisaoDaArenaDeDuelo } from '@/data/arenasDeDuelo'
 import { enquadrarDuelo, type AreaCoberta } from './cameraDoDuelo'
 import { LuzDeSurgimento } from './luzDeSurgimento'
 import { corpoPreparando, desenharGolpesAtrasados, desenharPreparo } from './preparoDoGolpe'
+import { EfeitosPersistentes, type Camada } from './persistentes'
 import { desenharCura, desenharCuraNoCentro, DURACAO_CURA_CENTRO_MS } from './cura'
 import { VFX_CURA_DURACAO } from '@/engine/entity'
 
@@ -100,6 +101,7 @@ function desenharFileiraSobABarra(ctx: CanvasRenderingContext2D, entidade: World
 
 export class Renderer {
   movimentoReduzido = false
+  private persistentes = new EfeitosPersistentes()
   private curaNoCentro: { inicio: number; equipe: number } | null = null
   canvas: HTMLCanvasElement
   ctx: CanvasRenderingContext2D
@@ -498,6 +500,12 @@ export class Renderer {
       const alvo = world.enemies.find((e) => e.id === idDoAlvo)
       if (alvo && alvo.poke.hp > 0) drawMarcaDoAlvo(ctx, alvo)
     }
+    // Buffs, escudos, marcas e habilidades enquanto valem (render/persistentes).
+    this.persistentes.iniciarQuadro(world, [jogadorVivo?.id, idDoAlvo], agoraDaCena, this.movimentoReduzido)
+    if (jogadorVivo) {
+      const c = corpoNoQuadro(jogadorVivo)
+      this.persistentes.desenharCampo(ctx, world, { x: c.x, y: c.pe })
+    }
     for (const e of emCena) if (!e.nascendo) desenharChaoDaBatalha(ctx, e, this.movimentoReduzido)
     // Ouro e XP do abate caidos no chao (08/10): tambem sao CHAO, e quem anda
     // por cima deles os cobre. Sobem pra carteira 2 s depois, na camada de VFX.
@@ -582,6 +590,7 @@ export class Renderer {
       desenho()
       ctx.restore()
     }
+    const vestir = (e: WorldEntity, camada: Camada) => this.persistentes.desenhar(ctx, e, corpoNoQuadro(e), camada)
     for (const enemy of world.enemies) {
       if (enemy.nascendo) continue
       this.luzDeSurgimento.desenhar(ctx, enemy, agoraDaLuz, this.movimentoReduzido)
@@ -595,7 +604,7 @@ export class Renderer {
           ctx.scale(surge.escala, surge.escala)
           ctx.translate(-enemy.x, -enemy.y)
         }
-        desenharCorpo(enemy, () => drawEntity(ctx, enemy))
+        desenharCorpo(enemy, () => { vestir(enemy, 'tras'); drawEntity(ctx, enemy) })
         ctx.restore()
       }
       this.luzDeSurgimento.desenharFrente(ctx, enemy, agoraDaLuz, this.movimentoReduzido)
@@ -624,7 +633,7 @@ export class Renderer {
     }
 
     if (jogadorVivo) {
-      noPulo(() => drawEntity(ctx, jogadorVivo))
+      noPulo(() => { vestir(jogadorVivo, 'tras'); drawEntity(ctx, jogadorVivo) })
       // SEM PORCENTAGEM NO MEU PROPRIO POKE (PH-281), a pedido do usuario. O
       // mesmo numero ja esta no cabecalho, com rotulo `HP` e largura reservada
       // (PH-157/PH-193) — la ele e legivel sem competir com nada, e aqui
@@ -661,6 +670,12 @@ export class Renderer {
       if (!enemy.nascendo) desenharCorpo(enemy, () => drawCorpoPorCima(ctx, enemy, 1))
     }
     if (jogadorVivo) noPulo(() => drawCorpoPorCima(ctx, jogadorVivo, 1))
+    // A metade da frente vem DEPOIS da passada opaca, senao o corpo a apagaria.
+    for (const enemy of world.enemies) {
+      if (!enemy.nascendo) desenharCorpo(enemy, () => vestir(enemy, 'frente'))
+    }
+    if (jogadorVivo) noPulo(() => vestir(jogadorVivo, 'frente'))
+    for (const e of emCena) if (!e.nascendo && e.poke.hp > 0) this.persistentes.desenharDesejo(ctx, world, e, corpoNoQuadro(e))
     // A fileira de efeitos e a EXCECAO a regra acima (06/12/2026): o alvo
     // costuma estar colado no meu POKE, e a passada do corpo apagava a fileira
     // dele inteira — o buff do inimigo sumia exatamente quando importa. Ela e
