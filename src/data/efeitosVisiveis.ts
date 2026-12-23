@@ -10,10 +10,15 @@
 // Puro: sem React, sem canvas, sem relogio. Tudo o que ele le esta na entidade.
 import type { WorldEntity } from '@/engine/types'
 import { getAbility, TURNO_SEGUNDOS } from './abilities'
+import type { ElementType } from './generated/types'
 import { GLOSSARIO, verbeteDoStatus, type Verbete } from './glossario'
+import { nomeDoTipo } from './nomesDosTipos'
+import { SPECIES } from './pokes'
 import { corDoStatus, siglaDoStatus } from './statusColors'
 import { nomeDoStatus, type FonteDeEstagio, type StatDeEstagio, type StatusAtivo } from './statusEffects'
 import { ROTULO_ESTAGIO, SIGLA_DE_ESTAGIO, setasDeEstagio } from './statLabels'
+import { descricaoDaTrait } from './traitInfo'
+import { nomeDaTrait, TRAIT_ANULADA } from './traits'
 import { formatarEstagio, formatarVariacao, multiplicadorDoStat } from './textoDeEstagioEPrazo'
 
 /**
@@ -118,6 +123,18 @@ function simples(
   }
 }
 
+/** O que vale pra entidade mas mora no MUNDO, nao nela. Ver `contextoDoEfeito`. */
+export interface ContextoDoEfeito {
+  /** Alguem tem mira garantida nela (Lock-On, Mind Reader). */
+  mirado?: boolean
+  /** Baton Pass guardado, a espera da troca. */
+  bastao?: boolean
+  /** Neutralizing Gas em campo desligou a habilidade dela. */
+  gas?: boolean
+  /** Habilidade condicional que esta valendo agora (Blaze, Swift Swim). */
+  habilidade?: string | null
+}
+
 const vivo = (s: number | null | undefined): s is number => (s ?? 0) > 0
 
 function nomeDoGolpe(id: string | null | undefined): string {
@@ -125,7 +142,7 @@ function nomeDoGolpe(id: string | null | undefined): string {
 }
 
 /** Controle (ruim): o que atrapalha e nao e condicao. Ordem = peso no combate. */
-function efeitosDeControle(e: WorldEntity): EfeitoVisivel[] {
+function efeitosDeControle(e: WorldEntity, ctx: ContextoDoEfeito): EfeitoVisivel[] {
   const lista: EfeitoVisivel[] = []
   if (e.preparando && e.preparando.uid === e.poke.uid) {
     lista.push(simples('preparando', 'protecao', 'Preparando', `Vai usar ${nomeDoGolpe(e.preparando.abilityId)} no próximo turno.`, null))
@@ -144,11 +161,62 @@ function efeitosDeControle(e: WorldEntity): EfeitoVisivel[] {
   }
   if (vivo(e.tormentedUntil)) lista.push(simples('tormento', 'controle', 'Tormento', 'Não repete o mesmo golpe duas vezes seguidas.', e.tormentedUntil!))
   if (vivo(e.embargoRestante)) lista.push(simples('embargo', 'controle', 'Embargo', 'Não pode usar itens.', e.embargoRestante!))
+  if (vivo(e.curaBloqueadaAte)) lista.push(simples('curaBloqueada', 'controle', 'Sem cura', 'Golpes de cura e de dreno não recuperam HP.', e.curaBloqueadaAte!))
+  if (e.perishCountdown != null) lista.push(simples('perishSong', 'controle', 'Perish Song', 'Desmaia quando a contagem acabar.', e.perishCountdown * TURNO_SEGUNDOS))
+  if (e.yawnTurnos != null) lista.push(simples('bocejo', 'controle', 'Com sono', 'Dorme quando a contagem acabar.', e.yawnTurnos * TURNO_SEGUNDOS))
+  if (e.revelado) {
+    lista.push(simples('revelado', 'controle', 'Revelado', e.revelado === 'ghost'
+      ? 'A evasão dele não conta, e golpes Normal e Lutador acertam mesmo que seja Fantasma.'
+      : 'A evasão dele não conta, e golpes Psíquicos acertam mesmo que seja Sombrio.', null))
+  }
+  if (ctx.mirado) lista.push(simples('mirado', 'controle', 'Na mira', 'O próximo golpe de quem mirou nele acerta com certeza.', null))
+  if (e.tipoForcado) lista.push(simples('tipoForcado', 'controle', `Virou ${nomeDoTipo(e.tipoForcado)}`, 'Recebe dano como se fosse só deste tipo.', null))
+  if (e.poke.trait === TRAIT_ANULADA || ctx.gas) lista.push(simples('semHabilidade', 'controle', 'Sem habilidade', 'A habilidade dele não funciona.', null))
+  if (e.truantDeFolga) lista.push(simples('folga', 'controle', 'De folga', 'Perde a próxima ação por causa da habilidade Truant.', null))
+  lista.push(...efeitosTemporarios(e, 'controle'))
   return lista
 }
 
+/** Prazo de "ate o fim da luta" no motor e um numero enorme: na tela, sem prazo. */
+const PRAZO_SEM_FIM = 900
+
+/**
+ * O texto de cada chave de `efeitosTemporarios`. Chave nova no motor sem linha
+ * aqui reprova em `efeitosVisiveis.test.ts`: o desenho no corpo sem nome no HUD
+ * foi a lacuna que a 9.50 deixou.
+ */
+const TEXTO_DO_TEMPORARIO: Record<string, ['controle' | 'protecao', string, string]> = {
+  tailwind: ['protecao', 'Tailwind', 'Velocidade em dobro.'],
+  unburden: ['protecao', 'Unburden', 'Comeu a Berry: Velocidade em dobro.'],
+  telekinesis: ['protecao', 'Telekinesis', 'Os golpes dele não erram.'],
+  helping_hand: ['protecao', 'Helping Hand', 'O próximo golpe de dano causa 50% a mais.'],
+  power_trick: ['protecao', 'Power Trick', 'Ataque e Defesa trocados entre si.'],
+  follow_me: ['protecao', 'Follow Me', 'Atrai os golpes de alvo único do oponente.'],
+  spotlight: ['controle', 'Spotlight', 'Recebe 20% a mais de dano.'],
+  imprison: ['protecao', 'Imprison', 'O oponente não usa golpes que ele também conhece.'],
+  sem_fuga: ['controle', 'Encurralado', 'Fica mais fácil de capturar.'],
+  ally_switch: ['protecao', 'Ally Switch', 'O próximo golpe de alvo único passa no vazio.'],
+  spiky_shield: ['protecao', 'Spiky Shield', 'Bloqueia o próximo golpe e fere quem encostar.'],
+  quick_guard: ['protecao', 'Quick Guard', 'Bloqueia o próximo golpe em área.'],
+  magic_coat: ['protecao', 'Magic Coat', 'Devolve o próximo golpe de status.'],
+  snatch: ['protecao', 'Snatch', 'Rouba o próximo aumento de atributo do oponente.'],
+  grudge: ['protecao', 'Grudge', 'Quem o derrotar fica mais tempo sem repetir o golpe usado.'],
+  transformado: ['protecao', 'Transformado', 'Luta com os golpes, atributos, tipos e habilidade do oponente.'],
+  forewarn: ['protecao', 'Forewarn', 'O primeiro golpe do oponente causa 25% menos.'],
+  anticipation: ['protecao', 'Anticipation', 'O primeiro golpe super efetivo do oponente causa metade.'],
+  unnerve: ['controle', 'Unnerve', 'Não pode comer Berry nesta luta.'],
+}
+
+function efeitosTemporarios(e: WorldEntity, categoria: 'controle' | 'protecao'): EfeitoVisivel[] {
+  return Object.entries(e.efeitosTemporarios ?? {}).flatMap(([chave, s]) => {
+    const texto = TEXTO_DO_TEMPORARIO[chave]
+    if (!vivo(s) || texto?.[0] !== categoria) return []
+    return [simples(`temp-${chave}`, categoria, texto[1], texto[2], s >= PRAZO_SEM_FIM ? null : s)]
+  })
+}
+
 /** Protecao (bom): o que ajuda e nao e atributo. */
-function efeitosDeProtecao(e: WorldEntity): EfeitoVisivel[] {
+function efeitosDeProtecao(e: WorldEntity, ctx: ContextoDoEfeito): EfeitoVisivel[] {
   const lista: EfeitoVisivel[] = []
   const esc = e.escudos ?? {}
   if (vivo(esc.reflect)) lista.push(simples('reflect', 'protecao', 'Reflect', 'Dano físico recebido cai pela metade.', esc.reflect!, 'físico −50%'))
@@ -163,11 +231,29 @@ function efeitosDeProtecao(e: WorldEntity): EfeitoVisivel[] {
   if (e.imuneAoTipoVolatil && vivo(e.imuneAoTipoVolatil.restante)) {
     const levita = e.imuneAoTipoVolatil.tipo === 'GROUND'
     lista.push(simples('imuneAoTipo', 'protecao', levita ? 'Levitando' : 'Imune',
-      levita ? 'Imune a golpes de Terra.' : `Imune a golpes do tipo ${e.imuneAoTipoVolatil.tipo}.`,
+      levita ? 'Imune a golpes de Terra.' : `Imune a golpes do tipo ${nomeDoTipo(e.imuneAoTipoVolatil.tipo as ElementType)}.`,
       e.imuneAoTipoVolatil.restante))
   }
   if (vivo(e.estagioDeCritico)) lista.push(simples('foco', 'protecao', 'Foco', 'Chance de golpe crítico maior até o fim da luta.', null))
   if (e.flashFireAtivo) lista.push(simples('flashFire', 'protecao', 'Flash Fire', 'Golpes de Fogo dele causam +50% de dano.', null))
+  if (e.protegida) lista.push(simples('protegido', 'protecao', 'Protegido', 'Bloqueia o próximo golpe recebido.', null))
+  if (e.proximoGolpeCriticoGarantido) lista.push(simples('criticoCerto', 'protecao', 'Crítico certo', 'O próximo golpe de dano sai crítico.', null))
+  if (e.destinyBondAtiva) lista.push(simples('destinyBond', 'protecao', 'Destiny Bond', 'Se for derrotado, derruba junto quem o atacou.', null))
+  if (ctx.bastao) lista.push(simples('bastao', 'protecao', 'Baton Pass', 'O próximo POKE da equipe entra com os atributos guardados.', null))
+  // Transform ja diz tudo de uma vez: golpes, atributos, tipos e habilidade.
+  if (!vivo(e.efeitosTemporarios?.transformado)) {
+    const tipo = e.tiposEmBatalha?.[0]
+    if (e.golpesCopiados) lista.push(simples('golpesCopiados', 'protecao', 'Golpe copiado', 'Usa um golpe copiado do oponente até o fim da luta.', null))
+    if (e.razaoDeAtributos) lista.push(simples('atributosDivididos', 'protecao', 'Atributos divididos', 'Atributos na média entre ele e o oponente até o fim da luta.', null))
+    if (tipo && !e.tipoForcado && tipo !== SPECIES[e.poke.speciesId]?.type) {
+      lista.push(simples('tipoEmBatalha', 'protecao', `Tipo ${nomeDoTipo(tipo)}`, 'Ataca e defende com este tipo até mudar de novo ou a luta acabar.', null))
+    }
+    if (e.traitOriginal !== undefined && e.poke.trait !== TRAIT_ANULADA) {
+      lista.push(simples('habilidadeTrocada', 'protecao', 'Habilidade trocada', 'Luta com outra habilidade até o fim da luta.', null, nomeDaTrait(e.poke.trait)))
+    }
+  }
+  lista.push(...efeitosTemporarios(e, 'protecao'))
+  if (ctx.habilidade) lista.push(simples('habilidade', 'protecao', nomeDaTrait(ctx.habilidade) ?? ctx.habilidade, descricaoDaTrait(ctx.habilidade), null))
   return lista
 }
 
@@ -178,7 +264,7 @@ function efeitosDeProtecao(e: WorldEntity): EfeitoVisivel[] {
  * A ordem e a mesma no HUD e no campo de proposito: a etiqueta que esta na
  * frente no corpo e a que esta na frente na faixa.
  */
-export function efeitosVisiveis(entidade: WorldEntity | null | undefined): EfeitoVisivel[] {
+export function efeitosVisiveis(entidade: WorldEntity | null | undefined, ctx: ContextoDoEfeito = {}): EfeitoVisivel[] {
   if (!entidade) return []
   const lista: EfeitoVisivel[] = []
   for (const status of [entidade.poke.status, entidade.statusVolatil]) {
@@ -188,7 +274,7 @@ export function efeitosVisiveis(entidade: WorldEntity | null | undefined): Efeit
     const valor = entidade.estagios?.[stat] ?? 0
     if (valor !== 0) lista.push(efeitoDeEstagio(entidade, stat, valor))
   }
-  lista.push(...efeitosDeControle(entidade), ...efeitosDeProtecao(entidade))
+  lista.push(...efeitosDeControle(entidade, ctx), ...efeitosDeProtecao(entidade, ctx))
   return lista
 }
 

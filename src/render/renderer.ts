@@ -5,6 +5,7 @@
 // Hospital mostra só o treinador; a entidade Pokémon permanece intacta no
 // worldStore para cura e cabeçalho. Apresentação nunca muta o estado do motor.
 import { corpoForaDaBola } from '@/data/captureAnim'
+import type { ContextoDoEfeito } from '@/data/efeitosVisiveis'
 import { drawFileiraDeEfeitos, VAO_ABAIXO_DA_BARRA } from './fileiraDeEfeitos'
 import {
   baseDaBarraDeHp, drawEntity, drawCorpoPorCima, drawCuraDaEntidade, drawHpBar, drawNameLevelTag, drawEffect, drawMapBackground, readyImage,
@@ -94,9 +95,9 @@ function lugaresDaBolaNoDuelo(mapDef: MapDef, sala: WorldState['sala']): { meu: 
 }
 
 /** A fileira de efeitos encostada embaixo da barra de HP (render/fileiraDeEfeitos.ts). */
-function desenharFileiraSobABarra(ctx: CanvasRenderingContext2D, entidade: WorldEntity): void {
+function desenharFileiraSobABarra(ctx: CanvasRenderingContext2D, entidade: WorldEntity, contexto: ContextoDoEfeito): void {
   const base = baseDaBarraDeHp(entidade)
-  drawFileiraDeEfeitos(ctx, entidade, entidade.x, base.y + VAO_ABAIXO_DA_BARRA)
+  drawFileiraDeEfeitos(ctx, entidade, entidade.x, base.y + VAO_ABAIXO_DA_BARRA, performance.now(), contexto)
 }
 
 export class Renderer {
@@ -683,8 +684,8 @@ export class Renderer {
     // estiver atras. So o alvo e o meu POKE tem fileira (plano
     // 2026-12-06-buffs-debuffs, 3.1, a mesma regra da porcentagem de HP).
     const alvoComFileira = idDoAlvo ? world.enemies.find((e) => e.id === idDoAlvo && !e.nascendo && e.poke.hp > 0) : undefined
-    if (alvoComFileira) desenharFileiraSobABarra(ctx, alvoComFileira)
-    if (jogadorVivo) desenharFileiraSobABarra(ctx, jogadorVivo)
+    if (alvoComFileira) desenharFileiraSobABarra(ctx, alvoComFileira, this.persistentes.contexto(alvoComFileira))
+    if (jogadorVivo) desenharFileiraSobABarra(ctx, jogadorVivo, this.persistentes.contexto(jogadorVivo))
     for (const e of jogadorVivo ? [...world.enemies, jogadorVivo] : world.enemies) desenharPreparo(ctx, e, this.movimentoReduzido)
     if (!this.movimentoReduzido) for (const e of emCena) if (!e.nascendo) desenharEnergia(ctx, e, cena.get(e.id))
     desenharGolpesAtrasados(ctx, world, this.movimentoReduzido)

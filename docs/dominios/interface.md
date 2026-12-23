@@ -82,6 +82,7 @@ estado → desenho; `desenhos.ts` e `campo.ts`, a arte; `index.ts`, entrada, sa�
 Aumento sobe ou gira, redução cai; a forma diz qual atributo e a cor confirma. O POKE do
 jogador e o alvo mostram tudo dentro da lotação; os demais, só o principal.
 Golpe, habilidade ou campo volátil novo exige entrada no mapa: `persistentes.test.ts`
+cobra. O nome e a explicação do estado ficam em `src/data/efeitosVisiveis.ts`, e o teste também
 cobra. Vitrine: `scripts/harness/efeitos-persistentes.html`. Decisões e fontes em
 [2026-12-22-efeitos-persistentes](../planos/2026-12-22-efeitos-persistentes.md).
 

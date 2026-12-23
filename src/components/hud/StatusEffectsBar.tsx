@@ -16,6 +16,7 @@ import type { FonteDeEstagio } from '@/data/statusEffects'
 import { efeitosVisiveis, estaAcabando, type EfeitoVisivel } from '@/data/efeitosVisiveis'
 import { formatarPrazoEmSegundos } from '@/data/textoDeEstagioEPrazo'
 import type { WorldEntity } from '@/engine/types'
+import { cenaDoMundo, contextoDoEfeito, type Cena } from '@/render/persistentes/estados'
 import { useWorldStore } from '@/stores/worldStore'
 import { useDeviceMode } from '@/stores/uiStore'
 import { Sheet } from '@/components/game/Sheet'
@@ -54,9 +55,9 @@ function descreverFonte(fonte: FonteDeEstagio): string {
  * Os selos de UMA entidade (PH-132: jogador e alvo pela mesma regra).
  * `prefixo` entra na `key` do React: o mesmo efeito pode estar nos dois lados.
  */
-function selosDaEntidade(entidade: WorldEntity | null, prefixo: string): Badge[] {
+function selosDaEntidade(entidade: WorldEntity | null, prefixo: string, cena: Cena): Badge[] {
   if (!entidade || !SPECIES[entidade.poke.speciesId]) return []
-  return efeitosVisiveis(entidade).map((e) => ({ ...e, key: `${prefixo}-${e.id}` }))
+  return efeitosVisiveis(entidade, contextoDoEfeito(entidade, cena)).map((e) => ({ ...e, key: `${prefixo}-${e.id}` }))
 }
 
 /** Texto curto do prazo: `9s`, ou `até curar` quando nao passa sozinho. */
@@ -106,8 +107,11 @@ export function StatusEffectsBar() {
 
   if (!jogador) return null
 
-  const badges = selosDaEntidade(jogador, 'eu')
-  const badgesDoAlvo = selosDaEntidade(alvo, 'alvo')
+  // Mira, Baton Pass, gas e clima moram no mundo. O jogador muda a cada tick de
+  // combate, entao esta leitura acompanha sem assinar o mundo inteiro.
+  const cena = cenaDoMundo(useWorldStore.getState())
+  const badges = selosDaEntidade(jogador, 'eu', cena)
+  const badgesDoAlvo = selosDaEntidade(alvo, 'alvo', cena)
   const nomeDoAlvo = alvo ? SPECIES[alvo.poke.speciesId]?.name ?? alvo.poke.speciesId : null
   // A cara do alvo ao lado do nome (PH-193, item 2) — ver o comentario do
   // rotulo. `faceIconUrl` e o mesmo icone que o trilho de reservas usa, entao o
