@@ -26,18 +26,18 @@ export function tetoDoGinasio(ginasioId: string): number {
   return n
 }
 
-/** A luta de um desafio, pura. Desafiante e o "meu time"; o lider e a casa. */
+/** A luta de um desafio, pura. Desafiante e o "meu time"; o lider e a casa. `ticks` e so tempo de luta, sem abertura nem troca de POKE. */
 export function lutaDoDesafio(d: Pick<LinhaDesafio, 'id' | 'ginasio_id' | 'equipe_desafiante' | 'equipe_lider'>) {
   const teto = tetoDoGinasio(d.ginasio_id)
   const meuTime = equipeDoGinasio(d.equipe_desafiante, teto, `d-${d.id}`)
   const rivalTime = equipeDoGinasio(d.equipe_lider, teto, `l-${d.id}`)
   if (meuTime.length === 0 || rivalTime.length === 0) throw new ErroHttp(409, 'Uma das equipes deste desafio esta vazia.')
-  const { resultado, ticks } = rodarArena({
+  const { resultado, ticksDeLuta } = rodarArena({
     semente: sementeDaSessao(d.id), meuTime, rivalTime, nomeDoRival: '', casaEhOJogador: false,
     // 08/12/2026: a arena do tipo do ginasio — o cliente passa o mesmo.
     cenario: partesDoGinasio(d.ginasio_id)?.tipo ?? null,
   }, LIVE_SIM_STEP_SECONDS)
-  return { resultado: resultado === 'lutando' ? 'empate' : resultado, ticks }
+  return { resultado: resultado === 'lutando' ? 'empate' : resultado, ticks: ticksDeLuta }
 }
 
 export async function resolverGinasio(cfg: Config, jogadorId: string, req: Request): Promise<Response> {
@@ -50,8 +50,15 @@ export async function resolverGinasio(cfg: Config, jogadorId: string, req: Reque
   if (d.estado !== 'aberto') return json({ resultado: d.estado, ticks: d.ticks, jaResolvido: true })
 
   const { resultado, ticks } = lutaDoDesafio(d)
-  const aplicado = await chamarRpc<{ estado: string; ticks: number; insigniaNova?: boolean }>(cfg, '_aplicar_resultado_ginasio', {
+  const aplicado = await chamarRpc<{
+    estado: string; ticks: number; insigniaNova?: boolean
+    naFrente?: boolean; melhorAntes?: number | null; melhorAntesDe?: string | null; mandatoAte?: string | null
+  }>(cfg, '_aplicar_resultado_ginasio', {
     p_desafio: d.id, p_resultado: resultado, p_ticks: ticks,
   })
-  return json({ resultado: aplicado?.estado ?? resultado, ticks: aplicado?.ticks ?? ticks, insigniaNova: aplicado?.insigniaNova ?? false })
+  return json({
+    resultado: aplicado?.estado ?? resultado, ticks: aplicado?.ticks ?? ticks, insigniaNova: aplicado?.insigniaNova ?? false,
+    naFrente: aplicado?.naFrente ?? false, melhorAntes: aplicado?.melhorAntes ?? null,
+    melhorAntesDe: aplicado?.melhorAntesDe ?? null, mandatoAte: aplicado?.mandatoAte ?? null,
+  })
 }

@@ -1,4 +1,5 @@
 ---
+import { HERBALISTA, fmt } from '../../wiki/dados'
 import WikiLayout from '../../components/wiki/WikiLayout.astro'
 
 interface Props { lang?: import('../../rotas').Lang }
@@ -22,7 +23,9 @@ const { lang = 'pt' } = Astro.props
           <li>São <b>25</b>. Cada uma sobe um atributo em 10% e desce outro em 10%.</li>
           <li>Cinco sobem e descem o mesmo atributo: são <b>neutras</b>.</li>
           <li><b>O HP nunca é afetado.</b></li>
-          <li>Sorteada no nascimento e permanente: nenhum item ou NPC troca.</li>
+          <li>Sorteada no nascimento. Só a Melissa, a herbalista do Hospital, troca.</li>
+          <li>Ela pede 1 <b>Menta da Natureza</b> e ouro: {fmt.format(HERBALISTA.porNivel)} por nível do POKE, com mínimo de {fmt.format(HERBALISTA.minimo)}. A Natureza nova é sempre outra.</li>
+          <li>A Menta cai de qualquer POKE derrotado, 1 vez a cada {fmt.format(HERBALISTA.umaEm)} em média.</li>
         </ul>
       </div>
       <div class="frame">

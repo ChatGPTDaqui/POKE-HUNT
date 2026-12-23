@@ -14,6 +14,7 @@ import { useState } from 'react'
 import { ATLAS_DOS_BIOMAS, type FichaDoBioma, type FichaDoSubBioma } from '@/data/atlasDosBiomas'
 import { CHANCE_DE_SALA_ESPECIAL, CHANCE_DA_PEDRA_TEMATICA } from '@/data/biomas'
 import { CHANCE_DROP_TM } from '@/data/maquinas'
+import { CHANCE_DA_MENTA } from '@/data/mentaDaNatureza'
 import { CHANCE_DE_STONE } from '@/data/ofertaDeStone'
 import { ESTAGIOS_POR_BIOMA, niveisDoEstagio } from '@/data/estagios'
 import { dropsDoLugar } from '@/data/fichaDeDrops'
@@ -204,6 +205,8 @@ export function BiomasTab() {
         <br />
         <br />
         {`Passe a seta (ou toque) em um item para ver a chance por vitória e os lugares em que ele cai mais. Em qualquer lugar, todo POKE derrotado tem ${pct(CHANCE_DE_STONE)} de chance de soltar uma Pedra de um tipo dele e ${CHANCE_DROP_TM * 100}% de soltar uma TM que ele aprende.`}
+        <br />
+        {`A Menta da Natureza também cai em qualquer lugar: 1 em ${Math.round(1 / CHANCE_DA_MENTA).toLocaleString('pt-BR')} por vitória.`}
       </WikiCard>
 
       <div className="flex flex-wrap gap-[.35em]">

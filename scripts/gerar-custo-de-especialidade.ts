@@ -106,7 +106,9 @@ if (FORMA_DA_PROGRESSAO.length !== ESPECIALIDADE_NIVEL_MAX) {
 const SOMA_DA_FORMA = FORMA_DA_PROGRESSAO.reduce((a, b) => a + b, 0)
 
 /** Ouro por nivel — nao escala por tipo: ouro nao tem oferta por tipo elemental. */
-const GOLD_POR_NIVEL = [500, 1000, 2000, 3500, 6000, 10000, 15000, 22000, 32000, 45000]
+// Do 6 ao 10 subiu em 23/12/2026 (decisao do dono): ~78% do ouro cacado estava
+// parado, e a trilha inteira custava 137 mil. Quem ja comprou mantem o nivel.
+const GOLD_POR_NIVEL = [500, 1000, 2000, 3500, 6000, 100_000, 300_000, 1_000_000, 2_500_000, 6_000_000]
 
 const TIPOS = Object.keys(TYPE_COLORS) as ElementType[]
 

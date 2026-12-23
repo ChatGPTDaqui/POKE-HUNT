@@ -11,6 +11,7 @@ import { STONE_ITEMS, type StoneItem } from './stones'
 import { TM_ITEMS, type TmItem } from './maquinas'
 import { ITENS_SEGURAVEIS, type ItemSeguravel } from './itensSeguraveis'
 import { ITENS_DE_EVENTO, type ItemDeEvento } from './eventoDeNatal'
+import { ITENS_DA_HERBALISTA } from './mentaDaNatureza'
 import type { ItemDataEntry } from './generated/types'
 
 export interface GeneratedItem extends ItemDataEntry {
@@ -71,7 +72,7 @@ export const SHOP_STOCK: ShopStockEntry[] = Object.values(GENERATED_ITEMS)
 // Merged view used by every generic "look up an owned item" lookup
 // (getItem, the Mochila/Loja "vender" tabs, etc.) so Stones behave like any
 // other stackable item everywhere except the buy list above.
-export const ITEMS: Record<string, AnyItem> = { ...GENERATED_ITEMS, ...STONE_ITEMS, ...TM_ITEMS, ...ITENS_SEGURAVEIS, ...ITENS_DE_EVENTO }
+export const ITEMS: Record<string, AnyItem> = { ...GENERATED_ITEMS, ...STONE_ITEMS, ...TM_ITEMS, ...ITENS_SEGURAVEIS, ...ITENS_DE_EVENTO, ...ITENS_DA_HERBALISTA }
 
 /** Raros demais para ir no "vender tudo": so vendem um a um. */
 export function foraDoVenderTudo(id: string): boolean {

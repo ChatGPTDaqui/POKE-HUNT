@@ -11,8 +11,8 @@
 // (Pokedex, Conquistas, Maestria; Insignias abre o estojo ali mesmo). Tudo que
 // muda a aparencia (foto, titulo, visual no campo) mora numa aba so, e o
 // retrato e o titulo levam ate ela.
-import { useMarcarNovidadesVistas, useNovidades } from '@/features/novidades/novidades'
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useItensNovos, useNovidades } from '@/features/novidades/novidades'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   BookOpen, CalendarBlank, CaretDown, CaretRight, Clock, Coins, Crown, Diamond, GearSix, Medal, PencilSimple, ShieldStar,
@@ -166,19 +166,8 @@ export function PerfilTreinador() {
     >
       {aba === 'resumo' && <Resumo remoto={remoto} irPara={irPara} meuId={meuId} />}
       {aba === 'capturas' && <Capturas />}
-      {aba === 'aparencia' && <MarcaPerfilComoVisto />}
       {aba === 'aparencia' && (
-        <div className="flex flex-col gap-[.8em]">
-          <Secao titulo="Foto">
-            {meuId && <SeletorDeAvatar userId={meuId} atual={meuAvatar} aoFechar={() => setAba('resumo')} />}
-          </Secao>
-          <Secao titulo="Título" recolhivel>
-            <SeletorDeTitulo />
-          </Secao>
-          <Secao titulo="Visual no campo" dica="O treinador que anda atrás do seu POKE na caçada. Vale na hora.">
-            {meuId && <SeletorDeSkin userId={meuId} />}
-          </Secao>
-        </div>
+        <Aparencia meuId={meuId} meuAvatar={meuAvatar} aoFechar={() => setAba('resumo')} />
       )}
       {/* Sair fica no fim da rolagem, e não num rodapé fixo: no celular o
           rodapé comia uma faixa da pouca altura que sobra embaixo do cartão. */}
@@ -202,18 +191,50 @@ export function PerfilTreinador() {
   )
 }
 
-/** Abrir a aba Aparencia e ver os titulos e skins apaga a bolinha. */
-function MarcaPerfilComoVisto() {
-  useMarcarNovidadesVistas('perfil')
-  return null
+/** A bolinha chega ate a secao do item novo, que abre sozinha e rola pra vista. */
+function Aparencia({ meuId, meuAvatar, aoFechar }: { meuId: string | null; meuAvatar: string | null; aoFechar: () => void }) {
+  const titulos = useItensNovos('titulo'), skins = useItensNovos('skin')
+  return (
+    <div className="flex flex-col gap-[.8em]">
+      <Secao titulo="Foto">
+        {meuId && <SeletorDeAvatar userId={meuId} atual={meuAvatar} aoFechar={aoFechar} />}
+      </Secao>
+      <Secao titulo="Título" recolhivel novos={titulos.porVer} focar={titulos.novos.size > 0}>
+        <SeletorDeTitulo />
+      </Secao>
+      <Secao titulo="Visual no campo" dica="O treinador que anda atrás do seu POKE na caçada. Vale na hora."
+        novos={skins.porVer} focar={skins.novos.size > 0 && titulos.novos.size === 0}>
+        {meuId && <SeletorDeSkin userId={meuId} />}
+      </Secao>
+    </div>
+  )
 }
 
-function Secao({ titulo, dica, recolhivel, children }: { titulo: string; dica?: string; recolhivel?: boolean; children: ReactNode }) {
+function Secao({ titulo, dica, recolhivel, novos = 0, focar = false, children }: {
+  titulo: string; dica?: string; recolhivel?: boolean
+  /** Itens novos ainda nao vistos: acende a bolinha da secao. */
+  novos?: number
+  /** Abre e rola ate aqui (tem item novo nesta visita). */
+  focar?: boolean
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLElement>(null)
   // Recolhivel: a lista de titulos e longa e empurrava o "Visual no campo"
   // para o fim da rolagem. Comeca fechada; a seta abre e fecha.
   const [aberta, setAberta] = useState(!recolhivel)
+  useEffect(() => {
+    if (!focar) return
+    setAberta(true)
+    ref.current?.scrollIntoView?.({ block: 'start' })
+  }, [focar])
+  const rotulo = (
+    <span className="flex items-center gap-[.4em]">
+      <SectionLabel>{titulo.toUpperCase()}</SectionLabel>
+      {novos > 0 && <span className="inline-block h-[.5em] w-[.5em] rounded-full bg-bad" role="status" aria-label="Novidade" />}
+    </span>
+  )
   return (
-    <section className="flex flex-col gap-[.35em]">
+    <section ref={ref} className="flex flex-col gap-[.35em]">
       {recolhivel ? (
         <button
           type="button"
@@ -221,10 +242,10 @@ function Secao({ titulo, dica, recolhivel, children }: { titulo: string; dica?: 
           onClick={() => setAberta((v) => !v)}
           className="flex cursor-pointer items-center justify-between gap-[.5em] border-0 bg-transparent p-0 text-left text-inherit"
         >
-          <SectionLabel>{titulo.toUpperCase()}</SectionLabel>
+          {rotulo}
           <CaretDown aria-hidden className="shrink-0 transition-transform" style={{ transform: aberta ? 'rotate(180deg)' : undefined }} />
         </button>
-      ) : <SectionLabel>{titulo.toUpperCase()}</SectionLabel>}
+      ) : rotulo}
       {dica && <p className="m-0 text-[.75em] text-menu-muted">{dica}</p>}
       {aberta && children}
     </section>

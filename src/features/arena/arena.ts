@@ -14,16 +14,30 @@ import { useWorldStore } from '@/stores/worldStore'
 
 export type VereditoDaArena = Exclude<ResultadoDaArena, 'lutando'>
 
+export interface VitoriaDeDestronar {
+  tipo: ElementType
+  faixa: number
+  /** Tempo de luta oficial, em ticks de 1/60 s. */
+  ticks: number
+  naFrente: boolean
+  /** A marca que valia antes desta luta, e de quem era. */
+  melhorAntes: number | null
+  melhorAntesDe: string | null
+  mandatoAte: string
+}
+
 interface EstadoDaArenaNoCliente {
   /** Veredito oficial (servidor). `null` = duelo local sem stakes. */
   veredito: VereditoDaArena | null
   nomeDoRival: string
   /** PH-548: quem e o rival, pra foto no placar; `null` = sem conta (duelo local/treino). */
   rivalId: string | null
+  /** Ginasio destronado: o que a tela de vitoria mostra. */
+  destronar: VitoriaDeDestronar | null
   aoSair: (() => void) | null
 }
 
-export const useArenaStore = create<EstadoDaArenaNoCliente>(() => ({ veredito: null, nomeDoRival: '', rivalId: null, aoSair: null }))
+export const useArenaStore = create<EstadoDaArenaNoCliente>(() => ({ veredito: null, nomeDoRival: '', rivalId: null, destronar: null, aoSair: null }))
 
 export interface EntradaNaArena {
   semente: number
@@ -32,6 +46,7 @@ export interface EntradaNaArena {
   nomeDoRival: string
   rivalId?: string | null
   veredito: VereditoDaArena | null
+  destronar?: VitoriaDeDestronar | null
   aoSair?: () => void
   /** PH-552: eu apresento primeiro? Padrao `false` (a casa e o rival). */
   casaEhOJogador?: boolean
@@ -60,9 +75,9 @@ export function entrarNaArena(entrada: EntradaNaArena): void {
   })
 }
 
-function abrirArena({ semente, meuTime, rivalTime, nomeDoRival, rivalId, veredito, aoSair, casaEhOJogador, cenario }: EntradaNaArena): void {
+function abrirArena({ semente, meuTime, rivalTime, nomeDoRival, rivalId, veredito, aoSair, casaEhOJogador, cenario, destronar }: EntradaNaArena): void {
   const world = criarMundoArena({ semente, meuTime, rivalTime, nomeDoRival, casaEhOJogador, cenario })
-  useArenaStore.setState({ veredito, nomeDoRival, rivalId: rivalId ?? null, aoSair: aoSair ?? null })
+  useArenaStore.setState({ veredito, nomeDoRival, rivalId: rivalId ?? null, destronar: destronar ?? null, aoSair: aoSair ?? null })
   const cacando = useGameStateStore.getState().currentMapId != null
   useWorldStore.getState().setWorld(world)
   // A cacada acaba AQUI, e nao so ao sair do duelo: aberta, ela seguia pedindo
@@ -76,7 +91,7 @@ function abrirArena({ semente, meuTime, rivalTime, nomeDoRival, rivalId, veredit
 
 export function sairDaArena(): void {
   const { aoSair } = useArenaStore.getState()
-  useArenaStore.setState({ veredito: null, nomeDoRival: '', rivalId: null, aoSair: null })
+  useArenaStore.setState({ veredito: null, nomeDoRival: '', rivalId: null, destronar: null, aoSair: null })
   controller.returnToHospital({ x: 0, y: 0 })
   aoSair?.()
 }

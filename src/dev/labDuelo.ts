@@ -21,6 +21,10 @@ function time(seed: number, especies: string[], nivel: number): PokeInstance[] {
 const DUELOS: Record<string, { meu: string[]; dele: string[]; nivelDele: number }> = {
   'Blaziken × Machamp (contato)': { meu: ['blaziken', 'gengar'], dele: ['machamp', 'scizor'], nivelDele: 74 },
   'Dragonite × Tyranitar': { meu: ['dragonite'], dele: ['tyranitar', 'salamence'], nivelDele: 76 },
+  'Seis contra seis': {
+    meu: ['charizard', 'blastoise', 'venusaur', 'gengar', 'alakazam', 'snorlax'],
+    dele: ['pidgeot', 'crobat', 'skarmory', 'gyarados', 'dragonite', 'swellow'], nivelDele: 80,
+  },
   'Sceptile × bot fraco (KO e troca)': { meu: ['sceptile'], dele: ['rattata', 'pidgey', 'zubat'], nivelDele: 30 },
 }
 

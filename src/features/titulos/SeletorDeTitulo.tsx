@@ -4,6 +4,8 @@ import { useConquistasStore } from '@/stores/conquistasStore'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { titulosDisponiveis, VISUAL_DA_GEMA } from '@/data/titulos'
 import { cn } from '@/lib/utils'
+import { useItensNovos } from '@/features/novidades/novidades'
+import { SeloDeNovo } from '@/features/novidades/SeloDeNovo'
 import { TituloComGema } from './TituloComGema'
 
 export function SeletorDeTitulo({ className }: { className?: string }) {
@@ -12,7 +14,10 @@ export function SeletorDeTitulo({ className }: { className?: string }) {
   const escolher = useConquistasStore((s) => s.escolherTitulo)
   const carregado = useConquistasStore((s) => s.carregado)
   const especialidades = useGameStateStore((s) => s.especialidades)
-  const opcoes = titulosDisponiveis(desbloqueadas, especialidades)
+  const { novos, aoVer } = useItensNovos('titulo')
+  const todos = titulosDisponiveis(desbloqueadas, especialidades)
+  // Os novos primeiro: a lista rola, e o que acabou de sair ficava escondido no meio.
+  const opcoes = [...todos.filter((t) => novos.has(t.id)), ...todos.filter((t) => !novos.has(t.id))]
 
   if (!carregado) return <p className={cn('text-[.8em] text-menu-muted', className)}>Carregando títulos…</p>
   if (opcoes.length === 0) {
@@ -30,6 +35,7 @@ export function SeletorDeTitulo({ className }: { className?: string }) {
       {opcoes.map((t) => (
         <OpcaoDeTitulo key={t.id} ativo={atual === t.id} onClick={() => void escolher(t.id)}>
           <TituloComGema titulo={t} className="min-w-0" />
+          {novos.has(t.id) && <SeloDeNovo aoVer={() => aoVer(t.id)} />}
           <span className="ml-auto shrink-0 text-[.75em] text-menu-muted">{VISUAL_DA_GEMA[t.gema].nome}</span>
         </OpcaoDeTitulo>
       ))}

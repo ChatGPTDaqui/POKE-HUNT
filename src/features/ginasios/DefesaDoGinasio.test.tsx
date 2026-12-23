@@ -21,7 +21,7 @@ const insetos = ['scyther', 'pinsir', 'heracross', 'scizor', 'butterfree', 'beed
 const ratinho = createPokeInstance(createRng(9), 'rattata', 90, { uid: 'rattata-1' })
 
 const ginasio: rpc.GinasioNoEstado = {
-  id: 'BUG_100', tipo: 'BUG', faixa: 100, taxa: 50_000, liderId: 'eu', liderNome: 'Eu', equipe: [],
+  id: 'BUG_100', tipo: 'BUG', faixa: 100, taxa: 5_000_000, taxaDestronar: 10_000_000, liderId: 'eu', liderNome: 'Eu', equipe: [],
   mandatoAte: new Date(Date.now() + 86_400_000).toISOString(), ganhos: 0, defesa: [],
   candidatoNome: null, candidatoTicks: null,
 }

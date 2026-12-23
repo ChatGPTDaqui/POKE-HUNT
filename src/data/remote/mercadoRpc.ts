@@ -550,7 +550,7 @@ export interface GrupoDaVitrine {
   maiorIv: number | null
 }
 
-export type OrdemDaVitrine = 'preco' | 'anunciados' | 'recente' | 'nivel' | 'iv'
+export type OrdemDaVitrine = 'raridade' | 'preco' | 'anunciados' | 'recente' | 'nivel' | 'iv'
 
 export interface FiltroDosGrupos {
   pagina: number
@@ -578,7 +578,7 @@ export async function vitrineDePokes(f: FiltroDosGrupos): Promise<{ grupos: Grup
     p_nivel_min: f.nivelMin || null,
     p_iv_min: f.ivMin || null,
     p_so_lance: f.soLance ? true : null,
-    p_ordem: f.ordem ?? 'preco',
+    p_ordem: f.ordem ?? 'raridade',
     p_pagina: f.pagina,
     p_por_pagina: f.porPagina,
   })

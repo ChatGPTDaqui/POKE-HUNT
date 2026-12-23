@@ -27,7 +27,7 @@ export const GAVETAS: readonly InfoDaGaveta[] = [
   { id: 'evolucao', nome: 'Evolução', cor: '#26c6da' },
   { id: 'tm', nome: 'TMs', cor: '#7e57c2' },
   { id: 'seguravel', nome: 'Seguráveis', cor: '#ec407a' },
-  { id: 'evento', nome: 'Evento', cor: '#e53935' },
+  { id: 'evento', nome: 'Especiais', cor: '#e53935' },
   { id: 'vara', nome: 'Varas', cor: '#8d6e63' },
 ]
 

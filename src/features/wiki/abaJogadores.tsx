@@ -23,7 +23,7 @@ import {
 } from '@/data/ginasios'
 
 const fmt = new Intl.NumberFormat('pt-BR')
-const TAXAS = FAIXAS_DE_GINASIO.map((f) => f.taxa)
+const PRIMEIRA = FAIXAS_DE_GINASIO[0], ULTIMA = FAIXAS_DE_GINASIO[FAIXAS_DE_GINASIO.length - 1]
 
 export function JogadoresTab() {
   return (
@@ -41,13 +41,15 @@ export function JogadoresTab() {
         {`São ${TIPOS_DE_GINASIO.length} tipos em ${FAIXAS_DE_GINASIO.length} ligas, do nível ${FAIXAS_DE_GINASIO[0].nivel} ao ${FAIXAS_DE_GINASIO[FAIXAS_DE_GINASIO.length - 1].nivel}. Abra na aba Ginásios da tela Hunt.`}
         <ul className="mt-[.4em] flex flex-col gap-[.3em] pl-[1.1em]" style={{ listStyleType: 'disc' }}>
           <li>{`Você desafia com ${TAMANHO_DA_EQUIPE_DE_GINASIO} POKEs, no máximo ${MAXIMO_DA_MESMA_ESPECIE} da mesma espécie. A luta é automática.`}</li>
-          <li>{`São ${DESAFIOS_POR_DIA} desafios por dia. A taxa vai de ${fmt.format(TAXAS[0])} a ${fmt.format(TAXAS[TAXAS.length - 1])} de ouro e não volta.`}</li>
+          <li>{`São ${DESAFIOS_POR_DIA} desafios por dia. A taxa dobra a cada liga e não volta: de ${fmt.format(PRIMEIRA.taxa)} a ${fmt.format(ULTIMA.taxa)} de ouro pela insígnia, e de ${fmt.format(PRIMEIRA.taxaDestronar)} a ${fmt.format(ULTIMA.taxaDestronar)} para destronar.`}</li>
           <li>
             <b>Duelo pela insígnia</b> — vença a equipe do ginásio para ganhar a insígnia daquele tipo e liga.
           </li>
           <li>
             <b>Duelo para destronar</b> — vença a equipe do líder atual para tomar o lugar dele.
           </li>
+          <li>Para destronar, os 6 POKEs precisam ser do tipo do ginásio e estar no nível dele ou acima. Pela insígnia, qualquer equipe serve.</li>
+          <li>No fim do mandato, assume quem venceu o líder no menor tempo. Só conta o tempo de luta: a abertura e a troca de POKE ficam de fora.</li>
           <li>{`O mandato de líder dura até ${MANDATO_EM_DIAS} dias. Quem perde para um líder jogador deixa ${Math.round(REPASSE_DO_LIDER * 100)}% da taxa para ele.`}</li>
           <li>Os POKEs da defesa ficam trancados enquanto defendem, e itens seguráveis não valem.</li>
         </ul>
