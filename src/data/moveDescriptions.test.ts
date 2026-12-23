@@ -98,6 +98,11 @@ describe('golpeTemEfeitoReal — aviso de "sem efeito" so em golpe realmente ine
     }
   })
 
+  it('no catalogo inteiro, so o Splash mostra o aviso de golpe sem efeito', () => {
+    const comAviso = Object.values(ABILITIES).filter((a) => a.power <= 0 && !golpeTemEfeitoReal(a)).map((a) => a.id)
+    expect(comAviso).toEqual(['splash'])
+  })
+
   it('golpes genuinamente inertes (sem status/statChanges/id conhecido) continuam sem efeito', () => {
     // Splash nao faz nada nos jogos e nao faz nada aqui: a piada e essa.
     expect(golpeTemEfeitoReal({ id: 'splash' })).toBe(false)
