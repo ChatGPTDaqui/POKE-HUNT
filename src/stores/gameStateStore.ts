@@ -497,7 +497,13 @@ export const useGameStateStore = create<GameStateStore>()(
       },
 
       setAutoToggle: (key, value) => {
-        set((state) => ({ autoToggles: { ...state.autoToggles, [key]: value } }))
+        set((state) => {
+          const autoToggles = { ...state.autoToggles, [key]: value }
+          // Tatica e Rotacao se excluem: ligar uma desliga a outra.
+          if (value && key === 'tatica') autoToggles.rotacaoDeGolpes = false
+          if (value && key === 'rotacaoDeGolpes') autoToggles.tatica = false
+          return { autoToggles }
+        })
       },
 
       setAutoStatusItem: (itemId, enabled) => {

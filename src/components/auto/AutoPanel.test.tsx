@@ -13,7 +13,7 @@ afterEach(cleanup)
 
 it('oferece a rotação de golpes e as quatro rotinas sem empilhar suas configurações', () => {
   render(<AutoPanel />)
-  expect(screen.getAllByRole('switch')).toHaveLength(5)
+  expect(screen.getAllByRole('switch')).toHaveLength(6)
   expect(screen.getAllByRole('button', { name: /^Configurar Auto-/ })).toHaveLength(4)
   expect(screen.queryByRole('button', { name: 'Bola padrão' })).toBeNull()
 })

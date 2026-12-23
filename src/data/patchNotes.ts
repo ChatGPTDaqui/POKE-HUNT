@@ -13,6 +13,16 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.54',
+    date: '2026-12-23',
+    title: 'Tática: buffs e debuffs na hora certa',
+    highlights: [
+      'A nova Tática faz o POKE usar e renovar buffs, debuffs e status sozinho, na hora em que compensa. Ligue no botão ao lado dos golpes ou em Automações.',
+      'Com a Tática, o POKE aproveita a espera dos golpes de dano para usar golpes de apoio, e contra alvo quase derrotado ele só ataca.',
+      'A Tática vale nas caçadas e começa desligada. Ela e a Rotação de golpes não funcionam juntas: ligar uma desliga a outra. Ginásio e PvP continuam como antes.',
+    ],
+  },
+  {
     version: '9.53',
     date: '2026-12-23',
     title: 'Seu time de ataque também defende no PvP',

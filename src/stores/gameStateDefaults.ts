@@ -209,6 +209,12 @@ export interface GameStateData {
      * montou. Desligada (padrao): escolhe o golpe de mais dano contra cada inimigo.
      */
     rotacaoDeGolpes: boolean
+    /**
+     * Tatica (23/12/2026). Ligada: alem do golpe de mais dano, o POKE usa e
+     * renova buff, debuff e status quando compensa. Exclui a Rotacao: a ordem
+     * montada a mao e a decisao automatica nao valem ao mesmo tempo.
+     */
+    tatica: boolean
   }
   autoPotRules: AutoPotRule[]
   autoCatchConfig: AutoCatchConfig
@@ -276,7 +282,7 @@ export function defaultGameStateData(): GameStateData {
     // descobrir o interruptor.
     autoToggles: {
       autoPot: true, autoCatch: false, autoRevive: false, autoStatus: true,
-      avancarDeEstagio: false, recuarSePerder: false, rotacaoDeGolpes: false,
+      avancarDeEstagio: false, recuarSePerder: false, rotacaoDeGolpes: false, tatica: false,
     },
     autoPotRules: DEFAULT_AUTO_POT_RULES.map((r) => ({ ...r })),
     autoCatchConfig: { ...DEFAULT_AUTO_CATCH_CONFIG },

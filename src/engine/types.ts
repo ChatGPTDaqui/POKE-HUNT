@@ -1008,6 +1008,8 @@ export interface EstadoDeLure {
 export interface WorldState {
   /** Rotacao de golpes do jogador ligada (Automacoes). Ausente/false = melhor dano. */
   rotacaoDeGolpes?: boolean
+  /** Tatica do jogador ligada: usa buff/debuff/status quando compensa (ver systems/tatica.ts). */
+  tatica?: boolean
   /** Trick Room inverte a ordem dos hits simultâneos por cinco turnos. */
   trickRoomRestante?: number
   /**
