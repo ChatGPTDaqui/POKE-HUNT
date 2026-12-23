@@ -3,16 +3,19 @@
 // trocado no build (src/traducao). Os endereços saem de src/rotas.ts.
 import { POSTS } from '../../blog/posts'
 import { WIKI } from '../../wiki/secoes'
-import { BIOMAS_DA_WIKI } from '../../wiki/dados'
+import { BIOMAS_DA_WIKI, TIPOS } from '../../wiki/dados'
+import { slugDoTipo } from '../../wiki/tipos'
 import { ROUTES } from '../../i18n.mjs'
 import { rotaDaDica, rotaDaWiki, type Lang } from '../../rotas'
 import Bioma from '../wiki/biomas/[chave].astro'
+import PaginaDoTipo from '../wiki/tipos/[tipo].astro'
 
 export function getStaticPaths() {
   const paginas = [
     { caminhos: rotaDaWiki(''), arquivo: 'wiki/index' },
     ...WIKI.flatMap((g) => g.secoes).map((s) => ({ caminhos: rotaDaWiki(s.slug), arquivo: s.slug === 'biomas' ? 'wiki/biomas/index' : `wiki/${s.slug}` })),
     ...BIOMAS_DA_WIKI.map((b) => ({ caminhos: rotaDaWiki(`biomas/${b.chave}`), arquivo: 'bioma', b })),
+    ...TIPOS.map((tipo) => ({ caminhos: rotaDaWiki(`tipos/${slugDoTipo(tipo)}`), arquivo: 'tipo', tipo })),
     { caminhos: ROUTES.blog, arquivo: 'dicas/index' },
     ...POSTS.map((p) => ({ caminhos: rotaDaDica(p.slug), arquivo: `dicas/${p.slug}` })),
   ]
@@ -24,11 +27,11 @@ export function getStaticPaths() {
   )
 }
 
-type Props = { lang: Lang; arquivo: string; b?: (typeof BIOMAS_DA_WIKI)[number] }
-const { lang, arquivo, b } = Astro.props as Props
+type Props = { lang: Lang; arquivo: string; b?: (typeof BIOMAS_DA_WIKI)[number]; tipo?: (typeof TIPOS)[number] }
+const { lang, arquivo, b, tipo } = Astro.props as Props
 const modulos = import.meta.glob(['../wiki/*.astro', '../wiki/biomas/index.astro', '../dicas/*.astro'], { eager: true }) as Record<string, { default: any }>
-const Pagina = b ? Bioma : modulos[`../${arquivo}.astro`]?.default
+const Pagina = b ? Bioma : tipo ? PaginaDoTipo : modulos[`../${arquivo}.astro`]?.default
 if (!Pagina) throw new Error(`Página não encontrada: ${arquivo}`)
 ---
 
-<Pagina lang={lang} {...(b ? { b } : {})} />
+<Pagina lang={lang} {...(b ? { b } : tipo ? { tipo } : {})} />

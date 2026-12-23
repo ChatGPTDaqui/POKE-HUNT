@@ -1,0 +1,29 @@
+name: IndexNow do site
+
+# Depois que o site publica, avisa Bing e os demais buscadores do IndexNow.
+# Só lê o site público: não usa segredo nem altera o repositório.
+on:
+  push:
+    branches: [main]
+    paths: ['site/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: true
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: site/scripts
+      # O Cloudflare Pages publica em cerca de 3 minutos, fora do GitHub.
+      - if: github.event_name == 'push'
+        run: sleep 360
+      - run: node site/scripts/indexnow.mjs

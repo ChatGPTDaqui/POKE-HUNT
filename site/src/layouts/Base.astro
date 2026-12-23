@@ -17,7 +17,8 @@ interface Props {
   /** Endereço desta página em cada idioma. Obrigatório em subpágina (Wiki, Dicas):
       sem ele o canonical cai na página `page`, e o Google não indexa a subpágina. */
   caminhos?: { pt: string; en: string | null; es: string | null }
-  preload?: string
+  /** Cenário do topo; o corte de 860px é o mesmo de styles.css. */
+  preload?: { grande: string; pequena: string }
   /** Pagina fora da busca (404). */
   noindex?: boolean
 }
@@ -91,7 +92,8 @@ const year = new Date().getFullYear()
     <meta name="apple-mobile-web-app-title" content="Poke Inspiration" />
     <link rel="sitemap" href="/sitemap.xml" />
     {lang === 'pt' && <link rel="alternate" type="application/rss+xml" title="Dicas do Poke Inspiration" href="/dicas/rss.xml" />}
-    {preload && <link rel="preload" as="image" href={preload} fetchpriority="high" />}
+    {preload && <link rel="preload" as="image" href={preload.grande} media="(min-width: 860.02px)" fetchpriority="high" />}
+    {preload && <link rel="preload" as="image" href={preload.pequena} media="(max-width: 860px)" fetchpriority="high" />}
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   </head>
   <body>

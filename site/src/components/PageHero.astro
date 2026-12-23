@@ -6,7 +6,7 @@ interface Props { scene: string; eyebrow: string; title: string; text?: string }
 const { scene, eyebrow, title, text } = Astro.props
 ---
 
-<section class="page-hero" style={`background-image:url(${sceneUrl(scene, 1600)})`}>
+<section class="page-hero" style={`--cena:url(${sceneUrl(scene, 1600)});--cena-p:url(${sceneUrl(scene, 900)})`}>
   <div class="wrap">
     <div class="frame dialog">
       <p class="eyebrow">{eyebrow}</p>

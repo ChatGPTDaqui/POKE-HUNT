@@ -1,6 +1,10 @@
 import type { Dicionario } from '@/features/traducao/tradutor'
 
 const X: Dicionario = {
+  "Tabela de tipos Pokémon: fraquezas e vantagens — Poke Inspiration": "Tabla de tipos Pokémon: debilidades y ventajas — Poke Inspiration",
+  "Tabela de tipos Pokémon com os # tipos: fraquezas, resistências, imunidades e vantagens, atacando e defendendo, com uma página para cada tipo.": "Tabla de tipos Pokémon con los # tipos: debilidades, resistencias, inmunidades y ventajas, atacando y defendiendo, con una página para cada tipo.",
+  "Tabela de tipos": "Tabla de tipos",
+  "Pokédex: # Pokémon e onde encontrar — Poke Inspiration": "Pokédex: # Pokémon y dónde encontrarlos — Poke Inspiration",
   "Contratos": "Contratos",
   "Especialidades": "Especialidades",
   "Patch notes": "Patch notes",
@@ -478,7 +482,6 @@ const X: Dicionario = {
   "POKEs de tipo GRASS são imunes aos golpes de pó (Spore, Sleep Powder, Stun Spore, Poison Powder, Cotton Spore, Rage Powder, powder). Em bioma cheio de quem usa esses golpes, um GRASS no campo poupa muita cura.": "Los POKEs de tipo GRASS son inmunes a los movimientos de polvo (Spore, Sleep Powder, Stun Spore, Poison Powder, Cotton Spore, Rage Powder, powder). En un bioma lleno de POKEs que los usan, un GRASS en el campo ahorra muchas curas.",
   "Pokédex do Poke Inspiration: as # espécies do jogo, com tipos, evoluções e em que bioma, sub-bioma e estágio encontrar cada uma.": "Pokédex de Poke Inspiration: las # especies del juego, con tipos, evoluciones y en qué bioma, subbioma y etapa encontrar cada una.",
   "Pokédex e Calculadora": "Pokédex y Calculadora",
-  "Pokédex — Wiki do Poke Inspiration": "Pokédex — Wiki de Poke Inspiration",
   "Pokédex, Bestiário e Calculadora": "Pokédex, Bestiario y Calculadora",
   "<b>Pokédex</b>: toda espécie, com fraquezas e onde encontrar. Também está aqui na <A>Wiki</A>.": "<b>Pokédex</b>: todas las especies, con debilidades y dónde encontrarlas. También está aquí en la <A>Wiki</A>.",
   "Por isso <b>não existe prioridade</b> de golpe: Quick Attack não age primeiro, e essa parte de Wide Guard e Quick Guard não faz nada aqui.": "Por eso <b>no existe la prioridad</b> de movimiento: Quick Attack no actúa primero, y esa parte de Wide Guard y Quick Guard no hace nada aquí.",
@@ -571,7 +574,6 @@ const X: Dicionario = {
   "São <b>#</b>. Cada uma sobe um atributo em #% e desce outro em #%.": "Son <b>#</b>. Cada una sube un atributo un #% y baja otro un #%.",
   "Só nas <b>hunts BOSS</b> do Modo Pesadelo, uma por lendário, sem respawn.": "Solo en las <b>hunts BOSS</b> del Modo Pesadilla, una por legendario, sin reaparición.",
   "Tabela completa": "Tabla completa",
-  "Tabela completa de efetividade dos # tipos no Poke Inspiration: super eficaz, pouco eficaz e imunidades, atacando e defendendo.": "Tabla completa de efectividad de los # tipos en Poke Inspiration: supereficaz, poco eficaz e inmunidades, atacando y defendiendo.",
   "Tabela de raridades do Poke Inspiration (chance, multiplicador de status e de venda), shiny e os POKEs lendários.": "Tabla de rarezas de Poke Inspiration (probabilidad, multiplicador de atributos y de venta), shiny y los POKEs legendarios.",
   "Tabela de raridades, shiny e lendários.": "Tabla de rarezas, shiny y legendarios.",
   "Também custa Pedras do tipo e ouro. Tipos raros cobram menos pedras.": "También cuesta Piedras del tipo y oro. Los tipos raros cobran menos piedras.",
@@ -588,7 +590,6 @@ const X: Dicionario = {
   "Tipo dominante de cada bioma, na ordem do jogo. Cada chip abre o atlas daquele bioma na Wiki.": "Tipo dominante de cada bioma, en el orden del juego. Cada etiqueta abre el atlas de ese bioma en la Wiki.",
   "Tipo dominante <A>{0}</A>": "Tipo dominante <A>{0}</A>",
   "tipos": "tipos",
-  "Tipos e efetividade — Wiki do Poke Inspiration": "Tipos y efectividad — Wiki de Poke Inspiration",
   "Tira <b>#%</b> do HP máximo a cada #s.": "Quita <b>#%</b> del HP máximo cada #s.",
   "Tira <b>#%</b> do HP máximo a cada #s. Dano de golpes <b>físicos</b> ×#. Não passa sozinho: só com item ou no Hospital.": "Quita <b>#%</b> del HP máximo cada #s. Daño de movimientos <b>físicos</b> ×#. No se pasa solo: únicamente con un objeto o en el Hospital.",
   "Tira <b>#%</b> do HP máximo a cada #s. Não passa sozinho: só com item ou no Hospital.": "Quita <b>#%</b> del HP máximo cada #s. No se pasa solo: únicamente con un objeto o en el Hospital.",

@@ -2,6 +2,7 @@
 // Uma página por bioma: a composição de cada estágio, os sub-biomas e as salas
 // especiais. Tudo de src/data/atlasDosBiomas.ts (o mesmo atlas da Wiki do jogo).
 import WikiLayout from '../../../components/wiki/WikiLayout.astro'
+import ListaDeTipos from '../../../components/wiki/ListaDeTipos.astro'
 import Tipo from '../../../components/wiki/Tipo.astro'
 import type { Lang } from '../../../rotas'
 import { BIOMAS_DA_WIKI, MUNDO, COR_CLIMA, nomeDoClima, pct } from '../../../wiki/dados'
@@ -97,4 +98,9 @@ const rosto = (id: string) => `/art/rostos/${id}.png`
       </section>
     )
   }
+
+  <section slot="pronto">
+    <h2>{{ pt: 'Fraquezas do tipo dominante', en: 'Weaknesses of the dominant type', es: 'Debilidades del tipo dominante' }[lang]}</h2>
+    <ListaDeTipos lang={lang} lista={[b.tipo]} />
+  </section>
 </WikiLayout>
