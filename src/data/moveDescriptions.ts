@@ -21,9 +21,8 @@ import { CLIMA_DO_GOLPE, DANO_SEM_PODER_BASE, OHKO_DESLIGADO } from './abilities
 // status do alvo, Leech Seed drena HP, Thunder Wave paraliza, Reflect ergue
 // escudo...). `golpeTemEfeitoReal` (abaixo) e quem sabe distinguir os dois
 // casos, olhando o mesmo dado/id que o motor de combate usa — por isso
-// `AVISO_SEM_DANO` so aparece nos golpes que SAO mesmo inertes aqui (ex:
-// Splash, Transform, Sleep Talk — catalogados, sem mecanica nenhuma
-// implementada).
+// `AVISO_SEM_DANO` so aparece nos golpes que SAO mesmo inertes aqui (desde a
+// 9.44, so o Splash: a piada dele e nao fazer nada).
 // REGRA DO TEXTO, decidida na revisao de 2026-08-21 (PH-71), depois de uma
 // auditoria dos 479 golpes contra o dado e contra o motor:
 //
