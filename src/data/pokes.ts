@@ -115,8 +115,7 @@ export interface PokeInstance {
   // opcionais aqui pra todo call site existente continuar valido.
   locked?: boolean // BagMenu.js — trava contra venda (EconomySystem.js)
   disabledAbilities?: Record<string, boolean> // AbilityHUD.js — golpe desligado manualmente
-  // ProgressionSystem.js#evolvePokeInstance — nivel minimo pos-evolucao, pra
-  // applyDeathExpPenalty nunca conseguir de-evoluir o poke.
+  // ProgressionSystem.js#evolvePokeInstance — nivel em que evoluiu por ultimo.
   minLevel?: number
   // Quando a linha entrou em `pokemon_instances` (o `created_at` do Postgres).
   // So de leitura: nunca e gravado de volta, e nao existe em POKE recem-criado

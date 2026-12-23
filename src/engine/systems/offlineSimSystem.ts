@@ -41,15 +41,11 @@ export interface KillResult {
   vendidoPoke?: PokeInstance | null
   droppedItems: string[]
   /**
-   * PH-169/PH-171: os 3 campos abaixo so vem preenchidos na entrada SINTETICA
-   * que `stepWorld` empurra no bloco `playerJustFainted` (nao e um abate de
-   * verdade, os campos acima ficam zerados/false/null nela) — carregam o que
-   * `applyDeathExpPenalty` de fato debitou, pro resumo do flush poder dizer
-   * pro client quanto de queda de XP e LEGITIMA nesta janela.
+   * PH-169: so vem na entrada SINTETICA que `stepWorld` empurra no bloco
+   * `playerJustFainted` (nao e um abate de verdade, os campos acima ficam
+   * zerados/false/null nela), pro resumo contar os desmaios.
    */
   playerFainted?: boolean
-  expLostToPenalty?: number
-  leveledDown?: boolean
 }
 
 // Tetos de trabalho por chamada, pra um gap muito longo nao travar (nem
@@ -135,14 +131,8 @@ export interface OfflineSimSummary {
   stoppedEarly: boolean // desmaiou sem jeito de levantar (sem auto-revive nem substituto do time — ver autoSystem#podeLevantarDoDesmaio)
   truncated: boolean // acabou o orcamento de tempo real antes de cobrir o gap inteiro
   stepSeconds: number // o passo realmente usado (pode ser mais grosso que o pedido — ver DEFAULT_MAX_STEPS)
-  /**
-   * PH-168: quantas vezes o POKE do jogador desmaiou nesta janela, e quanto de
-   * XP a penalidade de morte (`applyDeathExpPenalty`) debitou no total — o
-   * orcamento de queda LEGITIMA que `aplicarEstadoDoServidor` (autoridade.ts)
-   * usa pra distinguir penalidade real de descompasso de janela do flush.
-   */
+  /** PH-168: quantas vezes o POKE do jogador desmaiou nesta janela. */
   mortesDoJogador: number
-  expPerdidaPorMorte: number
 }
 
 export function createEmptySummary(): OfflineSimSummary {
@@ -171,7 +161,6 @@ export function createEmptySummary(): OfflineSimSummary {
     truncated: false,
     stepSeconds: 0,
     mortesDoJogador: 0,
-    expPerdidaPorMorte: 0,
   }
 }
 
@@ -229,7 +218,6 @@ export function simulateWorldSeconds({
       // desmaio sem abate no mesmo tick inflaria a contagem de abates.
       if (result.playerFainted) {
         summary.mortesDoJogador += 1
-        summary.expPerdidaPorMorte += result.expLostToPenalty ?? 0
         continue
       }
       summary.kills += 1

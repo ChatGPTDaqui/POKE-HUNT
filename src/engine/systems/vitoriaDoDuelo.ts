@@ -21,6 +21,16 @@ import type { WorldState } from '../types'
 /** Pose de comemoracao — igual level-up e cura (ver nota acima). */
 export const POSE_DE_VITORIA = 'Hop' as const
 
+/** Covil de lendario: um inimigo so, sem respawn e sem sequencia. */
+export function ehCovil(mapDef: { encarada?: boolean; noRespawn?: boolean; sequence?: string[] } | null | undefined): boolean {
+  return Boolean(mapDef?.encarada && mapDef.noRespawn && !mapDef.sequence)
+}
+
+/** O lendario do covil caiu e o jogador segue de pe: comeca a volta ao Hospital. */
+export function covilVencido(world: Parameters<typeof duelVencido>[0]): boolean {
+  return !world.arena && ehCovil(world.mapDef) && duelVencido(world)
+}
+
 /**
  * O jogador venceu um duelo (`mapDef.encarada`) e nao ha mais ninguem vindo
  * pra lutar? PURA: le o mundo, nao escreve nada.
@@ -39,7 +49,7 @@ export function duelVencido(world: Pick<WorldState, 'mapDef' | 'player' | 'enemi
   if (!mapDef?.encarada || !player || isDead(player)) return false
   if (world.arena) return world.arena.resultado === 'vitoria'
   if (world.sequenceCleared) return true
-  if (mapDef.noRespawn && !mapDef.sequence) return !world.enemies.some((e) => !isDead(e))
+  if (ehCovil(mapDef)) return !world.enemies.some((e) => !isDead(e))
   return false
 }
 

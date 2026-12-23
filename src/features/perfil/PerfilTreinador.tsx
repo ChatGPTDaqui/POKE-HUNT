@@ -26,7 +26,7 @@ import { perfil } from '@/data/remote/rankingRpc'
 import { trainerExpProgress } from '@/engine/systems/progressionSystem'
 import { SPECIES } from '@/data/pokes'
 import { faceIconUrl } from '@/data/sprites'
-import { rarityOf, textoDaCor } from '@/data/rarity'
+import { molduraDaRaridade, rarityOf, textoDaCor } from '@/data/rarity'
 import { avatarCorpoUrl } from '@/data/avatares'
 import { progressoGlobal } from '@/data/especialidades'
 import { colorForType } from '@/data/typeColors'
@@ -403,7 +403,10 @@ function Capturas() {
           return (
             <li key={poke.uid} className="pf-captura" style={{ '--pf-cor': raridade.color } as CSSProperties}>
               <span className="pf-captura-rosto">
-                {url && <img src={url} alt="" />}
+                {/* O aro e o mesmo da Equipe e da Mochila (src/raridade.css). */}
+                <span {...molduraDaRaridade(poke, 'var(--color-menu-wash)')} className="moldura-raridade pf-captura-moldura">
+                  {url && <img src={url} alt="" />}
+                </span>
                 {poke.isShiny && <Sparkle weight="fill" className="pf-captura-shiny" aria-label="Shiny" />}
               </span>
               <span className="pf-captura-nome">{species?.name ?? poke.speciesId}</span>

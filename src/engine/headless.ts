@@ -10,6 +10,7 @@
 // aliases `@/` e produz um ESM que o Node importa direto. Nada aqui pode puxar
 // `gameStateStore` como VALOR — ver a nota de topo de simulation.ts.
 export { buildMapWorld, buildHospitalWorld, stepWorld, handleEnemyDefeated } from './simulation'
+export { ehCovil } from './systems/vitoriaDoDuelo'
 export { OFFLINE_SIM_STEP_SECONDS, LIVE_SIM_STEP_SECONDS, OFFLINE_FARM_MAX_HOURS, LIMIAR_OFFLINE_SEGUNDOS } from './simulation'
 export type { SequenciaDeSorteio } from './simulation'
 // PH-540: arena de duelo (PvP/Modo Duelo) — o servidor resolve headless com a

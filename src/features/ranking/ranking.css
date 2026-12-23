@@ -87,7 +87,9 @@
   display: flex; flex: 1; min-width: 0; flex-direction: column; justify-content: center; gap: .05em;
   padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: var(--cursor-clicavel);
 }
-.rk-meio:hover .rk-nome { text-decoration: underline; text-underline-offset: 2px; }
+.rk-meio:hover .rk-titulo { align-self: flex-start; min-width: 0; font-size: .68em; line-height: 1.25; }
+.rk-degrau-botao .rk-titulo { align-self: center; }
+.rk-nome { text-decoration: underline; text-underline-offset: 2px; }
 .rk-meio:disabled { cursor: var(--cursor-normal); }
 .rk-meio:focus-visible { outline: 2px solid var(--color-menu-brand); outline-offset: 2px; border-radius: 0; }
 .rk-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }

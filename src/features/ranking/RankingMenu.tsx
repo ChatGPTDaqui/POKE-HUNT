@@ -77,6 +77,8 @@ interface Posto {
   rosto: (tamanho: number) => ReactNode
   nome: string
   shiny?: boolean
+  /** Titulo do treinador, acima do nome (quem nao escolheu titulo fica sem). */
+  titulo?: string | null
   /** Clique no nome. Sem ele o nome abre o perfil público do treinador. */
   aoAbrir?: () => void
   sub?: ReactNode
@@ -192,6 +194,7 @@ function Degrau({ p, lugar }: { p: Posto; lugar: number }) {
         <span className="rk-selo-lugar" aria-label={`${lugar}º lugar`}>{lugar}</span>
       </span>
       <button type="button" className="rk-degrau-botao" onClick={abrirPerfil(p)}>
+        <TituloDoTreinador id={p.titulo ?? null} className="rk-titulo" animado={false} />
         <span className="rk-degrau-nome" data-shiny={p.shiny || undefined}>{p.shiny && '✨ '}{p.nome}</span>
         {p.sub && <span className="rk-degrau-sub">{p.sub}</span>}
       </button>
@@ -208,6 +211,7 @@ function LinhaDoRanking({ p, lugar, eu, marcaEu }: { p: Posto; lugar: number; eu
       <span className="rk-pos">{lugar}</span>
       {p.rosto(2.2)}
       <button type="button" className="rk-meio" onClick={abrirPerfil(p)}>
+        <TituloDoTreinador id={p.titulo ?? null} className="rk-titulo" animado={false} />
         <span className="rk-nome" data-shiny={p.shiny || undefined}>
           {p.shiny && '✨ '}{p.nome}{eu && <span className="font-medium text-menu-muted"> {marcaEu}</span>}
         </span>
@@ -268,6 +272,7 @@ function AbaTreinadores() {
     userId: e.userId,
     rosto: (t) => <RostoDoTreinador userId={e.userId} tamanho={t} />,
     nome: e.nome,
+    titulo: e.titulo,
     sub: `${fmt.format(e.exp)} XP`,
     valor: `Nv ${e.nivel}`,
     valorRotulo: '',
@@ -312,7 +317,7 @@ function AbaPokemon({ criterio }: { criterio: CriterioPoke }) {
       shiny: e.poke.isShiny,
       // POKE abre o cartão do POKE, não o perfil do treinador.
       aoAbrir: () => { if (species) showProfile(e.poke, species) },
-      sub: <>{e.treinadorOriginal ?? e.treinador} · Nv {e.poke.level}</>,
+      sub: <><span>Capturado por</span> <b>{e.treinadorOriginal ?? e.treinador}</b> · Nv {e.poke.level}</>,
       valor: fmt.format(e.valor),
       valorRotulo: criterio === 'level' ? 'nível' : rotulo,
       cor,
@@ -340,7 +345,12 @@ function AbaPokemon({ criterio }: { criterio: CriterioPoke }) {
       carregando={isLoading}
       erro={error}
       postos={postos}
-      legenda={<><Lightning weight="fill" aria-hidden className="inline align-[-.1em]" /> Top 50 em {rotulo}. Toque no nome para ver a ficha.</>}
+      legenda={(
+        <>
+          <Lightning weight="fill" aria-hidden className="inline align-[-.1em]" /> Top 50 em {rotulo}. Toque no nome para ver a ficha.{' '}
+          <span>O nome em cada linha é de quem capturou o POKE, mesmo que hoje ele tenha outro dono.</span>
+        </>
+      )}
       deQuem="poke"
     />
   )
@@ -358,6 +368,7 @@ function AbaHall() {
     userId: e.userId,
     rosto: (t) => <RostoDoTreinador userId={e.userId} tamanho={t} />,
     nome: e.nome,
+    titulo: e.titulo,
     valor: new Date(e.conquistadoEm).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }),
     valorRotulo: String(new Date(e.conquistadoEm).getFullYear()),
   }))

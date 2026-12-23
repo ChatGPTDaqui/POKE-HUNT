@@ -3,8 +3,7 @@
 import { useMemo, useState } from 'react'
 import { HandGrabbing, LockSimple } from '@phosphor-icons/react'
 import { ITEMS } from '@/data/items'
-import { ITENS_SEGURAVEIS, NOME_DO_DEGRAU, ORDEM_DOS_DEGRAUS, type DegrauDoSeguravel } from '@/data/itensSeguraveis'
-import { RARITIES } from '@/data/rarity'
+import { corDoDegrau, ITENS_SEGURAVEIS, NOME_DO_DEGRAU, ORDEM_DOS_DEGRAUS } from '@/data/itensSeguraveis'
 import { SPECIES, type PokeInstance } from '@/data/pokes'
 import { pedirAcao } from '@/data/remote/autoridade'
 import { avisoDoItem } from '@/engine/systems/avisoDoItem'
@@ -19,10 +18,6 @@ import { FichaDoItem } from './FichaDoItem'
 import { mudarItemDoPoke } from './segurarItem'
 import { QuemAproveita } from './ListaDeQuemAproveita'
 import { useMochila } from './useMochila'
-
-const COR_DO_DEGRAU: Record<DegrauDoSeguravel, string> = {
-  comum: RARITIES.comum.color, incomum: RARITIES.incomum.color, raro: RARITIES.raro.color, epico: RARITIES.legendary.color,
-}
 
 const rotulo = (p: PokeInstance) => `${SPECIES[p.speciesId]?.name ?? p.speciesId} · Nv. ${p.level}`
   + (p.itemSegurado ? ` · ${ITEMS[p.itemSegurado]?.name ?? ''}` : '')
@@ -127,7 +122,7 @@ export function SeguraveisTab() {
                 marca: lockedItems[id] ? <LockSimple weight="fill" className="text-gold" /> : undefined,
                 conteudo: (
                   <span className="flex h-full w-full items-center justify-center rounded-[.35em]"
-                    style={{ boxShadow: `inset 0 -.18em 0 ${COR_DO_DEGRAU[ITENS_SEGURAVEIS[id].degrau]}` }}>
+                    style={{ boxShadow: `inset 0 -.18em 0 ${corDoDegrau(ITENS_SEGURAVEIS[id].degrau)}` }}>
                     <IconeDeItemNaGrade itemId={id} nome={ITENS_SEGURAVEIS[id].name} />
                   </span>
                 ),

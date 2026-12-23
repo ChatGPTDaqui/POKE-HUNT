@@ -35,6 +35,8 @@ const LIVRO: Record<string, { vendas: [number, number][]; compras: [number, numb
   super_potion: { vendas: [[140, 75], [150, 20]], compras: [] },
   revive: { vendas: [], compras: [[1800, 4], [1500, 10]] },
   stone_fire: { vendas: [[24000, 2], [26500, 1]], compras: [[21000, 1]] },
+  life_orb: { vendas: [[180000, 1]], compras: [] },
+  leftovers: { vendas: [[95000, 2]], compras: [] },
   tm_26: { vendas: [[52000, 1]], compras: [] },
 }
 const resumoItens = Object.entries(LIVRO).map(([item_id, l]) => ({

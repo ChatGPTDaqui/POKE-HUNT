@@ -1,6 +1,6 @@
 // Carrega o progresso do jogador, simula, grava. E aqui que a autoridade mora.
 import {
-  buildMapWorld, stepWorld, simulateWorldSeconds, restoreRng,
+  buildMapWorld, ehCovil, stepWorld, simulateWorldSeconds, restoreRng,
   snapshotToGameState, gameStateToPlayerRow, gameStateToPokemonRows,
   gameStateToItemRows, gameStateToPokedexRows, gameStateToAutoCatchRuleRows,
   defaultGameStateData, MAPS, GRUPOS_DO_LANCE, ITEMS,
@@ -398,7 +398,11 @@ export function payloadDoProtetor(
 /**
  * PH-307: o que gravar em `game_sessions.sequence_hp` no fim desta janela.
  *
- *   `null` — o mapa nao tem sequencia (nao ha o que guardar).
+ * Vale tambem pro COVIL de lendario (23/12/2026): sem isto o lendario renascia
+ * inteiro no servidor a cada janela, o jogador que "ja venceu" na tela seguia
+ * apanhando e era derrotado, e luta de mais de ~30 s nunca terminava aqui.
+ *
+ *   `null` — hunt comum (nao ha o que guardar).
  *   `> 0`  — o membro em campo, com o HP em que a luta parou.
  *   `0`    — o membro deste indice CAIU e o indice ainda nao avancou (o avanco
  *            espera `respawnDelay`). E o valor que impede a proxima janela de
@@ -407,10 +411,10 @@ export function payloadDoProtetor(
  * Mapa de sequencia tem `maxEnemies: 1` e `keepCorpses`, entao "o inimigo em
  * campo" e o unico vivo — o cadaver que fica na tela nao conta.
  */
-export function hpDaSequencia(world: { mapDef?: { sequence?: string[] } | null; enemies: Array<{ poke: { hp: number } }> }): number | null {
-  if (!world.mapDef?.sequence) return null
+export function hpDaSequencia(world: { mapDef?: { sequence?: string[]; encarada?: boolean; noRespawn?: boolean } | null; enemies: Array<{ poke: { hp: number } }> }): number | null {
+  if (!world.mapDef?.sequence && !ehCovil(world.mapDef)) return null
   const vivo = world.enemies.find((e) => e.poke.hp > 0)
-  return vivo ? vivo.poke.hp : 0
+  return vivo ? Math.ceil(vivo.poke.hp) : 0
 }
 
 // Marca de flush mais velha que isto e tratada como lixo: a invocacao morreu no

@@ -101,7 +101,6 @@ export function preverTaxa(
   while (r.simulatedSeconds < BAU_REFERENCIA_MAX_SEGUNDOS && performance.now() < prazo) {
     const bloco = simular(store, world, BLOCO_DA_PREVISAO_SEGUNDOS, prazo - performance.now())
     r.simulatedSeconds += bloco.simulatedSeconds
-    r.expPerdidaPorMorte += bloco.expPerdidaPorMorte
     somarResumo(r, bloco)
     if (bloco.stoppedEarly) { r.stoppedEarly = true; break }
     if (bloco.kills === 0) world = criarMundo(dados, mapId)
@@ -111,8 +110,7 @@ export function preverTaxa(
   const consumoPorSeg: Record<string, number> = {}
   // Bola fica de fora, como na amostra ao vivo: o consumo limita a autonomia.
   for (const [id, n] of Object.entries(r.itemsConsumed)) if (n > 0 && ITEMS[id]?.kind !== 'ball') consumoPorSeg[id] = n / s
-  // Desmaio custa EXP ao vivo; a previsao desconta.
-  const xpPorSeg = Math.max(0, r.xp - r.expPerdidaPorMorte) / s
+  const xpPorSeg = r.xp / s
   if (r.gold <= 0 && xpPorSeg <= 0) return null
   return {
     taxa: { mapId, pokeUid, ouroPorSeg: r.gold / s, xpPorSeg, consumoPorSeg },
