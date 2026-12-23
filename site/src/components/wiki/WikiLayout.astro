@@ -10,30 +10,31 @@ import { caminho, rotaDaWiki, type Lang } from '../../rotas'
 import { traduzirHtml, traduzirTexto } from '../../traducao/texto'
 import '../../traducao/nomes'
 
-interface Props { lang?: Lang; slug: string; title: string; description: string; h1: string; lead?: string; sprite?: string; crumbs?: { href: string; label: string }[]; jsonLd?: Record<string, unknown> }
-const { lang = 'pt', slug, title, description, h1, lead, sprite, crumbs = [], jsonLd } = Astro.props
+interface Props { lang?: Lang; slug: string; title: string; description: string; h1: string; lead?: string; sprite?: string; crumbs?: { href: string; label: string }[]; /** Título e textos já vêm no idioma da página (conteúdo no slot `pronto`). */ pronto?: boolean; jsonLd?: Record<string, unknown> }
+const { lang = 'pt', slug, title, description, h1, lead, sprite, crumbs = [], pronto = false, jsonLd } = Astro.props
 const t = (s: string) => traduzirTexto(s, lang)
+const seu = (s: string) => (pronto ? s : t(s))
 const link = (h: string) => caminho(h, lang)
 const caminhos = rotaDaWiki(slug)
-const conteudo = await Astro.slots.render('default')
-const trilha = [{ href: '/wiki/', label: 'Wiki' }, ...crumbs, ...(slug ? [{ href: caminhos.pt, label: h1 }] : [])]
+const conteudo = (await Astro.slots.render('default')) ?? ''
+const trilha = [...[{ href: '/wiki/', label: 'Wiki' }, ...crumbs].map((c) => ({ ...c, label: t(c.label) })), ...(slug ? [{ href: caminhos[lang], label: seu(h1) }] : [])]
 const migalhas = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
-  itemListElement: trilha.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: t(c.label), item: new URL(link(c.href), SITE_URL).href })),
+  itemListElement: trilha.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.label, item: new URL(link(c.href), SITE_URL).href })),
 }
 const atual = (s: string) => slug === s || slug.startsWith(`${s}/`)
 ---
 
-<Base lang={lang} page="wiki" caminhos={caminhos} title={t(title)} description={t(description)} jsonLd={jsonLd ?? migalhas}>
+<Base lang={lang} page="wiki" caminhos={caminhos} title={seu(title)} description={seu(description)} jsonLd={jsonLd ?? migalhas}>
   <header class="wiki-head">
     <div class="wrap">
       <p class="crumb">
         <a href={link('/wiki/')}>Wiki</a>
         {crumbs.map((c) => <> / <a href={link(c.href)}>{t(c.label)}</a></>)}
       </p>
-      <h1>{sprite && <img class="sprite" src={spriteUrl(sprite)} alt="" width="64" height="64" />}{t(h1)}</h1>
-      {lead && <p>{t(lead)}</p>}
+      <h1>{sprite && <img class="sprite" src={spriteUrl(sprite)} alt="" width="64" height="64" />}{seu(h1)}</h1>
+      {lead && <p>{seu(lead)}</p>}
     </div>
   </header>
   <div class="wrap wiki">
@@ -58,6 +59,7 @@ const atual = (s: string) => slug === s || slug.startsWith(`${s}/`)
     </nav>
     <div class="wiki-body">
       <Fragment set:html={lang === 'pt' ? conteudo : traduzirHtml(conteudo, lang, link)} />
+      <slot name="pronto" />
     </div>
   </div>
 </Base>

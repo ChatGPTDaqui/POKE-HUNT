@@ -177,8 +177,8 @@ const jsonLd = {
 const hero = sceneUrl('plains')
 ---
 
-<Base lang={lang} page="home" title={C.title} description={C.description} jsonLd={jsonLd} preload={hero}>
-  <section class="hero" style={`background-image:url(${hero})`}>
+<Base lang={lang} page="home" title={C.title} description={C.description} jsonLd={jsonLd} preload={{ grande: hero, pequena: sceneUrl('plains', 900) }}>
+  <section class="hero" style={`--cena:url(${hero});--cena-p:url(${sceneUrl('plains', 900)})`}>
     <div class="wrap">
       <div class="frame dialog">
         <p class="eyebrow">{C.eyebrow}</p>

@@ -3,7 +3,8 @@
 // caminho em português e `caminho()` troca pelo do idioma da página.
 import { ROUTES } from './i18n.mjs'
 import { POSTS } from './blog/posts'
-import { BIOMAS_DA_WIKI } from './wiki/dados'
+import { BIOMAS_DA_WIKI, TIPOS } from './wiki/dados'
+import { NOMES_DOS_TIPOS, slugDoTipo } from './wiki/tipos'
 import { tradutorDe } from './traducao/texto'
 
 export type Lang = 'pt' | 'en' | 'es'
@@ -44,6 +45,12 @@ export function rotaDaWiki(slug: string): Caminhos {
   const [secao, chave] = slug.split('/')
   const s = WIKI_SLUGS[secao]
   if (!s) throw new Error(`Seção da Wiki sem endereço em rotas.ts: ${secao}`)
+  if (secao === 'tipos' && chave) {
+    const tipo = TIPOS.find((t) => slugDoTipo(t) === chave)
+    if (!tipo) throw new Error(`Tipo desconhecido: ${chave}`)
+    const fim = (l: Lang) => `${slugify(NOMES_DOS_TIPOS[l][tipo])}/`
+    return { pt: `/wiki/tipos/${fim('pt')}`, en: `/en/wiki/${s.en}/${fim('en')}`, es: `/es/wiki/${s.es}/${fim('es')}` }
+  }
   const bioma = chave && BIOMAS_DA_WIKI.find((b) => b.chave === chave)
   if (chave && !bioma) throw new Error(`Bioma desconhecido: ${chave}`)
   const fim = (l: 'en' | 'es') => (bioma ? `${slugify(tradutorDe(l).traduzir(bioma.nome) ?? bioma.nome)}/` : '')
@@ -57,6 +64,7 @@ export function rotaDaDica(slug: string): Caminhos {
 }
 
 const porCaminhoPt = new Map<string, Caminhos>([
+  ...TIPOS.map((t) => [`/wiki/tipos/${slugDoTipo(t)}/`, rotaDaWiki(`tipos/${slugDoTipo(t)}`)] as const),
   ...(Object.values(ROUTES) as Caminhos[]).map((r) => [r.pt, r] as const),
   ...['', ...Object.keys(WIKI_SLUGS), ...BIOMAS_DA_WIKI.map((b) => `biomas/${b.chave}`)].map((s) => [rotaDaWiki(s).pt, rotaDaWiki(s)] as const),
   ...POSTS.map((p) => [rotaDaDica(p.slug).pt, rotaDaDica(p.slug)] as const),

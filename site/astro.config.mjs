@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { SITE_URL } from './src/config.mjs'
 
-// Um /sitemap.xml simples (urlset direto, com lastmod) ao lado do
+// Um /sitemap.xml simples (urlset direto) ao lado do
 // sitemap-index.xml do @astrojs/sitemap. Desde 22/11/2026 o Search Console
 // mostra "Não foi possível buscar o sitemap" para o índice e o sitemap-0, sem
 // nunca lê-los, embora os dois respondam 200 com application/xml. Este é o
@@ -21,11 +21,12 @@ function sitemapSimples() {
         const fonte = readFileSync(`${pasta}/sitemap-0.xml`, 'utf8')
         const locs = [...fonte.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
         if (locs.length < 10) throw new Error(`sitemap-0.xml com só ${locs.length} páginas`)
-        const hoje = new Date().toISOString().slice(0, 10)
+        // Sem lastmod: a data do build em todas as páginas seria falsa, e o Google
+        // passa a ignorar o campo.
         const xml =
           '<?xml version="1.0" encoding="UTF-8"?>\n' +
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-          locs.map((l) => `  <url><loc>${l}</loc><lastmod>${hoje}</lastmod></url>`).join('\n') +
+          locs.map((l) => `  <url><loc>${l}</loc></url>`).join('\n') +
           '\n</urlset>\n'
         writeFileSync(`${pasta}/sitemap.xml`, xml)
       },

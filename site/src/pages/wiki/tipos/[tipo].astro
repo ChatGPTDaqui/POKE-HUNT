@@ -1,0 +1,130 @@
+---
+// Uma página por tipo: fraquezas, resistências, vantagens e onde caçar no jogo.
+// A tabela do jogo é a mesma dos jogos principais, então a resposta serve também
+// para quem busca a fraqueza de um tipo sem conhecer o Poke Inspiration.
+// O texto já nasce nos três idiomas (não passa por src/traducao).
+import WikiLayout from '../../../components/wiki/WikiLayout.astro'
+import ListaDeTipos from '../../../components/wiki/ListaDeTipos.astro'
+import { BIOMAS_DA_WIKI, POKEDEX, TIPOS, resumoDosTipos } from '../../../wiki/dados'
+import { NOMES_DOS_TIPOS, slugDoTipo } from '../../../wiki/tipos'
+import { caminho, rotaDaWiki, type Lang } from '../../../rotas'
+import { traduzirTexto } from '../../../traducao/texto'
+import type { ElementType } from '@/data/generated/types'
+
+export function getStaticPaths() {
+  return TIPOS.map((tipo) => ({ params: { tipo: rotaDaWiki(`tipos/${slugDoTipo(tipo)}`).pt.split('/')[3] }, props: { tipo } }))
+}
+const { tipo, lang = 'pt' } = Astro.props as { tipo: ElementType; lang?: Lang }
+const nome = (t: ElementType) => NOMES_DOS_TIPOS[lang][t]
+const N = nome(tipo)
+const lista = (ts: ElementType[]) => new Intl.ListFormat(lang === 'pt' ? 'pt-BR' : lang, { type: 'conjunction' }).format(ts.map(nome))
+const r = resumoDosTipos[tipo]
+
+const doTipo = POKEDEX.filter((p) => p.tipos.includes(tipo))
+const fortes = [...doTipo].sort((a, b) => b.total - a.total).slice(0, 12)
+// Só biomas onde a espécie nasce, os três com mais espécies do tipo.
+const biomas = BIOMAS_DA_WIKI
+  .map((b) => ({ ...b, n: doTipo.filter((p) => p.onde.some((o) => o.bioma === b.nome)).length }))
+  .filter((b) => b.n > 0)
+  .sort((a, b) => b.n - a.n)
+  .slice(0, 3)
+
+const T = {
+  pt: {
+    title: `Tipo ${N} em Pokémon: fraquezas e vantagens — Poke Inspiration`,
+    description: `Fraquezas do tipo ${N}: ${lista(r.defesa.fraqueza)}. Veja também as resistências, contra o que ele é forte e os Pokémon do tipo ${N}.`,
+    h1: `Tipo ${N}`,
+    lead: `O tipo ${N} é fraco contra ${lista(r.defesa.fraqueza)}.${r.ataque.forte.length ? ` No ataque, é forte contra ${lista(r.ataque.forte)}.` : ' No ataque, não é super eficaz contra nenhum tipo.'}`,
+    fraq: `Qual a fraqueza do tipo ${N}?`,
+    fraqTxt: `Golpes destes tipos causam o dobro de dano em um Pokémon do tipo ${N}. Se o segundo tipo dele tiver a mesma fraqueza, o dano chega a 4×.`,
+    res: `A que o tipo ${N} resiste?`, resTxt: 'Recebe metade do dano destes tipos:', resNada: 'Não resiste a nenhum tipo.', imune: 'Não recebe dano nenhum destes tipos:',
+    forte: `Contra o que o tipo ${N} é forte?`, forteTxt: `Golpes do tipo ${N} causam o dobro de dano nestes tipos:`, forteNada: `Golpes do tipo ${N} não causam dano dobrado em nenhum tipo.`,
+    fraco: 'Causam só metade do dano nestes:', nulo: 'E não causam dano nestes:',
+    esp: `Os Pokémon do tipo ${N} mais fortes do jogo`,
+    espTxt: `O Poke Inspiration tem ${doTipo.length} espécies do tipo ${N}. Estas são as de maior total de atributos base:`,
+    dex: 'Ver todas na Pokédex',
+    onde: `Onde caçar o tipo ${N}`, ondeTxt: 'Biomas com mais espécies deste tipo:', especies: 'espécies',
+    outros: 'Outros tipos', tabela: 'Tabela de tipos completa', base: 'base',
+  },
+  en: {
+    title: `${N} type in Pokémon: weaknesses and strengths — Poke Inspiration`,
+    description: `${N} type weaknesses: ${lista(r.defesa.fraqueza)}. Also see its resistances, what it is strong against and the ${N}-type Pokémon.`,
+    h1: `${N} type`,
+    lead: `The ${N} type is weak to ${lista(r.defesa.fraqueza)}.${r.ataque.forte.length ? ` On offense, it is strong against ${lista(r.ataque.forte)}.` : ' On offense, it is not super effective against any type.'}`,
+    fraq: `What is the ${N} type weak to?`,
+    fraqTxt: `Moves of these types deal double damage to a ${N}-type Pokémon. If its second type shares the weakness, the damage goes up to 4×.`,
+    res: `What does the ${N} type resist?`, resTxt: 'It takes half the damage from these types:', resNada: 'It does not resist any type.', imune: 'It takes no damage at all from these types:',
+    forte: `What is the ${N} type strong against?`, forteTxt: `${N}-type moves deal double damage to these types:`, forteNada: `${N}-type moves do not deal double damage to any type.`,
+    fraco: 'They deal only half the damage to these:', nulo: 'And they deal no damage to these:',
+    esp: `The strongest ${N}-type Pokémon in the game`,
+    espTxt: `Poke Inspiration has ${doTipo.length} ${N}-type species. These have the highest base stat totals:`,
+    dex: 'See them all in the Pokédex',
+    onde: `Where to hunt ${N} types`, ondeTxt: 'Biomes with the most species of this type:', especies: 'species',
+    outros: 'Other types', tabela: 'Full type chart', base: 'base',
+  },
+  es: {
+    title: `Tipo ${N} en Pokémon: debilidades y ventajas — Poke Inspiration`,
+    description: `Debilidades del tipo ${N}: ${lista(r.defesa.fraqueza)}. Mira también sus resistencias, contra qué es fuerte y los Pokémon de tipo ${N}.`,
+    h1: `Tipo ${N}`,
+    lead: `El tipo ${N} es débil contra ${lista(r.defesa.fraqueza)}.${r.ataque.forte.length ? ` Al atacar, es fuerte contra ${lista(r.ataque.forte)}.` : ' Al atacar, no es supereficaz contra ningún tipo.'}`,
+    fraq: `¿Cuál es la debilidad del tipo ${N}?`,
+    fraqTxt: `Los movimientos de estos tipos hacen el doble de daño a un Pokémon de tipo ${N}. Si su segundo tipo tiene la misma debilidad, el daño llega a 4×.`,
+    res: `¿A qué resiste el tipo ${N}?`, resTxt: 'Recibe la mitad del daño de estos tipos:', resNada: 'No resiste a ningún tipo.', imune: 'No recibe ningún daño de estos tipos:',
+    forte: `¿Contra qué es fuerte el tipo ${N}?`, forteTxt: `Los movimientos de tipo ${N} hacen el doble de daño a estos tipos:`, forteNada: `Los movimientos de tipo ${N} no hacen daño doble a ningún tipo.`,
+    fraco: 'Hacen solo la mitad del daño a estos:', nulo: 'Y no hacen daño a estos:',
+    esp: `Los Pokémon de tipo ${N} más fuertes del juego`,
+    espTxt: `Poke Inspiration tiene ${doTipo.length} especies de tipo ${N}. Estas son las de mayor total de atributos base:`,
+    dex: 'Ver todas en la Pokédex',
+    onde: `Dónde cazar el tipo ${N}`, ondeTxt: 'Biomas con más especies de este tipo:', especies: 'especies',
+    outros: 'Otros tipos', tabela: 'Tabla de tipos completa', base: 'base',
+  },
+}[lang]
+const c = (h: string) => caminho(h, lang)
+---
+
+<WikiLayout lang={lang} slug={`tipos/${slugDoTipo(tipo)}`} pronto title={T.title} description={T.description} h1={T.h1} lead={T.lead} crumbs={[{ href: '/wiki/tipos/', label: 'Tipos' }]}>
+  <Fragment slot="pronto">
+    <section>
+      <h2>{T.fraq}</h2>
+      <p>{T.fraqTxt}</p>
+      <ListaDeTipos lang={lang} lista={r.defesa.fraqueza} />
+    </section>
+    <section>
+      <h2>{T.res}</h2>
+      {r.defesa.resiste.length > 0 ? <><p>{T.resTxt}</p><ListaDeTipos lang={lang} lista={r.defesa.resiste} /></> : <p>{T.resNada}</p>}
+      {r.defesa.imune.length > 0 && <><p>{T.imune}</p><ListaDeTipos lang={lang} lista={r.defesa.imune} /></>}
+    </section>
+    <section>
+      <h2>{T.forte}</h2>
+      {r.ataque.forte.length > 0 ? <><p>{T.forteTxt}</p><ListaDeTipos lang={lang} lista={r.ataque.forte} /></> : <p>{T.forteNada}</p>}
+      {r.ataque.fraco.length > 0 && <><p>{T.fraco}</p><ListaDeTipos lang={lang} lista={r.ataque.fraco} /></>}
+      {r.ataque.nulo.length > 0 && <><p>{T.nulo}</p><ListaDeTipos lang={lang} lista={r.ataque.nulo} /></>}
+    </section>
+    <section>
+      <h2>{T.esp}</h2>
+      <p>{T.espTxt}</p>
+      <div class="dex">
+        {fortes.map((p) => (
+          <article class="frame">
+            <img src={`/art/rostos/${p.id}.png`} alt={p.nome} width="48" height="48" loading="lazy" />
+            <div class="nome">{p.nome} <small>{T.base} {p.total}</small></div>
+            <span>{p.tipos.map(nome).join(' / ')}</span>
+          </article>
+        ))}
+      </div>
+      <p><a href={c('/wiki/pokedex/')}>{T.dex}</a></p>
+    </section>
+    {biomas.length > 0 && (
+      <section>
+        <h2>{T.onde}</h2>
+        <p>{T.ondeTxt}</p>
+        <ul>{biomas.map((b) => <li><a href={c(`/wiki/biomas/${b.chave}/`)}>{traduzirTexto(b.nome, lang)}</a> ({b.n} {T.especies})</li>)}</ul>
+      </section>
+    )}
+    <section>
+      <h2>{T.outros}</h2>
+      <ListaDeTipos lang={lang} lista={TIPOS.filter((t) => t !== tipo)} />
+      <p><a href={c('/wiki/tipos/')}>{T.tabela}</a></p>
+    </section>
+  </Fragment>
+</WikiLayout>

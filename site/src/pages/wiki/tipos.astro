@@ -1,6 +1,7 @@
 ---
 import WikiLayout from '../../components/wiki/WikiLayout.astro'
 import Tipo from '../../components/wiki/Tipo.astro'
+import ListaDeTipos from '../../components/wiki/ListaDeTipos.astro'
 import Tipos from '../../components/wiki/Tipos.astro'
 import { TIPOS, tabelaDeTipos, resumoDosTipos, corDoTipo } from '../../wiki/dados'
 
@@ -14,9 +15,9 @@ const { lang = 'pt' } = Astro.props
 <WikiLayout
   lang={lang}
   slug="tipos"
-  title="Tipos e efetividade — Wiki do Poke Inspiration"
-  description="Tabela completa de efetividade dos 18 tipos no Poke Inspiration: super eficaz, pouco eficaz e imunidades, atacando e defendendo."
-  h1="Tipos"
+  title="Tabela de tipos Pokémon: fraquezas e vantagens — Poke Inspiration"
+  description="Tabela de tipos Pokémon com os 18 tipos: fraquezas, resistências, imunidades e vantagens, atacando e defendendo, com uma página para cada tipo."
+  h1="Tabela de tipos"
   sprite="charmander"
   lead="Todo golpe tem um tipo. Contra o tipo do defensor, o dano vira 2× (super eficaz), ½× (resistido) ou 0× (imune). Com dois tipos, os efeitos se multiplicam: Água contra Terra+Pedra = 4×."
 >
@@ -66,6 +67,11 @@ const { lang = 'pt' } = Astro.props
         </tbody>
       </table>
     </div>
+  </section>
+
+  <section slot="pronto">
+    <h2>{{ pt: 'Fraquezas de cada tipo', en: 'Weaknesses of each type', es: 'Debilidades de cada tipo' }[lang]}</h2>
+    <ListaDeTipos lang={lang} />
   </section>
 </WikiLayout>
 
