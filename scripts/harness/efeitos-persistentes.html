@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<base href="/" />
+<title>Efeitos persistentes</title>
+<!--
+  VITRINE DOS EFEITOS QUE FICAM (docs/planos/2026-12-22-efeitos-persistentes.md)
+  Cada celula usa o desenho DE VERDADE (src/render/persistentes) sobre o sprite real.
+
+     npm run dev
+     abrir http://localhost:5173/scripts/harness/efeitos-persistentes.html
+       ?aba=atributos|escudos|marcas|habilidades|presencas|campo|cheio
+       &especie=charizard  &fundo=#5a8f4a  &zoom=2.5  &reduzido=1
+-->
+<style>
+  body { margin: 0; background: #14171a; color: #dfe4ea; font: 12px/1.5 ui-monospace, monospace; }
+  nav { padding: 8px; } nav a { color: #8fd3ff; margin-right: 10px; }
+  canvas { display: block; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+<canvas id="tela"></canvas>
+<script type="module">
+import { createRng } from '/src/core/rng.ts'
+import { createPokeInstance } from '/src/data/pokes.ts'
+import { TRAITS } from '/src/data/traits.ts'
+import { buildMapWorld, stepWorld } from '/src/engine/simulation.ts'
+import { updateAnimations } from '/src/engine/systems/animationSystem.ts'
+import { useGameStateStore } from '/src/stores/gameStateStore.ts'
+import { corpoNoQuadro, drawEntity } from '/src/render/sprites.ts'
+import { EfeitosPersistentes } from '/src/render/persistentes/index.ts'
+import { VISUAL_DO_TEMPORARIO, VISUAL_DO_ESTAGIO, COR_DO_CAMPO } from '/src/render/persistentes/estados.ts'
+import { SINAL_DA_TRAIT } from '/src/render/persistentes/habilidades.ts'
+import { novoQuadroDoPixelizador } from '/src/render/vfx/pixelizador.ts'
+
+const q = new URLSearchParams(location.search)
+const aba = q.get('aba') || 'atributos'
+const zoom = Number(q.get('zoom') || 2.5)
+const ESPECIES = (q.get('especie') || 'charizard,pikachu,snorlax,gengar').split(',')
+document.getElementById('nav').innerHTML = ['atributos', 'escudos', 'marcas', 'habilidades', 'presencas', 'campo', 'cheio']
+  .map((a) => `<a href="${location.pathname}?aba=${a}">${a}</a>`).join('')
+
+const gs = useGameStateStore.getState()
+gs.resetToDefaults()
+const base = ESPECIES.map((especie, i) => {
+  const poke = createPokeInstance(createRng(11 + i), especie, 30)
+  for (const k of Object.keys(poke.ivs)) poke.ivs[k] = 10
+  const w = buildMapWorld('route_46', poke, { seed: 0, rng: createRng(7), counters: { entity: 1, effect: 1, pendingHit: 1 } })
+  for (let n = 0; n < 40; n++) { stepWorld(w, 1 / 60, useGameStateStore.getState()); updateAnimations(w, 1 / 60) }
+  w.player.facing = { x: 0, y: 1 }
+  return w
+})
+
+const estagio = (stat, n) => (e) => { e.estagios = { [stat]: n } }
+const campo = (c, v) => (e) => { e[c] = v }
+const CASOS = {
+  atributos: Object.keys(VISUAL_DO_ESTAGIO).flatMap((s) => [1, 3, -1, -3].map((n) => [`${s} ${n > 0 ? '+' : ''}${n}`, estagio(s, n)])),
+  escudos: [
+    ...['reflect', 'lightScreen', 'safeguard', 'mist', 'luckyChant', 'wideGuard'].map((s) => [s, campo('escudos', { [s]: 15 })]),
+    ['protegida', campo('protegida', true)], ['endure', campo('enduraAtiva', true)], ['substituto', campo('substitutoHp', 20)],
+    ['regeneracao', campo('regenPercent', 1 / 16)], ['magnet rise', campo('imuneAoTipoVolatil', { tipo: 'GROUND', restante: 15 })],
+    ...['tailwind', 'unburden', 'telekinesis', 'ally_switch', 'spiky_shield', 'quick_guard', 'magic_coat', 'transformado', 'grudge', 'spotlight', 'follow_me', 'sem_fuga']
+      .map((c) => [c, campo('efeitosTemporarios', { [c]: 1e6 })]),
+    ['acabando', campo('escudos', { reflect: 3 })],
+  ],
+  marcas: [
+    ['foco', campo('estagioDeCritico', 2)], ['laser focus', campo('proximoGolpeCriticoGarantido', true)], ['flash fire', campo('flashFireAtivo', true)],
+    ['preso', campo('presoAte', 15)], ['atracao', campo('atracaoRestante', 15)], ['leech seed', campo('seeded', { sourceId: 'x' })],
+    ['curse', campo('curseDot', true)], ['nightmare', campo('nightmareDot', true)], ['taunt', campo('silenciadoAte', 15)],
+    ['encore', (e) => { e.forcedAbilityId = 'tackle'; e.forcedAbilityUntil = 15 }], ['disable', (e) => { e.disabledAbilityId = 'tackle'; e.disabledAbilityUntil = 15 }],
+    ['torment', campo('tormentedUntil', 15)], ['embargo', campo('embargoRestante', 15)], ['heal block', campo('curaBloqueadaAte', 15)],
+    ['perish 3', campo('perishCountdown', 3)], ['yawn', campo('yawnTurnos', 2)], ['destiny bond', campo('destinyBondAtiva', true)],
+    ['foresight', campo('revelado', 'ghost')], ['soak', campo('tipoForcado', 'WATER')], ['conversion', campo('tiposEmBatalha', ['ICE', null])],
+    ['mimic', campo('golpesCopiados', ['tackle'])], ['power split', campo('razaoDeAtributos', { atkFis: 2 })], ['truant', campo('truantDeFolga', true)],
+    ['gastro acid', (e) => { e.poke.trait = '__anulada' }], ['role play', (e) => { e.traitOriginal = 'blaze' }],
+    ...Object.keys(VISUAL_DO_TEMPORARIO).filter((c) => VISUAL_DO_TEMPORARIO[c].vaga === 'orbita').map((c) => [c, campo('efeitosTemporarios', { [c]: 1e6 })]),
+  ],
+  habilidades: Object.keys(TRAITS).filter((t) => SINAL_DA_TRAIT[t]?.ativa).map((t) => [t, (e, w) => {
+    e.poke.trait = t
+    e.poke.status = ['poison_heal', 'toxic_boost'].includes(t) ? { tipo: 'poison', turnosRestantes: null } : t === 'early_bird' ? { tipo: 'sleep', turnosRestantes: 3 } : ['guts', 'marvel_scale', 'quick_feet'].includes(t) ? { tipo: 'burn', turnosRestantes: null } : null
+    if (t === 'tangled_feet') e.statusVolatil = { tipo: 'confusion', turnosRestantes: 3 }
+    if (['blaze', 'torrent', 'overgrow', 'swarm'].includes(t)) e.poke.hp = 1
+    const c = { sand: 'areia', snow: 'granizo', ice: 'granizo' }[t.split('_')[0]] ?? (['chlorophyll', 'solar_power', 'leaf_guard', 'harvest'].includes(t) ? 'sol' : 'chuva')
+    w.clima = { tipo: c, turnosRestantes: 5, origem: 'golpe' }
+    w.banco = { traits: ['plus'], vivos: 2 }
+  }]),
+  presencas: Object.keys(TRAITS).filter((t) => SINAL_DA_TRAIT[t]?.presenca).map((t) => [t, campo('trait', t), t]),
+  campo: Object.keys(COR_DO_CAMPO).map((c) => [c, (_e, w) => {
+    if (c === 'trick_room') w.trickRoomRestante = 15
+    else if (['spikes', 'toxic_spikes', 'stealth_rock', 'sticky_web'].includes(c)) w.enemyHazards = { spikes: c === 'spikes' ? 2 : 0, toxicSpikes: c === 'toxic_spikes' ? 2 : 0, stealthRock: c === 'stealth_rock', stickyWeb: c === 'sticky_web' }
+    else w.campo = { [c]: 15 }
+  }]),
+  cheio: [
+    ['sweeper', (e) => { e.estagios = { atkFis: 2, speed: 2 } }],
+    ['mago', (e) => { e.estagios = { atkEsp: 3, defEsp: 1 }; e.estagioDeCritico = 1 }],
+    ['muralha', (e) => { e.estagios = { def: 3, defEsp: 2 }; e.escudos = { reflect: 15, lightScreen: 15 }; e.regenPercent = 1 / 16 }],
+    ['tudo de bom', (e) => { e.estagios = { atkFis: 3, atkEsp: 3, def: 2, speed: 2 }; e.escudos = { luckyChant: 9 }; e.flashFireAtivo = true; e.estagioDeCritico = 1; e.substitutoHp = 9 }],
+    ['tudo de ruim', (e) => { e.estagios = { atkFis: -2, def: -2, speed: -2, accuracy: -2 }; e.seeded = { sourceId: 'x' }; e.curseDot = true; e.perishCountdown = 2; e.silenciadoAte = 12; e.atracaoRestante = 12 }],
+    ['misto', (e) => { e.estagios = { atkFis: 2, def: -1 }; e.poke.status = { tipo: 'burn', turnosRestantes: null }; e.presoAte = 12 }],
+  ],
+}
+
+const grande = aba === 'campo'
+const CW = grande ? 175 : 92, CH = grande ? 120 : 92
+const casos = CASOS[aba].flatMap((c) => (aba === 'cheio' ? base.map((w) => [c, w]) : [[c, null]]))
+  .map(([[nome, aplicar, trait], w0], i) => {
+    const w = structuredClone({ ...(w0 ?? base[i % base.length]), mapDef: null })
+    w.enemies = []
+    if (trait) w.player.poke.trait = trait
+    else if (aba !== 'habilidades') w.player.poke.trait = 'swarm'
+    w.player.id = `bancada-${aba === 'presencas' ? 0 : i}-${i}`
+    if (!trait) aplicar(w.player, w)
+    return { nome, w, fx: new EfeitosPersistentes() }
+  })
+const tela = document.getElementById('tela')
+const colunas = Math.max(1, Math.floor((window.innerWidth || 1200) / (CW * zoom)))
+tela.width = colunas * CW * zoom
+tela.height = Math.ceil(casos.length / colunas) * CH * zoom
+const ctx = tela.getContext('2d')
+window.__lista = casos
+let custo = 0
+function quadro() {
+  const agora = performance.now()
+  novoQuadroDoPixelizador()
+  ctx.setTransform(zoom, 0, 0, zoom, 0, 0)
+  ctx.imageSmoothingEnabled = false
+  casos.forEach(({ nome, w, fx }, i) => {
+    const e = w.player
+    updateAnimations(w, 1 / 60)
+    ctx.save()
+    ctx.translate((i % colunas) * CW, Math.floor(i / colunas) * CH)
+    ctx.fillStyle = q.get('fundo') || ['#5a8f4a', '#c9b27a', '#4a5566', '#dfe8ee'][Math.floor(i / 2) % 4]
+    ctx.fillRect(0, 0, CW, CH)
+    ctx.beginPath(); ctx.rect(0, 0, CW, CH); ctx.clip()
+    ctx.fillStyle = '#000'; ctx.font = '7px monospace'; ctx.fillText(nome, 2, 8)
+    const c = corpoNoQuadro(e)
+    ctx.translate(Math.round(CW / 2 - c.x), Math.round(CH * (grande ? 0.6 : 0.8) - c.pe))
+    fx.iniciarQuadro(w, [e.id], agora, q.get('reduzido') === '1')
+    fx.desenharCampo(ctx, w, { x: c.x, y: c.pe })
+    fx.desenhar(ctx, e, c, 'tras'); drawEntity(ctx, e); fx.desenhar(ctx, e, c, 'frente')
+    ctx.restore()
+  })
+  custo = custo * 0.95 + (performance.now() - agora) * 0.05
+  window.__custo = custo; window.__casos = casos.length
+  requestAnimationFrame(quadro)
+}
+requestAnimationFrame(quadro)
+</script>
+</body>
+</html>

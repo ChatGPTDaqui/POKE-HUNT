@@ -105,6 +105,7 @@ cinza.checked = params.get('cinza') === '1'
 const aplicaCinza = () => document.body.classList.toggle('cinza', cinza.checked)
 cinza.onchange = aplicaCinza; aplicaCinza()
 window.__world = world
+window.__renderer = renderer
 </script>
 </body>
 </html>

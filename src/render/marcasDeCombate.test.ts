@@ -188,6 +188,7 @@ function mundo(over: Partial<WorldState> = {}): WorldState {
     enemies: [alvo, passante],
     effects: [],
     pendingHits: [],
+    pendingWishes: [],
     sala: null,
     clima: null,
     ...over,

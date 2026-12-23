@@ -13,6 +13,18 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.50',
+    date: '2026-12-22',
+    title: 'Seu POKE mostra na tela o que está valendo nele',
+    highlights: [
+      'Atributo aumentado agora aparece no corpo do POKE enquanto durar: fogo para Ataque, energia para Ataque Especial, placas de aço para Defesa, véu de luz para Defesa Especial e vento para Velocidade. Quanto maior o aumento, maior o efeito.',
+      'Atributo reduzido também aparece: cinzas, gotas e lascas caem do corpo, e a lama prende os pés de quem está mais lento.',
+      'Reflect, Protect, Substitute, Leech Seed, Taunt, Perish Song e dezenas de outros golpes ganharam um sinal que fica até o efeito acabar. Nos últimos turnos, ele pisca.',
+      'Toda habilidade tem um sinal próprio: as passivas aparecem de tempos em tempos, e as que se ativam na luta, como Blaze e Swift Swim, ficam acesas enquanto valem.',
+      'Trick Room, terrenos e armadilhas como Spikes e Stealth Rock ficam desenhados no chão.',
+    ],
+  },
+  {
     version: '9.49',
     date: '2026-12-22',
     title: 'Duelos com a arena inteira na tela e equipe fácil de montar',
