@@ -148161,10 +148161,6 @@ var BLOQUEIA_CATEGORIA = {
 	reflect: "physical",
 	light_screen: "special"
 };
-var TIPO_DO_CLIMA = {
-	sol: "FIRE",
-	chuva: "WATER"
-};
 /** Fracao do dano do alvo que sobra enquanto ele esta com o status. */
 function danoQueSobra(status, fisico, turnos) {
 	switch (status) {
@@ -148182,6 +148178,60 @@ function turnosPraDerrubar(hp, normal, forte, duracao) {
 	const turnos = noBuff >= hp ? hp / forte : duracao + (hp - noBuff) / normal;
 	return Math.max(1, turnos);
 }
+/** Turnos sem bater entre um alvo derrubado e o proximo. */
+var TURNOS_ATE_O_PROXIMO = 1;
+/**
+* Alvos derrubados POR TURNO nos proximos `turnos`, golpe a golpe: recarga de
+* verdade, sobra de dano perdida e um alvo novo (igual a este) depois do que
+* cai. Para quando acabam os alvos: trocar de sala apaga clima e buff.
+*
+* E a conta do efeito que PASSA de um alvo pro outro (clima e buff proprio).
+* Olhar so o alvo da frente dizia que Sunny Day nunca vale na cacada, porque
+* cada selvagem cai em 2 ou 3 turnos e o sol dura 10. E contar so o golpe mais
+* forte escondia o ganho de quem o tem em recarga longa.
+*/
+function alvosPorTurno(eu, alvo, danos, turnos, contas, forca, usarApoio) {
+	const espera = new Map(danos.map((a) => [a.id, cooldownProprio(eu, a.id) / contas.segundosPorTurno]));
+	let hp = alvo.poke.hp;
+	let total = 0;
+	let ataques = 0;
+	let faltam = contas.alvosPelaFrente;
+	let t = 0;
+	const passar = (tempo) => {
+		t += tempo;
+		for (const [id, falta] of espera) espera.set(id, falta - tempo);
+	};
+	if (usarApoio) passar(1);
+	while (t < turnos) {
+		let golpe = null;
+		let dano = 0;
+		for (const a of danos) {
+			if (espera.get(a.id) > .01) continue;
+			const d = forca(a, ataques);
+			if (d > dano) {
+				golpe = a;
+				dano = d;
+			}
+		}
+		if (!golpe) {
+			const proxima = Math.min(...[...espera.values()].filter((falta) => falta > .01));
+			if (!Number.isFinite(proxima)) break;
+			passar(proxima);
+			continue;
+		}
+		ataques++;
+		espera.set(golpe.id, contas.recarga(golpe));
+		total += Math.min(dano, hp) / alvo.poke.stats.hp;
+		hp -= dano;
+		passar(1);
+		if (hp <= 0) {
+			if (--faltam <= 0) return total / t;
+			hp = alvo.poke.stats.hp;
+			passar(TURNOS_ATE_O_PROXIMO);
+		}
+	}
+	return total / turnos;
+}
 var comEstagios = (e, estagios) => ({
 	...e,
 	estagios
@@ -148195,12 +148245,13 @@ function golpeDaTatica(eu, alvo, golpes, golpesDoAlvo, contas) {
 	const meuDano = melhor(eu, alvo, danos);
 	if (meuDano <= 0) return null;
 	const espera = Math.min(...danos.map((a) => cooldownProprio(eu, a.id)));
-	const custo = Math.max(0, 1 - espera / TURNO_SEGUNDOS);
+	const custo = Math.max(0, 1 - espera / contas.segundosPorTurno);
 	const livre = custo <= TURNO_QUASE_LIVRE;
 	const hp = alvo.poke.hp;
 	const golpeDele = danosDele.reduce((top, a) => !top || contas.dano(alvo, eu, a) > contas.dano(alvo, eu, top) ? a : top, null);
 	const danoDele = golpeDele ? Math.max(.01, contas.dano(alvo, eu, golpeDele)) : .01;
 	const categoriaDele = golpeDele ? resolveAbilityCategory(golpeDele, alvo.poke) : null;
+	const turnosVivo = contas.segundosPorTurno > TURNO_SEGUNDOS ? Math.max(1, Math.ceil(eu.poke.hp / danoDele)) : Number.POSITIVE_INFINITY;
 	let escolhido = null;
 	let maiorGanho = livre ? 1 : GANHO_MINIMO;
 	for (const a of candidatos) {
@@ -148212,6 +148263,7 @@ function golpeDaTatica(eu, alvo, golpes, golpesDoAlvo, contas) {
 		let turnosDoDele = Number.POSITIVE_INFINITY;
 		let cura = 0;
 		const turnosBase = Math.max(1, hp / meuDano);
+		let ganhoContinuo = null;
 		if (a.statChanges?.length) {
 			const proprio = a.statTarget === "self";
 			const destino = proprio ? eu : alvo;
@@ -148245,15 +148297,22 @@ function golpeDaTatica(eu, alvo, golpes, golpesDoAlvo, contas) {
 			semDele = s.dele;
 			comMeu = c.meu;
 			comDele = c.dele;
-			const duracao = (proprio ? DURACAO_DO_BUFF_PROPRIO_SEGUNDOS : DURACAO_DE_ESTAGIO_SEGUNDOS) / TURNO_SEGUNDOS;
+			const duracao = (proprio ? DURACAO_DO_BUFF_PROPRIO_SEGUNDOS : DURACAO_DE_ESTAGIO_SEGUNDOS) / contas.segundosPorTurno;
 			const deAtaque = a.statChanges.some((m) => m.stat === "atkFis" || m.stat === "atkEsp");
 			turnosDoMeu = proprio && deAtaque ? Math.min(duracao, 3) : duracao;
 			turnosDoDele = duracao;
+			if (proprio && comMeu > semMeu) {
+				const janelaDoBuff = Math.min(duracao, turnosVivo);
+				const forcaCom = (g, feitos) => contas.dano(comEstagios(eu, !deAtaque || feitos < 3 ? com : sem), alvo, g);
+				const forcaSem = (g) => contas.dano(comEstagios(eu, sem), alvo, g);
+				const semApoio = alvosPorTurno(eu, alvo, danos, janelaDoBuff, contas, forcaSem, false);
+				if (semApoio > 0) ganhoContinuo = alvosPorTurno(eu, alvo, danos, janelaDoBuff, contas, forcaCom, true) / semApoio;
+			}
 		} else if (a.status) {
-			comMeu += danoPorTurno$1(a.status, alvo.poke.stats.hp);
+			comMeu += danoPorTurno$1(a.status, alvo.poke.stats.hp) * contas.segundosPorTurno / TURNO_SEGUNDOS;
 			comDele *= danoQueSobra(a.status, categoriaDele === "physical", turnosBase);
 		} else if (a.id === "leech_seed") {
-			const dreno = alvo.poke.stats.hp * DRENO_DA_SEMENTE;
+			const dreno = alvo.poke.stats.hp * DRENO_DA_SEMENTE * contas.segundosPorTurno / TURNO_SEGUNDOS;
 			comMeu += dreno;
 			cura = dreno * turnosBase;
 		} else if (a.healPercent) cura = Math.min(eu.poke.stats.hp - eu.poke.hp, eu.poke.stats.hp * a.healPercent / 100);
@@ -148261,10 +148320,13 @@ function golpeDaTatica(eu, alvo, golpes, golpesDoAlvo, contas) {
 			if (BLOQUEIA_CATEGORIA[a.id] === categoriaDele) comDele *= .5;
 			turnosDoDele = TURNOS_DE_CAMPO;
 		} else if (contas.climaDoGolpe(a)) {
-			const tipo = TIPO_DO_CLIMA[contas.climaDoGolpe(a)];
-			const doTipo = danos.filter((d) => d.type === tipo);
-			comMeu = Math.max(meuDano, melhor(eu, alvo, doTipo) * 1.5);
-			turnosDoMeu = TURNOS_DE_CAMPO;
+			const novo = contas.climaDoGolpe(a);
+			comDele = Math.max(.01, danosDele.reduce((max, g) => Math.max(max, contas.dano(alvo, eu, g, novo)), 0));
+			const duracao = 10 * TURNO_SEGUNDOS / contas.segundosPorTurno;
+			turnosDoDele = duracao;
+			const semApoio = alvosPorTurno(eu, alvo, danos, Math.min(duracao, turnosVivo), contas, (g) => contas.dano(eu, alvo, g), false);
+			const comApoio = alvosPorTurno(eu, alvo, danos, Math.min(duracao, turnosVivo), contas, (g) => contas.dano(eu, alvo, g, novo), true);
+			if (semApoio > 0) ganhoContinuo = comApoio / semApoio;
 		} else if (!SO_NO_TEMPO_LIVRE.has(a.id)) continue;
 		else {
 			if (livre && !escolhido) escolhido = a;
@@ -148282,7 +148344,7 @@ function golpeDaTatica(eu, alvo, golpes, golpesDoAlvo, contas) {
 		const aguentoSem = eu.poke.hp / semDele;
 		const aguentoCom = (eu.poke.hp + cura) / danoMedio;
 		const peso = aguentoSem / lutaInteira > LUTA_FOLGADA ? PESO_DA_DEFESA_FOLGADA : 1;
-		const ganho = matarSem / matarCom * (aguentoCom / aguentoSem) ** peso;
+		const ganho = Math.max(matarSem / matarCom, ganhoContinuo ?? 0) * (aguentoCom / aguentoSem) ** peso;
 		if (ganho > maiorGanho) {
 			maiorGanho = ganho;
 			escolhido = a;
@@ -148619,6 +148681,18 @@ var MIN_ACTION_GAP = TURNO_SEGUNDOS;
 var MELEE_RANGE_PADDING = 10;
 function engageRangeFor(attacker, defender) {
 	return attacker.radius + defender.radius + MELEE_RANGE_PADDING;
+}
+/**
+* Recarga CHEIA deste golpe para ESTE POKE, ja escalada pela Velocidade.
+*
+* Existe pra tela ter um denominador: o HUD desenha a barra de recarga como
+* `1 - restante/total`, e sem o total ele so teria o numero absoluto (que nao
+* diz se 3s e quase pronto ou o comeco da conta). Envolve `scaledCooldown` em
+* vez de exporta-la crua porque a Velocidade que conta e a EFETIVA (status e
+* clima entram), e deixar isso pro chamador seria mais um lugar pra esquecer.
+*/
+function cooldownTotalDoGolpe(entity, ability, clima = null) {
+	return scaledCooldown(ability, velocidadeEfetiva(entity, clima));
 }
 /**
 * PH-176: arma o cooldown do golpe. Chamado em 3 pontos, nunca no disparo
@@ -149247,6 +149321,29 @@ function fatorDosEstagios(de, em, ability) {
 	const fisico = resolveAbilityCategory(ability, de.poke) === "physical";
 	return multiplicadorDeStat(de.estagios, fisico ? "atkFis" : "atkEsp") / multiplicadorDeStat(em.estagios, fisico ? "def" : "defEsp");
 }
+/** Quantos adversarios faltam ate a troca de sala ou o fim do time do outro lado. */
+function alvosPelaFrente(world, entity) {
+	if (world.arena) {
+		const { meuTime, rivalTime, indiceMeu, indiceRival } = world.arena;
+		return Math.max(1, entity.kind === "player" ? rivalTime.length - indiceRival : meuTime.length - indiceMeu);
+	}
+	return world.sala ? Math.max(1, 30 - world.sala.abates) : Number.POSITIVE_INFINITY;
+}
+/** O dano que a Tatica compara: conta clima e buffs, que `estimateDamage` ignora. */
+function danoDaTatica(rng, de, em, base, climaCru) {
+	const clima = climaEfetivo(climaCru, traitsDoConfronto(de, em));
+	const ability = golpeAjustadoPeloClima(base, clima);
+	let fator = 1;
+	if (!(ability.id in FIXED_DAMAGE_ABILITIES)) {
+		if (clima === "sol" || clima === "chuva") {
+			const [favorecido, fraco] = clima === "sol" ? ["FIRE", "WATER"] : ["WATER", "FIRE"];
+			if (ability.type === favorecido) fator = CLIMA_MULTIPLICADOR_FAVORECIDO;
+			else if (ability.type === fraco) fator = CLIMA_MULTIPLICADOR_DESFAVORECIDO;
+		}
+		if (ability.id === "solar_beam" && clima != null && clima !== "sol") fator *= SOLAR_BEAM_SOB_CLIMA_RUIM;
+	}
+	return danoPorTurno(rng, de, em, ability, clima) * fator * fatorDosEstagios(de, em, ability);
+}
 var DANO_VARIACAO_MINIMA = .85;
 function computeDamage(rng, attackerEntity, defenderEntity, abilityBase, pessimista = false, clima = null, especialidadeNiveis = null) {
 	const attackerPoke = attackerEntity.poke;
@@ -149392,7 +149489,7 @@ function spawnDamageNumber(world, target, result, abilityId, atraso = 0, lado) {
 function tentarStruggle(entity) {
 	return isAbilityReady(entity, STRUGGLE.id) ? STRUGGLE : null;
 }
-function pickAbilityGreedy(world, entity, defenderEntity, prontos, estaSilenciado, clima, aoeTargetCounter, soDano = false) {
+function pickAbilityGreedy(world, entity, defenderEntity, prontos, estaSilenciado, clima, aoeTargetCounter, soDano = false, comparar = danoPorTurno) {
 	const rng = world.rng;
 	const ready = prontos.filter((ability) => isDamagingAbility(ability));
 	if (soDano) estaSilenciado = true;
@@ -149402,7 +149499,7 @@ function pickAbilityGreedy(world, entity, defenderEntity, prontos, estaSilenciad
 	}
 	if (ready.length === 0) return null;
 	const aoeReady = ready.filter((a) => a.target === "aoe" && aoeTargetCounter(a) >= 2);
-	return (aoeReady.length > 0 ? aoeReady : ready).reduce((best, a) => danoPorTurno(rng, entity, defenderEntity, a, clima) > danoPorTurno(rng, entity, defenderEntity, best, clima) ? a : best);
+	return (aoeReady.length > 0 ? aoeReady : ready).reduce((best, a) => comparar(rng, entity, defenderEntity, a, clima) > comparar(rng, entity, defenderEntity, best, clima) ? a : best);
 }
 function pickAbilityDaFila(world, entity, defenderEntity, candidatos, estaSilenciado, clima) {
 	const rng = world.rng;
@@ -149461,16 +149558,21 @@ function pickAbility(world, entity, defenderEntity, aoeTargetCounter) {
 	const rotacaoDoJogador = abilidadesFinais;
 	const doPoke = "poke" in entity ? entity.poke.rotacaoDeGolpes : void 0;
 	const segueFila = doPoke ?? (entity.kind === "player" && world.rotacaoDeGolpes === true);
-	if (entity.kind === "player" && doPoke === void 0 && world.tatica === true && !estaSilenciado) {
+	const usaTatica = doPoke === void 0 ? entity.kind === "player" && world.tatica === true : !doPoke && entity.poke.tatica === true;
+	if (usaTatica && !estaSilenciado) {
 		const danosProntos = abilidadesFinais.filter((a) => isDamagingAbility(a) && isAbilityReady(entity, a.id));
+		const segundosPorTurno = world.mapDef?.encarada ? 2 * TURNO_SEGUNDOS : TURNO_SEGUNDOS;
 		const apoio = golpeDaTatica(entity, defenderEntity, abilidadesFinais, golpesDaEntidade(defenderEntity).map((id) => getAbility(id)).filter((a) => a != null), {
-			dano: (de, em, a) => danoPorTurno(world.rng, de, em, a, clima) * fatorDosEstagios(de, em, a),
+			dano: (de, em, a, novo) => danoDaTatica(world.rng, de, em, a, novo ?? clima),
+			segundosPorTurno,
+			recarga: (a) => cooldownTotalDoGolpe(entity, a, clima) / segundosPorTurno,
 			apoioUtil: (a) => a.status != null && statusVaiPegar(defenderEntity, a.status, a.id, clima) || golpeDeApoioUtil(world, entity, defenderEntity, a, danosProntos, clima),
-			climaDoGolpe: (a) => CLIMA_DO_GOLPE[a.id] ?? null
+			climaDoGolpe: (a) => CLIMA_DO_GOLPE[a.id] ?? null,
+			alvosPelaFrente: alvosPelaFrente(world, entity)
 		});
 		if (apoio) return apoio;
 	}
-	return !segueFila ? pickAbilityGreedy(world, entity, defenderEntity, abilidadesFinais.filter((a) => isAbilityReady(entity, a.id)), estaSilenciado, clima, aoeTargetCounter, entity.kind === "player") : pickAbilityDaFila(world, entity, defenderEntity, rotacaoDoJogador, estaSilenciado, clima);
+	return !segueFila ? pickAbilityGreedy(world, entity, defenderEntity, abilidadesFinais.filter((a) => isAbilityReady(entity, a.id)), estaSilenciado, clima, aoeTargetCounter, entity.kind === "player" || usaTatica, usaTatica ? danoDaTatica : danoPorTurno) : pickAbilityDaFila(world, entity, defenderEntity, rotacaoDoJogador, estaSilenciado, clima);
 }
 function iniciarPoseDoGolpe(world, atacante, ability, alvo) {
 	const duelo = world.mapDef?.encarada === true;
@@ -155075,6 +155177,7 @@ function pvpRowToPoke(row) {
 		disabledAbilities: {},
 		activeAbilities: sanearEscolhaDeGolpes(escolha, conhecidos, species, row.level),
 		rotacaoDeGolpes: row.rotacao === true,
+		tatica: row.tatica === true,
 		status: null,
 		locked: false,
 		capturedAt: (/* @__PURE__ */ new Date(0)).toISOString()
@@ -155166,6 +155269,7 @@ function pokeDoGinasio(p, teto, uid) {
 		disabledAbilities: {},
 		activeAbilities: sanearEscolhaDeGolpes(escolha, conhecidos, species, p.level),
 		rotacaoDeGolpes: p.rotacao === true,
+		tatica: p.tatica === true,
 		status: null,
 		locked: false,
 		capturedAt: (/* @__PURE__ */ new Date(0)).toISOString()

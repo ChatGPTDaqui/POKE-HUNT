@@ -152,7 +152,7 @@ function ComecandoTab() {
             <b>Rotação de golpes</b> — o POKE segue a sua ordem de golpes em vez de escolher o mais forte.
           </li>
           <li>
-            <b>Tática</b> — o POKE ataca com o golpe mais forte, mas também usa e renova buffs, debuffs e status quando compensa. Também fica ao lado dos golpes.
+            <b>Tática</b> — o POKE ataca com o golpe mais forte, mas também usa e renova buffs, debuffs e status quando compensa. Também fica ao lado dos golpes. No ginásio e no PvP, escolha a Tática por POKE ao montar a equipe.
           </li>
           <li>
             <b>Lure</b> — {`reúne até ${LURE_QUANTIDADE_MAX} selvagens antes de começar a bater. Rende mais com golpe em área, mas o POKE apanha enquanto reúne.`}
