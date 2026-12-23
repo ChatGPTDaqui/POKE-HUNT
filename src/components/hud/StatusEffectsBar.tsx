@@ -13,7 +13,7 @@ import { faceIconUrl } from '@/data/sprites'
 import { getAbility } from '@/data/abilities'
 import { nomeDaTrait } from '@/data/traits'
 import type { FonteDeEstagio } from '@/data/statusEffects'
-import { efeitosVisiveis, estaAcabando, type EfeitoVisivel } from '@/data/efeitosVisiveis'
+import { efeitosDoLugar, efeitosVisiveis, estaAcabando, type EfeitoVisivel } from '@/data/efeitosVisiveis'
 import { formatarPrazoEmSegundos } from '@/data/textoDeEstagioEPrazo'
 import type { WorldEntity } from '@/engine/types'
 import { cenaDoMundo, contextoDoEfeito, type Cena } from '@/render/persistentes/estados'
@@ -22,7 +22,7 @@ import { useDeviceMode } from '@/stores/uiStore'
 import { Sheet } from '@/components/game/Sheet'
 import { Palavra } from '@/components/shared/Explicacao'
 import { SectionLabel } from '@/components/game/controls'
-import { Crosshair } from '@phosphor-icons/react'
+import { Crosshair, MapPin } from '@phosphor-icons/react'
 import type { Verbete } from '@/data/glossario'
 import { useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
@@ -60,8 +60,12 @@ function selosDaEntidade(entidade: WorldEntity | null, prefixo: string, cena: Ce
   return efeitosVisiveis(entidade, contextoDoEfeito(entidade, cena)).map((e) => ({ ...e, key: `${prefixo}-${e.id}` }))
 }
 
+/** Capsula = ajuda voce; canto reto = atrapalha; canto macio = vale pros dois lados. */
+const FORMA: Record<Badge['polaridade'], string> = { bom: 'rounded-full', ruim: 'rounded-[.2em]', neutro: 'rounded-[.55em]' }
+
 /** Texto curto do prazo: `9s`, ou `até curar` quando nao passa sozinho. */
 function textoDoPrazo(badge: Badge): string {
+  if (badge.prazo == null && badge.categoria === 'campo') return 'sem prazo para acabar'
   return badge.prazo == null ? 'até curar ou fim da luta' : `acaba em ${formatarPrazoEmSegundos(badge.prazo)}`
 }
 
@@ -109,7 +113,9 @@ export function StatusEffectsBar() {
 
   // Mira, Baton Pass, gas e clima moram no mundo. O jogador muda a cada tick de
   // combate, entao esta leitura acompanha sem assinar o mundo inteiro.
-  const cena = cenaDoMundo(useWorldStore.getState())
+  const mundo = useWorldStore.getState()
+  const cena = cenaDoMundo(mundo)
+  const badgesDoCampo: Badge[] = efeitosDoLugar(mundo).map((e) => ({ ...e, key: e.id }))
   const badges = selosDaEntidade(jogador, 'eu', cena)
   const badgesDoAlvo = selosDaEntidade(alvo, 'alvo', cena)
   const nomeDoAlvo = alvo ? SPECIES[alvo.poke.speciesId]?.name ?? alvo.poke.speciesId : null
@@ -118,7 +124,7 @@ export function StatusEffectsBar() {
   // jogador ja conhece esse vocabulario.
   const faceDoAlvo = alvo ? faceIconUrl(alvo.poke.speciesId, alvo.poke.isShiny) : null
 
-  if (badges.length === 0 && badgesDoAlvo.length === 0) return null
+  if (badges.length === 0 && badgesDoAlvo.length === 0 && badgesDoCampo.length === 0) return null
 
   return (
     <>
@@ -177,6 +183,16 @@ export function StatusEffectsBar() {
           <FileiraDeSelos badges={badgesDoAlvo} coarse={coarse} />
         </div>
       )}
+      {/* O LUGAR em fileira propria: sala, terreno e armadilha nao sao de ninguem. */}
+      {badgesDoCampo.length > 0 && (
+        <div className="flex items-center gap-[.3em]">
+          <span className="vidro flex shrink-0 items-center gap-[.25em] rounded-full py-[.15em] pr-[.45em] pl-[.3em] text-[.55em] uppercase tracking-wide text-n100">
+            <MapPin size="1.4em" weight="bold" aria-hidden />
+            Campo
+          </span>
+          <FileiraDeSelos badges={badgesDoCampo} coarse={coarse} />
+        </div>
+      )}
     </div>
 
     {aberta && (
@@ -194,6 +210,7 @@ export function StatusEffectsBar() {
         {badgesDoAlvo.length > 0 && (
           <ListaDeEfeitos titulo={`No alvo · ${nomeDoAlvo}`} badges={badgesDoAlvo} />
         )}
+        <ListaDeEfeitos titulo="No campo" badges={badgesDoCampo} />
       </Sheet>
     )}
     </>
@@ -215,7 +232,7 @@ function ListaDeEfeitos({ titulo, badges }: { titulo: string; badges: Badge[] })
             className="flex items-center gap-[.5em] rounded-[.5em] border border-menu-line px-[.6em] py-[.45em] text-[.85em]"
           >
             <span
-              className={cn('mt-[.35em] h-[.6em] w-[.6em] shrink-0', badge.polaridade === 'bom' ? 'rounded-full' : 'rounded-[.1em]')}
+              className={cn('mt-[.35em] h-[.6em] w-[.6em] shrink-0', FORMA[badge.polaridade])}
               style={{ background: badge.cor }}
             />
             <span className="flex min-w-0 flex-col gap-[.15em]">
@@ -261,7 +278,7 @@ function FileiraDeSelos({ badges, coarse }: { badges: Badge[]; coarse: boolean }
               // tres canais, pra ler em escala de cinza.
               className={cn(
                 'relative flex h-[1.7em] shrink-0 items-center gap-[.3em] overflow-hidden border-2 px-[.45em] leading-none whitespace-nowrap',
-                badge.polaridade === 'bom' ? 'rounded-full' : 'rounded-[.2em]',
+                FORMA[badge.polaridade],
                 acabando && 'animate-pulse',
               )}
               style={{
