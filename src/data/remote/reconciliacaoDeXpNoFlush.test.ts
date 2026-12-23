@@ -25,9 +25,7 @@ const poke = (uid: string, exp: number, level = 5) => ({
   ...createPokeInstance(rng, 'bulbasaur', level), uid, exp,
 })
 
-function resumoComPenalidade(expPerdidaPorMorte: number) {
-  return { ...createEmptySummary(), mortesDoJogador: 1, expPerdidaPorMorte }
-}
+const resumoComDesmaio = () => ({ ...createEmptySummary(), mortesDoJogador: 1 })
 
 function estadoDoServidor(over: Partial<GameStateData>): GameStateData {
   return { ...defaultGameStateData(), ...over }
@@ -61,31 +59,16 @@ describe('reconciliacao de XP no flush — treinador', () => {
 })
 
 describe('reconciliacao de XP no flush — POKE ativo', () => {
-  it('queda DENTRO do orcamento reportado (morte real) e aceita normal', () => {
-    const ativo = poke('ativo', 1000)
-    useGameStateStore.setState({ team: [ativo] })
-    useWorldStore.setState({ player: { poke: ativo } } as never)
-
-    const doServidor = estadoDoServidor({ team: [{ ...ativo, exp: 950, level: 4 }] })
-    aplicarEstadoDoServidor(doServidor, true, resumoComPenalidade(50))
-
-    const pokeFinal = useGameStateStore.getState().team.find((p) => p.uid === 'ativo')!
-    expect(pokeFinal.exp).toBe(950)
-    expect(pokeFinal.level).toBe(4)
-  })
-
-  it('queda ACIMA do orcamento e espuria — trava no piso justificado', () => {
+  it('desmaiar nao custa EXP: toda queda e espuria e trava no que ja foi mostrado', () => {
     const ativo = poke('ativo', 1000, 5)
     useGameStateStore.setState({ team: [ativo] })
     useWorldStore.setState({ player: { poke: ativo } } as never)
 
-    // Servidor "resimulou" e voltou bem menos do que a penalidade de morte
-    // (50) justifica — descompasso de janela, nao penalidade de verdade.
     const doServidor = estadoDoServidor({ team: [{ ...ativo, exp: 400, level: 3 }] })
-    aplicarEstadoDoServidor(doServidor, true, resumoComPenalidade(50))
+    aplicarEstadoDoServidor(doServidor, true, resumoComDesmaio())
 
     const pokeFinal = useGameStateStore.getState().team.find((p) => p.uid === 'ativo')!
-    expect(pokeFinal.exp).toBe(950) // 1000 - 50, nunca o 400 que veio
+    expect(pokeFinal.exp).toBe(1000) // nunca o 400 que veio
     expect(pokeFinal.level).toBe(5) // nao regride abaixo do que ja foi mostrado
   })
 
@@ -110,7 +93,7 @@ describe('reconciliacao de XP no flush — POKE ativo', () => {
     useWorldStore.setState({ player: { poke: novo } } as never)
 
     const doServidor = estadoDoServidor({ team: [{ ...antigo, exp: 1, level: 1 }] })
-    aplicarEstadoDoServidor(doServidor, true, resumoComPenalidade(50))
+    aplicarEstadoDoServidor(doServidor, true, resumoComDesmaio())
 
     // uid 'antigo' nao esta em campo (world.player.poke.uid = 'novo-em-campo')
     // — a reconciliacao nao mexe nele, servidor manda no valor.

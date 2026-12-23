@@ -44,6 +44,9 @@ exceto o Modo Pesadelo, que desde PH-523 (12/09) é a mesma trilha de 12 biomas 
 - [Geometria e visual da hunt](../arquivo/2026-09-08/docs/06-mundo-hunts-e-spawn.md#geometria-e-visual-da-hunt)
 - [Camada ambiente: vida no cenário (src/render/ambiente.ts)](../arquivo/2026-09-08/docs/06-mundo-hunts-e-spawn.md#camada-ambiente-vida-no-cenário-srcrenderambientets)
 
+Covil de lendário: o HP do chefe vai em `game_sessions.sequence_hp` (`0` = caiu) e atravessa a reconstrução
+do mundo no servidor; vencido, o cliente volta ao Hospital em 20 s (`VoltaDoCovil`).
+
 As referências detalhadas preservam o texto anterior à reorganização. Leia somente a seção
 necessária; datas, medições, comandos operacionais e pendências antigas exigem confirmação
 no código/Jira. Regras de execução vêm exclusivamente do [processo](../PROCESSO.md).

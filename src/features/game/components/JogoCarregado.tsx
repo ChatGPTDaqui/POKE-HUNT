@@ -7,6 +7,7 @@ import { PokeProfileModal } from '@/components/modals/PokeProfileModal'
 import { ConfirmDialog } from '@/components/modals/ConfirmDialog'
 import { CamadaDeCelebracao } from '@/components/modals/CamadaDeCelebracao'
 import { DefeatModal } from '@/components/modals/DefeatModal'
+import { VoltaDoCovil } from '@/components/modals/VoltaDoCovil'
 import { LanceCountdownModal, LanceVictoryReturn } from '@/components/modals/LanceModals'
 import { ArenaOverlay } from '@/features/arena/ArenaOverlay'
 import { ReviveCountdownModal } from '@/components/modals/ReviveCountdownModal'
@@ -120,6 +121,7 @@ export function JogoCarregado() {
             <ScreenOverlay />
             <ReviveCountdownModal />
             <DefeatModal />
+            <VoltaDoCovil />
             <LanceCountdownModal />
             <LanceVictoryReturn />
             <ArenaOverlay />

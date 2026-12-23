@@ -88,7 +88,7 @@ export interface GameStateActions {
   removeBagPokes: (uids: string[]) => PokeInstance[]
   // Acha o poke por uid em team OU bagPokes (evolvePoke original buscava
   // nos dois) e substitui pelo resultado de `updater` — usado por
-  // grantExp/applyDeathExpPenalty/evolvePokeInstance, que no original
+  // grantExp/evolvePokeInstance, que no original
   // mutavam o pokeInstance em lugar; aqui devolvem um poke NOVO e essa
   // action escreve ele de volta no array certo.
   updatePokeInstance: (uid: string, updater: (poke: PokeInstance) => PokeInstance) => void

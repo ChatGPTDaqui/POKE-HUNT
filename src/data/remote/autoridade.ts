@@ -37,8 +37,8 @@ ativarPredicoesDeCaptura(servidorAtivo())
 
 /**
  * PH-171: trava a queda de XP que `doServidor` traria por cima do que o
- * client ja mostrou, quando essa queda nao e coberta pelo que
- * `resumo.expPerdidaPorMorte` diz ter sido debitado de verdade na janela.
+ * client ja mostrou. Nada no jogo tira EXP (desmaiar deixou de custar em
+ * 23/12/2026), entao toda queda e descompasso de janela.
  *
  * Raiz do bug (barra "voltando" sem o jogador ter perdido nada): o servidor
  * resimula a janela do flush pelo RELOGIO DELE, nao pelo tempo que o client ja
@@ -68,9 +68,8 @@ function reconciliarExpAntesDeAplicar(doServidor: GameStateData, resumo: Respost
 
   // POKE ativo: so compara se o MESMO uid segue em campo — troca de POKE por
   // desmaio ja e visivel por outro caminho (toast + animacao), nao e "a barra
-  // voltou do nada". Sem `resumo` (nenhuma janela de resim rodou) nao ha como
-  // saber quanto seria legitimo — fica sem mexer, confia no servidor como
-  // sempre foi.
+  // voltou do nada". Sem `resumo` (nenhuma janela de resim rodou) confia no
+  // servidor, como sempre foi.
   if (!resumo) return
   const uidAtivo = useWorldStore.getState().player?.poke.uid
   if (!uidAtivo || !Array.isArray(doServidor.team)) return
@@ -82,20 +81,12 @@ function reconciliarExpAntesDeAplicar(doServidor: GameStateData, resumo: Respost
   const queda = pokeLocal.exp - pokeServidor.exp
   if (queda <= 0) return // subiu ou empatou, servidor passa como veio
 
-  // `?? 0`: Edge mais antiga (ou `/estado` sem resim) pode mandar `resumo` sem
-  // `expPerdidaPorMorte`. Sem o coalesce, `pokeLocal.exp - undefined` grava
-  // `NaN` na exp do POKE ativo e a barra/nivel quebram ate o proximo flush
-  // limpo (PH-221). Ausente = sem orcamento de morte = toda queda e espuria.
-  const orcamento = resumo.expPerdidaPorMorte ?? 0
-  if (queda <= orcamento) return // legitima (penalidade de morte real), mostra normal
-
-  // Excedente e espurio — trava no que a penalidade de verdade justifica,
-  // nunca deixa passar disso. Nivel segue a mesma decisao (nao regride abaixo
-  // do que ja foi mostrado) — pode sobrar % de barra levemente inconsistente
-  // com o nivel por ~1 flush, corrige sozinho no ciclo seguinte (YAGNI).
+  // Nivel segue a mesma decisao (nao regride abaixo do que ja foi mostrado) —
+  // pode sobrar % de barra levemente inconsistente com o nivel por ~1 flush,
+  // corrige sozinho no ciclo seguinte (YAGNI).
   doServidor.team[indiceNoServidor] = {
     ...pokeServidor,
-    exp: pokeLocal.exp - orcamento,
+    exp: pokeLocal.exp,
     level: Math.max(pokeLocal.level, pokeServidor.level),
   }
 }

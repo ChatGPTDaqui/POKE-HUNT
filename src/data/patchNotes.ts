@@ -13,7 +13,7 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
-    version: '9.51',
+    version: '9.52',
     date: '2026-12-23',
     title: 'Ginásios mais justos e uma herbalista no Hospital',
     highlights: [
@@ -28,6 +28,21 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       'O aviso de título ou visual novo no perfil leva até a seção certa, e o item liberado aparece primeiro, com o selo Novo.',
       'No Mercado, os POKEs aparecem do mais raro para o mais comum, e os seus filtros ficam salvos até você fechar o jogo.',
       'Os níveis 6 a 10 das Especialidades custam mais ouro. Quem já comprou mantém o que tem.',
+    ],
+  },
+  {
+    version: '9.51',
+    date: '2026-12-23',
+    title: 'Desmaiar não tira mais EXP, e o lendário derrotado fica derrotado',
+    highlights: [
+      'Seu POKE não perde mais EXP nem nível quando desmaia.',
+      'Ao derrotar um chefe lendário, você volta sozinho para o Hospital depois de 20 segundos, ou na hora pelo botão Voltar agora.',
+      'Corrigido o lendário que renascia escondido depois de derrotado e podia derrubar seu POKE. O dano que você causa nele também não se perde mais no meio da luta.',
+      'Corrigido o PvP ranqueado, que abria partidas com o time adversário vazio e mostrava um erro.',
+      'O ranking mostra o título de cada treinador, e o ranking de POKEs diz com todas as letras quem capturou cada um.',
+      'Os itens seguráveis mostram a raridade no Mercado, na compra e na venda.',
+      'A ficha do POKE e a Pokédex mostram o total de status base da espécie.',
+      'As capturas no perfil do treinador usam as molduras de raridade novas.',
     ],
   },
   {

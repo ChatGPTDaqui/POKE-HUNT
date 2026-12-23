@@ -270,14 +270,13 @@ export function MundoTab() {
         </div>
       </WikiCard>
 
-      <WikiCard title="O Hospital cura de graça — e desmaiar custa EXP">
+      <WikiCard title="O Hospital cura de graça, e desmaiar não tira EXP">
         Dentro de uma caçada, o botão <b>Hospital</b> leva você à enfermeira. Clique nela e o time inteiro é
         curado por completo, <b>de graça e sem limite de vezes</b>. Não existe motivo pra gastar poção pra
         recuperar entre caçadas.
         <br />
         <br />
-        O que desmaiar custa é <b>5% da EXP do nível atual</b> — não do total acumulado. Pode fazer o POKE
-        perder um nível, mas ele <b>nunca de-evolui</b>: um POKE evoluído tem um piso de nível e para nele.
+        Desmaiar interrompe a caçada, mas seu POKE não perde EXP nem nível.
       </WikiCard>
 
       <WikiCard title="O Campeão Lance é o gate de meio de jogo">

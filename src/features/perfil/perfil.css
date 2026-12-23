@@ -193,12 +193,10 @@ button.pf-selo:hover { border-color: var(--color-gold); }
 }
 .pf-captura-rosto {
   position: relative;
-  display: grid; place-items: center;
-  width: 2.8em; height: 2.8em; margin-bottom: .2em;
-  border: 2px solid var(--pf-cor); border-radius: 50%;
-  background: var(--color-menu-wash);
+  width: 3em; height: 3em; margin-bottom: .2em;
 }
-.pf-captura-rosto img { width: 2.2em; height: 2.2em; object-fit: contain; image-rendering: pixelated; }
+.pf-captura-moldura { --mr-largura: 3px; display: block; width: 100%; height: 100%; border-radius: .6em; }
+.pf-captura-moldura img { object-fit: contain; image-rendering: pixelated; }
 .pf-captura-shiny { position: absolute; top: -.25em; right: -.3em; color: var(--color-shiny); font-size: .95em; }
 .pf-captura-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85em; font-weight: 700; }
 .pf-captura-info { font-size: .68em; color: var(--color-menu-muted); }

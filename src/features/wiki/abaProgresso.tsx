@@ -187,8 +187,7 @@ export function ProgressoTab() {
         <br />
         <b>Evoluir não perde golpe.</b> O POKE mantém o que aprendeu nas formas anteriores.{' '}
          Se você passou do nível em que a forma evoluída aprenderia algo,
-        ela desbloqueia tudo o que já era devido no momento da evolução. E um POKE evoluído nunca de-evolui,
-        mesmo perdendo nível por desmaio.
+        ela desbloqueia tudo o que já era devido no momento da evolução. E um POKE evoluído nunca de-evolui.
       </WikiCard>
 
       <WikiCard title={`Especialidades — até +${BONUS_MAX_PCT}% por tipo`}>
