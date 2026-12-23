@@ -1782,6 +1782,7 @@ export function stepWorld(world: WorldState, dt: number, gameState: GameStateSto
   // Toggle de Automacoes lido a cada passo: o combate decide fila x melhor dano.
   // Depois da arena de proposito: ela nao toca no gameState (PH-540).
   world.rotacaoDeGolpes = gameState.autoToggles?.rotacaoDeGolpes === true
+  world.tatica = gameState.autoToggles?.tatica === true
 
   if (!world.mapDef) {
     // Poção no Hospital também termina; só timers visuais, sem cooldown/combate.

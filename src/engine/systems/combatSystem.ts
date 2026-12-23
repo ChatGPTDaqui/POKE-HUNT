@@ -83,6 +83,7 @@ import {
   registrarUsoDoItem, turnosDoClima,
 } from './itemSegurado'
 import { reunindoParaLure } from './lureSystem'
+import { golpeDaTatica } from './tatica'
 import { executarRodadaDeDuelo, tickRodadaDeDuelo } from './rodadaDeDuelo'
 import { ehAlvoPrioritario } from './movementSystem'
 import { createWorldEffect, type CreateWorldEffectParams, effectDone, reapontarParaAtacante, seguirDono, tickEffect } from '../effect'
@@ -1660,6 +1661,18 @@ function danoPorTurno(rng: Rng, atacante: WorldEntity, defensor: WorldEntity, ab
   return GOLPES_COM_PREPARO[ability.id]?.perdeSeApanhar && !seguro ? valor * 0.2 : valor
 }
 
+/**
+ * Quanto os buffs/debuffs de atributo mudam este golpe. `estimateDamage` nao os
+ * conta de proposito: ela so ordena golpes, e mexer la mudaria a escolha dos
+ * selvagens e dos outros modos. A Tatica precisa deles: e o que ela compara.
+ */
+function fatorDosEstagios(de: WorldEntity, em: WorldEntity, ability: Ability): number {
+  if (ability.id in FIXED_DAMAGE_ABILITIES) return 1
+  const fisico = resolveAbilityCategory(ability, de.poke) === 'physical'
+  return multiplicadorDeStat(de.estagios, fisico ? 'atkFis' : 'atkEsp')
+    / multiplicadorDeStat(em.estagios, fisico ? 'def' : 'defEsp')
+}
+
 export type Effectiveness = 'normal' | 'immune' | 'super' | 'effective' | 'weak'
 
 export interface DamageResult {
@@ -2280,6 +2293,21 @@ function pickAbility(world: WorldState, entity: WorldEntity, defenderEntity: Wor
   // sem ela, vale a chave global do jogador no modo livre.
   const doPoke = 'poke' in entity ? entity.poke.rotacaoDeGolpes : undefined
   const segueFila = doPoke ?? (entity.kind === 'player' && world.rotacaoDeGolpes === true)
+  // Tatica: so do jogador no modo livre. POKE com escolha de slot (arena) segue o slot.
+  if (entity.kind === 'player' && doPoke === undefined && world.tatica === true && !estaSilenciado) {
+    const danosProntos = abilidadesFinais.filter((a) => isDamagingAbility(a) && isAbilityReady(entity, a.id))
+    const apoio = golpeDaTatica(
+      entity, defenderEntity, abilidadesFinais,
+      golpesDaEntidade(defenderEntity).map((id) => getAbility(id)).filter((a): a is Ability => a != null),
+      {
+        dano: (de, em, a) => danoPorTurno(world.rng, de, em, a, clima) * fatorDosEstagios(de, em, a),
+        apoioUtil: (a) => (a.status != null && statusVaiPegar(defenderEntity, a.status, a.id, clima))
+          || golpeDeApoioUtil(world, entity, defenderEntity, a, danosProntos, clima),
+        climaDoGolpe: (a) => CLIMA_DO_GOLPE[a.id] ?? null,
+      },
+    )
+    if (apoio) return apoio
+  }
   const escolhido = !segueFila
     ? pickAbilityGreedy(
       world, entity, defenderEntity,
