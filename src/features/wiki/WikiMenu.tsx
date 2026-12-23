@@ -786,6 +786,9 @@ function CombateTab() {
         por completo no próximo golpe contra aquele alvo, e golpes como {nomeDoGolpe('foresight')}/
         {nomeDoGolpe('miracle_eye')}/{nomeDoGolpe('odor_sleuth')} fazem o atacante ignorar a Evasão do defensor
         dali em diante.
+        <br />
+        <br />
+        Numa luta muito longa contra o mesmo POKE, os dois lados se cansam: toda cura perde força até parar. Poções não perdem força.
       </WikiCard>
 
       <WikiCard title="O cálculo de dano, passo a passo">

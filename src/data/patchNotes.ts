@@ -13,6 +13,18 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.56',
+    date: '2026-12-23',
+    title: 'POKEs com mais espaço e o fim das lutas infinitas',
+    highlights: [
+      'Os POKEs agora lutam mais afastados um do outro, nas caçadas e nos duelos. Golpe de contato continua indo até o alvo e voltando.',
+      'Rest, Wish, Pain Split, Ingrain e Aqua Ring entraram no limite de usos por alvo, como os outros golpes de cura.',
+      'Em lutas longas, os dois lados ficam cansados: toda cura perde força até parar. Poções continuam curando normalmente.',
+      'O selvagem comum que seu POKE não consegue ferir vai embora depois de um tempo, e outro aparece. Shiny nunca vai embora.',
+      'Corrigido: o chefe derrotado pela própria confusão não contava, e a sala ficava vazia para sempre. O POKE também não fica mais preso no mapa indo e voltando entre dois alvos.',
+    ],
+  },
+  {
     version: '9.55',
     date: '2026-12-23',
     title: 'Tática no ginásio e no PvP',

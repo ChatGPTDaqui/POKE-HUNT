@@ -115,8 +115,8 @@ describe('encarada: a distancia de trabalho', () => {
   beforeEach(() => useGameStateStore.getState().resetToDefaults())
 
   it('cabe estritamente entre a soma dos raios e o alcance de combate', () => {
-    // Os tres numeros vivem em arquivos diferentes: 34 aqui, os raios em
-    // engine/entity.ts, o padding de 10 em combatSystem. A relacao entre eles e
+    // Os tres numeros vivem em arquivos diferentes: 60 aqui, os raios em
+    // engine/entity.ts, a folga em distanciaDeLuta.ts. A relacao entre eles e
     // o que faz a coreografia ser inofensiva, e nada alem deste teste a afirma.
     const world = mundoDoLance()
     duelarAte(world, 400)
@@ -139,10 +139,10 @@ describe('encarada: o que ela faz no duelo', () => {
     const par = parEngajado(world)!
     const inicio = { x: par.jogador.x, y: par.jogador.y }
 
-    // Um ciclo inteiro do arco leva ~2s; 1s ja tem que ter tirado o POKE do
-    // lugar de forma visivel.
-    duelarAte(world, 60)
-    const andou = Math.hypot(par.jogador.x - inicio.x, par.jogador.y - inicio.y)
+    // O ponto mais longe em 2s, e nao onde ele estava num instante: a perna vai
+    // e volta, e o instante pode cair na volta.
+    let andou = 0
+    duelarAte(world, 120, () => { andou = Math.max(andou, Math.hypot(par.jogador.x - inicio.x, par.jogador.y - inicio.y)) })
     expect(andou).toBeGreaterThan(5)
   })
 

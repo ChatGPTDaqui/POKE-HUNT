@@ -68,6 +68,8 @@ import {
 } from './animationSystem'
 import { poseDoGolpe } from '@/data/poseDoGolpe'
 import { GOLPES_COM_ATRASO, GOLPES_COM_PREPARO, GOLPES_COM_RECARGA, alcancaEscondido, turnosDoGolpe } from '@/data/golpesDeDoisTurnos'
+import { FOLGA_DE_LUTA } from '../distanciaDeLuta'
+import { FATOR_DO_DUELO, forcaDaCura } from '../cansacoDaLuta'
 import { gastarPpDeCura, sincronizarAlvoDaCura, temPpDeCura } from '../ppDeCura'
 import { tempoDoGolpe, type TempoDoGolpe } from '../tempoDoGolpe'
 import { comPeso, escreverPartitura, FAISCA_ABRE, PAUSA_DO_MEIO, type Partitura, type Peso } from '../partitura'
@@ -90,7 +92,7 @@ import { ehAlvoPrioritario } from './movementSystem'
 import { createWorldEffect, type CreateWorldEffectParams, effectDone, reapontarParaAtacante, seguirDono, tickEffect } from '../effect'
 import {
   isDead, getGroundOffset, tickCooldowns, isAbilityReady,
-  startCooldown, canAct, startGlobalCooldown, takeDamage, heal, getMaxHp, releaseEffectLane, findEntityById,
+  startCooldown, canAct, startGlobalCooldown, takeDamage, curarNaLuta, getMaxHp, releaseEffectLane, findEntityById,
   distanceTo,
 } from '../entity'
 import type {
@@ -259,7 +261,7 @@ function resolverImunidadeDeTipo(
   if (trait === 'levitate') return { imune: true }
 
   if (trait === 'volt_absorb' || trait === 'water_absorb' || trait === 'dry_skin') {
-    if (aplicarEfeitos) heal(defensor, Math.round(getMaxHp(defensor) * HP_CURADO_POR_ABSORCAO))
+    if (aplicarEfeitos) curarNaLuta(defensor, Math.round(getMaxHp(defensor) * HP_CURADO_POR_ABSORCAO))
     return { imune: true, curou: true }
   }
 
@@ -614,15 +616,15 @@ const BASE_ATTACK_INTERVAL = formulaEngine.evalOrDefault('BASIC_ATTACK_COOLDOWN'
 // Velocidade 100, entao o ritmo real do combate sempre foi 2s, e o 1.4 so
 // mentia nos numeros de cooldown mostrados. Ver data/abilities.ts.
 const MIN_ACTION_GAP = TURNO_SEGUNDOS
-const MELEE_RANGE_PADDING = 10
 
 // Quao perto `attacker` precisa estar de `defender` pra lutar — sempre
 // toque corpo-a-corpo, fisico ou especial. Golpes especiais tinham 3x esse
 // alcance antes (mecanica de "conjurar a distancia"), mas isso lia como o
 // POKE atacando sem realmente se aproximar — agora todo atacante precisa
 // chegar bem perto do alvo primeiro, seja qual for o golpe usado.
+// A folga entre os corpos mora em distanciaDeLuta.ts.
 export function engageRangeFor(attacker: WorldEntity, defender: WorldEntity): number {
-  return attacker.radius + defender.radius + MELEE_RANGE_PADDING
+  return attacker.radius + defender.radius + FOLGA_DE_LUTA
 }
 
 // Cooldown do STRUGGLE e fixo, sem escala por Velocidade. Todo outro golpe:
@@ -1303,6 +1305,11 @@ function registrarUsoParaProtecao(entity: WorldEntity, ability: Ability): void {
   if (!PROTECAO_ABILITY_KEYS.has(ability.id)) entity.protecoesSeguidas = 0
 }
 
+/** Luta arrastada (cansacoDaLuta.ts): curar pela metade ou menos nao paga o turno. */
+function curaAindaVale(entity: WorldEntity): boolean {
+  return forcaDaCura(entity.tempoDeLuta) > 0.5
+}
+
 function golpeDeApoioUtil(
   world: WorldState,
   entity: WorldEntity,
@@ -1354,8 +1361,9 @@ function golpeDeApoioUtil(
       return !defenderEntity.nightmareDot && defenderEntity.poke.status?.tipo === 'sleep'
     case 'ingrain':
     case 'aqua_ring':
-      return !entity.regenPercent && entity.poke.hp < entity.poke.stats.hp
+      return curaAindaVale(entity) && !entity.regenPercent && entity.poke.hp < entity.poke.stats.hp
     case 'wish':
+      if (!curaAindaVale(entity)) return false
       // Mesmo limiar que healPercent usa embaixo (so vale gastar o turno se
       // realmente falta HP pra recuperar), com a fracao equivalente de Wish.
       return entity.poke.hp / entity.poke.stats.hp <= 1 - WISH_HEAL_PERCENT
@@ -1366,7 +1374,7 @@ function golpeDeApoioUtil(
   // Cura pura (Recover): so quando ha HP de verdade a recuperar. O limiar existe
   // pra o POKE nao gastar turno curando 5 de HP com a vida quase cheia.
   if (ability.healPercent) {
-    return entity.poke.hp / entity.poke.stats.hp <= 1 - ability.healPercent / 100
+    return curaAindaVale(entity) && entity.poke.hp / entity.poke.stats.hp <= 1 - ability.healPercent / 100
   }
   // Escudo (Screen): so vale usar se o proprio escudo daquele golpe ainda nao
   // esta de pe — repetir Reflect com 4s restantes de 10s e turno jogado fora.
@@ -1453,7 +1461,7 @@ function golpeDeApoioUtil(
   // um precisa da propria heuristica de "vale usar agora" aqui.
   switch (ability.id) {
     case 'rest':
-      return entity.poke.hp / entity.poke.stats.hp <= 0.5 && !entity.poke.status
+      return curaAindaVale(entity) && entity.poke.hp / entity.poke.stats.hp <= 0.5 && !entity.poke.status
     case 'belly_drum':
       // BELLY DRUM E A EXCECAO NOMEADA DA PH-419, e por preco, nao por gosto: ele
       // custa 50% do HP maximo e vai direto ao teto. Renovar preventivamente a
@@ -4331,8 +4339,8 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
     const quanto = Math.max(1, Math.round(
       attacker.poke.stats.hp * ability.healPercent / 100 * multiplicadorDeCuraPorClima(ability, world.clima, attacker, target)
     ))
-    heal(attacker, quanto)
-    if (!silent) spawnDamageNumber(world, attacker, { amount: -quanto, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+    const curou = curarNaLuta(attacker, quanto)
+    if (!silent && curou) spawnDamageNumber(world, attacker, { amount: -curou, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
   }
 
   // ESCUDOS (Screens: Reflect/Light Screen/Safeguard/Mist/Lucky Chant/Wide
@@ -4462,8 +4470,8 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
         if (!silent) spawnDamageNumber(world, attacker, { amount: quanto, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
         creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted)
       } else if (!curaBloqueada(attacker)) {
-        heal(attacker, quanto)
-        if (!silent) spawnDamageNumber(world, attacker, { amount: -quanto, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+        const curou = curarNaLuta(attacker, quanto)
+        if (!silent && curou) spawnDamageNumber(world, attacker, { amount: -curou, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
       }
     } else if (traitAtk !== TRAIT_ROCK_HEAD) {
       // ROCK HEAD: recuo simplesmente nao acontece. Nao e reducao, e imunidade.
@@ -4478,8 +4486,8 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
   if (itemDeQuemBateu && target !== attacker) {
     if (itemDeQuemBateu.curaDoDano && danoCausado > 0 && !isDead(attacker) && !curaBloqueada(attacker)) {
       const cura = Math.max(1, Math.round(danoCausado * itemDeQuemBateu.curaDoDano))
-      heal(attacker, cura)
-      if (!silent) spawnDamageNumber(world, attacker, { amount: -cura, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+      const curou = curarNaLuta(attacker, cura)
+      if (!silent && curou) spawnDamageNumber(world, attacker, { amount: -curou, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
     }
     // LIFE ORB: uma vez por uso. Magic Guard nao paga; Sheer Force tambem nao,
     // quando o golpe perdeu o efeito secundario por causa dela.
@@ -4604,7 +4612,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
       if (!isDead(target)) {
         const media = Math.round((attacker.poke.hp + target.poke.hp) / 2)
         for (const entity of [attacker, target]) {
-          if (media > entity.poke.hp) heal(entity, media - entity.poke.hp)
+          if (media > entity.poke.hp) curarNaLuta(entity, media - entity.poke.hp)
           else entity.poke.hp = Math.min(entity.poke.stats.hp, media)
         }
       }
@@ -4617,7 +4625,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
       // sorteio de chance nem checagem de "ja tem status" (Rest SUBSTITUI
       // qualquer status que o usuario tivesse, como nos jogos). Insomnia/
       // Vital Spirit ainda assim impedem o proprio sono — o portador so cura.
-      heal(attacker, attacker.poke.stats.hp - attacker.poke.hp)
+      curarNaLuta(attacker, attacker.poke.stats.hp - attacker.poke.hp)
       const traitAttacker = traitDoPoke(attacker.poke)
       if (traitAttacker !== 'insomnia' && traitAttacker !== 'vital_spirit') {
         attacker.poke.status = { tipo: 'sleep', turnosRestantes: 2 }
@@ -5133,6 +5141,12 @@ export function updateCombat(world: WorldState, dt: number, opts: { silent?: boo
 
   const defeatedEnemyIds: string[] = []
   let playerJustFainted = false
+  // Rede de seguranca: quem chegou a 0 de HP por um caminho que nao credita a
+  // morte (bater em si mesmo na confusao, armadilha ao nascer) sumia de campo
+  // sem abate. Com o chefe isso prendia a sala em 29/30 para sempre.
+  const creditarMortesSoltas = () => {
+    for (const e of [player, ...enemies]) creditarMorteSeNecessario(e, defeatedEnemyIds, () => { playerJustFainted = true })
+  }
 
   tickCooldowns(player, dt)
   for (const enemy of enemies) tickCooldowns(enemy, dt)
@@ -5170,8 +5184,8 @@ export function updateCombat(world: WorldState, dt: number, opts: { silent?: boo
     if (drenoParaOrigem) {
       const origem = findEntityById(player, enemies, drenoParaOrigem.sourceId)
       if (origem && !isDead(origem)) {
-        heal(origem, drenoParaOrigem.amount)
-        if (!silent) spawnDamageNumber(world, origem, { amount: -drenoParaOrigem.amount, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+        const curou = curarNaLuta(origem, drenoParaOrigem.amount)
+        if (!silent && curou) spawnDamageNumber(world, origem, { amount: -curou, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
       }
     }
 
@@ -5212,12 +5226,13 @@ export function updateCombat(world: WorldState, dt: number, opts: { silent?: boo
     // silencio — sem erro, sem efeito.
     const alvo = findEntityById(player, enemies, wish.targetId)
     if (alvo && !isDead(alvo)) {
-      heal(alvo, wish.healAmount)
-      if (!silent) spawnDamageNumber(world, alvo, { amount: -wish.healAmount, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+      const curou = curarNaLuta(alvo, wish.healAmount)
+      if (!silent && curou) spawnDamageNumber(world, alvo, { amount: -curou, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
     }
   }
 
   if (player.fainted) {
+    creditarMortesSoltas()
     return { defeatedEnemyIds, playerJustFainted }
   }
 
@@ -5259,6 +5274,13 @@ export function updateCombat(world: WorldState, dt: number, opts: { silent?: boo
   // pra mesma pergunta. Ninguem no motor le `player.targetId` (so o `targetId`
   // DOS INIMIGOS e lido, no filtro logo acima), entao isto nao muda combate.
   player.targetId = engagedEnemies[0]?.id ?? null
+  // Relogio da luta: enfraquece a cura de quem se arrasta (cansacoDaLuta.ts).
+  for (const enemy of engagedEnemies) {
+    if (enemy.lutaCom !== undefined && enemy.lutaCom !== player.poke.uid) enemy.tempoDeLuta = 0
+    enemy.lutaCom = player.poke.uid
+    enemy.tempoDeLuta = (enemy.tempoDeLuta ?? 0) + dt / (world.mapDef?.encarada ? FATOR_DO_DUELO : 1)
+  }
+  player.tempoDeLuta = engagedEnemies[0]?.tempoDeLuta ?? 0
 
   if (engagedEnemies.length > 0) {
     const primaryTarget = engagedEnemies[0]
@@ -5356,5 +5378,6 @@ export function updateCombat(world: WorldState, dt: number, opts: { silent?: boo
     // esteve dentro de `limparEstadoVolatil` por isso mesmo.
   }
 
+  creditarMortesSoltas()
   return { defeatedEnemyIds, playerJustFainted }
 }

@@ -13,6 +13,7 @@
 //
 // Funcao pura: nao sorteia, nao escreve no mundo. Cliente e servidor simulam a
 // mesma luta e precisam chegar ao mesmo golpe.
+import { forcaDaCura } from '../cansacoDaLuta'
 import { TURNO_SEGUNDOS, isDamagingAbility, type Ability } from '@/data/abilities'
 import { resolveAbilityCategory } from '@/data/abilityCategory'
 import {
@@ -246,9 +247,9 @@ export function golpeDaTatica(
     } else if (a.id === 'leech_seed') {
       const dreno = alvo.poke.stats.hp * DRENO_DA_SEMENTE * contas.segundosPorTurno / TURNO_SEGUNDOS
       comMeu += dreno
-      cura = dreno * turnosBase
+      cura = dreno * turnosBase * forcaDaCura(eu.tempoDeLuta)
     } else if (a.healPercent) {
-      cura = Math.min(eu.poke.stats.hp - eu.poke.hp, eu.poke.stats.hp * a.healPercent / 100)
+      cura = Math.min(eu.poke.stats.hp - eu.poke.hp, eu.poke.stats.hp * a.healPercent / 100) * forcaDaCura(eu.tempoDeLuta)
     } else if (BLOQUEIA_CATEGORIA[a.id]) {
       if (BLOQUEIA_CATEGORIA[a.id] === categoriaDele) comDele *= 0.5
       turnosDoDele = TURNOS_DE_CAMPO

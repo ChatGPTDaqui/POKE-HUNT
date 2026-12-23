@@ -234,12 +234,13 @@ describe('Campeao Lance — troca por desmaio no caminho do servidor (PH-546)', 
     // NAO parar no primeiro desmaio e r2 estar em campo no fim. 20 s porque a
     // abertura do duelo (PH-552) gasta 8 s antes do primeiro golpe e r2 ainda
     // se apresenta (4 s) depois de entrar. 26 desde que o Hyper Beam do
-    // Dragonite gasta a vez seguinte (18/12/2026).
-    const { world, resumo } = simular(26)
+    // Dragonite gasta a vez seguinte (18/12/2026); 18 desde que a luta comeca de mais longe
+    // (23/12/2026: 60 px) e o primeiro golpe sai antes.
+    const { world, resumo } = simular(18)
 
     expect(resumo.mortesDoJogador).toBeGreaterThanOrEqual(1)
     expect(resumo.stoppedEarly).toBe(false)
-    expect(resumo.simulatedSeconds).toBeCloseTo(26, 5)
+    expect(resumo.simulatedSeconds).toBeCloseTo(18, 5)
     expect(world.player!.poke.uid).toBe('r2')
     expect(world.player!.fainted).toBe(false)
     // Le a store de novo: `gameState` e o snapshot de antes da rotacao.

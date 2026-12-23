@@ -76,6 +76,8 @@ export interface BaseEntity {
   usosDeCura?: Record<string, number>
   /** O alvo contra o qual `usosDeCura` foi contado; trocar de alvo zera. */
   alvoDaCura?: string | null
+  /** Segundos de luta contra o mesmo POKE; enfraquece a cura (engine/cansacoDaLuta.ts). */
+  tempoDeLuta?: number
   globalCooldown: number
   targetId: string | null // era `target` (referencia direta), ver nota do topo
   deathHandled: boolean
@@ -473,6 +475,8 @@ export interface BaseEntity {
 }
 
 export interface PlayerEntity extends BaseEntity {
+  /** Quem ele esta perseguindo; nao troca a cada passo (movementSystem#alvoDaPerseguicao). */
+  perseguindo?: string | null
   kind: 'player'
   moveSpeed: number
   wanderTarget: Point | null
@@ -493,6 +497,11 @@ export interface EnemyEntity extends BaseEntity {
   // Setado por stepWorld apos handleEnemyDefeated — cadaver fica visivel ate
   // o timer zerar (ou pra sempre, se mapDef.keepCorpses).
   deathRemovalTimer: number | null
+  /** uid do POKE contra quem `tempoDeLuta` conta; outro POKE em campo recomeca. */
+  lutaCom?: string
+  /** Quanto tempo o jogador bate neste selvagem sem tirar vida, e a vida vista por ultimo. */
+  semDanoSegundos?: number
+  vidaVista?: number
   /**
    * PH-202/236: Guardian/Lord do sistema de andares (bioma piloto).
    * So marca a entidade — o estado que precisa SOBREVIVER entre janelas de
@@ -577,6 +586,8 @@ export interface ProtetorDaAutoridade {
 
 /** PH-544: um round do combate duelo. Ver systems/rodadaDeDuelo.ts. */
 export interface RodadaDeDuelo {
+  /** Segundos de quem esta na vez, livre e sem agir; no limite ele perde a vez. */
+  semAgir?: number
   /** Conta a partir de 1; so diagnostico. */
   numero: number
   /** Ids das duas entidades na ordem em que agem neste round. */

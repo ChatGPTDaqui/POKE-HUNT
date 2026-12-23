@@ -49,22 +49,22 @@ import type { EnemyEntity, EstadoDaEncarada, PlayerEntity, WorldState } from '..
 /**
  * A que distancia o par se encara.
  *
- * TEM QUE FICAR ESTRITAMENTE DENTRO DE (soma dos raios, engageRange) — hoje
- * (29, 39). Fora disso a coreografia deixa de ser cosmetica:
+ * TEM QUE FICAR ESTRITAMENTE DENTRO DE (separacao, engageRange) — hoje
+ * (49, 65), ver distanciaDeLuta.ts. Fora disso a coreografia deixa de ser cosmetica:
  *
  *  - acima de `engageRange`, o par DESENGAJA e volta a se perseguir. Nao e so
  *    um vai-e-vem feio: cliente e servidor rodam com passos de tempo diferentes
  *    (60fps variavel contra `LIVE_SIM_STEP_SECONDS`), entao os dois lados
  *    cruzariam o limite em instantes diferentes e o dano divergiria de verdade
  *    numa luta que o servidor arbitra;
- *  - abaixo da soma dos raios, `separarCorpos` (que roda DEPOIS desta funcao)
+ *  - abaixo da distancia de separacao, `separarCorpos` (que roda DEPOIS desta funcao)
  *    passa a empurrar os dois todo tick e as duas regras brigam pra sempre.
  *
  * `encarada.test.ts` trava isso: se alguem mexer aqui, nos raios
- * das entidades ou no `MELEE_RANGE_PADDING`, o teste reprova antes de o jogo
+ * das entidades ou em distanciaDeLuta.ts, o teste reprova antes de o jogo
  * mostrar o defeito.
  */
-export const DISTANCIA_DA_ENCARADA = 34
+export const DISTANCIA_DA_ENCARADA = 60
 
 /**
  * Comprimento tipico de uma PERNA — uma meia-lua — em px. O botao do tamanho do
