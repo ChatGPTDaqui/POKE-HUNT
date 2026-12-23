@@ -13,6 +13,19 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.49',
+    date: '2026-12-22',
+    title: 'Duelos com a arena inteira na tela e equipe fácil de montar',
+    highlights: [
+      'Nos duelos de treinadores, a câmera fica mais longe e parada na arena: você vê os dois treinadores e a luta inteira.',
+      'As arenas ficaram menores e mais nítidas.',
+      'O cenário não troca mais no meio do duelo quando você entra nele durante uma caçada. A caçada termina quando o duelo começa.',
+      'A equipe virou uma fila numerada na ordem de entrada: arraste pelo número ou use as setas para mudar quem entra primeiro.',
+      'O botão Montar para mim escolhe e ordena os seus melhores POKEs contra aquele líder, e cada POKE mostra contra quantos do líder ele é forte.',
+      'A tela segue o tema do jogo e não fica mais preta. A defesa do ginásio e os times do PvP usam a mesma montagem.',
+    ],
+  },
+  {
     version: '9.48',
     date: '2026-12-22',
     title: 'Avisos da batalha atrás dos menus',

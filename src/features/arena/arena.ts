@@ -5,8 +5,10 @@
 import { create } from 'zustand'
 import { criarMundoArena, type ResultadoDaArena } from '@/engine/arena'
 import { controller } from '@/engine/controller'
+import { fecharSessaoDeHunt } from '@/data/remote/autoridade'
 import type { PokeInstance } from '@/data/pokes'
 import type { ElementType } from '@/data/generated/types'
+import { useGameStateStore } from '@/stores/gameStateStore'
 import { useUiStore } from '@/stores/uiStore'
 import { useWorldStore } from '@/stores/worldStore'
 
@@ -61,7 +63,14 @@ export function entrarNaArena(entrada: EntradaNaArena): void {
 function abrirArena({ semente, meuTime, rivalTime, nomeDoRival, rivalId, veredito, aoSair, casaEhOJogador, cenario }: EntradaNaArena): void {
   const world = criarMundoArena({ semente, meuTime, rivalTime, nomeDoRival, casaEhOJogador, cenario })
   useArenaStore.setState({ veredito, nomeDoRival, rivalId: rivalId ?? null, aoSair: aoSair ?? null })
+  const cacando = useGameStateStore.getState().currentMapId != null
   useWorldStore.getState().setWorld(world)
+  // A cacada acaba AQUI, e nao so ao sair do duelo: aberta, ela seguia pedindo
+  // flush de 30 em 30 s e a resposta escrevia a sala dela por cima da arena.
+  if (cacando) {
+    void fecharSessaoDeHunt()
+    useGameStateStore.getState().setCurrentMapId(null)
+  }
   useUiStore.getState().closeScreen()
 }
 

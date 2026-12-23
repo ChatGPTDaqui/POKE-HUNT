@@ -126,6 +126,9 @@ function reconciliarExpAntesDeAplicar(doServidor: GameStateData, resumo: Respost
  */
 function reconciliarPokeAtivoNoWorld(doServidor: GameStateData): void {
   if (!Array.isArray(doServidor.team)) return
+  // Na arena luta a COPIA do time, igual a que o servidor resolveu: nada da
+  // equipe real entra nela (o uid do ginasio nem existe na equipe).
+  if (useWorldStore.getState().arena) return
   const noWorld = useWorldStore.getState().player?.poke
   if (!noWorld) return
   const doServ = doServidor.team.find((p) => p.uid === noWorld.uid)
@@ -722,7 +725,7 @@ async function liquidarAgora(chefe = false): Promise<void> {
     // sala e nao devia crescer pra carregar o chefe junto. O custo e um render
     // extra por flush, num store que ja e reescrito 60x por segundo pelo laco
     // de jogo.
-    if (r.protetor !== undefined) {
+    if (r.protetor !== undefined && !useWorldStore.getState().arena) {
       useWorldStore.getState().update((draft) => adotarProtetorDaAutoridade(draft, r.protetor))
     }
     // Ritmo do proximo flush: janela produtiva mantem 30s, janela vazia estica

@@ -163,7 +163,7 @@
 [data-appearance='journey'] .trainer-menu[data-tone='team'] { --menu-accent: var(--journey-leaf); }
 [data-appearance='journey'] .trainer-menu[data-tone='shop'] { --menu-accent: var(--journey-warning); }
 [data-appearance='journey'] .trainer-menu[data-tone='arena'] { --menu-accent: var(--journey-primary); }
-[data-appearance='journey'] .trainer-menu :is(.inventory-toolbar, .inventory-grid, .formation-picker) {
+[data-appearance='journey'] .trainer-menu :is(.inventory-toolbar, .inventory-grid) {
   background: var(--journey-wash);
   border-color: var(--journey-line);
   padding: .35em;
@@ -184,7 +184,7 @@
   border-left-color: var(--journey-leaf);
   background: linear-gradient(110deg, var(--journey-wash), var(--journey-card) 65%);
 }
-[data-appearance='journey'] :is(.selection-hint, .team-position, .formation-empty) { color: var(--journey-muted); }
+[data-appearance='journey'] :is(.selection-hint, .team-position) { color: var(--journey-muted); }
 [data-appearance='journey'] .selection-hint { min-height: 0; flex-direction: row; padding: .5em; border-color: var(--journey-line); }
 [data-appearance='journey'] .formation-slot { min-height: 7em; padding: .45em; }
 [data-appearance='journey'] .team-roster { gap: .4em; }

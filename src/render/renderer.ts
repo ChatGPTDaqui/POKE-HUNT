@@ -29,6 +29,8 @@ import { Passeio } from './passeio'
 import { Exploracao } from './exploracao'
 import { bloqueadoNoHospital } from '@/data/chaoDoHospital'
 import { itemIconUrl } from '@/data/sprites'
+import { colisaoDaArenaDeDuelo } from '@/data/arenasDeDuelo'
+import { enquadrarDuelo, type AreaCoberta } from './cameraDoDuelo'
 import { LuzDeSurgimento } from './luzDeSurgimento'
 import { corpoPreparando, desenharGolpesAtrasados, desenharPreparo } from './preparoDoGolpe'
 import { desenharCura, desenharCuraNoCentro, DURACAO_CURA_CENTRO_MS } from './cura'
@@ -127,6 +129,10 @@ export class Renderer {
   /** O corpo dos POKEs em batalha (encenacao.ts), so desenho. */
   private readonly encenacao = new Encenacao()
   private ultimoQuadroDaCena = 0
+  /** O que a HUD cobre no duelo, em px de canvas. O GameCanvas mede e escreve. */
+  areaCoberta: AreaCoberta = { topo: 0, base: 0 }
+  /** So no duelo de treinadores: a camera fixa, o zoom do jogador por cima dela e o zoom da hunt guardado. */
+  private duelo: { camera: ScreenPoint; ajuste: number; zoomDaHunt: number } | null = null
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas
@@ -150,12 +156,31 @@ export class Renderer {
   }
 
   adjustZoom(deltaY: number): void {
-    this.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, this.zoom - deltaY * ZOOM_SENSITIVITY))
+    this._mudarZoom(this.zoom - deltaY * ZOOM_SENSITIVITY)
   }
 
   zoomStep(direction: number): number {
-    this.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, this.zoom + direction * ZOOM_STEP))
+    this._mudarZoom(this.zoom + direction * ZOOM_STEP)
     return this.zoom
+  }
+
+  private _mudarZoom(pedido: number): void {
+    const novo = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, pedido))
+    if (this.duelo) this.duelo.ajuste *= novo / this.zoom
+    this.zoom = novo
+  }
+
+  /** Entra, atualiza ou sai do enquadramento do duelo. O zoom da hunt volta como estava. */
+  private _enquadrarDuelo(lugares: { meu: ScreenPoint; dele: ScreenPoint } | null): void {
+    if (!lugares) {
+      if (this.duelo) { this.zoom = this.duelo.zoomDaHunt; this.duelo = null }
+      return
+    }
+    const ajuste = this.duelo?.ajuste ?? 1
+    const pes = { meu: lugarNoDuelo(lugares.meu, lugares.dele).pe, dele: lugarNoDuelo(lugares.dele, lugares.meu).pe }
+    const { zoom, x, y } = enquadrarDuelo(pes, { w: this.width, h: this.height }, this.areaCoberta, ajuste)
+    this.duelo = { camera: { x, y }, ajuste, zoomDaHunt: this.duelo?.zoomDaHunt ?? this.zoom }
+    this.zoom = zoom
   }
 
   clear(): void {
@@ -260,6 +285,7 @@ export class Renderer {
   renderHospital(playerEntity: WorldEntity | null, nurseHovered = false): void {
     const ctx = this.ctx
     this.clear()
+    this._enquadrarDuelo(null)
     ctx.fillStyle = HOSPITAL_FALLBACK
     ctx.fillRect(0, 0, this.width, this.height)
 
@@ -395,6 +421,7 @@ export class Renderer {
       ? { meu: arena.meuSpawn, dele: arena.rivalSpawn }
       : lugaresDaBolaNoDuelo(mapDef, world.sala)
     const fundo = backgroundParaSala(mapDef, world.sala)
+    this._enquadrarDuelo(arena || mapDef.sequence ? lugaresDoDuelo : null)
     if (lugaresDoDuelo) this.exploracao.cancelar()
     else {
       const { width: largura, height: altura } = mapDef.bounds
@@ -425,6 +452,7 @@ export class Renderer {
         bg: fundo,
         bounds: mapDef.bounds,
         arte: mapDef.arte ?? arteParaSala(mapDef.id, world.sala) ?? undefined,
+        estadio: !!colisaoDaArenaDeDuelo(fundo.image),
       },
       janela,
     )
@@ -674,6 +702,7 @@ export class Renderer {
   }
 
   private _computeCamera(mapDef: MapDef, player: WorldEntity | null): ScreenPoint {
+    if (this.duelo) return { ...this.duelo.camera }
     const foco = player ? this.exploracao.foco(player, this.treinador) : null
     const px = foco ? foco.x : mapDef.bounds.width / 2
     const py = foco ? foco.y : mapDef.bounds.height / 2

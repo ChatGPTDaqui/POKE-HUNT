@@ -10,7 +10,8 @@ import { controller } from '@/engine/controller'
 // tela. Sem a trava, a chamada se chamaria de novo pra sempre.
 let saindoDaHunt = false
 function voltarProHospital(): void {
-  if (saindoDaHunt) return
+  // Fim da cacada durante um duelo nao interrompe o duelo: ele ja acaba no Hospital.
+  if (saindoDaHunt || useWorldStore.getState().arena) return
   saindoDaHunt = true
   try {
     controller.returnToHospital({ x: 0, y: 0 })

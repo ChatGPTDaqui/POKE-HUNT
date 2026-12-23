@@ -46581,7 +46581,7 @@ var ARENAS_DE_DUELO = [
 		.31,
 		.66,
 		.76
-	]),
+	], 896, 1200),
 	D("water", "WATER", [
 		.32,
 		.33,
@@ -46686,16 +46686,17 @@ var ARENAS_DE_DUELO = [
 	], 896, 1200)
 ];
 /**
-* Largura do mundo de toda arena. Proporcao (08/12/2026): o campo fica com
-* ~450 de largura, perto da sala de duelo antiga do Lance, e as bolas ficam
-* ~320 uma da outra (eram 260) — o duelo nao vira corrida nem empurra-empurra.
+* Largura do mundo de toda arena (era 1210). O campo fica com ~270 de largura e
+* as bolas entre 180 e 275 uma da outra: os dois treinadores cabem na tela do
+* celular sem os POKEs virarem miniatura (render/cameraDoDuelo.ts), e a arte
+* aparece perto do tamanho original, sem borrar.
 */
-var LARGURA_DO_MUNDO = 1210;
+var LARGURA_DO_MUNDO = 700;
 /** Folga entre a linha do campo e o limite andavel, em unidades de mundo. */
 var FOLGA = 10;
-/** Bolas a 25% e 75% da altura do campo. */
-var BOLA_DO_RIVAL = .25;
-var BOLA_MINHA = .75;
+/** Bolas a 20% e 80% da altura do campo. */
+var BOLA_DO_RIVAL = .2;
+var BOLA_MINHA = .8;
 var POR_ARQUIVO = new Map(ARENAS_DE_DUELO.map((a) => [a.arquivo, a]));
 var POR_TIPO = /* @__PURE__ */ new Map();
 for (const a of ARENAS_DE_DUELO) if (!POR_TIPO.has(a.tipo)) POR_TIPO.set(a.tipo, a);

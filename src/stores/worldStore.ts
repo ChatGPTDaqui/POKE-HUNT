@@ -80,6 +80,9 @@ export const useWorldStore = create<WorldStore>()(
 
     definirSala: (sala, clima) =>
       set((draft) => {
+        // Resposta atrasada da cacada: a arena nao tem sala. Sem isto o fundo do
+        // sub-bioma entrava no meio do duelo (`backgroundParaSala`).
+        if (draft.arena) return
         // A REGRA mora no motor (salaSystem.ts#reconciliarSalaDaAutoridade), e
         // nao aqui: trocar de sala e trocar mapa, grade de colisao, ponto de
         // nascimento e inimigos em campo — cadeia que ja existe pra transicao

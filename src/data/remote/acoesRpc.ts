@@ -69,6 +69,7 @@ function upsertPorUid<T extends { uid: string }>(lista: T[], item: T): T[] {
  * hunt ja esta a frente do que foi gravado (EXP ainda nao enviada no flush).
  */
 export function refletirPokeNoMundo(poke: PokeInstance): void {
+  if (useWorldStore.getState().arena) return // no duelo luta a copia do time
   const noMundo = useWorldStore.getState().player?.poke
   if (!noMundo || noMundo.uid !== poke.uid) return
   useWorldStore.getState().update((draft) => {

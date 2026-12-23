@@ -92,6 +92,7 @@ function desenhar(dt: number): void {
 
 const lab = {
   get world() { return world },
+  renderer,
   reiniciar,
   /** Liga o modo de captura: o rAF para de mexer no mundo. */
   capturar(): void { relogioFalso = relogioReal() },
