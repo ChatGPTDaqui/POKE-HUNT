@@ -9,6 +9,8 @@
 //
 // Nada aqui decide PRA ONDE alguem vai; so o que acontece quando ele tenta.
 import { isCellBlocked, type MapDef } from '@/data/maps'
+import { COLLISION_GRID_CELL_SIZE } from '@/data/collisionConstants'
+import { clamp } from '@/core/random'
 import type { Point } from '../types'
 
 // A pegada de colisao de um POKE e uma caixa de `POKE_COLLISION_FOOTPRINT`, e
@@ -69,5 +71,34 @@ export function empurrarCorpo(
   }
   if (canOccupy(mapDef, entity.x, alvo.y)) {
     entity.y = alvo.y
+  }
+}
+
+/**
+ * Recuo de golpe (Roar, Whirlwind, Teleport, Volt Switch): anda ate `distancia`
+ * na direcao (dx, dy) e PARA na parede.
+ *
+ * Caminha em passos de meia celula em vez de saltar pro destino. O salto punha
+ * o corpo dentro de parede (ou do outro lado dela), e quem caia ali ficava
+ * preso ate a sala acabar: o A* nao sai de celula bloqueada.
+ */
+export function recuarAteParede(
+  entity: { x: number; y: number; radius: number },
+  dx: number,
+  dy: number,
+  distancia: number,
+  mapDef: MapDef | null | undefined,
+): void {
+  const norma = Math.hypot(dx, dy) || 1
+  const largura = mapDef?.bounds.width ?? 1400
+  const altura = mapDef?.bounds.height ?? 900
+  const passos = Math.ceil(distancia / (COLLISION_GRID_CELL_SIZE / 2))
+  const passo = distancia / passos
+  for (let i = 0; i < passos; i++) {
+    const x = clamp(entity.x + (dx / norma) * passo, entity.radius, largura - entity.radius)
+    const y = clamp(entity.y + (dy / norma) * passo, entity.radius, altura - entity.radius)
+    if (mapDef && !canOccupy(mapDef, x, y)) return
+    entity.x = x
+    entity.y = y
   }
 }

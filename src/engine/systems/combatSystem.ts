@@ -60,7 +60,8 @@ import { contarFeito, contarParaOsTipos } from '../feitos'
 import { createFormulaEngine } from '@/core/formulaEngine'
 import { FORMULAS } from '@/data/generated/formulas.generated'
 import { getEffectiveness } from '@/data/generated/typeChart.generated'
-import { rollChance, randRange, clamp } from '@/core/random'
+import { rollChance, randRange } from '@/core/random'
+import { recuarAteParede } from './corpoNoMapa'
 import {
   esticarHurtPelaFrase, grauDoImpacto, registrarDanoParaHurt, registrarImpactoVisual, triggerAttackAnim,
   type GrauDoImpacto,
@@ -3732,9 +3733,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
     // TELEPORT (relido): sem fuga, o portador se afasta do alvo e ganha folga.
     desenhoDeSuporte = attacker
     const dx = attacker.x - target.x, dy = attacker.y - target.y
-    const distancia = Math.hypot(dx, dy) || 1
-    attacker.x = clamp(attacker.x + (dx || 1) / distancia * 120, attacker.radius, (world.mapDef?.bounds.width ?? 1400) - attacker.radius)
-    attacker.y = clamp(attacker.y + dy / distancia * 120, attacker.radius, (world.mapDef?.bounds.height ?? 900) - attacker.radius)
+    recuarAteParede(attacker, dx || 1, dy, 120, world.mapDef)
   }
   // SUCTION CUPS: grudado no chao, nao e empurrado por Roar nem Whirlwind.
   if ((ability.id === 'roar' || ability.id === 'whirlwind') && traitDoPoke(target.poke) === 'suction_cups') {
@@ -3742,9 +3741,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
   } else if (ability.id === 'roar' || ability.id === 'whirlwind') {
     desenhoDeSuporte = target
     const dx = target.x - attacker.x, dy = target.y - attacker.y
-    const distancia = Math.hypot(dx, dy) || 1
-    target.x = clamp(target.x + (dx || (dy === 0 ? 1 : 0)) / distancia * 100, target.radius, (world.mapDef?.bounds.width ?? 1400) - target.radius)
-    target.y = clamp(target.y + dy / distancia * 100, target.radius, (world.mapDef?.bounds.height ?? 900) - target.radius)
+    recuarAteParede(target, dx || (dy === 0 ? 1 : 0), dy, 100, world.mapDef)
     target.globalCooldown = Math.max(target.globalCooldown, TURNO_SEGUNDOS)
   }
   const acertos = hit.acertos ?? quantidadeDeAcertos(world.rng, ability, traitDoPoke(attacker.poke))
@@ -4815,10 +4812,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
   if (ability.id === 'volt_switch' && danoCausado > 0 && !isDead(attacker)) {
     const dx = attacker.x - target.x
     const dy = attacker.y - target.y
-    const distancia = Math.hypot(dx, dy) || 1
-    const bounds = world.mapDef?.bounds
-    attacker.x = clamp(attacker.x + (dx || (dy ? 0 : 1)) / distancia * 60, attacker.radius, (bounds?.width ?? 1400) - attacker.radius)
-    attacker.y = clamp(attacker.y + dy / distancia * 60, attacker.radius, (bounds?.height ?? 900) - attacker.radius)
+    recuarAteParede(attacker, dx || (dy ? 0 : 1), dy, 60, world.mapDef)
   }
   const isAoe = ability.target === 'aoe'
   // Golpe de status alvo-unico: SO mostra VFX quando algo de fato pegou

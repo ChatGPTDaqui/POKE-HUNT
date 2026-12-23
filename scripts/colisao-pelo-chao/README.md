@@ -52,6 +52,31 @@ As artes chegam do dono em `Downloads/sub-biomas/<chave>.png`. São JPEG de
 
 `mapas-v2.cjs` guarda os ajustes da revisão de 17/10 por cima das ondas 1 e 2.
 
+## Formas declaradas (revisão de 22/12/2026)
+
+É o jeito de **corrigir** um mapa que já existe. A cor engana (névoa, sombra e
+luz viram parede), então cada obstáculo é declarado por forma, olhando a arte.
+
+1. Edite `formas/NN.cjs`. As coordenadas estão em px de uma prévia de 1024
+   (ou do valor de `previa`).
+2. Volte a referência ao estado do Git, senão a forma antiga continua pintada:
+   `git checkout -- scripts/body-block-refs/<ref>.png`. Se ela já foi
+   publicada com formas, use `limpar: true` ou desfaça com `chao`.
+3. `node scripts/colisao-pelo-chao/aplicar-formas.cjs <ref>,<ref>`
+4. `node scripts/build-sub-bioma-collision.js`
+5. Se o tamanho do mundo mudou, refaça `build-agua-mask.js` e
+   `build-lava-mask.js`: as máscaras usam a origem do mundo.
+6. Confira com `node scripts/conferir-walk-block.mjs <ref>`.
+
+Campos: `limpar` (apaga a tinta e começa do zero), `chao` (anda), `tirar`
+(bloqueia, aplicado por último) e `spawn`. Formas: `[x0,y0,x1,y1]`,
+`{ e: [cx,cy,rx,ry] }`, `{ p: [x,y,...] }` e `{ l: [x,y,...], w }`.
+
+O que bloqueia: tronco, pedra, arbusto redondo, cogumelo, coral, móvel, parede,
+cerca e água. O que não bloqueia: grama alta, samambaia, flor baixa, folha seca,
+névoa, sombra e luz. Exceção: água rasa que o dono pintou como chão (ilha,
+praia, mar e recife). A célula bloqueia com 32% de obstáculo declarado.
+
 ## Lições
 
 - Só a cor não basta. Cercas finas, ressaltos, túmulos e lanternas precisam de

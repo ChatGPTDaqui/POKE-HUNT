@@ -13,6 +13,17 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.47',
+    date: '2026-12-22',
+    title: 'Todos os mapas de caçada revisados',
+    highlights: [
+      'Refizemos as áreas bloqueadas dos mapas de caçada: agora só bloqueia o que bloqueia de verdade, como árvores, pedras, paredes, móveis e água.',
+      'Na Ilex Forest, a névoa e a grama deixaram de ser parede: há bem mais espaço para caçar.',
+      'Acabaram as paredes invisíveis em grama alta, sombras e áreas claras, e seu POKE não atravessa mais lagos, pedras e muros.',
+      'Golpes que empurram, como Roar, Whirlwind e Volt Switch, agora param na parede. Antes o POKE podia ficar preso dentro dela.',
+    ],
+  },
+  {
     version: '9.46',
     date: '2026-12-22',
     title: 'Batalhas com nova coreografia',
