@@ -24,6 +24,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       'Trick Room, terrenos e armadilhas como Spikes e Stealth Rock ficam desenhados no chão.',
       'Corrigida a tela em branco que podia aparecer ao abrir o jogo logo depois de uma atualização. Se ela apareceu para você, basta abrir o jogo de novo.',
       'Os sinais novos no corpo do POKE agora têm nome e explicação nas etiquetas acima dos golpes: Protect, Tailwind, Perish Song, Destiny Bond e as habilidades que se ativam na luta.',
+      'Trick Room, terrenos e armadilhas também ganharam etiqueta, numa fileira própria chamada Campo.',
     ],
   },
   {

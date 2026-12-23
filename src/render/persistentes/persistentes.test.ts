@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ABILITIES } from '@/data/abilities'
-import { efeitosVisiveis } from '@/data/efeitosVisiveis'
+import { efeitosDoLugar, efeitosVisiveis } from '@/data/efeitosVisiveis'
 import { TRAIT_ANULADA, TRAITS } from '@/data/traits'
 import type { WorldEntity, WorldState } from '@/engine/types'
 import EN from '@/features/traducao/dicionarios/en'
@@ -230,6 +230,18 @@ describe('todo desenho do corpo tem nome no HUD', () => {
     const nomes = (e: WorldEntity) => efeitosVisiveis(e, contextoDoEfeito(e, CENA)).map((x) => x.nome)
     expect(nomes({ ...blaze, state: 'idle', targetId: null } as unknown as WorldEntity)).toEqual([])
     expect(nomes({ ...blaze, targetId: 'x' } as WorldEntity)).toEqual(['Blaze'])
+  })
+  it('todo desenho do chao tem etiqueta traduzida, e armadilha diz de quem e', () => {
+    const mundo = {
+      trickRoomRestante: 9, enemyHazards: { spikes: 2, toxicSpikes: 1, stealthRock: true, stickyWeb: true },
+      campo: Object.fromEntries(Object.keys(COR_DO_CAMPO).filter((k) => !['trick_room', 'spikes', 'toxic_spikes', 'stealth_rock', 'sticky_web'].includes(k)).map((k) => [k, 9])),
+    } as unknown as WorldState
+    const lista = efeitosDoLugar(mundo)
+    expect(lista.map((x) => x.id).sort()).toEqual(Object.keys(COR_DO_CAMPO).map((k) => `campo-${k}`).sort())
+    expect(lista.find((x) => x.nome === 'Spikes')).toMatchObject({ polaridade: 'bom', detalhe: '2/3', prazo: null })
+    expect(lista.find((x) => x.nome === 'Trick Room')).toMatchObject({ polaridade: 'neutro', prazo: 9 })
+    for (const dic of [EN, ES]) expect(lista.flatMap((x) => x.verbete.corpo).filter((x) => criarTradutor(dic).traduzir(x) == null)).toEqual([])
+    expect(efeitosDoLugar({})).toEqual([])
   })
   it('prazo "ate o fim da luta" nao vira contagem', () => {
     const e = ent({ efeitosTemporarios: { imprison: 9999, tailwind: 6 } })
