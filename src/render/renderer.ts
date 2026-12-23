@@ -25,7 +25,8 @@ import { iniciarQuadroDeVfx } from './vfx/orcamento'
 import { novoQuadroDoPixelizador } from './vfx/pixelizador'
 import { desenharMoedasNoChao } from './vooDeRecompensa'
 import { desenharItensNoChao } from './itemNoChao'
-import { ALTURA_DO_BONECO, DURACAO_DO_ARREMESSO, TreinadorEmCampo, lugarNoDuelo } from './treinadorEmCampo'
+import { directionRowFromFacing } from '@/engine/systems/animationSystem'
+import { ALTURA_DO_BONECO, DURACAO_DO_ARREMESSO, TreinadorEmCampo, lugarNoDuelo, poseDoTreinador } from './treinadorEmCampo'
 import { Passeio } from './passeio'
 import { Exploracao } from './exploracao'
 import { bloqueadoNoHospital } from '@/data/chaoDoHospital'
@@ -372,20 +373,27 @@ export class Renderer {
     this.treinador.desenhar(ctx, CENA_HOSPITAL.alturaTreinador, ESCALA_ROTULO_HOSPITAL / escala)
   }
 
-  /** Melissa: 2 quadros de respiracao, na grade de pixel da arte. */
+  /** Melissa: parada de frente, respira como o treinador e olha pra ele quando chega perto. */
   private _drawHerbalista(ctx: CanvasRenderingContext2D, agora: number): void {
-    const { imagem, pe, largura, altura } = CENA_HOSPITAL.herbalista
+    const { imagem, pe, alturaDoCorpo, quadro: q } = CENA_HOSPITAL.herbalista
     const folha = readyImage(imagem)
     if (!folha) return
     const x = pe.x * CENA_HOSPITAL.largura, y = pe.y * CENA_HOSPITAL.altura
-    const quadro = this.movimentoReduzido ? 0 : Math.floor(agora / 700) % 2
+    const { pos } = this.passeio
+    const olhar = { x: pos.x - x, y: pos.y - y }
+    const linha = directionRowFromFacing(Math.hypot(olhar.x, olhar.y) < 260 ? olhar : { x: 0, y: 1 })
+    const pose = poseDoTreinador('Idle', this.movimentoReduzido ? 0 : agora / 1000, 0, null)
+    const k = alturaDoCorpo / q.corpo
     ctx.save()
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)'
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)'
     ctx.beginPath()
-    ctx.ellipse(x, y - 6, 46, 13, 0, 0, Math.PI * 2)
+    ctx.ellipse(x, y, 35, 12, 0, 0, Math.PI * 2)
     ctx.fill()
-    ctx.imageSmoothingEnabled = false
-    ctx.drawImage(folha, quadro * largura, 0, largura, altura, x - largura / 2, y - altura, largura, altura)
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
+    ctx.translate(x, y)
+    ctx.scale(pose.sx, pose.sy)
+    ctx.drawImage(folha, 0, linha * q.altura, q.largura, q.altura, -q.peX * k, -q.peY * k, q.largura * k, q.altura * k)
     ctx.restore()
   }
 

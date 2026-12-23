@@ -50,10 +50,12 @@ export const CENA_HOSPITAL = {
 
   /**
    * Melissa, a herbalista (23/12/2026): desenhada por cima da arte, a esquerda do
-   * tapete. `pe` em fracao; a folha tem 2 quadros de `largura` x `altura` px da arte.
+   * tapete. `pe` em fracao. A folha tem a pose parada nas 8 direcoes, uma por linha,
+   * e a geometria vem de scripts/arte/importar-herbalista.cjs.
    */
   herbalista: {
-    imagem: 'assets/hospital/herbalista.png', pe: { x: 0.355, y: 0.62 }, largura: 128, altura: 176,
+    imagem: 'assets/hospital/herbalista.png', pe: { x: 0.355, y: 0.62 }, alturaDoCorpo: 160,
+    quadro: { largura: 93, altura: 118, peX: 46, peY: 111, corpo: 106 },
     rotulo: { x: 0.355, y: 0.517 },
     alvo: { x1: 0.318, y1: 0.503, x2: 0.392, y2: 0.624 },
   },
