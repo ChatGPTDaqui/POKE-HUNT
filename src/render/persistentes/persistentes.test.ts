@@ -5,13 +5,17 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ABILITIES } from '@/data/abilities'
+import { efeitosVisiveis } from '@/data/efeitosVisiveis'
 import { TRAIT_ANULADA, TRAITS } from '@/data/traits'
 import type { WorldEntity, WorldState } from '@/engine/types'
+import EN from '@/features/traducao/dicionarios/en'
+import ES from '@/features/traducao/dicionarios/es'
+import { criarTradutor } from '@/features/traducao/tradutor'
 import { PELES } from '../vfx/paletas'
 import { campoNaLotacao, DESENHOS_DO_CAMPO } from './campo'
 import { DESENHOS } from './desenhos'
 import {
-  cenaDoMundo, COR_DO_CAMPO, desejoACaminho, efeitosDoCampo, estadosVisuais, LOTACAO, naLotacao,
+  cenaDoMundo, contextoDoEfeito, COR_DO_CAMPO, desejoACaminho, efeitosDoCampo, estadosVisuais, LOTACAO, naLotacao,
   TEMPORARIO_SEM_VISUAL, VISUAL_DO_CAMPO, VISUAL_DO_ESTAGIO, VISUAL_DO_TEMPORARIO, type Cena,
 } from './estados'
 import { SINAL_DA_TRAIT } from './habilidades'
@@ -180,6 +184,56 @@ describe('mapa dos estados do motor', () => {
     const lista = efeitosDoCampo({ trickRoomRestante: 5, campo: { gravity: 5, mud_sport: 5 }, enemyHazards: { spikes: 2, toxicSpikes: 1, stealthRock: true, stickyWeb: true } } as unknown as WorldState)
     expect(lista).toHaveLength(7)
     expect(campoNaLotacao(lista)).toHaveLength(4)
+  })
+})
+
+describe('todo desenho do corpo tem nome no HUD', () => {
+  // Estado de exemplo por chave. Desenho novo no mapa sem exemplo reprova.
+  const EXEMPLO: Record<string, [Record<string, unknown>, Partial<Cena>?]> = {
+    ...Object.fromEntries(['reflect', 'lightScreen', 'safeguard', 'mist', 'luckyChant', 'wideGuard'].map((k) => [k, [{ escudos: { [k]: 9 } }]])),
+    ...Object.fromEntries(['protegida', 'enduraAtiva', 'proximoGolpeCriticoGarantido', 'flashFireAtivo', 'curseDot', 'nightmareDot', 'destinyBondAtiva', 'truantDeFolga'].map((k) => [k, [{ [k]: true }]])),
+    ...Object.fromEntries(['substitutoHp', 'estagioDeCritico', 'presoAte', 'atracaoRestante', 'silenciadoAte', 'tormentedUntil', 'embargoRestante', 'curaBloqueadaAte', 'perishCountdown', 'yawnTurnos'].map((k) => [k, [{ [k]: 2 }]])),
+    regenPercent: [{ regenPercent: 1 / 16 }], imuneAoTipoVolatil: [{ imuneAoTipoVolatil: { tipo: 'GROUND', restante: 9 } }],
+    seeded: [{ seeded: { sourceId: 'x' } }], revelado: [{ revelado: 'ghost' }], tipoForcado: [{ tipoForcado: 'WATER' }],
+    forcedAbilityUntil: [{ forcedAbilityId: 'tackle', forcedAbilityUntil: 5 }], disabledAbilityUntil: [{ disabledAbilityId: 'tackle', disabledAbilityUntil: 5 }],
+    tiposEmBatalha: [{ tiposEmBatalha: ['DRAGON', null] }], golpesCopiados: [{ golpesCopiados: ['tackle'] }], razaoDeAtributos: [{ razaoDeAtributos: { def: 1.2 } }],
+    traitTrocada: [{ traitOriginal: null }], mirado: [{}, { mirados: new Set(['e1']) }], bastao: [{}, { bastao: true }], traitAnulada: [{}, { gas: true }],
+    ...Object.fromEntries(Object.keys(VISUAL_DO_TEMPORARIO).map((k) => [`temp-${k}`, [{ efeitosTemporarios: { [k]: 5 } }]])),
+  }
+  const chaves = [...Object.keys(VISUAL_DO_CAMPO), ...Object.keys(VISUAL_DO_TEMPORARIO).map((k) => `temp-${k}`)]
+  const etiquetas = (chave: string) => {
+    const [estado, extra] = EXEMPLO[chave]
+    const cena = { ...CENA, ...extra }
+    const e = { ...ent(estado, { trait: 'static' }), kind: 'player' } as WorldEntity
+    expect(estadosVisuais(e, cena).map((s) => s.id), chave).toContain(chave)
+    return efeitosVisiveis(e, contextoDoEfeito(e, cena))
+  }
+
+  it('uma etiqueta para cada estado, com nome e explicacao', () => {
+    expect(chaves.filter((k) => !EXEMPLO[k])).toEqual([])
+    for (const k of chaves) {
+      const l = etiquetas(k)
+      expect(l, k).toHaveLength(1)
+      expect(l[0].nome && l[0].verbete.corpo[0], k).toBeTruthy()
+    }
+  })
+  it('traduzidas em ingles e espanhol', () => {
+    for (const dic of [EN, ES]) {
+      const t = criarTradutor(dic)
+      // Nome proprio do jogo original (Tailwind, Reflect...) fica igual nos tres idiomas.
+      const semTraducao = chaves.flatMap((k) => etiquetas(k)[0].verbete.corpo).filter((x) => t.traduzir(x) == null)
+      expect(semTraducao).toEqual([])
+    }
+  })
+  it('a habilidade acesa ganha etiqueta so durante a luta', () => {
+    const blaze = ent({}, { trait: 'blaze', hp: 10 })
+    const nomes = (e: WorldEntity) => efeitosVisiveis(e, contextoDoEfeito(e, CENA)).map((x) => x.nome)
+    expect(nomes({ ...blaze, state: 'idle', targetId: null } as unknown as WorldEntity)).toEqual([])
+    expect(nomes({ ...blaze, targetId: 'x' } as WorldEntity)).toEqual(['Blaze'])
+  })
+  it('prazo "ate o fim da luta" nao vira contagem', () => {
+    const e = ent({ efeitosTemporarios: { imprison: 9999, tailwind: 6 } })
+    expect(efeitosVisiveis(e).map((x) => x.prazo)).toEqual([null, 6])
   })
 })
 
