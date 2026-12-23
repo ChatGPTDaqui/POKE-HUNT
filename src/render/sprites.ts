@@ -349,6 +349,16 @@ function caixaEmCena(entity: WorldEntity): SpriteBounds | null {
   return { x: entity.x - (caixa.w * sx) / 2 + dx, y: pe - (pe - caixa.y) * sy + dy, w: caixa.w * sx, h: caixa.h * sy }
 }
 
+/** Onde o corpo aparece neste quadro, pro que se veste nele (render/persistentes). */
+export function corpoNoQuadro(entity: WorldEntity): { x: number; pe: number; alt: number; meia: number } {
+  const { dx, dy } = desvioDoCorpo(entity)
+  const alt = visualTopOffset(entity) + groundOffset(entity)
+  // A moldura do PMD tem folga lateral que varia por especie; a altura visivel
+  // segura a largura pra o efeito nao boiar longe de quem e magro.
+  const largura = entity.battleAnim ? entity.battleAnim.frameWidth * effectiveScale(entity) : entity.radius * 2
+  return { x: entity.x + dx, pe: entity.y + groundOffset(entity) + dy, alt, meia: Math.min(largura * 0.36, alt * 0.62) }
+}
+
 function drawBattleSprite(ctx: CanvasRenderingContext2D, entity: WorldEntity): boolean {
   const frame = currentFrameSource(entity)
   if (!frame) return false

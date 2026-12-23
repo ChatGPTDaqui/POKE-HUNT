@@ -73,6 +73,18 @@ remover o feedback. Partículas usam o orçamento global de VFX, sem filtro/blur
 flash de tela. A montagem scripts/harness/cura-quadros.mjs usa código e sprites
 reais para contraste/escala; não equivale a uma captura de gameplay.
 
+## Efeitos persistentes
+
+`src/render/persistentes/` desenha no corpo o que está VALENDO (estágios, escudos,
+travas, marcas, habilidade) e, no chão, salas, terrenos e armadilhas. Só lê o estado:
+não escreve na simulação nem sorteia. `estados.ts` e `habilidades.ts` são o mapa
+estado → desenho; `desenhos.ts` e `campo.ts`, a arte; `index.ts`, entrada, saída e cache.
+Aumento sobe ou gira, redução cai; a forma diz qual atributo e a cor confirma. O POKE do
+jogador e o alvo mostram tudo dentro da lotação; os demais, só o principal.
+Golpe, habilidade ou campo volátil novo exige entrada no mapa: `persistentes.test.ts`
+cobra. Vitrine: `scripts/harness/efeitos-persistentes.html`. Decisões e fontes em
+[2026-12-22-efeitos-persistentes](../planos/2026-12-22-efeitos-persistentes.md).
+
 ## Espaço útil
 
 Menu inferior mantém uma única fileira: Equipe, Mochila, Pokédex, Social, Hunt,
