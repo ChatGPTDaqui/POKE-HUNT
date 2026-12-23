@@ -3,6 +3,13 @@
 import type { Dicionario } from '../tradutor'
 
 const ES: Dicionario = {
+  "Tática no ginásio e no PvP": "Táctica en gimnasios y PvP",
+  "A Tática chegou ao ginásio e ao PvP: ao montar a equipe, abra os golpes de um POKE e escolha entre Inteligente, Tática e Rotação. Vale no ataque e na defesa.": "La Táctica llegó a los gimnasios y al PvP: al armar el equipo, abre los movimientos de un POKE y elige entre Inteligente, Táctica y Rotación. Vale en ataque y en defensa.",
+  "Nas caçadas, a Tática agora sabe que clima e buffs do próprio POKE continuam valendo contra os próximos inimigos da sala. Golpes como Sunny Day, Rain Dance e Swords Dance passam a sair bem mais.": "En las cacerías, la Táctica ahora sabe que el clima y los buffs propios del POKE siguen valiendo contra los próximos enemigos de la sala. Movimientos como Sunny Day, Rain Dance y Swords Dance se usan mucho más.",
+  "Com sol ou chuva em campo, a Tática também prefere os golpes que o clima fortalece.": "Con sol o lluvia en el campo, la Táctica también prefiere los movimientos que el clima potencia.",
+  "Buffs e debuffs na hora certa": "Buffs y debuffs en el momento justo",
+  "Na Tática a ordem não importa: deixe pelo menos um golpe de apoio.": "En Táctica el orden no importa: deja al menos un movimiento de apoyo.",
+  "— o POKE ataca com o golpe mais forte, mas também usa e renova buffs, debuffs e status quando compensa. Também fica ao lado dos golpes. No ginásio e no PvP, escolha a Tática por POKE ao montar a equipe.": "— el POKE ataca con su movimiento más fuerte, pero también usa y renueva buffs, debuffs y estados cuando conviene. También está junto a los movimientos. En gimnasios y PvP, elige la Táctica para cada POKE al armar el equipo.",
   "A Menta da Natureza também cai em qualquer lugar: # em # por vitória.": "La Menta de la Naturaleza también cae en cualquier lugar: # en # por victoria.",
   "Os ícones de Oran Berry, Sitrus Berry e Lum Berry voltaram a aparecer.": "Los íconos de Oran Berry, Sitrus Berry y Lum Berry vuelven a aparecer.",
   "Poké Ball": "Poké Ball",
@@ -27,7 +34,6 @@ const ES: Dicionario = {
   "Tática": "Táctica",
   "Usa buffs, debuffs e status na hora certa": "Usa buffs, debuffs y estados en el momento justo",
   "Desligada": "Desactivada",
-  "— o POKE ataca com o golpe mais forte, mas também usa e renova buffs, debuffs e status quando compensa. Também fica ao lado dos golpes.": "— el POKE ataca con el movimiento más fuerte, pero también usa y renueva buffs, debuffs y estados cuando conviene. También está junto a los movimientos.",
   "Seu time de ataque também defende no PvP": "Tu equipo de ataque también defiende en el PvP",
   "Quem não montou uma defesa no PvP ranqueado agora defende com o time de ataque ativo. Com mais treinadores para enfrentar, mais partidas valem PDL.": "Quien no armó una defensa en el PvP clasificatorio ahora defiende con su equipo de ataque activo. Con más entrenadores por enfrentar, más partidas valen PDL.",
   "Como toda defesa, ela ganha ou perde só metade do PDL de um ataque. Se preferir outro time, monte uma defesa na aba Equipe PvP: ela tem prioridade.": "Como toda defensa, gana o pierde solo la mitad del PDL de un ataque. Si prefieres otro equipo, arma una defensa en la pestaña Equipo PvP: tiene prioridad.",

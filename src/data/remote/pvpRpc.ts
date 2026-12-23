@@ -204,7 +204,7 @@ interface LinhaPreset {
   tipo: TipoPresetPvp
   posicao: number
   nome: string
-  slots: { pokemon_id: string; golpes?: string[] | null; rotacao?: boolean | null }[] | null
+  slots: { pokemon_id: string; golpes?: string[] | null; rotacao?: boolean | null; tatica?: boolean | null }[] | null
   ativo: boolean
   atualizado_em: string
 }
@@ -214,7 +214,7 @@ function presetDaLinha(l: LinhaPreset): PresetPvp {
     tipo: l.tipo,
     posicao: l.posicao,
     nome: l.nome ?? '',
-    slots: (l.slots ?? []).map((s) => ({ pokemonId: s.pokemon_id, golpes: s.golpes ?? [], rotacao: s.rotacao === true })),
+    slots: (l.slots ?? []).map((s) => ({ pokemonId: s.pokemon_id, golpes: s.golpes ?? [], rotacao: s.rotacao === true, tatica: s.tatica === true })),
     ativo: l.ativo,
     atualizadoEm: l.atualizado_em,
   }
@@ -231,7 +231,7 @@ export async function salvarPresetPvp(preset: Pick<PresetPvp, 'tipo' | 'posicao'
     p_tipo: preset.tipo,
     p_posicao: preset.posicao,
     p_nome: preset.nome,
-    p_slots: preset.slots.map((s) => ({ pokemon_id: s.pokemonId, golpes: s.golpes, rotacao: s.rotacao })),
+    p_slots: preset.slots.map((s) => ({ pokemon_id: s.pokemonId, golpes: s.golpes, rotacao: s.rotacao, tatica: s.tatica === true })),
   })
   falhou(error)
   return presetDaLinha(data as LinhaPreset)

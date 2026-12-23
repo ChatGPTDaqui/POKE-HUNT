@@ -28,6 +28,8 @@ export interface LinhaTimePvp {
   golpes_escolhidos?: string[] | null
   /** Rotacao do slot do preset (23/10/2026); ausente = Inteligente. */
   rotacao?: boolean | null
+  /** Tatica do slot do preset; ausente = desligada. */
+  tatica?: boolean | null
 }
 
 export function pvpRowToPoke(row: LinhaTimePvp): PokeInstance | null {
@@ -61,6 +63,7 @@ export function pvpRowToPoke(row: LinhaTimePvp): PokeInstance | null {
     disabledAbilities: {},
     activeAbilities: sanearEscolhaDeGolpes(escolha, conhecidos, species, row.level),
     rotacaoDeGolpes: row.rotacao === true,
+    tatica: row.tatica === true,
     status: null,
     locked: false,
     capturedAt: new Date(0).toISOString(),

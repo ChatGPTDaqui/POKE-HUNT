@@ -21,16 +21,23 @@ import {
   multiplicadorDeAccuracyOuEvasion, multiplicadorDeDanoFisico, type StatusCondition,
 } from '@/data/statusEffects'
 import { cooldownProprio, isAbilityReady } from '../entity'
-import type { WorldEntity } from '../types'
+import type { ClimaTipo, WorldEntity } from '../types'
+import { CLIMA_DE_GOLPE_TURNOS } from './climaAmbiente'
 import { prazoDaFonteDoGolpe } from './statusSystem'
 
 export interface ContasDaTatica {
   /** Dano esperado por turno deste golpe (ja com precisao). */
-  dano: (de: WorldEntity, em: WorldEntity, ability: Ability) => number
+  dano: (de: WorldEntity, em: WorldEntity, ability: Ability, clima?: ClimaTipo) => number
+  /** Tempo entre duas acoes deste POKE: no duelo os lados se alternam, e ele dobra. */
+  segundosPorTurno: number
+  /** Recarga deste golpe depois de usado, em turnos. */
+  recarga: (ability: Ability) => number
   /** O golpe de apoio ainda teria efeito agora? (imunidade, repeticao, teto) */
   apoioUtil: (ability: Ability) => boolean
   /** Clima que o golpe liga, se for golpe de clima. */
-  climaDoGolpe: (ability: Ability) => string | null
+  climaDoGolpe: (ability: Ability) => ClimaTipo | null
+  /** Alvos que faltam antes de o efeito se perder (fim da sala ou do time), este incluido. */
+  alvosPelaFrente: number
 }
 
 /** Ganho minimo para trocar um turno de ataque por apoio. */
@@ -56,7 +63,6 @@ const SO_NO_TEMPO_LIVRE = new Set([
 ])
 
 const BLOQUEIA_CATEGORIA: Record<string, 'physical' | 'special'> = { reflect: 'physical', light_screen: 'special' }
-const TIPO_DO_CLIMA: Record<string, string> = { sol: 'FIRE', chuva: 'WATER' }
 
 /** Fracao do dano do alvo que sobra enquanto ele esta com o status. */
 function danoQueSobra(status: StatusCondition, fisico: boolean, turnos: number): number {
@@ -75,6 +81,63 @@ function turnosPraDerrubar(hp: number, normal: number, forte: number, duracao: n
   const noBuff = forte * duracao
   const turnos = noBuff >= hp ? hp / forte : duracao + (hp - noBuff) / normal
   return Math.max(1, turnos)
+}
+
+/** Turnos sem bater entre um alvo derrubado e o proximo. */
+const TURNOS_ATE_O_PROXIMO = 1
+
+/**
+ * Alvos derrubados POR TURNO nos proximos `turnos`, golpe a golpe: recarga de
+ * verdade, sobra de dano perdida e um alvo novo (igual a este) depois do que
+ * cai. Para quando acabam os alvos: trocar de sala apaga clima e buff.
+ *
+ * E a conta do efeito que PASSA de um alvo pro outro (clima e buff proprio).
+ * Olhar so o alvo da frente dizia que Sunny Day nunca vale na cacada, porque
+ * cada selvagem cai em 2 ou 3 turnos e o sol dura 10. E contar so o golpe mais
+ * forte escondia o ganho de quem o tem em recarga longa.
+ */
+function alvosPorTurno(
+  eu: WorldEntity, alvo: WorldEntity, danos: Ability[], turnos: number, contas: ContasDaTatica,
+  forca: (ability: Ability, ataquesFeitos: number) => number, usarApoio: boolean,
+): number {
+  const espera = new Map(danos.map((a) => [a.id, cooldownProprio(eu, a.id) / contas.segundosPorTurno]))
+  let hp = alvo.poke.hp
+  let total = 0
+  let ataques = 0
+  let faltam = contas.alvosPelaFrente
+  let t = 0
+  const passar = (tempo: number) => {
+    t += tempo
+    for (const [id, falta] of espera) espera.set(id, falta - tempo)
+  }
+  if (usarApoio) passar(1)
+  while (t < turnos) {
+    let golpe: Ability | null = null
+    let dano = 0
+    for (const a of danos) {
+      if (espera.get(a.id)! > 0.01) continue
+      const d = forca(a, ataques)
+      if (d > dano) { golpe = a; dano = d }
+    }
+    if (!golpe) {
+      // Ninguem pronto (ou nada fere): ate a proxima recarga.
+      const proxima = Math.min(...[...espera.values()].filter((falta) => falta > 0.01))
+      if (!Number.isFinite(proxima)) break
+      passar(proxima)
+      continue
+    }
+    ataques++
+    espera.set(golpe.id, contas.recarga(golpe))
+    total += Math.min(dano, hp) / alvo.poke.stats.hp
+    hp -= dano
+    passar(1)
+    if (hp <= 0) {
+      if (--faltam <= 0) return total / t
+      hp = alvo.poke.stats.hp
+      passar(TURNOS_ATE_O_PROXIMO)
+    }
+  }
+  return total / turnos
 }
 
 const comEstagios = (e: WorldEntity, estagios: WorldEntity['estagios']): WorldEntity => ({ ...e, estagios })
@@ -96,7 +159,7 @@ export function golpeDaTatica(
 
   // Quanto da vez de atacar o apoio consome: 1 com dano pronto, 0 se a espera cobre o turno.
   const espera = Math.min(...danos.map((a) => cooldownProprio(eu, a.id)))
-  const custo = Math.max(0, 1 - espera / TURNO_SEGUNDOS)
+  const custo = Math.max(0, 1 - espera / contas.segundosPorTurno)
   const livre = custo <= TURNO_QUASE_LIVRE
 
   const hp = alvo.poke.hp
@@ -105,6 +168,10 @@ export function golpeDaTatica(
   )
   const danoDele = golpeDele ? Math.max(0.01, contas.dano(alvo, eu, golpeDele)) : 0.01
   const categoriaDele = golpeDele ? resolveAbilityCategory(golpeDele, alvo.poke) : null
+
+  // No duelo o buff proprio acaba quando o POKE cai: nao contar turnos que ele nao tera.
+  const duelo = contas.segundosPorTurno > TURNO_SEGUNDOS
+  const turnosVivo = duelo ? Math.max(1, Math.ceil(eu.poke.hp / danoDele)) : Number.POSITIVE_INFINITY
 
   let escolhido: Ability | null = null
   let maiorGanho = livre ? 1 : GANHO_MINIMO
@@ -119,6 +186,8 @@ export function golpeDaTatica(
     let turnosDoDele = Number.POSITIVE_INFINITY
     let cura = 0
     const turnosBase = Math.max(1, hp / meuDano)
+    // Efeito que continua valendo contra os proximos alvos: ganho medido em alvos derrubados.
+    let ganhoContinuo: number | null = null
 
     if (a.statChanges?.length) {
       const proprio = a.statTarget === 'self'
@@ -159,15 +228,23 @@ export function golpeDaTatica(
       semDele = s.dele
       comMeu = c.meu
       comDele = c.dele
-      const duracao = (proprio ? DURACAO_DO_BUFF_PROPRIO_SEGUNDOS : DURACAO_DE_ESTAGIO_SEGUNDOS) / TURNO_SEGUNDOS
+      const duracao = (proprio ? DURACAO_DO_BUFF_PROPRIO_SEGUNDOS : DURACAO_DE_ESTAGIO_SEGUNDOS) / contas.segundosPorTurno
       const deAtaque = a.statChanges.some((m) => m.stat === 'atkFis' || m.stat === 'atkEsp')
       turnosDoMeu = proprio && deAtaque ? Math.min(duracao, GOLPES_DO_BUFF_DE_ATAQUE) : duracao
       turnosDoDele = duracao
+      if (proprio && comMeu > semMeu) {
+        const janelaDoBuff = Math.min(duracao, turnosVivo)
+        const forcaCom = (g: Ability, feitos: number) => contas.dano(
+          comEstagios(eu, !deAtaque || feitos < GOLPES_DO_BUFF_DE_ATAQUE ? com : sem), alvo, g)
+        const forcaSem = (g: Ability) => contas.dano(comEstagios(eu, sem), alvo, g)
+        const semApoio = alvosPorTurno(eu, alvo, danos, janelaDoBuff, contas, forcaSem, false)
+        if (semApoio > 0) ganhoContinuo = alvosPorTurno(eu, alvo, danos, janelaDoBuff, contas, forcaCom, true) / semApoio
+      }
     } else if (a.status) {
-      comMeu += danoDoStatusPorTurno(a.status, alvo.poke.stats.hp)
+      comMeu += danoDoStatusPorTurno(a.status, alvo.poke.stats.hp) * contas.segundosPorTurno / TURNO_SEGUNDOS
       comDele *= danoQueSobra(a.status, categoriaDele === 'physical', turnosBase)
     } else if (a.id === 'leech_seed') {
-      const dreno = alvo.poke.stats.hp * DRENO_DA_SEMENTE
+      const dreno = alvo.poke.stats.hp * DRENO_DA_SEMENTE * contas.segundosPorTurno / TURNO_SEGUNDOS
       comMeu += dreno
       cura = dreno * turnosBase
     } else if (a.healPercent) {
@@ -176,10 +253,13 @@ export function golpeDaTatica(
       if (BLOQUEIA_CATEGORIA[a.id] === categoriaDele) comDele *= 0.5
       turnosDoDele = TURNOS_DE_CAMPO
     } else if (contas.climaDoGolpe(a)) {
-      const tipo = TIPO_DO_CLIMA[contas.climaDoGolpe(a)!]
-      const doTipo = danos.filter((d) => d.type === tipo)
-      comMeu = Math.max(meuDano, melhor(eu, alvo, doTipo) * 1.5)
-      turnosDoMeu = TURNOS_DE_CAMPO
+      const novo = contas.climaDoGolpe(a)!
+      comDele = Math.max(0.01, danosDele.reduce((max, g) => Math.max(max, contas.dano(alvo, eu, g, novo)), 0))
+      const duracao = CLIMA_DE_GOLPE_TURNOS * TURNO_SEGUNDOS / contas.segundosPorTurno
+      turnosDoDele = duracao
+      const semApoio = alvosPorTurno(eu, alvo, danos, Math.min(duracao, turnosVivo), contas, (g) => contas.dano(eu, alvo, g), false)
+      const comApoio = alvosPorTurno(eu, alvo, danos, Math.min(duracao, turnosVivo), contas, (g) => contas.dano(eu, alvo, g, novo), true)
+      if (semApoio > 0) ganhoContinuo = comApoio / semApoio
     } else if (!SO_NO_TEMPO_LIVRE.has(a.id)) {
       continue
     } else {
@@ -206,7 +286,8 @@ export function golpeDaTatica(
     const aguentoSem = eu.poke.hp / semDele
     const aguentoCom = (eu.poke.hp + cura) / danoMedio
     const peso = aguentoSem / lutaInteira > LUTA_FOLGADA ? PESO_DA_DEFESA_FOLGADA : 1
-    const ganho = (matarSem / matarCom) * (aguentoCom / aguentoSem) ** peso
+    const ritmo = Math.max(matarSem / matarCom, ganhoContinuo ?? 0)
+    const ganho = ritmo * (aguentoCom / aguentoSem) ** peso
     if (ganho > maiorGanho) {
       maiorGanho = ganho
       escolhido = a
