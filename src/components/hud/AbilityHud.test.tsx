@@ -5,12 +5,14 @@
 // o nivel — um POKE nivel 60 enchia a barra de golpes que nunca seriam
 // escolhidos, e nada quebraria se a barra voltasse a fazer isso.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
-import { SPECIES, type PokeInstance } from '@/data/pokes'
+import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { SPECIES, createPokeInstance, type PokeInstance } from '@/data/pokes'
 import { getAbility, isDamagingAbility } from '@/data/abilities'
 import { typedAoeMoveKey } from '@/data/typedAoeMoves'
 import { activeAbilitiesPadrao, golpesUtilizaveis } from '@/data/activeAbilities'
 import { useWorldStore } from '@/stores/worldStore'
+import { useGameStateStore } from '@/stores/gameStateStore'
+import { createRng } from '@/core/rng'
 import { AbilityHud } from './AbilityHud'
 
 vi.mock('@/engine/controller', () => ({ controller: { toggleAbility: vi.fn() } }))
@@ -153,5 +155,33 @@ describe('AbilityHud — aviso de POKE sem golpe', () => {
     render(<AbilityHud />)
 
     expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
+describe('botao Tatica', () => {
+  function emCampo(golpes: string[]) {
+    const poke = createPokeInstance(createRng(1), 'charmander', 30)
+    poke.unlockedAbilities = golpes
+    poke.activeAbilities = golpes
+    useWorldStore.setState({ player: { poke, cooldowns: {}, globalCooldown: 0 } as never })
+  }
+
+  it('aparece com golpe de apoio, e ligar desliga a Rotacao', () => {
+    useGameStateStore.getState().setAutoToggle('rotacaoDeGolpes', true)
+    emCampo(['growl', 'ember'])
+    render(<AbilityHud />)
+    const botao = screen.getByRole('button', { name: 'Tática' })
+    expect(botao.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(botao)
+    expect(botao.getAttribute('aria-pressed')).toBe('true')
+    expect(useGameStateStore.getState().autoToggles).toMatchObject({ tatica: true, rotacaoDeGolpes: false })
+    useGameStateStore.getState().setAutoToggle('rotacaoDeGolpes', true)
+    expect(useGameStateStore.getState().autoToggles.tatica).toBe(false)
+  })
+
+  it('nao aparece sem golpe de apoio', () => {
+    emCampo(['scratch', 'ember'])
+    render(<AbilityHud />)
+    expect(screen.queryByRole('button', { name: 'Tática' })).toBeNull()
   })
 })

@@ -40,6 +40,7 @@ import { Explicacao, Palavra } from '@/components/shared/Explicacao'
 import { verbeteDoTipoDoGolpe, type VerbeteId } from '@/data/glossario'
 import { Sheet } from '@/components/game/Sheet'
 import { GameButton } from '@/components/game/controls'
+import { BotaoTatica } from './BotaoTatica'
 import { AOE_RADIUS, DANO_SEM_PODER_BASE, TURNO_SEGUNDOS } from '@/data/abilities'
 import { AVISO_DANO_POR_REGRA_PROPRIA } from '@/data/moveDescriptions'
 import { useState, type CSSProperties, type ReactNode } from 'react'
@@ -204,7 +205,13 @@ export function AbilityHud() {
         </div>
       )}
       <div className="journey-ability-row">
-      {abilities.length > 0 && <RelogioDoTurno restante={player?.globalCooldown ?? 0} />}
+      {abilities.length > 0 && (
+        // No celular os dois empilham: lado a lado, o 4o golpe caia de linha em 390px.
+        <div className="journey-turno-e-tatica">
+          <RelogioDoTurno restante={player?.globalCooldown ?? 0} />
+          <BotaoTatica golpes={abilities.filter((a) => !disabled[a.id])} />
+        </div>
+      )}
       <div className="journey-ability-slots">
       {abilities.map((ability) => {
         // DESEMPATE SO QUANDO HA EMPATE (PH-193, item 6). O cabecalho deste

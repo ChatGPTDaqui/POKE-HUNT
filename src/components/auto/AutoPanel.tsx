@@ -28,6 +28,7 @@ import { estoqueDoItemDeRegra, itensEmUso, LIMIAR_ESTOQUE_BAIXO, FAMILIA_REVIVE 
 import { usePrevisaoDeConsumo, formatarTempoRestante, rotuloDoRecurso } from './consumo'
 import { ItemPicker, type OpcaoDeItem } from './ItemPicker'
 import { BlocoAuto, InfoIcon } from './BlocoAuto'
+import { EXPLICA_TATICA } from '@/components/hud/BotaoTatica'
 import { LurePanel } from './LurePanel'
 import { cn } from '@/lib/utils'
 
@@ -197,6 +198,15 @@ function AbaDeAutomacoes() {
         dica="Ligada: os golpes saem na ordem que você montou na Equipe. Desligada: o bot escolhe o golpe que mais machuca cada inimigo."
         ligado={autoToggles.rotacaoDeGolpes}
         aoLigar={(v) => setAutoToggle('rotacaoDeGolpes', v)}
+      />
+
+      {/* Tatica (23/12/2026): completa o modo de mais dano. Ligar uma desliga a outra. */}
+      <BlocoAuto
+        titulo="Tática"
+        resumo={autoToggles.tatica ? 'Usa buffs, debuffs e status na hora certa' : 'Desligada'}
+        dica={`${EXPLICA_TATICA} Ligar a Tática desliga a Rotação de golpes.`}
+        ligado={autoToggles.tatica}
+        aoLigar={(v) => setAutoToggle('tatica', v)}
       />
 
       <BlocoAuto

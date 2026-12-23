@@ -201,6 +201,10 @@
 .journey-turn-clock .arco { stroke: var(--journey-muted); transform: rotate(-90deg); transform-origin: center; }
 .journey-turn-clock .ponteiro { stroke: var(--journey-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .journey-turn-clock [data-pronto] :is(.arco, .ponteiro) { stroke: var(--journey-leaf); }
+.journey-turno-e-tatica { display: flex; flex: none; align-items: center; gap: .4em; }
+.journey-tatica { width: 2.6em; height: 2.6em; gap: .15em; }
+:root .hud-root .journey-tatica.vidro[aria-pressed='true'] { background: var(--journey-primary); color: var(--journey-on-primary); }
+@media (max-width: 480px) { .journey-turno-e-tatica { flex-direction: column; } }
 .journey-ability-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: .45em; }
 @media (max-width: 380px) {
   .journey-ability-slots { display: grid; grid-template-columns: repeat(2, max-content); gap: .55em; }
