@@ -26,7 +26,7 @@ import type { StatChange } from '@/data/generated/types'
 import type { Ability } from '@/data/abilities'
 import type { WorldEntity, Escudos, ClimaTipo } from '../types'
 import { efeitoDoItem } from './itemSegurado'
-import { heal, VFX_CURA_DURACAO } from '../entity'
+import { curarNaLuta, VFX_CURA_DURACAO } from '../entity'
 import { traitDoPoke, type TraitId } from '@/data/traits'
 import {
   TRAIT_IMUNE_A_DANO_DE_CLIMA, CURA_POR_CLIMA, DANO_POR_CLIMA, TRAIT_SO_DANO_DIRETO,
@@ -789,7 +789,7 @@ export function tickStatus(rng: Rng, entity: WorldEntity, dt: number, clima: Cli
     // aqui, no HP do proprio POKE.
     if (nv.tipo === 'poison' && traitDoPoke(entity.poke) === 'poison_heal') {
       const cura = danoPorTurno(nv.tipo, entity.poke.stats.hp)
-      heal(entity, cura)
+      curarNaLuta(entity, cura)
     } else {
       dano += danoPorTurno(nv.tipo, entity.poke.stats.hp)
     }
@@ -839,7 +839,7 @@ export function tickStatus(rng: Rng, entity: WorldEntity, dt: number, clima: Cli
     // `includes` e nao igualdade: Ice Body cura no granizo E na neve (PH-140).
     const cura = traitDaEntidade ? CURA_POR_CLIMA[traitDaEntidade] : undefined
     if (cura && clima && cura.climas.includes(clima)) {
-      heal(entity, Math.max(1, Math.round(entity.poke.stats.hp * cura.fracao)))
+      curarNaLuta(entity, Math.max(1, Math.round(entity.poke.stats.hp * cura.fracao)))
     }
     const custo = traitDaEntidade ? DANO_POR_CLIMA[traitDaEntidade] : undefined
     if (custo && clima && custo.climas.includes(clima)) {
@@ -925,11 +925,11 @@ export function tickStatus(rng: Rng, entity: WorldEntity, dt: number, clima: Cli
   // Ingrain/Aqua Ring (mesmo campo `regenPercent` pros dois): HoT puro, sem
   // dreno de ninguem, cura sempre a propria entidade.
   if (entity.regenPercent) {
-    heal(entity, Math.max(1, Math.round(entity.poke.stats.hp * entity.regenPercent)))
+    curarNaLuta(entity, Math.max(1, Math.round(entity.poke.stats.hp * entity.regenPercent)))
   }
   // GRASSY TERRAIN (campo, leva 12/2026): todo mundo em campo cura 1/16 por turno.
   if (campoAtivo('grassy_terrain') && !((entity.curaBloqueadaAte ?? 0) > 0) && entity.poke.hp > 0) {
-    heal(entity, Math.max(1, Math.round(entity.poke.stats.hp / 16)))
+    curarNaLuta(entity, Math.max(1, Math.round(entity.poke.stats.hp / 16)))
   }
   // HEALER do banco (leva 12/2026): uma reserva da equipe tem 30% de chance
   // por turno de curar o status do POKE do jogador em campo.
@@ -951,7 +951,7 @@ export function tickStatus(rng: Rng, entity: WorldEntity, dt: number, clima: Cli
     const especie = SPECIES[entity.poke.speciesId]
     const aproveita = !soTipo || especie.type === soTipo || especie.type2 === soTipo
     if (!aproveita) dano += Math.max(1, Math.round(entity.poke.stats.hp * (danoNosOutros ?? 0)))
-    else if (!((entity.curaBloqueadaAte ?? 0) > 0)) heal(entity, Math.max(1, Math.round(entity.poke.stats.hp * fracao)))
+    else if (!((entity.curaBloqueadaAte ?? 0) > 0)) curarNaLuta(entity, Math.max(1, Math.round(entity.poke.stats.hp * fracao)))
   }
 
   // Yawn (Fase 12): sono ATRASADO em 1 turno. `aplicarStatus` (nao um
@@ -1110,7 +1110,7 @@ function comerBerrySePrecisar(rng: Rng, entity: WorldEntity, clima: ClimaTipo | 
   const precisaCurar = berry.cura != null && entity.poke.hp <= entity.poke.stats.hp * limiar && entity.poke.hp < entity.poke.stats.hp
   const precisaStatus = berry.curaStatus && (entity.poke.status || entity.statusVolatil)
   if (!precisaCurar && !precisaStatus) return
-  if (precisaCurar && !((entity.curaBloqueadaAte ?? 0) > 0)) heal(entity, Math.max(1, Math.round(entity.poke.stats.hp * berry.cura!)))
+  if (precisaCurar && !((entity.curaBloqueadaAte ?? 0) > 0)) curarNaLuta(entity, Math.max(1, Math.round(entity.poke.stats.hp * berry.cura!)))
   if (precisaStatus) { curarStatus(entity); entity.statusVolatil = null }
   darEfeito(entity, 'berry_comida', 1e6)
   if (trait === 'unburden') darEfeito(entity, 'unburden', 1e6)

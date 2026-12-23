@@ -9,6 +9,7 @@
 // grafo de sub-biomas da hunt) e o mesmo padrao que `salas.test.ts` ja usa
 // pra 'jungle' em `mata_e1`: a chave nao precisa ser alcancavel de
 // verdade pelo sorteio daquela hunt pra exercitar a logica.
+import { FOLGA_DE_LUTA } from './distanciaDeLuta'
 import { describe, expect, it, beforeEach } from 'vitest'
 
 import { createRng } from '@/core/rng'
@@ -450,8 +451,8 @@ describe('protetor resolvido sob autoridade nao respawna (PH-230)', () => {
 // tempo com os dois ENGAJADOS, pra nao trocar o protetor durante a caminhada
 // legitima, e perseguicao que nao converge fica no ponto cego dele.
 describe('protetor retomado nasce em alcance de combate (PH-423)', () => {
-  /** Copia de `engageRangeFor` (combatSystem): raio + raio + MELEE_RANGE_PADDING. */
-  const alcanceDeCombate = (a: { radius: number }, b: { radius: number }) => a.radius + b.radius + 10
+  /** Copia de `engageRangeFor` (combatSystem): raio + raio + FOLGA_DE_LUTA. */
+  const alcanceDeCombate = (a: { radius: number }, b: { radius: number }) => a.radius + b.radius + FOLGA_DE_LUTA
 
   function reconstruirComProtetorSalvo(semente: number) {
     const world = mundo(semente)

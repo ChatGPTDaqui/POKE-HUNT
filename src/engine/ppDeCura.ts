@@ -4,7 +4,9 @@
 // Por isso Recover e Synthesis voltavam assim que a recarga terminava, e um
 // selvagem com cura nunca morria — a luta travava. Agora a CURA PURA (golpe com
 // `healPercent` e sem dano) gasta o PP do catálogo, contado POR ALVO: trocar de
-// alvo devolve tudo. Vale para todo mundo (selvagem, jogador, protetor, duelo).
+// alvo devolve tudo. Rest, Wish e companhia curam por codigo proprio, sem
+// `healPercent` no catalogo, e por isso entram pelo id (23/12/2026: o Rest
+// escapava do limite). Cura que nao vem de golpe: cansacoDaLuta.ts. Vale para todo mundo (selvagem, jogador, protetor, duelo).
 //
 // Roda no servidor também (o motor é o mesmo bundle): só depende de estado da
 // entidade, nunca de relógio de parede.
@@ -17,9 +19,11 @@ interface ComPpDeCura {
   alvoDaCura?: string | null
 }
 
+const CURAM_SEM_HEAL_PERCENT = new Set(['rest', 'wish', 'pain_split', 'ingrain', 'aqua_ring', 'swallow'])
+
 /** Cura pura: cura e não causa dano. Dreno (Giga Drain) não entra. */
-export function ehCuraPura(ability: Pick<Ability, 'healPercent' | 'power'>): boolean {
-  return Boolean(ability.healPercent) && !ability.power
+export function ehCuraPura(ability: Pick<Ability, 'id' | 'healPercent' | 'power'>): boolean {
+  return CURAM_SEM_HEAL_PERCENT.has(ability.id) || (Boolean(ability.healPercent) && !ability.power)
 }
 
 /** Trocou de alvo: zera a contagem. Chamar antes de escolher o golpe. */
@@ -35,7 +39,7 @@ export function sincronizarAlvoDaCura(entity: ComPpDeCura, alvoId: string | null
  * Basico (19/10/2026), QUALQUER golpe de um POKE sem golpe de dano: ele usa o
  * que tem ate acabar o PP e so entao parte pro Struggle — como no jogo original.
  */
-export function gastaPpPorAlvo(ability: Pick<Ability, 'healPercent' | 'power'>, semGolpeDeDano = false): boolean {
+export function gastaPpPorAlvo(ability: Pick<Ability, 'id' | 'healPercent' | 'power'>, semGolpeDeDano = false): boolean {
   return semGolpeDeDano || ehCuraPura(ability)
 }
 

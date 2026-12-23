@@ -418,6 +418,7 @@ describe('golpes novos de tick volatil', () => {
 
       // Espaco pra ver a cura chegando: HP baixo, bem abaixo do teto.
       player.poke.hp = 1
+      player.tempoDeLuta = enemy.tempoDeLuta = 0 // o salto de 999 s cansaria os dois
       const enemyHpAntes = enemy.poke.hp
       updateCombat(world, 0) // proximoTurnoDeStatus ja ficou negativo pelo dt=999 acima -> tick imediato
       expect(enemy.poke.hp).toBeLessThan(enemyHpAntes)
@@ -498,6 +499,7 @@ describe('golpes novos de tick volatil', () => {
       expect(player.regenPercent).toBe(1 / 16)
 
       const hpAntes = player.poke.hp
+      player.tempoDeLuta = 0 // o salto de 999 s cansaria os dois
       updateCombat(world, 0) // clock ja negativo -> tick imediato
       expect(player.poke.hp).toBeGreaterThan(hpAntes)
     })

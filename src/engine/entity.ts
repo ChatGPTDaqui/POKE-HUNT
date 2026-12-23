@@ -9,6 +9,7 @@ import { getEncounter } from '@/data/enemies'
 import type { PokeInstance } from '@/data/pokes'
 import type { AbilityCategory } from '@/data/generated/types'
 import { TURNO_SEGUNDOS } from '@/data/abilities'
+import { forcaDaCura } from './cansacoDaLuta'
 import type { BaseEntity, EnemyEntity, Point, PlayerEntity, WorldCounters, WorldEntity } from './types'
 
 // O contador de id vive no WorldState (`world.counters`), nao aqui. Um `let`
@@ -249,6 +250,19 @@ export function heal(entity: BaseEntity, amount: number): void {
   const antes = entity.poke.hp
   entity.poke.hp = Math.min(getMaxHp(entity), entity.poke.hp + amount)
   if (entity.poke.hp > antes) entity.vfxCuraHp = VFX_CURA_DURACAO
+}
+
+/**
+ * Cura que vem DA LUTA (golpe, dreno, habilidade, clima, item segurado): perde
+ * forca quando a luta se arrasta. Devolve quanto valeu, pro numero na tela.
+ * Pocao, revive e troca de sala chamam `heal` direto.
+ */
+export function curarNaLuta(entity: BaseEntity, amount: number): number {
+  const forca = forcaDaCura(entity.tempoDeLuta)
+  if (forca <= 0) return 0
+  const quanto = forca < 1 ? Math.max(1, Math.round(amount * forca)) : amount
+  heal(entity, quanto)
+  return quanto
 }
 
 // Helper compartilhado por combatSystem/movementSystem/controller — acha uma

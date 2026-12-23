@@ -17,6 +17,7 @@ import { createRng } from '@/core/rng'
 import { createPokeInstance, SPECIES } from '@/data/pokes'
 import { golpesUtilizaveis } from '@/data/activeAbilities'
 import { useGameStateStore } from '@/stores/gameStateStore'
+import { FOLGA_ENTRE_CORPOS } from '../distanciaDeLuta'
 import { createEnemyEntity } from '../entity'
 import { buildMapWorld, stepWorld } from '../simulation'
 import { tempoDoGolpe } from '../tempoDoGolpe'
@@ -58,7 +59,7 @@ function cenario() {
   const alvo = createEnemyEntity(world.counters, { poke: fragil, x: player.x, y: player.y, encounterId: 'route_46_rattata' })
   // Encostado sem sobrepor: corpo dentro de corpo faz a separacao empurrar o
   // jogador, e isso nao e "andar".
-  alvo.x = player.x - (player.radius + alvo.radius + 2)
+  alvo.x = player.x - (player.radius + alvo.radius + FOLGA_ENTRE_CORPOS + 2)
   alvo.state = 'engaged'
   alvo.targetId = player.id
   // Outro inimigo LONGE: e pra ele que o POKE quer andar depois do abate.

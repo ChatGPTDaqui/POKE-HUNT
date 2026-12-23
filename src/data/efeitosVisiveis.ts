@@ -8,6 +8,7 @@
 // etiquetas sob a barra de HP (`render/fileiraDeEfeitos.ts`) consomem a MESMA.
 //
 // Puro: sem React, sem canvas, sem relogio. Tudo o que ele le esta na entidade.
+import { forcaDaCura } from '@/engine/cansacoDaLuta'
 import type { WorldEntity, WorldState } from '@/engine/types'
 import { getAbility, TURNO_SEGUNDOS } from './abilities'
 import type { ElementType } from './generated/types'
@@ -164,6 +165,7 @@ function efeitosDeControle(e: WorldEntity, ctx: ContextoDoEfeito): EfeitoVisivel
   }
   if (vivo(e.tormentedUntil)) lista.push(simples('tormento', 'controle', 'Tormento', 'Não repete o mesmo golpe duas vezes seguidas.', e.tormentedUntil!))
   if (vivo(e.embargoRestante)) lista.push(simples('embargo', 'controle', 'Embargo', 'Não pode usar itens.', e.embargoRestante!))
+  if (forcaDaCura(e.tempoDeLuta) < 1) lista.push(simples('cansado', 'controle', 'Cansado', 'A luta se arrastou: as curas dele perdem força até parar.', null))
   if (vivo(e.curaBloqueadaAte)) lista.push(simples('curaBloqueada', 'controle', 'Sem cura', 'Golpes de cura e de dreno não recuperam HP.', e.curaBloqueadaAte!))
   if (e.perishCountdown != null) lista.push(simples('perishSong', 'controle', 'Perish Song', 'Desmaia quando a contagem acabar.', e.perishCountdown * TURNO_SEGUNDOS))
   if (e.yawnTurnos != null) lista.push(simples('bocejo', 'controle', 'Com sono', 'Dorme quando a contagem acabar.', e.yawnTurnos * TURNO_SEGUNDOS))
