@@ -2422,6 +2422,8 @@ const HUNT_BG_COVERAGE_MARGIN = 1.15
 
 export interface MapBackgroundDef {
   bg: MapBackground
+  /** Arena de duelo: a arte e um predio inteiro, com parede na borda (data/arenasDeDuelo.ts). */
+  estadio?: boolean
   bounds: { width: number; height: number }
   /**
    * Onde a imagem fica, em coordenadas de mundo — vem do arquivo gerado, via
@@ -2647,6 +2649,34 @@ function desmancharBorda(
   }
 }
 
+/** Lado maior da miniatura que vira o desfoque de fora do estadio. */
+const MINIATURA_DO_ESTADIO = 24
+const miniaturas = new Map<string, HTMLCanvasElement>()
+
+/**
+ * Em volta da arena, numa tela larga, aparece a propria arte desfocada e escura
+ * em vez de cor chapada. O desfoque sai de graca: uma miniatura ampliada.
+ */
+function desenharForaDoEstadio(ctx: CanvasRenderingContext2D, chave: string, img: HTMLImageElement, v: Viewport): void {
+  let mini = miniaturas.get(chave)
+  if (!mini) {
+    if (typeof document === 'undefined') return
+    mini = document.createElement('canvas')
+    mini.height = MINIATURA_DO_ESTADIO
+    mini.width = Math.max(1, Math.round((MINIATURA_DO_ESTADIO * img.naturalWidth) / img.naturalHeight))
+    mini.getContext('2d')?.drawImage(img, 0, 0, mini.width, mini.height)
+    miniaturas.set(chave, mini)
+  }
+  const k = Math.max(v.w / mini.width, v.h / mini.height) * 1.1
+  const w = mini.width * k, h = mini.height * k
+  ctx.save()
+  ctx.imageSmoothingEnabled = true
+  ctx.drawImage(mini, v.x + (v.w - w) / 2, v.y + (v.h - h) / 2, w, h)
+  ctx.fillStyle = 'rgba(10, 8, 16, 0.62)'
+  ctx.fillRect(v.x - 20, v.y - 20, v.w + 40, v.h + 40)
+  ctx.restore()
+}
+
 export function drawMapBackground(ctx: CanvasRenderingContext2D, map: MapBackgroundDef, viewport: Viewport): void {
   const { primary, secondary, image } = map.bg
   const img = image ? getOrLoadImage(image) : null
@@ -2665,7 +2695,16 @@ export function drawMapBackground(ctx: CanvasRenderingContext2D, map: MapBackgro
     // nao so no zoom-out extremo que ja era aceito). A escala agora nunca
     // desenha a imagem menor do que o necessario pra cobrir o mapa, qualquer
     // que seja a resolucao nativa do arquivo.
-    if (map.arte) {
+    if (map.arte && map.estadio) {
+      const iw = img.naturalWidth * map.arte.escala
+      const ih = img.naturalHeight * map.arte.escala
+      desenharForaDoEstadio(ctx, image!, img, viewport)
+      ctx.save()
+      ctx.shadowColor = 'rgba(0,0,0,0.75)'
+      ctx.shadowBlur = 28
+      ctx.drawImage(img, map.arte.x, map.arte.y, iw, ih)
+      ctx.restore()
+    } else if (map.arte) {
       const iw = img.naturalWidth * map.arte.escala
       const ih = img.naturalHeight * map.arte.escala
       ctx.drawImage(img, map.arte.x, map.arte.y, iw, ih)

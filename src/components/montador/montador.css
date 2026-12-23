@@ -1,0 +1,105 @@
+/* Montador de equipe: usa SEMPRE as cores do tema (--color-menu-*), porque abre
+   em janelas diferentes (Ginasios, PvP). Com cor fixa, o ginasio ficava todo
+   preto no tema claro. */
+.montador { container-type: inline-size; color: var(--color-menu-ink); }
+.montador-corpo { display: grid; gap: .6em; align-items: start; }
+.montador-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4em; margin-bottom: .4em; }
+.montador-lista { display: flex; flex-direction: column; gap: .35em; margin: 0; padding: 0; list-style: none; }
+
+.montador-vaga {
+  display: grid;
+  grid-template-columns: 2.6em auto minmax(0, 1fr) auto;
+  grid-template-areas: 'pega rosto info setas' 'pega acoes acoes acoes';
+  align-items: center;
+  gap: .3em .5em;
+  padding: .35em .4em .35em 0;
+  border: 1px solid var(--color-menu-line);
+  background: var(--color-menu-card);
+}
+.montador-vaga[data-primeiro] { border-left: 3px solid var(--color-menu-brand); }
+.montador-vaga[data-selecionada] { outline: 2px solid var(--color-menu-brand); outline-offset: -1px; }
+.montador-vaga[data-arrastando] { position: relative; z-index: 2; box-shadow: 0 .5em 1.2em rgb(0 0 0 / .35); }
+
+.montador-pega {
+  grid-area: pega;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .15em;
+  min-height: 44px;
+  color: var(--color-menu-muted);
+  cursor: grab;
+  touch-action: none;
+}
+.montador-pega:active { cursor: grabbing; }
+.montador-pega:hover:not(:disabled) { background: var(--color-menu-wash); color: var(--color-menu-ink); }
+.montador-pega:focus-visible, .montador-seta:focus-visible, .montador-vazia:focus-visible, .montador-mini:focus-visible, .montador-item:focus-visible { outline: 2px solid var(--color-menu-brand); outline-offset: -2px; }
+.montador-numero { font-weight: 700; font-size: .95em; color: var(--color-menu-ink); }
+
+.montador-rosto { grid-area: rosto; }
+.montador-info { grid-area: info; min-width: 0; }
+.montador-setas { grid-area: setas; display: flex; gap: .2em; }
+.montador-seta {
+  display: grid;
+  place-items: center;
+  width: 2.3em;
+  height: 2.5em;
+  border: 1px solid var(--color-menu-line);
+  background: var(--color-menu-wash);
+  color: var(--color-menu-ink);
+  cursor: var(--cursor-clicavel);
+}
+.montador-seta:disabled { opacity: .35; cursor: var(--cursor-normal); }
+.montador-acoes { grid-area: acoes; display: flex; flex-wrap: wrap; align-items: center; gap: .3em; }
+
+.montador-vazia {
+  display: flex;
+  align-items: center;
+  gap: .7em;
+  width: 100%;
+  min-height: 44px;
+  padding: .35em .8em;
+  border: 1px dashed var(--color-menu-line);
+  color: var(--color-menu-muted);
+  font-size: .9em;
+  text-align: left;
+  cursor: var(--cursor-clicavel);
+}
+.montador-vazia:hover:not(:disabled), .montador-vazia[data-selecionada] { border-color: var(--color-menu-brand); background: var(--color-menu-wash); color: var(--color-menu-ink); }
+.montador-vazia:disabled { opacity: .55; cursor: var(--cursor-normal); }
+
+.montador-painel { min-width: 0; padding: .55em; border: 1px solid var(--color-menu-line); background: var(--color-menu-wash); }
+.montador-minis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .25em; margin-bottom: .5em; }
+.montador-mini { display: grid; place-items: center; min-height: 2.8em; border: 1px solid var(--color-menu-line); background: var(--color-menu-card); color: var(--color-menu-muted); font-size: .9em; cursor: var(--cursor-clicavel); }
+.montador-mini:disabled { opacity: .5; cursor: var(--cursor-normal); }
+.montador-mini[aria-current] { border-color: var(--color-menu-brand); box-shadow: inset 0 0 0 1px var(--color-menu-brand); }
+.montador-opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14em), 1fr)); gap: .3em; margin-top: .5em; }
+.montador-item {
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  min-width: 0;
+  min-height: 44px;
+  padding: .35em .5em;
+  border: 1px solid var(--color-menu-line);
+  background: var(--color-menu-card);
+  color: var(--color-menu-ink);
+  text-align: left;
+  cursor: var(--cursor-clicavel);
+}
+.montador-item:hover:not(:disabled), .montador-item[aria-pressed='true'] { border-color: var(--color-menu-brand); }
+.montador-item:disabled { opacity: .5; cursor: var(--cursor-normal); }
+
+/* Janela estreita: a escolha toma o lugar da lista, em vez de abrir la embaixo. */
+@container (max-width: 41.99em) {
+  .montador-corpo[data-painel] .montador-equipe { display: none; }
+}
+@container (min-width: 42em) {
+  .montador-corpo[data-painel] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .montador-painel { position: sticky; top: 0; }
+}
+@container (min-width: 42em) {
+  .montador-corpo:not([data-painel]) .montador-vaga { grid-template-columns: 2.6em auto minmax(0, 1fr) auto auto; grid-template-areas: 'pega rosto info acoes setas'; }
+}

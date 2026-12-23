@@ -31,7 +31,7 @@ const D = (id: string, tipo: ElementType, campo: DefDaArena['campo'], largura = 
 
 export const ARENAS_DE_DUELO: readonly DefDaArena[] = [
   D('normal', 'NORMAL', [0.25, 0.24, 0.77, 0.75]),
-  D('fire', 'FIRE', [0.33, 0.31, 0.66, 0.76]),
+  D('fire', 'FIRE', [0.33, 0.31, 0.66, 0.76], 896, 1200),
   D('water', 'WATER', [0.32, 0.33, 0.67, 0.69]),
   D('grass', 'GRASS', [0.31, 0.30, 0.72, 0.72]),
   D('electric', 'ELECTRIC', [0.31, 0.33, 0.71, 0.70]),
@@ -52,16 +52,17 @@ export const ARENAS_DE_DUELO: readonly DefDaArena[] = [
 ]
 
 /**
- * Largura do mundo de toda arena. Proporcao (08/12/2026): o campo fica com
- * ~450 de largura, perto da sala de duelo antiga do Lance, e as bolas ficam
- * ~320 uma da outra (eram 260) — o duelo nao vira corrida nem empurra-empurra.
+ * Largura do mundo de toda arena (era 1210). O campo fica com ~270 de largura e
+ * as bolas entre 180 e 275 uma da outra: os dois treinadores cabem na tela do
+ * celular sem os POKEs virarem miniatura (render/cameraDoDuelo.ts), e a arte
+ * aparece perto do tamanho original, sem borrar.
  */
-const LARGURA_DO_MUNDO = 1210
+const LARGURA_DO_MUNDO = 700
 /** Folga entre a linha do campo e o limite andavel, em unidades de mundo. */
 const FOLGA = 10
-/** Bolas a 25% e 75% da altura do campo. */
-const BOLA_DO_RIVAL = 0.25
-const BOLA_MINHA = 0.75
+/** Bolas a 20% e 80% da altura do campo. */
+const BOLA_DO_RIVAL = 0.2
+const BOLA_MINHA = 0.8
 
 const POR_ARQUIVO = new Map(ARENAS_DE_DUELO.map((a) => [a.arquivo, a]))
 const POR_TIPO = new Map<ElementType, DefDaArena>()

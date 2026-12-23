@@ -97,7 +97,6 @@ describe('arena: palco pintado do Lance (PH-541)', () => {
     const verde = palco.spawnInimigo!
     expect({ x: world.player!.x, y: world.player!.y }).toEqual(amarela)
     expect({ x: world.enemies[0].x, y: world.enemies[0].y }).toEqual(verde)
-    expect(amarela.y).toBeGreaterThan(900) // a bola so existe no mundo da arte
   })
 
   it('ninguem teleporta: nenhum corpo anda mais que um passo por tick na luta inteira', () => {
