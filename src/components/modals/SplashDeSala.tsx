@@ -21,6 +21,7 @@
 //    onde o `SalaChip` mora — o jogador ja olha pra la pra saber onde esta, e o
 //    centro do campo e onde o combate acontece.
 import { useEffect } from 'react'
+import { CAMADA_DOS_AVISOS } from '@/components/camadaDosAvisos'
 import { quantidadeDeSalas } from '@/data/estagios'
 import { janelaDaSala, nomeDaSala } from '@/engine/systems/salaSystem'
 import { SUB_BIOMA_POR_CHAVE } from '@/data/biomas'
@@ -100,7 +101,7 @@ export function SplashDeSala() {
       {/* `fixed` + `pointer-events-none`: o clique atravessa pro canvas. Abaixo
           do trilho de status (que tem ~3.7em) e centralizado na largura. */}
       <div
-        className="pointer-events-none fixed inset-x-0 z-[46] flex justify-center"
+        className={`pointer-events-none fixed inset-x-0 ${CAMADA_DOS_AVISOS} flex justify-center`}
         style={{ top: 'calc(4.6em + var(--sa-top, 0px))' }}
         aria-live="polite"
       >

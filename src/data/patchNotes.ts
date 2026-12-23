@@ -13,6 +13,15 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.48',
+    date: '2026-12-22',
+    title: 'Avisos da batalha atrás dos menus',
+    highlights: [
+      'Com um menu aberto, os avisos da batalha ficam atrás dele: chefe, nova área, desmaio, nível, shiny e itens encontrados não cobrem mais o que você está fazendo.',
+      'Respostas às suas ações, como compras e erros, continuam aparecendo na frente.',
+    ],
+  },
+  {
     version: '9.47',
     date: '2026-12-22',
     title: 'Todos os mapas de caçada revisados',

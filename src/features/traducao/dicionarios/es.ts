@@ -3,6 +3,9 @@
 import type { Dicionario } from '../tradutor'
 
 const ES: Dicionario = {
+  "Avisos da batalha atrás dos menus": "Avisos de batalla detrás de los menús",
+  "Com um menu aberto, os avisos da batalha ficam atrás dele: chefe, nova área, desmaio, nível, shiny e itens encontrados não cobrem mais o que você está fazendo.": "Con un menú abierto, los avisos de batalla quedan detrás: jefe, nueva área, desmayo, nivel, shiny y objetos encontrados ya no tapan lo que estás haciendo.",
+  "Respostas às suas ações, como compras e erros, continuam aparecendo na frente.": "Las respuestas a tus acciones, como compras y errores, siguen apareciendo delante.",
   "Treinadores com passo novo, Misty e Brock": "Entrenadores con paso nuevo, Misty y Brock",
   "Todos os treinadores em campo têm sprites de caminhada novas, com passos desenhados nas # direções.": "Todos los entrenadores en el campo tienen sprites de caminata nuevos, con pasos dibujados en las # direcciones.",
   "Novas skins no Perfil: Brock, para quem conquista uma insígnia de ginásio, e Misty, para quem tem um Psyduck nível #.": "Nuevas skins en el Perfil: Brock, para quien consigue una medalla de gimnasio, y Misty, para quien tiene un Psyduck de nivel #.",

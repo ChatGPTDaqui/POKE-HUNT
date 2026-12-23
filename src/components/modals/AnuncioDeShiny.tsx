@@ -1,6 +1,7 @@
 // Card central, chamativo, quando QUALQUER jogador captura um shiny
 // (12/12/2026, pedido do dono). 5 s na tela; clicar fecha antes.
 import { useEffect } from 'react'
+import { CAMADA_DOS_AVISOS } from '@/components/camadaDosAvisos'
 import { SPECIES } from '@/data/pokes'
 import { spriteUrl } from '@/data/sprites'
 import { useAnuncioShinyStore } from '@/stores/anuncioShinyStore'
@@ -19,7 +20,7 @@ export function AnuncioDeShiny() {
   const nome = SPECIES[atual.especieId]?.name ?? atual.especieId
   const url = spriteUrl(atual.especieId, true)
   return (
-    <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center p-[1em]">
+    <div className={`pointer-events-none fixed inset-0 ${CAMADA_DOS_AVISOS} flex items-center justify-center p-[1em]`}>
       <button
         key={atual.id}
         type="button"

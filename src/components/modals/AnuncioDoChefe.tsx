@@ -8,6 +8,7 @@ import { useStore } from 'zustand'
 import { SPECIES } from '@/data/pokes'
 import { gen5SpriteUrl } from '@/data/gen5Sprites'
 import { anuncioDoChefeStore } from '@/stores/anuncioDoChefeVanilla'
+import { CAMADA_DOS_AVISOS } from '@/components/camadaDosAvisos'
 import { useFaixaDoCampo } from '@/hooks/useFaixaDoCampo'
 
 export const DURACAO_DO_ANUNCIO_MS = 2600
@@ -57,7 +58,7 @@ export function AnuncioDoChefe() {
   return (
     <>
       <style>{CSS}</style>
-      <div key={atual.id} className="chefe-anuncio pointer-events-none fixed left-0 right-0 z-[56] flex items-center justify-center overflow-hidden"
+      <div key={atual.id} className={`chefe-anuncio pointer-events-none fixed left-0 right-0 ${CAMADA_DOS_AVISOS} flex items-center justify-center overflow-hidden`}
         style={{ ...faixa, ['--cor' as string]: e.cor }} role="status" aria-live="assertive">
         <div className="relative flex w-full flex-col items-center gap-[.3em] py-[1em]"
           style={{

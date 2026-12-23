@@ -144,10 +144,8 @@ export function JogoCarregado() {
       <TutorialModal />
       <ConfirmDialog />
       <CamadaDeCelebracao />
-      {/* PH-395: montado DEPOIS das janelas de propósito. Ele já se esconde
-          sozinho quando alguma delas está aberta (`useJanelaSobreOCampo`), mas a
-          ordem aqui é a segunda linha de defesa — z-[46] fica abaixo do
-          ConfirmDialog (60) e do perfil (45/46). */}
+      {/* Avisos da batalha: a camada deles (components/camadaDosAvisos.ts) fica
+          abaixo de todo menu, então a ordem aqui não decide nada. */}
       <SplashDeSala />
       <AnuncioDeShiny />
       <AvisoDoChefe />

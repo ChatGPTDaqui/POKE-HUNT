@@ -4,6 +4,7 @@ import { LANCE_MAP_ID } from '@/data/nightmareMaps'
 import { controller } from '@/engine/controller'
 import { useWorldStore } from '@/stores/worldStore'
 import { GameButton } from '@/components/game/controls'
+import { CAMADA_DOS_AVISOS } from '@/components/camadaDosAvisos'
 import { TituloDoDuelo } from './TituloDoDuelo'
 
 // PH-552: a contagem regressiva de intro (5 s, `world.countdownRemaining`)
@@ -28,7 +29,7 @@ export function LanceVictoryReturn() {
     // status. Vai pra mesma reserva que o resto usa, com o recorte do aparelho
     // na conta (este aviso e `fixed`, fora da `.hud-safe`).
     <div
-      className="pointer-events-auto fixed inset-x-0 z-[55] flex flex-col items-center gap-2 px-[1em]"
+      className={`pointer-events-auto fixed inset-x-0 ${CAMADA_DOS_AVISOS} flex flex-col items-center gap-2 px-[1em]`}
       style={{ top: 'calc(4.6em + var(--sa-top, 0px))' }}
     >
       <div data-appearance="journey" className="journey-surface rounded-lg border border-amber-500 bg-menu-paper/95 px-[1em] py-[.7em] text-center shadow-xl">
