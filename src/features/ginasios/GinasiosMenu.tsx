@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Check, Crown, Medal, Trophy, Users } from '@phosphor-icons/react'
 import {
-  DESAFIOS_POR_DIA, FAIXAS_DE_GINASIO, REPASSE_DO_LIDER, equipeDoGinasio, partesDoGinasio,
+  DESAFIOS_POR_DIA, FAIXAS_DE_GINASIO, equipeDoGinasio, partesDoGinasio,
   type TipoDeDuelo,
 } from '@/data/ginasios'
 import type { ElementType } from '@/data/generated/types'
@@ -25,6 +25,7 @@ import {
 } from '@/data/remote/ginasiosRpc'
 import { entrarNaArena } from '@/features/arena/arena'
 import { create } from 'zustand'
+import { avisoDaTaxa } from './avisoDaTaxa'
 import { BrasaoDeGinasio, METAL_DA_LIGA, nomeDoGinasio } from './BrasaoDeGinasio'
 import { DefesaDoGinasio } from './DefesaDoGinasio'
 import { EquipeDoDesafio } from './EquipeDoDesafio'
@@ -200,7 +201,7 @@ function DetalheDoGinasio({ g, meuId, desafiosHoje, temInsignia, aoMudar }: {
   function confirmar(duelo: TipoDeDuelo, slots: SlotDeEquipe[]) {
     useConfirmDialogStore.getState().confirm({
       title: duelo === 'insignia' ? 'Desafiar pela insígnia?' : 'Desafiar para destronar?',
-      message: `Taxa de ${fmt.format(g.taxa)} de ouro, que não volta. Se você perder${g.liderId ? `, ${Math.round(REPASSE_DO_LIDER * 100)}% vão para o líder` : ''}. Conta 1 dos ${DESAFIOS_POR_DIA} desafios de hoje.`,
+      message: avisoDaTaxa(g.taxa, g.liderId != null),
       confirmLabel: 'Desafiar',
       onConfirm: () => void desafiar(duelo, slots),
     })
