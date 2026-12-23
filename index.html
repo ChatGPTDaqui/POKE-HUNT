@@ -25,6 +25,50 @@
         location.replace('https://jogar-pokeinspiration.pages.dev' + location.pathname + location.search + location.hash)
     </script>
 
+    <!-- Tela branca depois de deploy (23/12/2026): enquanto o deploy se espalha, o
+         Pages responde o JS novo com o index.html (regra /* do _redirects), e o
+         cache eterno de /build/* guarda esse HTML no navegador. Este arquivo
+         nunca fica em cache, entao a cura mora aqui: se um arquivo de /build/
+         falha, baixa todos de novo por cima do cache e recarrega. -->
+    <script id="recuperar-build">
+      (function () {
+        var CHAVE = 'poke:recuperar-build', emCurso = false
+        function saudavel(url) {
+          return fetch(url, { cache: 'reload' }).then(function (r) {
+            return r.ok && !/text\/html/.test(r.headers.get('content-type') || '')
+          }, function () { return false })
+        }
+        function recuperar() {
+          if (emCurso) return
+          emCurso = true
+          // No maximo 3 recargas em 5 minutos: rede fora nao pode virar laco.
+          try {
+            var antes = JSON.parse(sessionStorage.getItem(CHAVE) || '[]').filter(function (t) { return Date.now() - t < 300000 })
+            if (antes.length >= 3) return
+            sessionStorage.setItem(CHAVE, JSON.stringify(antes.concat(Date.now())))
+          } catch (e) { return }
+          var urls = {}
+          document.querySelectorAll('script[src*="/build/"],link[href*="/build/"]').forEach(function (n) { urls[n.src || n.href] = 1 })
+          performance.getEntriesByType('resource').forEach(function (r) { if (/\/build\/[^?]+\.(js|css)$/.test(r.name)) urls[r.name] = 1 })
+          var tentativas = 0
+          ;(function tentar() {
+            Promise.all(Object.keys(urls).map(saudavel)).then(function (oks) {
+              // O deploy ainda esta chegando: espera antes de recarregar.
+              if (oks.every(Boolean) || ++tentativas >= 10) location.reload()
+              else setTimeout(tentar, 3000)
+            })
+          })()
+        }
+        // `error` de carregamento nao borbulha: so a captura ve.
+        addEventListener('error', function (e) {
+          var n = e.target
+          if (n && (n.tagName === 'SCRIPT' || n.tagName === 'LINK') && /\/build\//.test(n.src || n.href || '')) recuperar()
+        }, true)
+        // Pedaco carregado depois da abertura (menus, hunt).
+        addEventListener('vite:preloadError', recuperar)
+      })()
+    </script>
+
     <title>Poke Inspiration — idle catching and battle game in your browser</title>
     <meta
       name="description"
