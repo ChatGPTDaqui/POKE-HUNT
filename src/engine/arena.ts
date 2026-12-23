@@ -47,6 +47,12 @@ export interface EstadoDaArena {
   trocaMeu: number | null
   trocaRival: number | null
   ticks: number
+  /**
+   * So tempo de LUTA (23/12/2026): conta com os dois POKEs de pe, fora da
+   * abertura e das trocas. E o tempo que vale no ginasio; `ticks` segue sendo o
+   * total, que e o que limita a duracao do duelo.
+   */
+  ticksDeLuta: number
   encounterId: string
   /** Bola amarela: onde eu nasco e por onde meu substituto entra (PH-545). */
   meuSpawn: { x: number; y: number }
@@ -150,6 +156,7 @@ export function criarMundoArena({ semente, meuTime, rivalTime, nomeDoRival, casa
     trocaMeu: null,
     trocaRival: null,
     ticks: 0,
+    ticksDeLuta: 0,
     encounterId: mapDef.enemyPool[0],
     meuSpawn,
     rivalSpawn,
@@ -232,6 +239,9 @@ export function stepArena(world: WorldState, dt: number, opts: { silent?: boolea
     if (!silent) updateAnimations(world, dt)
     return
   }
+
+  // Antes do combate: o tick do golpe final ainda e luta.
+  if (!isDead(player) && world.enemies.some((e) => !isDead(e))) arena.ticksDeLuta++
 
   updateMovement(world, dt)
   updateCombat(world, dt, { silent })
@@ -321,8 +331,8 @@ export function stepArena(world: WorldState, dt: number, opts: { silent?: boolea
  * Resolucao headless — o que o servidor roda. Mesmo `criarMundoArena` +
  * `stepArena` do cliente, com passo fixo e sem VFX.
  */
-export function rodarArena(opcoes: OpcoesDaArena, passo: number): { resultado: ResultadoDaArena; ticks: number; world: WorldState } {
+export function rodarArena(opcoes: OpcoesDaArena, passo: number): { resultado: ResultadoDaArena; ticks: number; ticksDeLuta: number; world: WorldState } {
   const world = criarMundoArena(opcoes)
   while (world.arena!.resultado === 'lutando') stepArena(world, passo, { silent: true })
-  return { resultado: world.arena!.resultado, ticks: world.arena!.ticks, world }
+  return { resultado: world.arena!.resultado, ticks: world.arena!.ticks, ticksDeLuta: world.arena!.ticksDeLuta, world }
 }

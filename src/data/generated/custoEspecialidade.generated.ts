@@ -8,7 +8,7 @@
 import type { ElementType } from './types'
 
 /** Ouro por nivel — igual pros 18 tipos: ouro nao tem oferta por tipo. */
-export const ESPECIALIDADE_GOLD_POR_NIVEL: readonly number[] = [500, 1000, 2000, 3500, 6000, 10000, 15000, 22000, 32000, 45000]
+export const ESPECIALIDADE_GOLD_POR_NIVEL: readonly number[] = [500, 1000, 2000, 3500, 6000, 100000, 300000, 1000000, 2500000, 6000000]
 
 export const ESPECIALIDADE_STONE_POR_NIVEL: Record<ElementType, readonly number[]> = {
   NORMAL: [3, 5, 7, 11, 15, 21, 29, 37, 47, 62],

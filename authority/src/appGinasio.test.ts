@@ -40,6 +40,7 @@ describe('luta do desafio de ginasio', () => {
     })
     while (world.arena!.resultado === 'lutando') stepArena(world, LIVE_SIM_STEP_SECONDS, { silent: true })
     expect(world.arena!.resultado).toBe(servidor.resultado)
-    expect(world.arena!.ticks).toBe(servidor.ticks)
+    expect(world.arena!.ticksDeLuta).toBe(servidor.ticks)
+    expect(world.arena!.ticksDeLuta).toBeLessThan(world.arena!.ticks)
   })
 })

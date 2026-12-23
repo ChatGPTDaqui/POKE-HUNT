@@ -1,0 +1,13 @@
+/* Janela da Melissa (HerbalistaMenu.tsx). */
+.herbalista-fala { display: flex; align-items: center; gap: .8em; padding: .6em .8em; }
+.herbalista-fala p { font-size: .88em; }
+.herbalista-retrato { flex: none; width: 93px; height: 118px; background-size: 100% 800%; image-rendering: pixelated; }
+.herbalista-menta { display: flex; align-items: center; gap: .6em; }
+.herbalista-menta img { width: 48px; height: 48px; image-rendering: pixelated; }
+.herbalista-natureza { display: flex; flex-wrap: wrap; gap: .3em 1.4em; padding: .6em .8em; }
+.herbalista-natureza > span { display: flex; flex-direction: column; }
+.herbalista-natureza small { color: var(--color-menu-muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .herbalista-natureza [data-nova] { animation: natureza-nova .5s cubic-bezier(.2, 1.6, .4, 1); }
+}
+@keyframes natureza-nova { from { opacity: 0; transform: translateY(.5em) scale(.94); } }

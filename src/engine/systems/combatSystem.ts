@@ -2758,8 +2758,9 @@ function golpeErrouNaCena(
   const px = -Math.sin(angulo) * lado, py = Math.cos(angulo) * lado
   if (ability.power > 0) {
     const efeito = efeitoDoGolpeUnico(atacante, alvo, ability, { delay: tempo.apice })
-    const dx = px * DESVIO_DO_GOLPE_QUE_ERRA + Math.cos(angulo) * 10
-    const dy = py * DESVIO_DO_GOLPE_QUE_ERRA + Math.sin(angulo) * 10
+    // Do lado OPOSTO ao do dash: o golpe passa por onde o POKE estava.
+    const dx = -px * DESVIO_DO_GOLPE_QUE_ERRA + Math.cos(angulo) * 10
+    const dy = -py * DESVIO_DO_GOLPE_QUE_ERRA + Math.sin(angulo) * 10
     world.effects.push(createWorldEffect(world.counters, {
       ...efeito,
       x: efeito.x + dx, y: efeito.y + dy,

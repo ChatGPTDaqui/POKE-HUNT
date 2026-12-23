@@ -6,6 +6,7 @@ import { stoneItemId } from '@/data/stones'
 import { sortearTm } from '@/data/maquinas'
 import { sortearSeguravel } from '@/data/dropDeSeguraveis'
 import { sortearEstrela } from '@/data/eventoDeNatal'
+import { sortearMenta } from '@/data/mentaDaNatureza'
 import { rollChance } from '@/core/random'
 import { nextFloat } from '@/core/rng'
 import { dropsComTrait, PICKUP_CHANCE, HONEY_GATHER_CHANCE, HONEY_GATHER_ITEM, PICKPOCKET_CHANCE } from '@/data/traitsDeHunt'
@@ -102,7 +103,7 @@ export function awardKillLoot(
   soPredicao = false,
   // Seguraveis: a sala decide o que pode cair (`null` = nao cai nada, caso do
   // bau offline) e o Amulet Coin de quem lutou multiplica o ouro.
-  // `evento`: falso no bau offline, que nao sorteia o item do evento.
+  // `evento`: falso no bau offline, que nao sorteia a Estrela nem a Menta.
   seguraveis: { sala?: string | null; ouro?: number; evento?: boolean; trait?: string | null } = {},
 ): KillLoot {
   const species = SPECIES[enemy.poke.speciesId]
@@ -158,6 +159,8 @@ export function awardKillLoot(
 
   const estrela = seguraveis.evento ? sortearEstrela(Boolean(enemy.isProtetor), rng.state) : null
   if (estrela) creditar(estrela)
+  const menta = seguraveis.evento ? sortearMenta(Boolean(enemy.isProtetor), rng.state) : null
+  if (menta) creditar(menta)
   return { gold, droppedItems }
 }
 

@@ -2,10 +2,14 @@
 // Especialidade recem-liberados acendem um ponto vermelho no perfil (titulo e
 // skin) ou em Missoes > Especialidades, ate o jogador abrir a tela.
 //
+// No perfil a bolinha segue o caminho todo (23/12/2026): foto > aba Aparencia >
+// secao > o proprio item, com o selo "Novo". So apaga quando o item aparece na
+// tela (`SeloDeNovo`), nao quando a aba abre.
+//
 // O que ja foi VISTO fica no aparelho (localStorage, por usuario). Na primeira
 // vez, sem registro, tudo o que ja esta liberado conta como visto: so acende o
 // que for liberado dali em diante, e ninguem abre o jogo com bolinha velha.
-import { useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import { titulosDisponiveis } from '@/data/titulos'
 import { SKINS_DO_TREINADOR, skinDesbloqueada } from '@/data/skinsDoTreinador'
@@ -116,4 +120,25 @@ export function useMarcarNovidadesVistas(grupo: GrupoDeNovidade, ativo = true): 
   useEffect(() => {
     if (ativo && pendentes.length > 0) useNovidadesStore.getState().marcarVistos(grupo, pendentes)
   }, [ativo, grupo, pendentes])
+}
+
+export type ItemDoPerfil = 'titulo' | 'skin'
+
+/**
+ * Os titulos ou skins novos nesta visita a tela. `novos` guarda o que era novo
+ * quando ela abriu (o selo nao some debaixo do dedo); `porVer` encolhe conforme
+ * cada item aparece, e e ele que acende a bolinha da secao.
+ */
+export function useItensNovos(tipo: ItemDoPerfil): { novos: ReadonlySet<string>; porVer: number; aoVer: (id: string) => void } {
+  const perfil = useNovidades().perfil
+  const [novos, setNovos] = useState<ReadonlySet<string>>(() => new Set())
+  const pendentes = useMemo(
+    () => perfil.filter((k) => k.startsWith(`${tipo}:`)).map((k) => k.slice(tipo.length + 1)),
+    [perfil, tipo],
+  )
+  useEffect(() => {
+    setNovos((antes) => (pendentes.every((id) => antes.has(id)) ? antes : new Set([...antes, ...pendentes])))
+  }, [pendentes])
+  const aoVer = useCallback((id: string) => useNovidadesStore.getState().marcarVistos('perfil', [`${tipo}:${id}`]), [tipo])
+  return { novos, porVer: pendentes.length, aoVer }
 }

@@ -45,6 +45,7 @@ export const MOVEIS: readonly Retangulo[] = [
   { x1: 1840, y1: 1328, x2: 1926, y2: 1510 }, // planta de baixo, direita
   { x1: 734, y1: 1634, x2: 820, y2: 1904 }, // plantas da entrada
   { x1: 1190, y1: 1700, x2: 1266, y2: 1910 }, // balcao de brinquedos
+  { x1: 662, y1: 1068, x2: 758, y2: 1240 }, // Melissa, a herbalista
 ]
 
 function pisavel(x: number, y: number): boolean {

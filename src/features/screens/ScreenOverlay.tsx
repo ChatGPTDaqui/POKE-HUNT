@@ -34,6 +34,7 @@ import { EspecialidadesMenu } from '@/features/especialidades/EspecialidadesMenu
 import { TrocaMenu } from '@/features/troca/TrocaMenu'
 import { PvpMenu } from '@/features/pvp/PvpMenu'
 import { ConquistasMenu } from '@/features/conquistas/ConquistasMenu'
+import { HerbalistaMenu } from '@/features/herbalista/HerbalistaMenu'
 import { MissoesMenu } from '@/features/missoes/MissoesMenu'
 
 const PANELS: Record<ScreenName, () => React.ReactElement | null> = {
@@ -57,6 +58,7 @@ const PANELS: Record<ScreenName, () => React.ReactElement | null> = {
   conquistas: ConquistasMenu,
   missoes: MissoesMenu,
   patch: PatchNotesScreen,
+  herbalista: HerbalistaMenu,
 }
 
 const TITLES: Record<ScreenName, string> = {
@@ -80,6 +82,7 @@ const TITLES: Record<ScreenName, string> = {
   conquistas: 'Conquistas',
   missoes: 'Missões',
   patch: 'Patch notes',
+  herbalista: 'Herbalista',
 }
 
 // Largura padrao por tela, em `em`. Nao e capricho: a aba Itens da Loja tem

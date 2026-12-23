@@ -78,6 +78,8 @@ const ITEM_ICON_IDS: Set<string> = new Set([
   'old_rod', 'good_rod', 'super_rod',
   // Evento de Natal: scripts/arte/gerar-arte-de-natal.mjs.
   'estrela_de_natal',
+  // Herbalista: scripts/arte/gerar-arte-da-herbalista.mjs.
+  'menta_da_natureza',
   'antidote', 'burn_heal', 'ice_heal', 'awakening', 'paralyze_heal', 'full_heal',
 ]);
 
