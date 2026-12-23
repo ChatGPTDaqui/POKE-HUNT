@@ -27,7 +27,7 @@
 // diagnostico, nao entra no site publicado.
 //
 //   node scripts/conferir-walk-block.mjs
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -35,6 +35,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const { decodePng } = require('./lib/png.js');
+const { lerColisaoPorArte } = require('./lib/colisao-gerada.js');
 const raiz = dirname(dirname(fileURLToPath(import.meta.url)));
 const refDir = join(raiz, 'scripts', 'body-block-refs');
 const saidaDir = join(refDir, '_conferencia');
@@ -43,34 +44,16 @@ const saidaDir = join(refDir, '_conferencia');
 // pronta no arquivo gerado (`bounds` + `arte`), porque depende de onde a tinta
 // esta na imagem. Este script existe justamente pra flagrar desalinhamento —
 // se ele deduzisse a conta por conta propria, concordaria com o proprio erro.
-const CELULA = 40;
 const ESCALA_SAIDA = 2; // mundo -> pixel de saida
 
-const gerado = readFileSync(join(raiz, 'src', 'data', 'generated', 'subBiomaCollision.generated.ts'), 'utf8');
-const COLISAO = JSON.parse(gerado.slice(gerado.indexOf('= {') + 2, gerado.lastIndexOf('}') + 1));
+const COLISAO = lerColisaoPorArte(join(raiz, 'src', 'data', 'generated', 'subBiomaCollision.generated.ts'));
 
-// ref -> arte, so o suficiente pra achar o par (mesma lista do MANIFESTO).
-//
-// CUIDADO: esta e a SEGUNDA copia do manifesto (a primeira esta em
-// build-sub-bioma-collision.js#MANIFESTO). Renomear uma arte e atualizar so
-// uma das duas nao da erro: `COLISAO[chave]` nao acha, o laco faz `continue`,
-// e o gabarito daquela arte simplesmente nao e gerado. Aconteceu no PH-125,
-// quando 4 artes viraram .jpg.
-const PARES = {
-  'abismo.png': 'abyss.jpg', 'meadow.png': 'meadow.jpg', 'desert.png': 'desert.jpg',
-  'badlands.png': 'badlands.jpg', 'burnt-forest.png': 'burnt-forest.jpg',
-  'tall-grass.png': 'tall-grass.jpg', 'forest.png': 'forest.jpg',
-  'industrial.png': 'industrial.jpg', 'sea.png': 'sea.jpg',
-  'ice-mountain.png': 'ice-mountain.jpg', 'mountain.png': 'mountain.jpg',
-  'construction-site.png': 'construction-site.jpg', 'swamp.png': 'swamp.jpg',
-  'plains.png': 'plains.jpg', 'beach.png': 'beach.jpg', 'ruins.png': 'ruins.jpg',
-  'jungle.png': 'jungle.jpg', 'temple.png': 'temple.jpg',
-  'cave-volcanic.png': 'cave-volcanic.jpg', 'ice-cave.png': 'ice-cave.jpg',
-  'fairy-cave.png': 'fairy-cave.jpg', 'island.png': 'island.jpg', 'lake.png': 'lake.jpg',
-  'metropolis.png': 'metropolis.jpg', 'slum.png': 'slum.jpg', 'wasteland.png': 'wasteland.jpg',
-  'town-night.png': 'town-night.jpg', 'town.png': 'town.jpg', 'volcano.png': 'volcano.jpg',
-  'dojo.png': 'dojo.jpg', 'dragon.png': 'dragon.jpg',
-};
+// ref -> arte: o nome e o mesmo, menos nestas duas. O `dojo.png` e a arena de
+// duelo; quem gera a grade de caca do dojo e o `dojo-cacada.png`.
+const EXCECOES = { 'abismo.png': 'abyss.jpg', 'dojo-cacada.png': 'dojo.jpg' };
+const PARES = Object.fromEntries(readdirSync(refDir)
+  .filter((f) => f.endsWith('.png') && f !== 'dojo.png')
+  .map((f) => [f, EXCECOES[f] ?? f.replace(/\.png$/, '.jpg')]));
 
 function png(width, height, rgba) {
   const bruto = Buffer.alloc((width * 4 + 1) * height);
@@ -126,6 +109,7 @@ for (const [ref, arte] of Object.entries(PARES)) {
   const LARGURA = COLISAO[chave].bounds.width, ALTURA = COLISAO[chave].bounds.height;
 
   const grid = COLISAO[chave].grid;
+  const CELULA = LARGURA / grid[0].length;
   const spawn = COLISAO[chave].spawnPoint;
   const W = Math.floor(LARGURA / ESCALA_SAIDA), H = Math.floor(ALTURA / ESCALA_SAIDA);
   const saida = Buffer.alloc(W * H * 4);

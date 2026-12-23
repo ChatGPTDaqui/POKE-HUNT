@@ -24,6 +24,7 @@ const path = require('path')
 const jpeg = require('jpeg-js')
 const { decodePng } = require('./lib/png')
 const { encodePng } = require('./lib/png-encode')
+const { lerColisaoPorArte } = require('./lib/colisao-gerada.js')
 
 const RAIZ = path.join(__dirname, '..')
 const DIR_REFS = path.join(RAIZ, 'scripts', 'lava-refs')
@@ -105,12 +106,6 @@ function lerArtesDeBrasa() {
   for (const m of bloco.slice(0, fim).matchAll(/'([^']+)':\s*'brasa'/g)) artes.add(m[1])
   if (artes.size === 0) throw new Error('nenhuma arte com preset brasa — o parser de PRESET_POR_ARTE quebrou')
   return artes
-}
-
-function lerColisao() {
-  const fonte = fs.readFileSync(COLISAO, 'utf8')
-  const inicio = fonte.indexOf('= {', fonte.indexOf('COLISAO_POR_ARTE'))
-  return JSON.parse(fonte.slice(inicio + 2).replace(/;\s*$/, ''))
 }
 
 function nomeBase(arte) {
@@ -200,7 +195,7 @@ function main() {
   const soRelatorio = process.argv.includes('--relatorio')
   const comDebug = process.argv.includes('--debug')
 
-  const colisao = lerColisao()
+  const colisao = lerColisaoPorArte(COLISAO)
   const artesDeBrasa = [...lerArtesDeBrasa()]
   const saida = {}
   const linhas = []
