@@ -57,7 +57,11 @@ export function PvpRankedTab() {
   const restantes = LIMITE_DIARIO - usadas
   const limiteAtingido = restantes <= 0
   const meus = new Map([...team, ...bagPokes].map((p) => [p.uid, p]))
-  const defesaValida = (pvp.defesa?.slots ?? []).map((s) => meus.get(s.pokemonId)).filter((p) => p != null)
+  const validos = (p: pvpRpc.PresetPvp | null) => (p?.slots ?? []).map((s) => meus.get(s.pokemonId)).filter((x) => x != null)
+  // Mesma regra de `atacar_ranqueado`: sem defesa, defende o ataque ativo.
+  const usandoAtaque = validos(pvp.defesa).length === 0
+  const timeQueDefende = usandoAtaque ? pvp.ataque : pvp.defesa
+  const defesaValida = validos(timeQueDefende)
   const defendidas = pvp.defesasRecentes.filter((h) => h.vencedorId === h.convidadoId).length
 
   return (
@@ -91,10 +95,11 @@ export function PvpRankedTab() {
         {!mochilaCarregada ? (
           <p className="text-[.82em] text-menu-muted">Carregando sua defesa…</p>
         ) : defesaValida.length === 0 ? (
-          <p role="note" className="text-[.82em] text-bad">Sua defesa está vazia: você não aparece como alvo até montar e ativar um time de defesa na aba Equipe PvP.</p>
+          <p role="note" className="text-[.82em] text-bad">Monte e ative um time na aba Equipe PvP: sem ele você não ataca nem aparece como alvo.</p>
         ) : (
           <>
-            <div className="mb-[.3em] text-[.82em] text-menu-ink">{pvp.defesa?.nome.trim() || `Time ${pvp.defesa?.posicao}`}</div>
+            <div className="mb-[.3em] text-[.82em] text-menu-ink">{timeQueDefende?.nome.trim() || `Time ${timeQueDefende?.posicao}`}</div>
+            {usandoAtaque && <p role="note" className="mb-[.35em] text-[.78em] text-menu-muted">Sem time de defesa, quem defende você é o seu time de ataque ativo. Monte uma defesa na aba Equipe PvP para escolher outro.</p>}
             <div className="pvp-defesa">
               {defesaValida.map((p) => {
                 const url = spriteUrl(p.speciesId, p.isShiny)
