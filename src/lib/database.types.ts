@@ -462,6 +462,7 @@ export type Database = {
           faixa: number
           id: string
           taxa: number
+          taxa_destronar: number
           tipo: string
         }
         ComputedFields: never
@@ -469,12 +470,14 @@ export type Database = {
           faixa: number
           id: string
           taxa: number
+          taxa_destronar: number
           tipo: string
         }
         Update: {
           faixa?: number
           id?: string
           taxa?: number
+          taxa_destronar?: number
           tipo?: string
         }
         Relationships: []
@@ -3581,6 +3584,10 @@ export type Database = {
         Args: { p_equipe: Json; p_tipo: string }
         Returns: string
       }
+      _motivo_de_nivel_no_ginasio: {
+        Args: { p_equipe: Json; p_nivel: number }
+        Returns: string
+      }
       _mult_natureza: {
         Args: { p_nature: string; p_stat: string }
         Returns: number
@@ -3990,7 +3997,12 @@ export type Database = {
       definir_titulo: { Args: { p_conquista: string }; Returns: Json }
       definir_vitrine: { Args: { p_conquistas: string[] }; Returns: Json }
       desafiar_ginasio: {
-        Args: { p_ginasio: string; p_slots?: Json; p_tipo: string }
+        Args: {
+          p_ginasio: string
+          p_slots?: Json
+          p_taxa?: number
+          p_tipo: string
+        }
         Returns: Json
       }
       desbloquear_hunt: { Args: { p_map_id: string }; Returns: Json }
@@ -4514,6 +4526,10 @@ export type Database = {
         }
       }
       top_da_liga_pvp: { Args: Record<PropertyKey, never>; Returns: Json }
+      trocar_natureza: {
+        Args: { p_custo: number; p_natureza: string; p_poke_id: string }
+        Returns: Json
+      }
       usar_item: { Args: { p_item_id: string }; Returns: Json }
       vender_item: {
         Args: { p_item_id: string; p_qtd?: number }
@@ -5121,6 +5137,7 @@ export type Database = {
           faixa: number
           id: string
           taxa: number
+          taxa_destronar: number
           tipo: string
         }
         ComputedFields: never
@@ -5128,12 +5145,14 @@ export type Database = {
           faixa: number
           id: string
           taxa: number
+          taxa_destronar: number
           tipo: string
         }
         Update: {
           faixa?: number
           id?: string
           taxa?: number
+          taxa_destronar?: number
           tipo?: string
         }
         Relationships: []
@@ -8240,6 +8259,10 @@ export type Database = {
         Args: { p_equipe: Json; p_tipo: string }
         Returns: string
       }
+      _motivo_de_nivel_no_ginasio: {
+        Args: { p_equipe: Json; p_nivel: number }
+        Returns: string
+      }
       _mult_natureza: {
         Args: { p_nature: string; p_stat: string }
         Returns: number
@@ -8649,7 +8672,12 @@ export type Database = {
       definir_titulo: { Args: { p_conquista: string }; Returns: Json }
       definir_vitrine: { Args: { p_conquistas: string[] }; Returns: Json }
       desafiar_ginasio: {
-        Args: { p_ginasio: string; p_slots?: Json; p_tipo: string }
+        Args: {
+          p_ginasio: string
+          p_slots?: Json
+          p_taxa?: number
+          p_tipo: string
+        }
         Returns: Json
       }
       desbloquear_hunt: { Args: { p_map_id: string }; Returns: Json }
@@ -9173,6 +9201,10 @@ export type Database = {
         }
       }
       top_da_liga_pvp: { Args: Record<PropertyKey, never>; Returns: Json }
+      trocar_natureza: {
+        Args: { p_custo: number; p_natureza: string; p_poke_id: string }
+        Returns: Json
+      }
       usar_item: { Args: { p_item_id: string }; Returns: Json }
       vender_item: {
         Args: { p_item_id: string; p_qtd?: number }
