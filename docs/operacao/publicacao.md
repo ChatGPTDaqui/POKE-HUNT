@@ -29,6 +29,11 @@ independentemente da versão das patch notes. A espera por propagação tem limi
    produção do Cloudflare (o check "Cloudflare Pages" no commit pode ser o da branch de sync,
    mesmo sha); `--retry` refaz o último se falhou (ex.: `clone_repo/failure`, infra deles).
 
+Durante a propagação o Pages pode responder `/build/*.js` com o `index.html`, e o cache
+eterno guarda isso no navegador (tela branca, 23/12/2026). O script `recuperar-build` do
+`index.html` baixa de novo e recarrega; não o remova nem o mova para um arquivo com cache.
+Tela branca sem erro no console: compare o tipo e o tamanho do JS no próprio navegador.
+
 ## Ambientes e ferramentas
 
 Servidor: jogo-dev (dev), jogo (public). Cliente: dev.poke-hunt-euj.pages.dev (projeto Pages

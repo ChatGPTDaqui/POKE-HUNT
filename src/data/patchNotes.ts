@@ -22,6 +22,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       'Reflect, Protect, Substitute, Leech Seed, Taunt, Perish Song e dezenas de outros golpes ganharam um sinal que fica até o efeito acabar. Nos últimos turnos, ele pisca.',
       'Toda habilidade tem um sinal próprio: as passivas aparecem de tempos em tempos, e as que se ativam na luta, como Blaze e Swift Swim, ficam acesas enquanto valem.',
       'Trick Room, terrenos e armadilhas como Spikes e Stealth Rock ficam desenhados no chão.',
+      'Corrigida a tela em branco que podia aparecer ao abrir o jogo logo depois de uma atualização. Se ela apareceu para você, basta abrir o jogo de novo.',
     ],
   },
   {
