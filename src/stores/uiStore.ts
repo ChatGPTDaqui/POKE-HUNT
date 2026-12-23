@@ -50,6 +50,8 @@ export type ScreenName =
   // Janela Missoes (18/10/2026). 'tasks', 'especialidades', 'conquistas' e
   // 'bestiario' continuam aceitos e viram ABA dela (ver `openScreen`).
   | 'missoes' | 'patch'
+  // Melissa, no Hospital (23/12/2026): so abre pelo NPC ou pela ficha da Menta.
+  | 'herbalista'
 
 // Reexportado do toastStore em vez de redeclarado: as duas listas ja
 // divergiram uma vez (a aba "Mundo" mudou de dono e esta copia continuaria

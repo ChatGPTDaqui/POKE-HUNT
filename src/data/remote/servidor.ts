@@ -268,8 +268,14 @@ export interface RespostaFlush extends RespostaComEstado {
 // mesma arena (engine/arena.ts) com os snapshots da sessao e luta ao vivo.
 export interface RespostaResolverGinasio {
   resultado: 'vitoria' | 'derrota' | 'empate'
+  /** So tempo de luta, em ticks de 1/60 s. */
   ticks: number | null
   insigniaNova?: boolean
+  /** Destronar: passou na frente da disputa, e a marca que valia antes desta luta. */
+  naFrente?: boolean
+  melhorAntes?: number | null
+  melhorAntesDe?: string | null
+  mandatoAte?: string | null
   jaResolvido?: boolean
 }
 

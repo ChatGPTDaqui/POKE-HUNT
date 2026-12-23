@@ -102,7 +102,7 @@ describe('subirNivelEspecialidade', () => {
     // custo impossivel de satisfazer pela propria API.
     for (const tipo of ESPECIALIDADE_TYPES) {
       const gameState = estadoLimpo()
-      gameState.addGold(10_000_000)
+      gameState.addGold(100_000_000)
       gameState.addItem(stoneItemId(tipo), 100_000)
       for (const trilha of ['dano', 'defesa'] as const) {
         for (let n = 0; n < ESPECIALIDADE_NIVEL_MAX; n++) {

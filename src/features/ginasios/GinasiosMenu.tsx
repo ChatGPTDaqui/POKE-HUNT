@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Check, Crown, Medal, Trophy, Users } from '@phosphor-icons/react'
 import {
-  DESAFIOS_POR_DIA, FAIXAS_DE_GINASIO, equipeDoGinasio, partesDoGinasio,
+  DESAFIOS_POR_DIA, FAIXAS_DE_GINASIO, equipeDoGinasio, partesDoGinasio, taxaDoDuelo, tempoDeLuta,
   type TipoDeDuelo,
 } from '@/data/ginasios'
 import type { ElementType } from '@/data/generated/types'
@@ -47,8 +47,6 @@ function tempoRestante(iso: string): string {
 /** Insignia nova: a tela de Ginasios reabre depois da arena e comemora. */
 const useComemoracao = create<{ id: string | null }>(() => ({ id: null }))
 export const comemorarInsignia = (id: string) => useComemoracao.setState({ id })
-
-const segundosDeLuta = (ticks: number | null) => (ticks == null ? null : Math.round(ticks / 60))
 
 export function GinasiosMenu() {
   const [estado, setEstado] = useState<EstadoDosGinasios | null>(null)
@@ -155,17 +153,17 @@ function DetalheDoGinasio({ g, meuId, desafiosHoje, temInsignia, aoMudar }: {
   const tipo = g.tipo as ElementType
   const souLider = g.liderId != null && g.liderId === meuId
   const semDesafio = desafiosHoje >= DESAFIOS_POR_DIA
-  const semOuro = ouro < g.taxa
+  const taxas = { insignia: taxaDoDuelo(g, 'insignia'), destronar: taxaDoDuelo(g, 'destronar') }
   const rivais = useMemo(() => g.equipe.map((p) => p.species_id), [g.equipe])
 
-  const bloqueio = souLider ? 'Você é o líder deste ginásio.'
+  const bloqueioDoDuelo = (duelo: TipoDeDuelo) => souLider ? 'Você é o líder deste ginásio.'
     : semDesafio ? 'Você já fez os desafios de hoje.'
-      : semOuro ? `Precisa de ${fmt.format(g.taxa)} de ouro.` : null
+      : ouro < taxas[duelo] ? `Precisa de ${fmt.format(taxas[duelo])} de ouro.` : null
 
   async function desafiar(duelo: TipoDeDuelo, slots: SlotDeEquipe[]) {
     setOcupado(true)
     try {
-      const d = await desafiarGinasio(g.id, duelo, slots)
+      const d = await desafiarGinasio(g.id, duelo, slots, taxas[duelo])
       // A taxa ja saiu no servidor: o ouro de la vale antes mesmo da luta resolver.
       useGameStateStore.setState((s) => ({ wallet: { ...s.wallet, gold: Number(d.gold) } }))
       const r = await resolverDesafio(d.desafioId)
@@ -178,12 +176,15 @@ function DetalheDoGinasio({ g, meuId, desafiosHoje, temInsignia, aoMudar }: {
         cenario: tipo,
         rivalId: d.liderId,
         veredito: r.resultado,
+        destronar: duelo === 'destronar' && r.resultado === 'vitoria' && r.ticks != null
+          ? { tipo, faixa: g.faixa, ticks: r.ticks, naFrente: r.naFrente ?? false, melhorAntes: r.melhorAntes ?? null, melhorAntesDe: r.melhorAntesDe ?? null, mandatoAte: r.mandatoAte ?? g.mandatoAte }
+          : null,
         aoSair: () => {
           const msg = r.resultado === 'vitoria'
-            ? (duelo === 'insignia' ? (r.insigniaNova ? `Insígnia ${tipo} (${g.faixa}) conquistada!` : 'Vitória! Você já tinha esta insígnia.')
-              : `Vitória em ${segundosDeLuta(r.ticks)}s! Você está na disputa do próximo mandato.`)
+            ? (r.insigniaNova ? `Insígnia ${tipo} (${g.faixa}) conquistada!` : 'Vitória! Você já tinha esta insígnia.')
             : r.resultado === 'derrota' ? 'Derrota. A taxa não volta.' : 'Empate.'
-          toast(msg, r.resultado === 'vitoria' ? 'success' : 'info')
+          // O destronar vencido ja teve a tela propria dele (CartaoDoDestronar).
+          if (!(duelo === 'destronar' && r.resultado === 'vitoria')) toast(msg, r.resultado === 'vitoria' ? 'success' : 'info')
           if (r.resultado === 'vitoria' && duelo === 'insignia' && r.insigniaNova) comemorarInsignia(g.id)
           const ui = useUiStore.getState()
           ui.setHuntContinent('ginasios')
@@ -201,7 +202,7 @@ function DetalheDoGinasio({ g, meuId, desafiosHoje, temInsignia, aoMudar }: {
   function confirmar(duelo: TipoDeDuelo, slots: SlotDeEquipe[]) {
     useConfirmDialogStore.getState().confirm({
       title: duelo === 'insignia' ? 'Desafiar pela insígnia?' : 'Desafiar para destronar?',
-      message: avisoDaTaxa(g.taxa, g.liderId != null),
+      message: avisoDaTaxa(taxas[duelo], g.liderId != null),
       confirmLabel: 'Desafiar',
       onConfirm: () => void desafiar(duelo, slots),
     })
@@ -222,10 +223,11 @@ function DetalheDoGinasio({ g, meuId, desafiosHoje, temInsignia, aoMudar }: {
       <div className="grid grid-cols-2 gap-[.3em] text-[.8em]">
         <span className="text-menu-muted"><Users className="inline" aria-hidden /> Líder</span>
         <span className="text-right">{g.liderNome}{g.liderId ? '' : ' (NPC)'}</span>
-        <span className="text-menu-muted">Taxa</span><span className="text-right text-gold">{fmt.format(g.taxa)}</span>
+        <span className="text-menu-muted">Taxa da insígnia</span><span className="text-right text-gold">{fmt.format(taxas.insignia)}</span>
+        <span className="text-menu-muted">Taxa para destronar</span><span className="text-right text-gold">{fmt.format(taxas.destronar)}</span>
         <span className="text-menu-muted">Mandato</span><span className="text-right">{tempoRestante(g.mandatoAte)}</span>
         <span className="text-menu-muted">Melhor destronar</span>
-        <span className="text-right">{g.candidatoNome ? `${g.candidatoNome} · ${segundosDeLuta(g.candidatoTicks)}s` : '—'}</span>
+        <span className="text-right">{g.candidatoNome ? `${g.candidatoNome} · ${tempoDeLuta(g.candidatoTicks ?? 0)}` : '—'}</span>
         {souLider && <><span className="text-menu-muted">Ganhos do mandato</span><span className="text-right text-gold">{fmt.format(g.ganhos ?? 0)}</span></>}
       </div>
       <div>
@@ -246,7 +248,7 @@ function DetalheDoGinasio({ g, meuId, desafiosHoje, temInsignia, aoMudar }: {
       <HistoricoDoGinasio ginasioId={g.id} />
       {souLider
         ? <DefesaDoGinasio g={g} aoSalvar={aoMudar} />
-        : <EquipeDoDesafio tipo={tipo} teto={g.faixa} rivais={rivais} bloqueio={bloqueio} ocupado={ocupado} aoDesafiar={confirmar} />}
+        : <EquipeDoDesafio tipo={tipo} teto={g.faixa} rivais={rivais} bloqueios={{ insignia: bloqueioDoDuelo('insignia'), destronar: bloqueioDoDuelo('destronar') }} taxas={taxas} ocupado={ocupado} aoDesafiar={confirmar} />}
     </section>
   )
 }

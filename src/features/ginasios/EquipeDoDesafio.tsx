@@ -6,13 +6,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Medal, Sword } from '@phosphor-icons/react'
 import { MontadorDeEquipe, type SlotDeEquipe } from '@/components/montador/MontadorDeEquipe'
 import { GameButton, SegmentedTabs } from '@/components/game/controls'
-import { MAXIMO_DA_MESMA_ESPECIE, motivoDeEquipeInvalida, TAMANHO_DA_EQUIPE_DE_GINASIO, type TipoDeDuelo } from '@/data/ginasios'
+import { MAXIMO_DA_MESMA_ESPECIE, motivoDeEquipeInvalida, motivoDeNivelInsuficiente, TAMANHO_DA_EQUIPE_DE_GINASIO, type TipoDeDuelo } from '@/data/ginasios'
 import type { ElementType } from '@/data/generated/types'
 import { SPECIES, type PokeInstance } from '@/data/pokes'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useMochilaStore } from '@/stores/mochilaStore'
 import { useSecureStorage } from '@/hooks/useSecureStorage'
 import { forcaNoDuelo, melhorEquipe } from './sugestaoDeEquipe'
+
+const fmt = new Intl.NumberFormat('pt-BR')
 
 const chaveDaEquipe = (duelo: TipoDeDuelo, tipo: ElementType) =>
   duelo === 'insignia' ? 'ginasio:desafio:insignia' : `ginasio:desafio:destronar:${tipo}`
@@ -22,14 +24,15 @@ const temOTipo = (p: PokeInstance, tipo: ElementType) => {
   return Boolean(s && (s.type === tipo || s.type2 === tipo))
 }
 
-export function EquipeDoDesafio({ tipo, teto, rivais, bloqueio, ocupado, aoDesafiar }: {
+export function EquipeDoDesafio({ tipo, teto, rivais, bloqueios, taxas, ocupado, aoDesafiar }: {
   tipo: ElementType
-  /** Nivel maximo da faixa: acima dele o POKE luta com os atributos do teto. */
+  /** Nivel da faixa: teto dos atributos na luta, e minimo de cada POKE pra destronar. */
   teto: number
   /** Especies da equipe do lider, na ordem. */
   rivais: readonly string[]
-  /** Motivo de fora da equipe (lider, limite do dia, ouro); null = livre. */
-  bloqueio: string | null
+  /** Motivo de fora da equipe por duelo (lider, limite do dia, ouro); null = livre. */
+  bloqueios: Record<TipoDeDuelo, string | null>
+  taxas: Record<TipoDeDuelo, number>
   ocupado: boolean
   aoDesafiar: (duelo: TipoDeDuelo, slots: SlotDeEquipe[]) => void
 }) {
@@ -47,7 +50,7 @@ export function EquipeDoDesafio({ tipo, teto, rivais, bloqueio, ocupado, aoDesaf
     for (const p of [...team, ...bagPokes]) if (SPECIES[p.speciesId]) mapa.set(p.uid, p)
     return mapa
   }, [team, bagPokes])
-  const serve = (p: PokeInstance) => duelo === 'insignia' || temOTipo(p, tipo)
+  const serve = (p: PokeInstance) => duelo === 'insignia' || (p.level >= teto && temOTipo(p, tipo))
 
   // Equipe inicial: a ultima usada neste duelo (so o que ainda e seu e serve),
   // senao a equipe de caca atual.
@@ -58,15 +61,16 @@ export function EquipeDoDesafio({ tipo, teto, rivais, bloqueio, ocupado, aoDesaf
     return team.filter(serve).slice(0, TAMANHO_DA_EQUIPE_DE_GINASIO)
       .map((p) => ({ pokemonId: p.uid, golpes: [], rotacao: false }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [duelo, tipo, getItem, candidatos.size])
+  }, [duelo, tipo, teto, getItem, candidatos.size])
   const [slots, setSlots] = useState<SlotDeEquipe[]>(inicial)
   useEffect(() => { setSlots(inicial) }, [inicial])
 
   const especies = slots.map((s) => candidatos.get(s.pokemonId)?.speciesId).filter((id): id is string => !!id)
   const faltam = TAMANHO_DA_EQUIPE_DE_GINASIO - especies.length
-  const motivo = bloqueio ?? (faltam > 0
-    ? `Faltam ${faltam} POKE${faltam > 1 ? 's' : ''}${duelo === 'destronar' ? ` ${tipo}` : ''} na equipe.`
-    : motivoDeEquipeInvalida(especies, duelo === 'destronar' ? tipo : null))
+  const motivo = bloqueios[duelo] ?? (faltam > 0
+    ? `${faltam > 1 ? 'Faltam' : 'Falta'} ${faltam} POKE${faltam > 1 ? 's' : ''}${duelo === 'destronar' ? ` ${tipo} no nível ${teto} ou acima` : ' na equipe'}.`
+    : (duelo === 'destronar' ? motivoDeNivelInsuficiente(slots.map((s) => candidatos.get(s.pokemonId)?.level ?? 0), teto) : null)
+      ?? motivoDeEquipeInvalida(especies, duelo === 'destronar' ? tipo : null))
 
   const forca = useCallback((p: PokeInstance) => forcaNoDuelo(p, teto, rivais), [teto, rivais])
 
@@ -85,7 +89,7 @@ export function EquipeDoDesafio({ tipo, teto, rivais, bloqueio, ocupado, aoDesaf
       <p className="text-[.75em] text-menu-muted">
         {duelo === 'insignia'
           ? 'Qualquer equipe de 6. Vencendo, a insígnia é sua.'
-          : `Só POKEs ${tipo}. No fim do mandato, assume quem venceu no menor tempo — e defende com esta equipe.`}
+          : `6 POKEs ${tipo}, todos no nível ${teto} ou acima. No fim do mandato, assume quem venceu no menor tempo de luta e defende com esta equipe.`}
       </p>
 
       <MontadorDeEquipe
@@ -97,16 +101,17 @@ export function EquipeDoDesafio({ tipo, teto, rivais, bloqueio, ocupado, aoDesaf
         maxPorEspecie={MAXIMO_DA_MESMA_ESPECIE}
         desabilitado={ocupado}
         carregandoCandidatos={!mochilaCarregada}
-        filtro={duelo === 'destronar' ? (p) => temOTipo(p, tipo) : undefined}
+        filtro={serve}
         rivais={rivais}
         forca={forca}
         sugerir={() => melhorEquipe([...candidatos.values()].filter(serve), teto, rivais)
           .map((p) => ({ pokemonId: p.uid, golpes: [], rotacao: false }))}
-        textoDoFiltro={duelo === 'destronar' ? `Só POKEs do tipo ${tipo}. Máximo de 2 da mesma espécie.` : 'Máximo de 2 da mesma espécie.'}
+        textoDoFiltro={duelo === 'destronar' ? `Só POKEs ${tipo} no nível ${teto} ou acima. Máximo de 2 da mesma espécie.` : 'Máximo de 2 da mesma espécie.'}
       />
 
       <GameButton variant="primary" disabled={ocupado || motivo != null} carregando={ocupado} onClick={() => aoDesafiar(duelo, slots)}>
         {duelo === 'insignia' ? <Medal aria-hidden /> : <Sword aria-hidden />} {duelo === 'insignia' ? 'Desafiar pela insígnia' : 'Desafiar para destronar'}
+        <span className="text-gold">{fmt.format(taxas[duelo])}</span>
       </GameButton>
       {motivo && <span className="text-[.72em] text-menu-muted">{motivo}</span>}
     </section>

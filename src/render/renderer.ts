@@ -25,7 +25,8 @@ import { iniciarQuadroDeVfx } from './vfx/orcamento'
 import { novoQuadroDoPixelizador } from './vfx/pixelizador'
 import { desenharMoedasNoChao } from './vooDeRecompensa'
 import { desenharItensNoChao } from './itemNoChao'
-import { ALTURA_DO_BONECO, DURACAO_DO_ARREMESSO, TreinadorEmCampo, lugarNoDuelo } from './treinadorEmCampo'
+import { directionRowFromFacing } from '@/engine/systems/animationSystem'
+import { ALTURA_DO_BONECO, DURACAO_DO_ARREMESSO, TreinadorEmCampo, lugarNoDuelo, poseDoTreinador } from './treinadorEmCampo'
 import { Passeio } from './passeio'
 import { Exploracao } from './exploracao'
 import { bloqueadoNoHospital } from '@/data/chaoDoHospital'
@@ -33,6 +34,8 @@ import { itemIconUrl } from '@/data/sprites'
 import { colisaoDaArenaDeDuelo } from '@/data/arenasDeDuelo'
 import { enquadrarDuelo, type AreaCoberta } from './cameraDoDuelo'
 import { LuzDeSurgimento } from './luzDeSurgimento'
+import { CorposDoDuelo } from './corposDoDuelo'
+import { FalaDoTreinador } from './falaDoTreinador'
 import { corpoPreparando, desenharGolpesAtrasados, desenharPreparo } from './preparoDoGolpe'
 import { EfeitosPersistentes, type Camada } from './persistentes'
 import { desenharCura, desenharCuraNoCentro, DURACAO_CURA_CENTRO_MS } from './cura'
@@ -132,6 +135,9 @@ export class Renderer {
   /** O corpo dos POKEs em batalha (encenacao.ts), so desenho. */
   private readonly encenacao = new Encenacao()
   private ultimoQuadroDaCena = 0
+  /** Duelo: derrotados em coluna na lateral, e o balao de ordem dos treinadores. */
+  private readonly corpos = new CorposDoDuelo()
+  private readonly fala = new FalaDoTreinador()
   /** O que a HUD cobre no duelo, em px de canvas. O GameCanvas mede e escreve. */
   areaCoberta: AreaCoberta = { topo: 0, base: 0 }
   /** So no duelo de treinadores: a camera fixa, o zoom do jogador por cima dela e o zoom da hunt guardado. */
@@ -266,6 +272,15 @@ export class Renderer {
    * Errar por 5px nao devolve nada na tela, o que le como botao quebrado.
    */
   hospitalClickOnNurse(x: number, y: number, folga = 0): boolean {
+    return this._noAlvoDoHospital(CENA_HOSPITAL.alvo, x, y, folga)
+  }
+
+  /** O mesmo pra herbalista (Melissa). */
+  hospitalClickOnHerbalista(x: number, y: number, folga = 0): boolean {
+    return this._noAlvoDoHospital(CENA_HOSPITAL.herbalista.alvo, x, y, folga)
+  }
+
+  private _noAlvoDoHospital(a: { x1: number; y1: number; x2: number; y2: number }, x: number, y: number, folga: number): boolean {
     const { escala, ox, oy } = this._hospitalLayout()
     if (!(escala > 0)) return false
     const largura = CENA_HOSPITAL.largura * escala
@@ -276,7 +291,6 @@ export class Renderer {
     // mantem a area de toque constante na TELA, e nao proporcional ao zoom.
     const fgx = folga / largura
     const fgy = folga / altura
-    const a = CENA_HOSPITAL.alvo
     return fx >= a.x1 - fgx && fx <= a.x2 + fgx && fy >= a.y1 - fgy && fy <= a.y2 + fgy
   }
 
@@ -285,7 +299,7 @@ export class Renderer {
     this.curaNoCentro = equipe > 0 ? { inicio: performance.now(), equipe: Math.min(6, equipe) } : null
   }
 
-  renderHospital(playerEntity: WorldEntity | null, nurseHovered = false): void {
+  renderHospital(playerEntity: WorldEntity | null, emFoco: 'enfermeira' | 'herbalista' | null = null): void {
     const ctx = this.ctx
     this.clear()
     this._enquadrarDuelo(null)
@@ -312,9 +326,11 @@ export class Renderer {
 
     if (fundo) ctx.drawImage(fundo, 0, 0, CENA_HOSPITAL.largura, CENA_HOSPITAL.altura)
     this._drawDestino(ctx, agora, this.passeio.destino, CENA_HOSPITAL.alturaTreinador)
+    this._drawHerbalista(ctx, agora)
     this._drawHospitalTrainer(ctx, escala, andou, dt)
     this._drawHospitalHeal(ctx, playerEntity)
-    this._drawHealLabel(ctx, nurseHovered)
+    this._drawRotuloDoHospital(ctx, 'Curar', CENA_HOSPITAL.rotulo, emFoco === 'enfermeira')
+    this._drawRotuloDoHospital(ctx, 'Natureza', CENA_HOSPITAL.herbalista.rotulo, emFoco === 'herbalista')
 
     ctx.restore()
   }
@@ -357,13 +373,36 @@ export class Renderer {
     this.treinador.desenhar(ctx, CENA_HOSPITAL.alturaTreinador, ESCALA_ROTULO_HOSPITAL / escala)
   }
 
-  // "Curar" acima da cabeca da enfermeira. E o unico aviso de que ela e
+  /** Melissa: parada de frente, respira como o treinador e olha pra ele quando chega perto. */
+  private _drawHerbalista(ctx: CanvasRenderingContext2D, agora: number): void {
+    const { imagem, pe, alturaDoCorpo, quadro: q } = CENA_HOSPITAL.herbalista
+    const folha = readyImage(imagem)
+    if (!folha) return
+    const x = pe.x * CENA_HOSPITAL.largura, y = pe.y * CENA_HOSPITAL.altura
+    const { pos } = this.passeio
+    const olhar = { x: pos.x - x, y: pos.y - y }
+    const linha = directionRowFromFacing(Math.hypot(olhar.x, olhar.y) < 260 ? olhar : { x: 0, y: 1 })
+    const pose = poseDoTreinador('Idle', this.movimentoReduzido ? 0 : agora / 1000, 0, null)
+    const k = alturaDoCorpo / q.corpo
+    ctx.save()
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)'
+    ctx.beginPath()
+    ctx.ellipse(x, y, 35, 12, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
+    ctx.translate(x, y)
+    ctx.scale(pose.sx, pose.sy)
+    ctx.drawImage(folha, 0, linha * q.altura, q.largura, q.altura, -q.peX * k, -q.peY * k, q.largura * k, q.altura * k)
+    ctx.restore()
+  }
+
+  // Rotulo acima da cabeca de quem atende. E o unico aviso de que ela e
   // clicavel, entao vem numa pilula com contorno em vez de texto solto: o
   // balcao atras e cheio de detalhe e texto puro se perderia nele.
-  private _drawHealLabel(ctx: CanvasRenderingContext2D, hovered: boolean): void {
-    const x = CENA_HOSPITAL.rotulo.x * CENA_HOSPITAL.largura
-    const y = CENA_HOSPITAL.rotulo.y * CENA_HOSPITAL.altura
-    const texto = 'Curar'
+  private _drawRotuloDoHospital(ctx: CanvasRenderingContext2D, texto: string, onde: ScreenPoint, hovered: boolean): void {
+    const x = onde.x * CENA_HOSPITAL.largura
+    const y = onde.y * CENA_HOSPITAL.altura
 
     ctx.save()
     ctx.font = 'bold 26px "Poke Digitos", "Pixelify Sans", monospace'
@@ -424,7 +463,16 @@ export class Renderer {
       ? { meu: arena.meuSpawn, dele: arena.rivalSpawn }
       : lugaresDaBolaNoDuelo(mapDef, world.sala)
     const fundo = backgroundParaSala(mapDef, world.sala)
-    this._enquadrarDuelo(arena || mapDef.sequence ? lugaresDoDuelo : null)
+    const dueloDeTreinadores = arena || mapDef.sequence ? lugaresDoDuelo : null
+    this._enquadrarDuelo(dueloDeTreinadores)
+    this.corpos.atualizar(world, dueloDeTreinadores, dtDaCena, (e) => {
+      const c = cena.get(e.id)
+      return { x: c?.dx ?? 0, y: c?.dy ?? 0 }
+    }, this.movimentoReduzido)
+    if (dueloDeTreinadores) this.fala.atualizar(world, dtDaCena)
+    else this.fala.calar()
+    // Quem ja foi pra coluna sai de todas as passadas de corpo do campo.
+    const inimigos = world.enemies.filter((e) => !this.corpos.saiu(e))
     if (lugaresDoDuelo) this.exploracao.cancelar()
     else {
       const { width: largura, height: altura } = mapDef.bounds
@@ -507,13 +555,14 @@ export class Renderer {
       const c = corpoNoQuadro(jogadorVivo)
       this.persistentes.desenharCampo(ctx, world, { x: c.x, y: c.pe })
     }
-    for (const e of emCena) if (!e.nascendo) desenharChaoDaBatalha(ctx, e, this.movimentoReduzido)
+    for (const e of emCena) if (!e.nascendo && !this.corpos.saiu(e)) desenharChaoDaBatalha(ctx, e, this.movimentoReduzido)
     // Ouro e XP do abate caidos no chao (08/10): tambem sao CHAO, e quem anda
     // por cima deles os cobre. Sobem pra carteira 2 s depois, na camada de VFX.
     desenharMoedasNoChao(ctx)
     // Itens do abate (11/10): mesmo chao, depois das moedas pra o item ficar por cima delas.
     desenharItensNoChao(ctx)
     this._drawDestino(ctx, agora, this.exploracao.destino, ALTURA_DO_BONECO)
+    for (const corpo of this.corpos.naColuna()) drawEntity(ctx, corpo)
 
     // PH-236: tipo do protetor (Guardian/Lord) vem da sala, nao da entidade
     // — `entity.isProtetor` so marca QUE e protetor. Resolvido uma vez por
@@ -592,7 +641,7 @@ export class Renderer {
       ctx.restore()
     }
     const vestir = (e: WorldEntity, camada: Camada) => this.persistentes.desenhar(ctx, e, corpoNoQuadro(e), camada)
-    for (const enemy of world.enemies) {
+    for (const enemy of inimigos) {
       if (enemy.nascendo) continue
       this.luzDeSurgimento.desenhar(ctx, enemy, agoraDaLuz, this.movimentoReduzido)
       // Surgimento: o corpo cresce do chao (pe parado) e ganha opacidade.
@@ -646,9 +695,12 @@ export class Renderer {
       drawHpBar(ctx, jogadorVivo)
       drawNameLevelTag(ctx, jogadorVivo)
     }
-    // POKE do jogador DESMAIADO: o corpo sai de campo, mas a barra fica no
-    // lugar dele, escoando ate zero com o selo "KO".
-    if (world.player && world.player.fainted && !world.player.nascendo) drawHpBar(ctx, world.player)
+    // POKE do jogador DESMAIADO: na hunt o corpo sai de campo, mas a barra fica
+    // no lugar dele, escoando ate zero com o selo "KO". No duelo de treinadores
+    // ele cai em campo como o do rival, e os dois vao pra coluna.
+    const meuCaido = this.corpos.meuCaido(world.player)
+    if (meuCaido) drawEntity(ctx, world.player!)
+    if (world.player && world.player.fainted && !world.player.nascendo && !this.corpos.saiu(world.player)) drawHpBar(ctx, world.player)
     if (peDoTreinadorAgora && !treinadorAtras) this.treinador.desenhar(ctx)
 
     // Segunda passada de layout do texto flutuante (PH-189): a raia que o motor
@@ -667,12 +719,12 @@ export class Renderer {
     // Os golpes são a exceção: ficam depois dela e recebem uma segunda passada
     // a 40% (ALFA_DO_CORPO_POR_CIMA). Não reduzimos a opacidade de todos os Pokémon quando um golpe
     // qualquer está ativo; a composição só revela o corpo onde há sobreposição.
-    for (const enemy of world.enemies) {
+    for (const enemy of inimigos) {
       if (!enemy.nascendo) desenharCorpo(enemy, () => drawCorpoPorCima(ctx, enemy, 1))
     }
     if (jogadorVivo) noPulo(() => drawCorpoPorCima(ctx, jogadorVivo, 1))
     // A metade da frente vem DEPOIS da passada opaca, senao o corpo a apagaria.
-    for (const enemy of world.enemies) {
+    for (const enemy of inimigos) {
       if (!enemy.nascendo) desenharCorpo(enemy, () => vestir(enemy, 'frente'))
     }
     if (jogadorVivo) noPulo(() => vestir(jogadorVivo, 'frente'))
@@ -686,7 +738,7 @@ export class Renderer {
     const alvoComFileira = idDoAlvo ? world.enemies.find((e) => e.id === idDoAlvo && !e.nascendo && e.poke.hp > 0) : undefined
     if (alvoComFileira) desenharFileiraSobABarra(ctx, alvoComFileira, this.persistentes.contexto(alvoComFileira))
     if (jogadorVivo) desenharFileiraSobABarra(ctx, jogadorVivo, this.persistentes.contexto(jogadorVivo))
-    for (const e of jogadorVivo ? [...world.enemies, jogadorVivo] : world.enemies) desenharPreparo(ctx, e, this.movimentoReduzido)
+    for (const e of jogadorVivo ? [...inimigos, jogadorVivo] : inimigos) desenharPreparo(ctx, e, this.movimentoReduzido)
     if (!this.movimentoReduzido) for (const e of emCena) if (!e.nascendo) desenharEnergia(ctx, e, cena.get(e.id))
     desenharGolpesAtrasados(ctx, world, this.movimentoReduzido)
     let temGolpe = false
@@ -696,17 +748,20 @@ export class Renderer {
       drawEffect(ctx, effect, world, desviosDeTexto)
     }
     if (temGolpe) {
-      for (const enemy of world.enemies) {
+      for (const enemy of inimigos) {
         if (!enemy.nascendo) desenharCorpo(enemy, () => drawCorpoPorCima(ctx, enemy))
       }
       if (jogadorVivo) noPulo(() => drawCorpoPorCima(ctx, jogadorVivo))
     }
 
     // Cura é feedback local, leve e desenhado uma única vez após os corpos.
-    for (const enemy of world.enemies) {
+    for (const enemy of inimigos) {
       if (!enemy.nascendo) drawCuraDaEntidade(ctx, enemy, this.movimentoReduzido)
     }
     if (jogadorVivo) drawCuraDaEntidade(ctx, jogadorVivo, this.movimentoReduzido)
+
+    // A ordem do treinador fica por cima da luta: e texto, e dura pouco.
+    this.fala.desenhar(ctx, this.treinador.pe, arena ? this.treinadorRival.pe : null, this.movimentoReduzido)
 
     // Clima na FRENTE de tudo (PH-141): a passagem rasante, o filtro de cor, a
     // vinheta e o relampago. Depois dos efeitos de golpe de proposito — o

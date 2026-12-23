@@ -116,7 +116,7 @@ export function GameCanvas() {
     // rAF de desenho) e nao no React: mudaria muitas vezes por segundo durante
     // um movimento de mouse, e re-renderizar a arvore por causa de um brilho
     // no canvas nao paga.
-    let enfermeiraEmFoco = false
+    let emFoco: 'enfermeira' | 'herbalista' | null = null
 
     // Folga da area de toque da enfermeira, em px de CANVAS. Zero no mouse (o
     // cursor e preciso e o `pointer` ja avisa onde clicar); no dedo, 14px de
@@ -147,22 +147,23 @@ export function GameCanvas() {
         return
       }
       if (renderer.hospitalClickOnNurse(x, y, folgaDoAlvo())) controller.healTeam()
+      else if (renderer.hospitalClickOnHerbalista(x, y, folgaDoAlvo())) useUiStore.getState().openScreen('herbalista')
       else if (!toqueFechouPainel) renderer.hospitalAndarAte(x, y)
     }
 
     function handleMouseMove(event: MouseEvent) {
       if (useWorldStore.getState().mapDef) {
         canvas!.style.cursor = 'var(--cursor-normal)'
-        enfermeiraEmFoco = false
+        emFoco = null
         return
       }
       const { x, y } = canvasPointFromEvent(event)
-      enfermeiraEmFoco = renderer.hospitalClickOnNurse(x, y)
-      canvas!.style.cursor = enfermeiraEmFoco ? 'var(--cursor-clicavel)' : 'var(--cursor-normal)'
+      emFoco = renderer.hospitalClickOnNurse(x, y) ? 'enfermeira' : renderer.hospitalClickOnHerbalista(x, y) ? 'herbalista' : null
+      canvas!.style.cursor = emFoco ? 'var(--cursor-clicavel)' : 'var(--cursor-normal)'
     }
 
     function handleMouseLeave() {
-      enfermeiraEmFoco = false
+      emFoco = null
       canvas!.style.cursor = 'var(--cursor-normal)'
     }
 
@@ -235,7 +236,7 @@ export function GameCanvas() {
         renderer.treinadorRival.skin = skinDe(skins.porUsuario, rivalId)
       }
       if (world.mapDef) renderer.renderMap(world.mapDef, world)
-      else renderer.renderHospital(world.player, enfermeiraEmFoco)
+      else renderer.renderHospital(world.player, emFoco)
 
       // Recompensa de abate -> voo ate a carteira (PH-191). Le os `rewardText`
       // que o motor ja empurra no `WorldState` e converte os NOVOS em voo; o

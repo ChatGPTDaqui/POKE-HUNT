@@ -57,19 +57,28 @@ describe('treinador no Hospital', () => {
     const player = buildHospitalWorld(createPokeInstance(createRng(1), 'squirtle', 10), { x: 10, y: 20 }).player!
     Object.freeze(player)
     renderer.treinador.nome = 'Vinny'
-    renderer.renderHospital(player, true)
+    renderer.renderHospital(player, 'enfermeira')
     expect([player.x, player.y]).toEqual([10, 20])
     expect(drawEntity).not.toHaveBeenCalled()
     expect(drawHpBar).not.toHaveBeenCalled()
     expect(drawNameLevelTag).not.toHaveBeenCalled()
     expect(ctx.drawImage).toHaveBeenCalledOnce()
-    expect(ctx.fillText.mock.calls.map(c => c[0])).toEqual(['Vinny', 'Curar'])
+    expect(ctx.fillText.mock.calls.map(c => c[0])).toEqual(['Vinny', 'Curar', 'Natureza'])
     const escala = Math.max(width / CENA_HOSPITAL.largura, height / CENA_HOSPITAL.altura) * ZOOM_DA_CENA
     expect(ctx.scale).toHaveBeenCalledWith(1.5 / escala, 1.5 / escala)
     const x = (width - CENA_HOSPITAL.largura * escala) / 2 + CENA_HOSPITAL.enfermeira.x * CENA_HOSPITAL.largura * escala
     const y = (height - CENA_HOSPITAL.altura * escala) / 2 + CENA_HOSPITAL.enfermeira.y * CENA_HOSPITAL.altura * escala
     expect(renderer.hospitalClickOnNurse(x, y)).toBe(true)
     expect(renderer.hospitalClickOnNurse(0, 0)).toBe(false)
+    // Melissa inteira na tela logo na entrada, e o alvo dela nao pega o da enfermeira.
+    const { alvo } = CENA_HOSPITAL.herbalista
+    const m = renderer['_hospitalParaTela']((alvo.x1 + alvo.x2) / 2, (alvo.y1 + alvo.y2) / 2)
+    const canto = renderer['_hospitalParaTela'](alvo.x1, alvo.y2)
+    expect(canto.x).toBeGreaterThan(0)
+    expect(canto.y).toBeLessThan(height)
+    expect(renderer.hospitalClickOnHerbalista(m.x, m.y)).toBe(true)
+    expect(renderer.hospitalClickOnNurse(m.x, m.y, 14)).toBe(false)
+    expect(renderer.hospitalClickOnHerbalista(x, y, 14)).toBe(false)
   })
 
   it.each(SKINS_DO_TREINADOR)('usa a skin $id nativa, olhando para frente, mesmo sem Pokémon', skin => {

@@ -93,6 +93,7 @@ export function preloadArteDeCena(url: string | null | undefined): Promise<void>
  * jogador volta da hunt a imagem ja tem que estar quente.
  */
 export function preloadHospital(): Promise<void> {
+  void primeImage(CENA_HOSPITAL.herbalista.imagem)
   return primeImage(CENA_HOSPITAL.imagem)
 }
 

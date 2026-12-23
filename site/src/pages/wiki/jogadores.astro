@@ -28,13 +28,14 @@ const { lang = 'pt' } = Astro.props
     <ul class="rules">
       <li>São <b>{DISPUTAS.tipos} tipos</b> em <b>{DISPUTAS.ligas.length} ligas</b>. Você desafia com {DISPUTAS.equipe} POKEs, no máximo {DISPUTAS.mesmaEspecie} da mesma espécie, e a luta é automática.</li>
       <li><b>Duelo pela insígnia:</b> vença a equipe do ginásio. <b>Duelo para destronar:</b> vença a do líder e tome o lugar dele.</li>
+      <li>Para destronar, os {DISPUTAS.equipe} POKEs precisam ser do tipo do ginásio e estar no nível dele ou acima. Assume quem vencer no menor tempo de luta; a troca de POKE não conta.</li>
       <li>São {DISPUTAS.desafiosPorDia} desafios por dia. A taxa não volta; quem perde para um líder jogador deixa {DISPUTAS.repasse}% dela para ele.</li>
       <li>O mandato de líder dura até {DISPUTAS.mandato} dias, e os POKEs da defesa ficam trancados enquanto isso.</li>
     </ul>
     <div class="tbl-wrap">
       <table class="tbl num">
-        <thead><tr><th>Liga</th><th>Nível</th><th>Taxa</th></tr></thead>
-        <tbody>{DISPUTAS.ligas.map((l) => <tr><td><b>{l.liga}</b></td><td>Lv {l.nivel}</td><td>{fmt.format(l.taxa)}</td></tr>)}</tbody>
+        <thead><tr><th>Liga</th><th>Nível</th><th>Insígnia</th><th>Destronar</th></tr></thead>
+        <tbody>{DISPUTAS.ligas.map((l) => <tr><td><b>{l.liga}</b></td><td>Lv {l.nivel}</td><td>{fmt.format(l.taxa)}</td><td>{fmt.format(l.taxaDestronar)}</td></tr>)}</tbody>
       </table>
     </div>
   </section>

@@ -6,7 +6,7 @@
 // banco, nunca de `.length`. O cartao de anuncio individual mora em
 // CartaoDeAnuncio.tsx e aparece na pagina do grupo.
 import { CampoNumerico } from '@/components/game/CampoNumerico'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Coin, Diamond, Gavel, MagnifyingGlass, Sliders } from '@phosphor-icons/react'
 import * as mercadoRpc from '@/data/remote/mercadoRpc'
@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils'
 import { faixaDaPagina } from '../paginacao'
 import { precoNaMoeda, usePrecoDeReferencia } from '../precoDeReferencia'
 import { useMercadoStore } from '../mercadoStore'
+import { FILTROS_LIMPOS, filtrarVitrine, irParaPagina, useVitrineSalva } from '../vitrineSalva'
 import { Carregando, IconeMoeda } from './shared'
 import { FiltroToggle } from './FiltroToggle'
 import { PaginaDoGrupo, SelosDoGrupo } from './PaginaDoGrupo'
@@ -69,20 +70,11 @@ function CardDoGrupo({ grupo: g, onAbrir }: { grupo: mercadoRpc.GrupoDaVitrine; 
 export function ComprarPokes() {
   const grupoAberto = useMercadoStore((s) => s.grupoAberto)
   const abrirGrupo = useMercadoStore((s) => s.abrirGrupo)
-  const [busca, setBusca] = useState('')
-  // Tres filtros independentes (pedido explicito). Moeda comeca com as duas
-  // ligadas; "Somente Oferta" comeca desligado — ele RESTRINGE, e um filtro
-  // restritivo ligado por padrao esconderia a maioria dos anuncios sem o
-  // jogador ter pedido.
-  const [verGold, setVerGold] = useState(true)
-  const [verDiamante, setVerDiamante] = useState(true)
-  const [somenteOferta, setSomenteOferta] = useState(false)
-  const [shinyOnly, setShinyOnly] = useState(false)
-  const [nivelMin, setNivelMin] = useState(0)
-  const [ivMin, setIvMin] = useState(0)
-  const [raridades, setRaridades] = useState<Set<RarityKey>>(() => new Set(Object.keys(RARITIES) as RarityKey[]))
-  const [ordem, setOrdem] = useState<mercadoRpc.OrdemDaVitrine>('preco')
-  const [pagina, setPagina] = useState(0)
+  // As escolhas valem ate fechar o jogo (vitrineSalva.ts): sair do Mercado ou
+  // abrir um grupo desmonta esta tela.
+  const { busca, verGold, verDiamante, somenteOferta, shinyOnly, nivelMin, ivMin, ordem, pagina } = useVitrineSalva()
+  const raridadesSalvas = useVitrineSalva((s) => s.raridades)
+  const raridades = useMemo(() => new Set<RarityKey>(raridadesSalvas), [raridadesSalvas])
 
   // Filtro do SERVIDOR (PH-99). Montado num `useMemo` porque ele e a
   // `queryKey`: sem isso um objeto novo a cada render invalidaria o cache em
@@ -104,16 +96,6 @@ export function ComprarPokes() {
     soLance: somenteOferta || undefined,
     ordem,
   }), [pagina, busca, verGold, verDiamante, raridades, shinyOnly, nivelMin, ivMin, somenteOferta, ordem])
-
-  // Mudar QUALQUER filtro volta pra primeira pagina. Sem isto, quem estava na
-  // pagina 5 e digita uma busca que devolve 3 resultados ve uma vitrine VAZIA —
-  // e o vazio nao explica que o problema e a pagina, nao o filtro.
-  //
-  // Efeito, e nao um wrapper em cada um dos oito setters: com oito, o proximo
-  // filtro a entrar seria adicionado sem o wrapper e o bug voltaria calado.
-  useEffect(() => {
-    setPagina(0)
-  }, [busca, verGold, verDiamante, raridades, shinyOnly, nivelMin, ivMin, somenteOferta, ordem])
 
   const { data, isLoading } = useQuery({
     // O filtro INTEIRO entra na chave. Sem ele, trocar de pagina ou de
@@ -159,9 +141,10 @@ export function ComprarPokes() {
       <div className="flex flex-wrap items-center gap-[.5em]">
         <span className="mc-busca">
           <MagnifyingGlass aria-hidden />
-          <GameInput placeholder="Buscar espécie..." value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <GameInput placeholder="Buscar espécie..." value={busca} onChange={(e) => filtrarVitrine({ busca: e.target.value })} />
         </span>
-        <GameSelect value={ordem} onChange={(e) => setOrdem(e.target.value as typeof ordem)}>
+        <GameSelect value={ordem} onChange={(e) => filtrarVitrine({ ordem: e.target.value as typeof ordem })}>
+          <option value="raridade">Maior raridade</option>
           <option value="preco">Menor preço</option>
           <option value="anunciados">Mais anunciados</option>
           <option value="recente">Mais recente</option>
@@ -171,13 +154,13 @@ export function ComprarPokes() {
       </div>
 
       <div className="flex flex-wrap items-center gap-[.35em]">
-        <FiltroToggle ativo={verGold} cor="var(--color-gold)" onClick={() => setVerGold((v) => !v)}>
+        <FiltroToggle ativo={verGold} cor="var(--color-gold)" onClick={() => filtrarVitrine({ verGold: !verGold })}>
           <Coin weight="fill" /> Gold
         </FiltroToggle>
-        <FiltroToggle ativo={verDiamante} cor="var(--color-diamond)" onClick={() => setVerDiamante((v) => !v)}>
+        <FiltroToggle ativo={verDiamante} cor="var(--color-diamond)" onClick={() => filtrarVitrine({ verDiamante: !verDiamante })}>
           <Diamond weight="fill" /> Diamante
         </FiltroToggle>
-        <FiltroToggle ativo={somenteOferta} onClick={() => setSomenteOferta((v) => !v)}>
+        <FiltroToggle ativo={somenteOferta} onClick={() => filtrarVitrine({ somenteOferta: !somenteOferta })}>
           <Gavel /> Somente Oferta
         </FiltroToggle>
       </div>
@@ -187,17 +170,17 @@ export function ComprarPokes() {
           Nível min
           <CampoNumerico
             className="w-[4em] text-center" valor={nivelMin}
-            aoMudar={setNivelMin} aoEsvaziar={() => setNivelMin(0)}
+            aoMudar={(v) => filtrarVitrine({ nivelMin: v })} aoEsvaziar={() => filtrarVitrine({ nivelMin: 0 })}
           />
         </label>
         <label className="flex items-center gap-[.3em]">
           IV min %
           <CampoNumerico
             max={100} className="w-[4em] text-center" valor={ivMin}
-            aoMudar={setIvMin} aoEsvaziar={() => setIvMin(0)}
+            aoMudar={(v) => filtrarVitrine({ ivMin: v })} aoEsvaziar={() => filtrarVitrine({ ivMin: 0 })}
           />
         </label>
-        <GameCheck checked={shinyOnly} onChange={setShinyOnly}>Shiny</GameCheck>
+        <GameCheck checked={shinyOnly} onChange={(on) => filtrarVitrine({ shinyOnly: on })}>Shiny</GameCheck>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-[.6em] gap-y-[.3em]">
@@ -205,16 +188,12 @@ export function ComprarPokes() {
           <GameCheck
             key={r.key}
             checked={raridades.has(r.key)}
-            onChange={(on) => setRaridades((prev) => {
-              const next = new Set(prev)
-              if (on) next.add(r.key)
-              else next.delete(r.key)
-              return next
-            })}
+            onChange={(on) => filtrarVitrine({ raridades: on ? [...raridades, r.key] : [...raridades].filter((k) => k !== r.key) })}
           >
             <span style={textoDaCor(r.color)}>{r.label}</span>
           </GameCheck>
         ))}
+        {resumo !== 'tudo' && <GameButton variant="ghost" onClick={() => filtrarVitrine(FILTROS_LIMPOS)}>Limpar filtros</GameButton>}
       </div>
       </div>
       </Recolhivel>
@@ -240,11 +219,11 @@ export function ComprarPokes() {
 
       {paginas > 1 && (
         <div className="mc-paginas">
-          <GameButton variant="ghost" disabled={pagina === 0} onClick={() => setPagina((p) => Math.max(0, p - 1))}>
+          <GameButton variant="ghost" disabled={pagina === 0} onClick={() => irParaPagina(Math.max(0, pagina - 1))}>
             ← Anterior
           </GameButton>
           <span className="text-[.8em] tabular-nums text-menu-muted">{pagina + 1} / {fmt.format(paginas)}</span>
-          <GameButton variant="ghost" disabled={pagina + 1 >= paginas} onClick={() => setPagina((p) => p + 1)}>
+          <GameButton variant="ghost" disabled={pagina + 1 >= paginas} onClick={() => irParaPagina(pagina + 1)}>
             Próxima →
           </GameButton>
         </div>

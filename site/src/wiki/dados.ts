@@ -42,6 +42,7 @@ import { MAX_TEAM_SIZE } from '@/stores/gameStateDefaults'
 import { APARENCIA } from '@/data/clima'
 import { nomeDaTrait } from '@/data/traits'
 import { DESCRICAO_DA_TRAIT, descricaoDaTrait, motivoSemEfeito, traitEstaAtiva } from '@/data/traitInfo'
+import { CHANCE_DA_MENTA, OURO_MINIMO_NA_TROCA, OURO_POR_NIVEL_NA_TROCA } from '@/data/mentaDaNatureza'
 import { ITENS_SEGURAVEIS, NOME_DO_DEGRAU } from '@/data/itensSeguraveis'
 import { lugaresDoSeguravel } from '@/data/dropDeSeguraveis'
 import { METAS_DO_DIA } from '@/data/diario'
@@ -218,6 +219,8 @@ export const CUSTOS_ESPECIALIDADE = Object.fromEntries(
     return [t, { niveis: c.map((x) => ({ pedras: x.stoneQtd, ouro: x.gold })), pedras: c.reduce((a, x) => a + x.stoneQtd, 0), ouro: c.reduce((a, x) => a + x.gold, 0) }]
   }),
 )
+
+export const HERBALISTA = { porNivel: OURO_POR_NIVEL_NA_TROCA, minimo: OURO_MINIMO_NA_TROCA, umaEm: Math.round(1 / CHANCE_DA_MENTA) }
 
 // ---------------- disputas ----------------
 export const DISPUTAS = {

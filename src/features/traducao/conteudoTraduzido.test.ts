@@ -10,6 +10,7 @@ import { criarTradutor } from './tradutor'
 import { PATCH_NOTES } from '@/data/patchNotes'
 import { AVISO_ATUAL, AVISO_DE_NATAL, PASSOS_DO_NATAL } from '@/data/avisos'
 import { ITENS_DE_EVENTO } from '@/data/eventoDeNatal'
+import { ITENS_DA_HERBALISTA } from '@/data/mentaDaNatureza'
 import { infoDoItem } from '@/data/itemInfo'
 import { ITENS_SEGURAVEIS, NOME_DO_DEGRAU } from '@/data/itensSeguraveis'
 import { lugaresDoSeguravel } from '@/data/dropDeSeguraveis'
@@ -19,7 +20,7 @@ const textos = [
   AVISO_ATUAL.selo, AVISO_ATUAL.titulo, AVISO_ATUAL.texto,
   AVISO_DE_NATAL.selo, AVISO_DE_NATAL.titulo, AVISO_DE_NATAL.texto,
   ...PASSOS_DO_NATAL.flatMap((p) => [p.titulo, p.texto]),
-  ...Object.values(ITENS_DE_EVENTO).flatMap((i) => [i.name, i.description, ...infoDoItem(i).efeitos]),
+  ...Object.values({ ...ITENS_DE_EVENTO, ...ITENS_DA_HERBALISTA }).flatMap((i) => [i.name, i.description, ...infoDoItem(i).efeitos]),
   ...Object.values(ITENS_SEGURAVEIS).flatMap((i) => [i.description, ...lugaresDoSeguravel(i), NOME_DO_DEGRAU[i.degrau]]),
 ]
 

@@ -33,6 +33,7 @@ import { AvatarDoTreinador } from '@/components/shared/AvatarDoTreinador'
 import { cn } from '@/lib/utils'
 import { colorForType } from '@/data/typeColors'
 import type { Ability } from '@/data/abilities'
+import { tempoDeLuta } from '@/data/ginasios'
 import { useArenaStore } from './arena'
 
 const NOME_DO_LANCE = 'Lance'
@@ -151,7 +152,11 @@ export function PlacarDoDuelo() {
       className="vidro pointer-events-none flex w-full max-w-[40em] items-stretch gap-[.4em] rounded-[.7em] border border-n700 px-[.5em] py-[.35em]"
     >
       <Lado lado={eu} espelhado={false} />
-      <span className="self-center px-[.2em] text-[.7em] font-black uppercase tracking-widest text-n500">vs</span>
+      <span className="flex flex-col items-center self-center px-[.2em]">
+        <span className="text-[.7em] font-black uppercase tracking-widest text-n500">vs</span>
+        {/* Tempo de luta: para nas trocas e na abertura, igual ao que vale no ginasio. */}
+        {arena && <span data-testid="tempo-de-luta" title="Tempo de luta" className="text-[.62em] tabular-nums text-n300">{tempoDeLuta(arena.ticksDeLuta).split('.')[0]}</span>}
+      </span>
       <Lado lado={rival} espelhado />
     </div>
   )

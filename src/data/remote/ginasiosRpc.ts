@@ -19,7 +19,9 @@ export interface GinasioNoEstado {
   id: string
   tipo: string
   faixa: number
+  /** Taxa do duelo pela insignia. */
   taxa: number
+  taxaDestronar: number
   liderId: string | null
   liderNome: string
   equipe: PokeDeGinasio[]
@@ -51,10 +53,12 @@ export interface DesafioCriado {
 }
 
 export const lerEstadoDosGinasios = () => chamar<EstadoDosGinasios>('ginasios_estado')
-export const desafiarGinasio = (ginasioId: string, tipo: TipoDeDuelo, slots: SlotDeEquipe[]) =>
+export const desafiarGinasio = (ginasioId: string, tipo: TipoDeDuelo, slots: SlotDeEquipe[], taxa: number) =>
   chamar<DesafioCriado>('desafiar_ginasio', {
     p_ginasio: ginasioId,
     p_tipo: tipo,
+    // O valor que o jogador viu: o banco recusa se o preco mudou nesse meio tempo.
+    p_taxa: taxa,
     p_slots: slots.map((s) => ({ pokemon_id: s.pokemonId, golpes: s.golpes, rotacao: s.rotacao })),
   })
 export const definirDefesaDoGinasio = (ginasioId: string, slots: SlotDeEquipe[]) =>
