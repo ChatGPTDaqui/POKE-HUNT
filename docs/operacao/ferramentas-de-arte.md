@@ -20,7 +20,16 @@ Animação e efeitos no estilo After Effects: camadas, quadros-chave, partícula
 - **Cuidado:** está em alpha (primeiro commit em 01/10/2026) e o autor ainda não recomenda para
   produção; o macOS é o mais testado. Baixe só dos links acima e confira o `SHA256SUMS.txt`.
 
-Avaliado em 23/12/2026 pela documentação (versão 0.27.0); ainda não instalado nem testado aqui.
+Testado em 23/12/2026 (0.27.0 portátil, Windows x64, SHA256 e assinatura conferidos), só pela
+linha de comando:
+
+- Script no modelo do After Effects (`effectcraft-cli --empty script arquivo.jsx --save-as p.ecproj`)
+  criou camadas, quadros-chave, degradê e brilho sem erro.
+- Abertura de 3 s em 1280x720: MP4 H.264 em 0,9 s, sem placa de vídeo. GIF também saiu certo.
+- Sequência PNG com transparência: usar `--format png --channels rgba --out "nome_[##].png"`.
+- **Fonte:** só usa fonte instalada no sistema. Sem a Pixelify Sans, trocou por outra **sem avisar**.
+  Confira com `exec text.fonts` ou leve o título pronto como imagem.
+- A janela do programa e o servidor MCP não foram testados.
 
 ## Effekseer
 
