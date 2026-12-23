@@ -7,6 +7,7 @@ import { useAcaoPendente } from '@/hooks/useAcaoPendente'
 import { EstadoVazio, GameButton } from '@/components/game/controls'
 import { GradeDeInventario } from '@/components/game/GradeDeInventario'
 import { IconeDeItemNaGrade } from '@/components/shared/IconeDeItemNaGrade'
+import { RaridadeDoItem } from '@/components/shared/RaridadeDoItem'
 import { useAcaoMercado } from '../hooks/useAcaoMercado'
 import { useTaxaDoMercado, taxaDeVenda } from '../useTaxaDoMercado'
 import { fmt } from '../utils'
@@ -81,7 +82,7 @@ export function VenderItens() {
           }))}
         />
         )}
-        {escolhido && <span className="mc-escolhido"><b>{ITEMS[escolhido].name}</b> · você tem {fmt.format(maximo)}</span>}
+        {escolhido && <span className="mc-escolhido"><b>{ITEMS[escolhido].name}</b> · você tem {fmt.format(maximo)} <RaridadeDoItem itemId={escolhido} /></span>}
       </section>
 
       <section className="mc-etapa">

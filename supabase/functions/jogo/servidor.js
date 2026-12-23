@@ -147139,6 +147139,10 @@ function moverPara(corpo, tx, ty, teto, mapDef, mapCx, mapCy, mapRadius) {
 	const fator = Math.min(1, teto / dist);
 	empurrarCorpo(corpo, dx * fator, dy * fator, mapDef, mapCx, mapCy, mapRadius);
 }
+/** Covil de lendario: um inimigo so, sem respawn e sem sequencia. */
+function ehCovil(mapDef) {
+	return Boolean(mapDef?.encarada && mapDef.noRespawn && !mapDef.sequence);
+}
 /**
 * O jogador venceu um duelo (`mapDef.encarada`) e nao ha mais ninguem vindo
 * pra lutar? PURA: le o mundo, nao escreve nada.
@@ -147157,7 +147161,7 @@ function duelVencido(world) {
 	if (!mapDef?.encarada || !player || isDead(player)) return false;
 	if (world.arena) return world.arena.resultado === "vitoria";
 	if (world.sequenceCleared) return true;
-	if (mapDef.noRespawn && !mapDef.sequence) return !world.enemies.some((e) => !isDead(e));
+	if (ehCovil(mapDef)) return !world.enemies.some((e) => !isDead(e));
 	return false;
 }
 /**
@@ -152592,7 +152596,6 @@ function comForcaDeChefe(poke) {
 //#region src/engine/systems/progressionSystem.ts
 var formulaEngine$1 = createFormulaEngine(FORMULAS);
 var XP_GLOBAL_MULTIPLIER = formulaEngine$1.evalOrDefault("XP_GLOBAL_MULTIPLIER", .1);
-var DEATH_EXP_LOSS_PERCENT = formulaEngine$1.evalOrDefault("DEATH_EXP_LOSS_PERCENT", .05);
 /**
 * XP por abate, pela formula escalada da Gen VII.
 *
@@ -152614,14 +152617,6 @@ function expRewardForEnemy(enemyPoke, winnerLevel) {
 		winnerLevel: Math.min(winnerLevel, enemyPoke.level)
 	});
 	return Math.max(1, Math.round(base * XP_GLOBAL_MULTIPLIER));
-}
-function expProgressForInstance(pokeInstance, species) {
-	const currentBase = pokeExpForLevel(pokeInstance.level, species.growthCurve);
-	const nextTotal = pokeExpForLevel(pokeInstance.level + 1, species.growthCurve);
-	return {
-		into: pokeInstance.exp - currentBase,
-		needed: Math.max(1, nextTotal - currentBase)
-	};
 }
 var TRAINER_GROWTH_CURVE = "MEDIUM_SLOW";
 function grantTrainerExp(trainer, amount) {
@@ -152698,33 +152693,6 @@ function diffStats(antes, depois) {
 	const out = {};
 	for (const key of Object.keys(depois)) out[key] = depois[key] - antes[key];
 	return out;
-}
-function applyDeathExpPenalty(pokeInstance) {
-	const species = SPECIES[pokeInstance.speciesId];
-	const { needed } = expProgressForInstance(pokeInstance, species);
-	let exp = Math.max(0, pokeInstance.exp - Math.round(needed * DEATH_EXP_LOSS_PERCENT));
-	const floor = pokeInstance.minLevel || 1;
-	let level = pokeInstance.level;
-	let stats = pokeInstance.stats;
-	let hp = pokeInstance.hp;
-	let leveledDown = false;
-	while (level > floor && exp < pokeExpForLevel(level, species.growthCurve)) {
-		level -= 1;
-		leveledDown = true;
-		stats = computeStatsAtLevel(species, level, pokeInstance.ivs, pokeInstance.rarity, pokeInstance.isShiny, pokeInstance.nature);
-		hp = Math.min(hp, stats.hp);
-	}
-	return {
-		poke: {
-			...pokeInstance,
-			exp,
-			level,
-			stats,
-			hp
-		},
-		leveledDown,
-		level
-	};
 }
 //#endregion
 //#region src/engine/systems/farmRates.ts
@@ -154408,9 +154376,11 @@ function buildMapWorld(mapId, activePoke, carry, progresso, especialidadeNiveis,
 				enemies.push(enemy);
 			}
 		} else if (!chefeJaCaiu) {
-			const vagas = vagasDeComunsNaSala(base, mapId, 0);
+			const vagas = ehCovil(mapDef) && progresso?.sequenceHp === 0 ? 0 : vagasDeComunsNaSala(base, mapId, 0);
 			for (let i = 0; i < Math.min(vagas, limiteDeInimigos(mapDef, player?.poke)); i++) {
 				const enemy = spawnEnemyAt(base, mapDef, ctx, player, entradaDoInimigo(mapDef, sala), enemies);
+				const hpSalvo = ehCovil(mapDef) ? progresso?.sequenceHp : null;
+				if (hpSalvo != null && hpSalvo > 0) enemy.poke.hp = Math.min(hpSalvo, enemy.poke.stats.hp);
 				aplicarHazardsAoInimigo(base.rng, base.enemyHazards, enemy);
 				enemies.push(enemy);
 			}
@@ -154765,10 +154735,8 @@ function stepWorld(world, dt, gameState, opts = {}) {
 	if (playerJustFainted && world.player) {
 		registrarDesmaioParaRecuo(world, gameState);
 		limparEfeitosAoDesmaiar(world.player);
-		const expAntesDaPenalidade = world.player.poke.exp;
-		const penaltyResult = applyDeathExpPenalty(world.player.poke);
-		world.player.poke = penaltyResult.poke;
-		gameState.updatePokeInstance(penaltyResult.poke.uid, () => penaltyResult.poke);
+		const caido = world.player.poke;
+		gameState.updatePokeInstance(caido.uid, () => caido);
 		kills.push({
 			gold: 0,
 			ouroDeAutoVenda: 0,
@@ -154779,11 +154747,9 @@ function stepWorld(world, dt, gameState, opts = {}) {
 			captured: false,
 			capturedPoke: null,
 			droppedItems: [],
-			playerFainted: true,
-			expLostToPenalty: Math.max(0, expAntesDaPenalidade - penaltyResult.poke.exp),
-			leveledDown: penaltyResult.leveledDown
+			playerFainted: true
 		});
-		if (!silent) toastStore.getState().pushToast(`${SPECIES[world.player.poke.speciesId].name} desmaiou!${penaltyResult.leveledDown ? ` Caiu para o nivel ${penaltyResult.level}.` : ""}`, "error", "combat");
+		if (!silent) toastStore.getState().pushToast(`${SPECIES[caido.speciesId].name} desmaiou!`, "error", "combat");
 	}
 	trocarPorDesmaio(world, gameState, dt, silent);
 	const autoEvents = updateAutoHeal(world, gameState, dt);
@@ -155007,8 +154973,7 @@ function createEmptySummary() {
 		stoppedEarly: false,
 		truncated: false,
 		stepSeconds: 0,
-		mortesDoJogador: 0,
-		expPerdidaPorMorte: 0
+		mortesDoJogador: 0
 	};
 }
 function simulateWorldSeconds({ world, gameState, seconds, stepSeconds, stepFn, maxSteps = DEFAULT_MAX_STEPS, maxWallClockMs = DEFAULT_MAX_WALL_CLOCK_MS, maxCoarsenRounds = MAX_COARSEN_ROUNDS }) {
@@ -155030,7 +154995,6 @@ function simulateWorldSeconds({ world, gameState, seconds, stepSeconds, stepFn, 
 		for (const result of kills) {
 			if (result.playerFainted) {
 				summary.mortesDoJogador += 1;
-				summary.expPerdidaPorMorte += result.expLostToPenalty ?? 0;
 				continue;
 			}
 			summary.kills += 1;
@@ -155941,7 +155905,6 @@ function preverTaxa(estado, mapId, pokeUid, orcamentoMs = 700) {
 	while (r.simulatedSeconds < 3600 && performance.now() < prazo) {
 		const bloco = simular(store, world, BLOCO_DA_PREVISAO_SEGUNDOS, prazo - performance.now());
 		r.simulatedSeconds += bloco.simulatedSeconds;
-		r.expPerdidaPorMorte += bloco.expPerdidaPorMorte;
 		somarResumo(r, bloco);
 		if (bloco.stoppedEarly) {
 			r.stoppedEarly = true;
@@ -155953,7 +155916,7 @@ function preverTaxa(estado, mapId, pokeUid, orcamentoMs = 700) {
 	if (s <= 0 || !r.stoppedEarly && s < BAU_REFERENCIA_MINIMA_SEGUNDOS) return null;
 	const consumoPorSeg = {};
 	for (const [id, n] of Object.entries(r.itemsConsumed)) if (n > 0 && ITEMS[id]?.kind !== "ball") consumoPorSeg[id] = n / s;
-	const xpPorSeg = Math.max(0, r.xp - r.expPerdidaPorMorte) / s;
+	const xpPorSeg = r.xp / s;
 	if (r.gold <= 0 && xpPorSeg <= 0) return null;
 	return {
 		taxa: {
@@ -156446,7 +156409,11 @@ function payloadDoProtetor(bp, tipo) {
 /**
 * PH-307: o que gravar em `game_sessions.sequence_hp` no fim desta janela.
 *
-*   `null` — o mapa nao tem sequencia (nao ha o que guardar).
+* Vale tambem pro COVIL de lendario (23/12/2026): sem isto o lendario renascia
+* inteiro no servidor a cada janela, o jogador que "ja venceu" na tela seguia
+* apanhando e era derrotado, e luta de mais de ~30 s nunca terminava aqui.
+*
+*   `null` — hunt comum (nao ha o que guardar).
 *   `> 0`  — o membro em campo, com o HP em que a luta parou.
 *   `0`    — o membro deste indice CAIU e o indice ainda nao avancou (o avanco
 *            espera `respawnDelay`). E o valor que impede a proxima janela de
@@ -156456,9 +156423,9 @@ function payloadDoProtetor(bp, tipo) {
 * campo" e o unico vivo — o cadaver que fica na tela nao conta.
 */
 function hpDaSequencia(world) {
-	if (!world.mapDef?.sequence) return null;
+	if (!world.mapDef?.sequence && !ehCovil(world.mapDef)) return null;
 	const vivo = world.enemies.find((e) => e.poke.hp > 0);
-	return vivo ? vivo.poke.hp : 0;
+	return vivo ? Math.ceil(vivo.poke.hp) : 0;
 }
 var MARCA_DE_FLUSH_EXPIRA_MS = 3e4;
 var ESPERA_MAXIMA_POR_FLUSH_MS = 2500;

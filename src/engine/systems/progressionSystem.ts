@@ -1,7 +1,7 @@
 // Port de js/systems/ProgressionSystem.js.
 //
 // Desvio deliberado do original (ver nota geral da Fase 4): grantExp/
-// applyDeathExpPenalty/evolvePokeInstance mutavam `pokeInstance` EM LUGAR.
+// evolvePokeInstance mutavam `pokeInstance` EM LUGAR.
 // Como pokeInstance agora vive dentro de gameStateStore.team/bagPokes (um
 // array de estado Zustand, sem middleware immer), mutacao em lugar nao
 // dispararia re-render nem seria persistida corretamente — cada funcao
@@ -34,10 +34,8 @@ const formulaEngine = createFormulaEngine(FORMULAS)
 // farmar abaixo do proprio nivel rende o mesmo do empate; acima, ha bonus.
 //
 const XP_GLOBAL_MULTIPLIER = formulaEngine.evalOrDefault('XP_GLOBAL_MULTIPLIER', 0.1)
-// 0.05 = pedido explicito do usuario: morrer custa 5% do EXP necessario pro
-// NIVEL ATUAL (o "needed" de expProgressForInstance), nao 5% do EXP
-// cumulativo total.
-const DEATH_EXP_LOSS_PERCENT = formulaEngine.evalOrDefault('DEATH_EXP_LOSS_PERCENT', 0.05)
+// Desmaiar NAO custa EXP (23/12/2026, pedido do dono): a perda de 5% do nivel
+// atual saiu. Nada no motor tira EXP nem nivel de um POKE.
 
 /**
  * XP por abate, pela formula escalada da Gen VII.
@@ -155,8 +153,7 @@ export function evolvePokeInstance(
 
   const newSpecies = SPECIES[opcao.to]
   const hpRatio = pokeInstance.hp / pokeInstance.stats.hp
-  // Piso pra applyDeathExpPenalty abaixo — um POKE evoluido nunca pode
-  // de-evoluir, mesmo depois de um level-down por penalidade de morte.
+  // Nivel em que evoluiu por ultimo: vai no save e o cliente o acompanha.
   const minLevel = Math.max(pokeInstance.minLevel || 1, opcao.atLevel)
   const stats = computeStatsAtLevel(newSpecies, pokeInstance.level, pokeInstance.ivs, pokeInstance.rarity, pokeInstance.isShiny, pokeInstance.nature)
   const hp = Math.max(1, Math.round(stats.hp * hpRatio))
@@ -324,36 +321,4 @@ function diffStats(antes: StatBlock, depois: StatBlock): StatBlock {
     out[key] = depois[key] - antes[key]
   }
   return out
-}
-
-export interface DeathPenaltyResult {
-  poke: PokeInstance
-  leveledDown: boolean
-  level: number
-}
-
-// Penalidade de morte: perde DEATH_EXP_LOSS_PERCENT do vao de EXP do nivel
-// atual, o que pode cascatear num level-down (espelha o loop ascendente de
-// grantExp, so que descendo). Nunca cai abaixo de `pokeInstance.minLevel`
-// (setado por evolvePokeInstance no nivel em que evoluiu por ultimo,
-// ausente = 1) — um POKE evoluido nunca de-evolui.
-export function applyDeathExpPenalty(pokeInstance: PokeInstance): DeathPenaltyResult {
-  const species = SPECIES[pokeInstance.speciesId]
-  const { needed } = expProgressForInstance(pokeInstance, species)
-  let exp = Math.max(0, pokeInstance.exp - Math.round(needed * DEATH_EXP_LOSS_PERCENT))
-
-  const floor = pokeInstance.minLevel || 1
-  let level = pokeInstance.level
-  let stats = pokeInstance.stats
-  let hp = pokeInstance.hp
-  let leveledDown = false
-  while (level > floor && exp < pokeExpForLevel(level, species.growthCurve)) {
-    level -= 1
-    leveledDown = true
-    stats = computeStatsAtLevel(species, level, pokeInstance.ivs, pokeInstance.rarity, pokeInstance.isShiny, pokeInstance.nature)
-    hp = Math.min(hp, stats.hp)
-  }
-
-  const poke: PokeInstance = { ...pokeInstance, exp, level, stats, hp }
-  return { poke, leveledDown, level }
 }

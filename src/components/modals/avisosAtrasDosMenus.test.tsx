@@ -26,7 +26,7 @@ it('a camada dos avisos fica entre os efeitos (25) e o fundo dos paineis (30)', 
 
 it('todo aviso de batalha usa a camada, sem z proprio na frente dos menus', () => {
   const avisos = ['AvisoDoChefe', 'AnuncioDoChefe', 'AnuncioDeShiny', 'CampoOverlay', 'TituloDoDuelo',
-    'LanceModals', 'SalaCountdownModal', 'SplashDeSala', 'CamadaDeCelebracao']
+    'LanceModals', 'VoltaDoCovil', 'SalaCountdownModal', 'SplashDeSala', 'CamadaDeCelebracao']
   const existentes = readdirSync('src/components/modals')
   for (const nome of avisos) {
     expect(existentes).toContain(`${nome}.tsx`)

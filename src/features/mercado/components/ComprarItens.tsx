@@ -9,6 +9,7 @@ import { beneficioCurto } from '@/features/shop/vitrine'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useAcaoPendente } from '@/hooks/useAcaoPendente'
 import { EstadoVazio, GameButton, GameInput } from '@/components/game/controls'
+import { RaridadeDoItem } from '@/components/shared/RaridadeDoItem'
 import { useAcaoMercado } from '../hooks/useAcaoMercado'
 import { fmt, STALE_MS } from '../utils'
 import { CampoComPasso, Carregando } from './shared'
@@ -84,6 +85,7 @@ function PaginaDoItem({ itemId, onVoltar }: { itemId: string; onVoltar: () => vo
         </span>
         <div className="mc-heroi-texto">
           <h3 className="mc-heroi-nome">{item?.name ?? itemId}</h3>
+          <RaridadeDoItem itemId={itemId} />
           {item && <p className="mc-heroi-desc">{beneficioCurto(item as GeneratedItem)}</p>}
           <p className="mc-heroi-desc">Você tem {fmt.format(tenho)}</p>
         </div>
@@ -253,6 +255,7 @@ function CartaoDoItem({ itemId, nome, resumo, onAbrir }: {
     <button type="button" className="mc-cartao" style={{ '--mc-cor': corDoItem(itemId) } as CSSProperties} onClick={onAbrir}>
       <span className="mc-cartao-arte" data-item><img src={itemIconUrl(itemId) ?? undefined} alt="" /></span>
       <span className="mc-cartao-nome">{nome}</span>
+      <RaridadeDoItem itemId={itemId} />
       {/* A lista so traz item com ordem ativa, mas a ordem pode ser de
           COMPRA — e ai nao ha nada a venda. Dizer "sem oferta" seria
           confuso ao lado de uma linha que so aparece porque tem gente

@@ -27,6 +27,7 @@ const AVATARES = ['lance', 'blue', 'agatha', 'steven', 'ash', 'blaine', null, 'w
 const id = (i: number) => (NOMES[i] === 'AshDaVila' ? EU : `u-${i}`)
 const TREINADORES = NOMES.map((n, i) => ({
   user_id: id(i), trainer_name: n, trainer_level: 92 - i * 4 - (i > 6 ? 3 : 0), trainer_exp: 9_840_000 - i * 610_000, avatar: AVATARES[i],
+  titulo: [null, 'lenda_consagrada', 'esp:WATER:7', null, 'esp:FIRE:3'][i % 5],
 }))
 const POR_ID = new Map(TREINADORES.map((t) => [t.user_id, t]))
 
