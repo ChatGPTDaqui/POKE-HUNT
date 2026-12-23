@@ -15,6 +15,8 @@ O jogo continua no app da raiz do repositório; aqui só há links para ele.
   próprio arquivo e entregue pelo slot `pronto` do `WikiLayout`.
 - `.github/workflows/indexnow.yml` avisa Bing e outros buscadores depois de cada promoção que muda
   `site/`. O Google não participa: lá, só sitemap e Search Console.
+- Assistentes de IA: `src/pages/llms.txt.ts` resume o jogo e `src/pages/dicas/melhores-jogos-idle-de-pokemon.astro`
+  compara com outros jogos. Ao mudar um fato do comparativo, confira os sites oficiais e atualize a data.
 - Local: `npm --prefix site install` e `npm --prefix site run dev` (porta 4321).
 
 ## Publicação (Cloudflare Pages, projeto próprio)
