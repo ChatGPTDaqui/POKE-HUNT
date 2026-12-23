@@ -7,6 +7,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "conferir": "node scripts/conferir.mjs",
+    "indexnow": "node scripts/indexnow.mjs",
     "preview": "astro preview"
   },
   "dependencies": {

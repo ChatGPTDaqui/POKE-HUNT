@@ -148,7 +148,7 @@ main { flex: 1; }
 /* ---------- herói ---------- */
 .hero {
   position: relative; overflow: hidden;
-  background: var(--grass-deep) center / cover no-repeat;
+  background: var(--grass-deep) var(--cena) center / cover no-repeat;
   border-bottom: var(--px) solid var(--ink);
 }
 .hero::after { /* escurece só o lado do texto, sem degradê "de template" */
@@ -244,7 +244,7 @@ main { flex: 1; }
 .cta img.sprite { width: 96px; height: 96px; }
 
 /* ---------- páginas internas ---------- */
-.page-hero { background: var(--grass-deep) center / cover no-repeat; border-bottom: var(--px) solid var(--ink); padding: clamp(40px, 7vw, 80px) 0 clamp(28px, 5vw, 56px); }
+.page-hero { background: var(--grass-deep) var(--cena) center / cover no-repeat; border-bottom: var(--px) solid var(--ink); padding: clamp(40px, 7vw, 80px) 0 clamp(28px, 5vw, 56px); }
 .page-hero .frame { max-width: 640px; padding: 20px 24px 22px; }
 .page-hero h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); margin: 0; }
 .page-hero p { margin: .4em 0 0; color: var(--ink-soft); }
@@ -283,6 +283,7 @@ footer p { margin: 10px 0 0; max-width: 46em; }
 
 /* ---------- telas estreitas ---------- */
 @media (max-width: 860px) {
+  .hero, .page-hero { background-image: var(--cena-p); }
   .hero .wrap { grid-template-columns: 1fr; }
   .hero::after { background: rgba(14,24,12,.45); }
   .stage { height: 270px; margin-bottom: 40px; }

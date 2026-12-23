@@ -1,0 +1,16 @@
+---
+// Links para a página de cada tipo, com o nome no idioma da página.
+import { TIPOS, corDoTipo } from '../../wiki/dados'
+import { NOMES_DOS_TIPOS, slugDoTipo } from '../../wiki/tipos'
+import { caminho, type Lang } from '../../rotas'
+import type { ElementType } from '@/data/generated/types'
+
+interface Props { lang: Lang; lista?: ElementType[] }
+const { lang, lista = TIPOS } = Astro.props
+---
+
+<ul class="lista-tipos">
+  {lista.map((t) => (
+    <li><a href={caminho(`/wiki/tipos/${slugDoTipo(t)}/`, lang)}><span class="dot" style={`background:${corDoTipo(t)}`} aria-hidden="true"></span>{NOMES_DOS_TIPOS[lang][t]}</a></li>
+  ))}
+</ul>

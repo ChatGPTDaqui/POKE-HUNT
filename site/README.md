@@ -11,6 +11,10 @@ O jogo continua no app da raiz do repositório; aqui só há links para ele.
 - Mudou texto da Wiki ou das Dicas: rode `npm --prefix site run conferir`. Ele reprova e lista o que
   ficou sem tradução. O build normal só avisa, mas reprova canonical errado, hreflang sem volta e
   link interno quebrado.
+- Uma página por tipo elemental (`src/pages/wiki/tipos/[tipo].astro`), escrita nos três idiomas no
+  próprio arquivo e entregue pelo slot `pronto` do `WikiLayout`.
+- `.github/workflows/indexnow.yml` avisa Bing e outros buscadores depois de cada promoção que muda
+  `site/`. O Google não participa: lá, só sitemap e Search Console.
 - Local: `npm --prefix site install` e `npm --prefix site run dev` (porta 4321).
 
 ## Publicação (Cloudflare Pages, projeto próprio)
