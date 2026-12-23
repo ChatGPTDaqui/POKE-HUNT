@@ -158,7 +158,7 @@ export function PvpBuildTab() {
         <GameInput aria-label="Nome do time" value={atual.nome} maxLength={24} placeholder={`Time ${atual.posicao}`}
           onChange={(e) => salvar({ nome: e.target.value })} className="w-[12em] text-[.85em]" />
       </div>
-      {defesaVazia && <p role="note" className="mb-[.7em] text-[.8em] text-bad">Sua defesa está vazia: você não aparece como alvo até montar e ativar um time de defesa.</p>}
+      {defesaVazia && <p role="note" className="mb-[.7em] text-[.8em] text-menu-ink">Sem time de defesa, quem defende você é o seu time de ataque ativo.</p>}
       <p className="mb-[.7em] text-[.8em] text-menu-muted">
         {GATE_RANQUEADO_RELAXADO
           ? 'Arraste para reordenar. Cada slot pode ter golpes próprios (inclusive de TM). Durante os testes, basta 1 POKE no ataque para o ranqueado.'

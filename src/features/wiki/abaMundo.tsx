@@ -43,6 +43,7 @@ import { BOSS_LEVEL, LEVEL_OFFSET } from '@/data/nightmareMaps'
 import { LEGENDARY_SPECIES_IDS } from '@/data/legendaries'
 import { APARENCIA } from '@/components/hud/ClimaChip'
 import { colorForType } from '@/data/typeColors'
+import { BolhaDeDrop } from './DropsDoLugar'
 import { WikiCard } from './WikiCard'
 
 const PRIMEIRO_ESTAGIO = niveisDoEstagio(1)
@@ -139,14 +140,14 @@ export function MundoTab() {
         tire quando quiser, até no meio da caçada, pela aba Seguráveis da Mochila ou pela ficha do POKE.
         Eles caem de POKEs derrotados nos biomas, nunca do farm offline, e o Guardião e o Lord soltam cinco vezes mais.
         Os mais fortes só caem em sub-biomas e salas especiais. Ao vender, anunciar ou trocar o POKE, o item volta para a sua Mochila.
-        Os efeitos não valem em PvP nem em ginásio.
+        Os efeitos não valem em PvP nem em ginásio. Passe a seta (ou toque) no nome para ver a chance em cada lugar.
         <ul className="mt-[.5em] flex flex-col gap-[.35em]">
           {Object.values(ITENS_SEGURAVEIS).map((item) => (
             <li key={item.id} className="flex items-start gap-[.5em]">
               <IconeDeItemNaGrade itemId={item.id} nome={item.name} tamanho="1.8em" />
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap gap-x-[.5em]">
-                  <b>{item.name}</b> <span className="text-menu-muted">{NOME_DO_DEGRAU[item.degrau]}</span>
+                  <BolhaDeDrop itemId={item.id}><b className="cursor-help underline decoration-dotted underline-offset-2">{item.name}</b></BolhaDeDrop> <span className="text-menu-muted">{NOME_DO_DEGRAU[item.degrau]}</span>
                 </span>
                 <span className="block">{item.description}</span>
                 <span className="block text-menu-muted">{`Cai em: ${lugaresDoSeguravel(item).join(', ')}`}</span>

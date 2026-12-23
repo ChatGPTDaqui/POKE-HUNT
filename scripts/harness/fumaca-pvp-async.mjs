@@ -3,6 +3,8 @@
 //
 //   node scripts/harness/fumaca-pvp-async.mjs                  # dev (jogo-dev)
 //   node scripts/harness/fumaca-pvp-async.mjs --schema=public --confirmar-public
+//   node scripts/harness/fumaca-pvp-async.mjs --sem-defesa     # B so com time de ATAQUE:
+//                                                              # ele tem que defender com esse
 //
 // O que prova, na ordem:
 //   1. as duas contas de teste (A = claude@, B = ph46-amigo2@) tem POKEs e
@@ -138,12 +140,19 @@ ok(presetA?.slots?.length === 6 && JSON.stringify(presetA.slots[0].golpes) === J
 
 // B: defesa #1 ativa com >= 1 POKE.
 const pokesB = await garantirPokes(ids.B, 2)
+const semDefesa = process.argv.includes('--sem-defesa')
+const tipoDeB = semDefesa ? 'ataque' : 'defesa'
+if (semDefesa) {
+  for (const p_posicao of [1, 2, 3]) {
+    await rest('/rpc/salvar_preset_pvp', { method: 'POST', body: JSON.stringify({ p_tipo: 'defesa', p_posicao, p_nome: '', p_slots: [] }) }, sessoes.B.cab)
+  }
+}
 const presetB = await rest('/rpc/salvar_preset_pvp', {
   method: 'POST',
-  body: JSON.stringify({ p_tipo: 'defesa', p_posicao: 1, p_nome: 'Muralha', p_slots: pokesB.map((pokemon_id) => ({ pokemon_id, golpes: [] })) }),
+  body: JSON.stringify({ p_tipo: tipoDeB, p_posicao: 1, p_nome: 'Muralha', p_slots: pokesB.map((pokemon_id) => ({ pokemon_id, golpes: [] })) }),
 }, sessoes.B.cab)
-await rest('/rpc/ativar_preset_pvp', { method: 'POST', body: JSON.stringify({ p_tipo: 'defesa', p_posicao: 1 }) }, sessoes.B.cab)
-ok(presetB?.slots?.length === pokesB.length, `B: preset de defesa #1 salvo com ${pokesB.length} POKE(s)`)
+await rest('/rpc/ativar_preset_pvp', { method: 'POST', body: JSON.stringify({ p_tipo: tipoDeB, p_posicao: 1 }) }, sessoes.B.cab)
+ok(presetB?.slots?.length === pokesB.length, `B: preset de ${tipoDeB} #1 salvo com ${pokesB.length} POKE(s)`)
 
 // --- 2. isolamento: MMR alto so pros dois, cooldown zerado, limite zerado ----
 for (const k of ['A', 'B']) await rest('/rpc/meu_rank_pvp', { method: 'POST', body: '{}' }, sessoes[k].cab)
@@ -179,7 +188,7 @@ try {
   ok(sessao?.id != null && sessao.estado === 'aberta', `atacar_ranqueado criou sessao ${sessao?.estado}`)
   ok(sessao.modo === 'ranqueado', `modo = ${sessao.modo}`)
   ok(sessao.anfitriao_id === ids.A && sessao.convidado_id === ids.B, 'A e o anfitriao, B (offline) e o convidado')
-  ok(Array.isArray(sessao.convidado_time) && sessao.convidado_time.length === pokesB.length, `snapshot da DEFESA de B tem ${sessao.convidado_time?.length} POKE(s)`)
+  ok(Array.isArray(sessao.convidado_time) && sessao.convidado_time.length === pokesB.length, `B defende com o time de ${tipoDeB}: ${sessao.convidado_time?.length} POKE(s)`)
   ok(JSON.stringify(sessao.anfitriao_time?.[0]?.golpes_escolhidos) === JSON.stringify(kitDoPreset), 'snapshot de A carrega golpes_escolhidos do preset')
   ok(new Date(sessao.expira_em) - new Date(sessao.criada_em) <= 3 * 60_000, 'sessao assincrona expira em ~2 min')
   const [rankAMeio] = await rest(`/pvp_rank?user_id=eq.${ids.A}&select=partidas_hoje`)

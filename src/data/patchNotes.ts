@@ -13,6 +13,17 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.53',
+    date: '2026-12-23',
+    title: 'Seu time de ataque também defende no PvP',
+    highlights: [
+      'Quem não montou uma defesa no PvP ranqueado agora defende com o time de ataque ativo. Com mais treinadores para enfrentar, mais partidas valem PDL.',
+      'Como toda defesa, ela ganha ou perde só metade do PDL de um ataque. Se preferir outro time, monte uma defesa na aba Equipe PvP: ela tem prioridade.',
+      'A Wiki mostra a chance de cada item: em Biomas e sub-biomas, passe a seta (ou toque) no item para ver a chance por vitória e onde ele cai mais. Os itens seguráveis também.',
+      'Os ícones de Oran Berry, Sitrus Berry e Lum Berry voltaram a aparecer.',
+    ],
+  },
+  {
     version: '9.52',
     date: '2026-12-23',
     title: 'Ginásios mais justos e uma herbalista no Hospital',
