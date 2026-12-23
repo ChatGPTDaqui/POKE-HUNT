@@ -8,7 +8,7 @@
 // etiquetas sob a barra de HP (`render/fileiraDeEfeitos.ts`) consomem a MESMA.
 //
 // Puro: sem React, sem canvas, sem relogio. Tudo o que ele le esta na entidade.
-import type { WorldEntity } from '@/engine/types'
+import type { WorldEntity, WorldState } from '@/engine/types'
 import { getAbility, TURNO_SEGUNDOS } from './abilities'
 import type { ElementType } from './generated/types'
 import { GLOSSARIO, verbeteDoStatus, type Verbete } from './glossario'
@@ -25,10 +25,12 @@ import { formatarEstagio, formatarVariacao, multiplicadorDoStat } from './textoD
  * `condicao`: VEN/QUE/PAR/SON/CON e a confusao — as que tem sigla e cor propria.
  * `atributo`: estagio de -6 a +6.
  * `controle`: o que atrapalha e nao e condicao (preso, provocado, semente...).
+ * `campo`: vale pro lugar inteiro (salas, terrenos, armadilhas) — ver `efeitosDoLugar`.
  * `protecao`: o que ajuda e nao e atributo (escudos, substituto, regeneracao...).
  */
-export type CategoriaDeEfeito = 'condicao' | 'atributo' | 'controle' | 'protecao'
-export type Polaridade = 'bom' | 'ruim'
+export type CategoriaDeEfeito = 'condicao' | 'atributo' | 'controle' | 'protecao' | 'campo'
+/** `neutro`: atinge os dois lados igual (Trick Room, Gravity). */
+export type Polaridade = 'bom' | 'ruim' | 'neutro'
 
 export interface EfeitoVisivel {
   /** Chave estavel (React, memoria do prazo maximo no HUD). */
@@ -53,6 +55,7 @@ export interface EfeitoVisivel {
 export const COR_SOBE = '#4ade80'
 export const COR_DESCE = '#fb7185'
 export const COR_PROTECAO = '#5eead4'
+export const COR_NEUTRA = '#fcd34d'
 
 export const ORDEM_DOS_ESTAGIOS: StatDeEstagio[] = ['atkFis', 'atkEsp', 'def', 'defEsp', 'speed', 'accuracy', 'evasion']
 
@@ -275,6 +278,47 @@ export function efeitosVisiveis(entidade: WorldEntity | null | undefined, ctx: C
     if (valor !== 0) lista.push(efeitoDeEstagio(entidade, stat, valor))
   }
   lista.push(...efeitosDeControle(entidade, ctx), ...efeitosDeProtecao(entidade, ctx))
+  return lista
+}
+
+// --- o lugar --------------------------------------------------------------------
+
+/** Salas e terrenos com prazo (`trickRoomRestante` e `world.campo`): valem pros dois lados. */
+const TEXTO_DO_CAMPO: Record<string, [string, string]> = {
+  trick_room: ['Trick Room', 'Quem tem menos Velocidade age primeiro.'],
+  gravity: ['Gravity', 'Todos os golpes ficam bem mais precisos.'],
+  magic_room: ['Magic Room', 'Nenhum item segurado funciona.'],
+  wonder_room: ['Wonder Room', 'Defesa e Defesa Especial trocadas entre si, para todos.'],
+  grassy_terrain: ['Grassy Terrain', 'Todos curam 1/16 do HP por turno, e golpes de Planta causam 30% a mais.'],
+  electric_terrain: ['Electric Terrain', 'Ninguém adormece, e golpes Elétricos causam 30% a mais.'],
+  water_sport: ['Water Sport', 'Golpes de Fogo causam metade do dano.'],
+  mud_sport: ['Mud Sport', 'Golpes Elétricos causam metade do dano.'],
+  ion_deluge: ['Ion Deluge', 'Golpes do tipo Normal viram Elétricos.'],
+}
+
+/** Fracao do HP por camada de Spikes: a mesma conta de `aplicarHazardsAoInimigo`. */
+const DANO_DOS_SPIKES = ['', '1/8', '1/6', '1/4']
+
+/**
+ * O que esta valendo no CHAO: a terceira fileira do HUD. As armadilhas so ferem
+ * o inimigo que entra (o motor nao planta do lado do jogador), entao sao boas.
+ */
+export function efeitosDoLugar(world: Pick<WorldState, 'campo' | 'trickRoomRestante' | 'enemyHazards'>): EfeitoVisivel[] {
+  const lista: EfeitoVisivel[] = []
+  const por = (id: string, nome: string, descricao: string, polaridade: Polaridade, prazo: number | null, detalhe: string | null = null) => {
+    lista.push({ ...simples(`campo-${id}`, 'protecao', nome, descricao, prazo, detalhe), categoria: 'campo', polaridade, cor: polaridade === 'bom' ? COR_PROTECAO : COR_NEUTRA })
+  }
+  for (const [id, s] of Object.entries({ trick_room: world.trickRoomRestante, ...world.campo })) {
+    const texto = TEXTO_DO_CAMPO[id]
+    if (vivo(s) && texto) por(id, texto[0], texto[1], 'neutro', s)
+  }
+  const h = world.enemyHazards
+  if (h) {
+    if (h.spikes > 0) por('spikes', 'Spikes', `O próximo inimigo a entrar perde ${DANO_DOS_SPIKES[Math.min(3, h.spikes)]} do HP. Quem voa não é atingido.`, 'bom', null, `${h.spikes}/3`)
+    if (h.toxicSpikes > 0) por('toxic_spikes', 'Toxic Spikes', 'O próximo inimigo a entrar fica envenenado. Quem voa não é atingido.', 'bom', null)
+    if (h.stealthRock) por('stealth_rock', 'Stealth Rock', 'O próximo inimigo a entrar leva dano de Pedra. Quem voa não é atingido.', 'bom', null)
+    if (h.stickyWeb) por('sticky_web', 'Sticky Web', 'O próximo inimigo a entrar fica mais lento. Quem voa não é atingido.', 'bom', null)
+  }
   return lista
 }
 
