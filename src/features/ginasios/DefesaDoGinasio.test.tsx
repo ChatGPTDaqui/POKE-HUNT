@@ -45,7 +45,7 @@ describe('DefesaDoGinasio', () => {
       await user.click(screen.getByRole('button', { name: `Adicionar POKE à vaga ${i + 1}` }))
       const caixa = screen.getByRole('region', { name: `Escolher POKE para a vaga ${i + 1}` })
       expect(within(caixa).queryByText('Rattata')).toBeNull()
-      await user.click(within(caixa).getAllByRole('button').filter((b) => b.classList.contains('candidate'))[0])
+      await user.click(within(caixa).getAllByRole('button').filter((b) => b.classList.contains('montador-item'))[0])
     }
     expect(screen.getByText('Pronta para salvar.')).toBeTruthy()
 

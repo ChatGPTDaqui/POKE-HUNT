@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Lock, ShieldCheck } from '@phosphor-icons/react'
 import { MontadorDeEquipe, type SlotDeEquipe } from '@/components/montador/MontadorDeEquipe'
 import { GameButton } from '@/components/game/controls'
-import { motivoDeEquipeInvalida, TAMANHO_DA_EQUIPE_DE_GINASIO } from '@/data/ginasios'
+import { MAXIMO_DA_MESMA_ESPECIE, motivoDeEquipeInvalida, TAMANHO_DA_EQUIPE_DE_GINASIO } from '@/data/ginasios'
 import type { ElementType } from '@/data/generated/types'
 import { SPECIES, type PokeInstance } from '@/data/pokes'
 import { useGameStateStore } from '@/stores/gameStateStore'
@@ -77,6 +77,7 @@ export function DefesaDoGinasio({ g, aoSalvar }: { g: GinasioNoEstado; aoSalvar:
         desabilitado={salvando}
         carregandoCandidatos={!mochilaCarregada}
         filtro={doTipo}
+        maxPorEspecie={MAXIMO_DA_MESMA_ESPECIE}
         textoDoFiltro={`Só POKEs do tipo ${tipo}. Máximo de 2 da mesma espécie.`}
       />
       <div className="flex flex-wrap items-center gap-[.4em]">

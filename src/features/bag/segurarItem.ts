@@ -20,7 +20,7 @@ export async function mudarItemDoPoke(pokeUid: string, itemId: string | null) {
     if (poke.itemSegurado) state.addItem(poke.itemSegurado, 1)
     state.updatePokeInstance(pokeUid, (p) => ({ ...p, itemSegurado: itemId }))
     useWorldStore.getState().update((w) => {
-      if (w.player?.poke.uid === pokeUid) w.player.poke = { ...w.player.poke, itemSegurado: itemId }
+      if (!w.arena && w.player?.poke.uid === pokeUid) w.player.poke = { ...w.player.poke, itemSegurado: itemId }
     })
   })
 }

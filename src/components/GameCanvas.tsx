@@ -25,6 +25,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { skinDe, useSkinDoTreinadorStore } from '@/stores/skinDoTreinadorStore'
 import { useArenaStore } from '@/features/arena/arena'
 import { useRendererStore } from '@/stores/rendererStore'
+import { useUiStore } from '@/stores/uiStore'
 import { controller } from '@/engine/controller'
 import { buildHospitalWorld, syncActivePokeToGameState } from '@/engine/simulation'
 import { preloadHospital } from '@/data/preload'
@@ -182,6 +183,18 @@ export function GameCanvas() {
     canvas.addEventListener('mouseleave', handleMouseLeave)
     canvas.addEventListener('wheel', handleWheel, { passive: false })
 
+    // O placar em cima e a doca embaixo: o duelo se enquadra entre os dois.
+    let ultimaMedida = -Infinity
+    function medirAreaCoberta() {
+      const rect = canvas!.getBoundingClientRect()
+      if (!(rect.height > 0)) return
+      const escala = canvas!.height / rect.height
+      const { trilhoHeight, footerHeight } = useUiStore.getState()
+      const placar = document.querySelector('[data-testid="placar-do-duelo"]')?.getBoundingClientRect()
+      const topo = placar ? placar.bottom - rect.top : trilhoHeight
+      renderer.areaCoberta = { topo: Math.max(0, topo) * escala, base: footerHeight * escala }
+    }
+
     // Instante do quadro anterior, pra o `dt` da camada de VFX. O laco de
     // DESENHO nao tinha dt nenhum ate aqui — ele so lia estado e pintava, e quem
     // avanca o tempo e o passo de simulacao (`useGameLoop`, 60/s fixo). A camada
@@ -208,6 +221,10 @@ export function GameCanvas() {
       renderer.treinador.skin = skinDe(skins.porUsuario, useAuthStore.getState().user?.id)
       // Duelo de PvP (09/10): o treinador do rival, parado do lado dele. Bot
       // sem skin cai na padrao (skinDe). `pedir` e no-op depois da 1a vez.
+      if (world.mapDef?.encarada && agora - ultimaMedida > 500) {
+        ultimaMedida = agora
+        medirAreaCoberta()
+      }
       if (world.arena) {
         const { rivalId, nomeDoRival } = useArenaStore.getState()
         if (rivalId) skins.pedir(rivalId)

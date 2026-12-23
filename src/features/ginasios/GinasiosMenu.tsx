@@ -155,6 +155,7 @@ function DetalheDoGinasio({ g, meuId, desafiosHoje, temInsignia, aoMudar }: {
   const souLider = g.liderId != null && g.liderId === meuId
   const semDesafio = desafiosHoje >= DESAFIOS_POR_DIA
   const semOuro = ouro < g.taxa
+  const rivais = useMemo(() => g.equipe.map((p) => p.species_id), [g.equipe])
 
   const bloqueio = souLider ? 'Você é o líder deste ginásio.'
     : semDesafio ? 'Você já fez os desafios de hoje.'
@@ -244,7 +245,7 @@ function DetalheDoGinasio({ g, meuId, desafiosHoje, temInsignia, aoMudar }: {
       <HistoricoDoGinasio ginasioId={g.id} />
       {souLider
         ? <DefesaDoGinasio g={g} aoSalvar={aoMudar} />
-        : <EquipeDoDesafio tipo={tipo} bloqueio={bloqueio} ocupado={ocupado} aoDesafiar={confirmar} />}
+        : <EquipeDoDesafio tipo={tipo} teto={g.faixa} rivais={rivais} bloqueio={bloqueio} ocupado={ocupado} aoDesafiar={confirmar} />}
     </section>
   )
 }

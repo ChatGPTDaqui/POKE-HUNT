@@ -23,8 +23,8 @@ describe('arenas de duelo', () => {
       expect(isCellBlocked(mapa, 5, 5), a.id).toBe(true)
       expect(isCellBlocked(mapa, c.bounds.width - 5, c.bounds.height - 5), a.id).toBe(true)
       const distancia = c.spawnPoint.y - rival.y
-      expect(distancia, a.id).toBeGreaterThan(250)
-      expect(distancia, a.id).toBeLessThan(420)
+      expect(distancia, a.id).toBeGreaterThan(170)
+      expect(distancia, a.id).toBeLessThan(290)
     }
   })
 

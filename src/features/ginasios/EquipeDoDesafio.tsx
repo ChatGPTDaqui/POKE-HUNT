@@ -2,17 +2,17 @@
 // duelo e monta a equipe no MontadorDeEquipe — 6 POKEs, golpes e
 // Rotacao/Inteligente — sem mexer na equipe de caca. Comeca com a equipe
 // atual; lembra a ultima usada (insignia, e destronar por tipo) neste aparelho.
-import { useEffect, useMemo, useState } from 'react'
-import { Medal, PencilSimple, Sword } from '@phosphor-icons/react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Medal, Sword } from '@phosphor-icons/react'
 import { MontadorDeEquipe, type SlotDeEquipe } from '@/components/montador/MontadorDeEquipe'
 import { GameButton, SegmentedTabs } from '@/components/game/controls'
-import { PokeSwatch } from '@/components/shared/PokeSwatch'
-import { motivoDeEquipeInvalida, TAMANHO_DA_EQUIPE_DE_GINASIO, type TipoDeDuelo } from '@/data/ginasios'
+import { MAXIMO_DA_MESMA_ESPECIE, motivoDeEquipeInvalida, TAMANHO_DA_EQUIPE_DE_GINASIO, type TipoDeDuelo } from '@/data/ginasios'
 import type { ElementType } from '@/data/generated/types'
 import { SPECIES, type PokeInstance } from '@/data/pokes'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useMochilaStore } from '@/stores/mochilaStore'
 import { useSecureStorage } from '@/hooks/useSecureStorage'
+import { forcaNoDuelo, melhorEquipe } from './sugestaoDeEquipe'
 
 const chaveDaEquipe = (duelo: TipoDeDuelo, tipo: ElementType) =>
   duelo === 'insignia' ? 'ginasio:desafio:insignia' : `ginasio:desafio:destronar:${tipo}`
@@ -22,8 +22,12 @@ const temOTipo = (p: PokeInstance, tipo: ElementType) => {
   return Boolean(s && (s.type === tipo || s.type2 === tipo))
 }
 
-export function EquipeDoDesafio({ tipo, bloqueio, ocupado, aoDesafiar }: {
+export function EquipeDoDesafio({ tipo, teto, rivais, bloqueio, ocupado, aoDesafiar }: {
   tipo: ElementType
+  /** Nivel maximo da faixa: acima dele o POKE luta com os atributos do teto. */
+  teto: number
+  /** Especies da equipe do lider, na ordem. */
+  rivais: readonly string[]
   /** Motivo de fora da equipe (lider, limite do dia, ouro); null = livre. */
   bloqueio: string | null
   ocupado: boolean
@@ -35,7 +39,6 @@ export function EquipeDoDesafio({ tipo, bloqueio, ocupado, aoDesafiar }: {
   const mochilaCarregada = useMochilaStore((s) => s.carregada)
   const { getItem, setItem } = useSecureStorage()
   const [duelo, setDuelo] = useState<TipoDeDuelo>('insignia')
-  const [editando, setEditando] = useState(false)
 
   useEffect(() => { if (!mochilaCarregada) void carregarMochila() }, [mochilaCarregada, carregarMochila])
 
@@ -65,6 +68,8 @@ export function EquipeDoDesafio({ tipo, bloqueio, ocupado, aoDesafiar }: {
     ? `Faltam ${faltam} POKE${faltam > 1 ? 's' : ''}${duelo === 'destronar' ? ` ${tipo}` : ''} na equipe.`
     : motivoDeEquipeInvalida(especies, duelo === 'destronar' ? tipo : null))
 
+  const forca = useCallback((p: PokeInstance) => forcaNoDuelo(p, teto, rivais), [teto, rivais])
+
   function mudar(novos: SlotDeEquipe[]) {
     setSlots(novos)
     setItem(chaveDaEquipe(duelo, tipo), novos)
@@ -72,7 +77,7 @@ export function EquipeDoDesafio({ tipo, bloqueio, ocupado, aoDesafiar }: {
 
   return (
     <section className="flex flex-col gap-[.45em] rounded-[.6em] border border-menu-line p-[.5em]" aria-label="Equipe do desafio">
-      <SegmentedTabs<TipoDeDuelo> value={duelo} onChange={(d) => { setDuelo(d); setEditando(false) }}
+      <SegmentedTabs<TipoDeDuelo> value={duelo} onChange={setDuelo}
         options={[
           { value: 'insignia', label: 'Pela insígnia', icone: <Medal className="mr-[.25em] inline" aria-hidden /> },
           { value: 'destronar', label: 'Para destronar', icone: <Sword className="mr-[.25em] inline" aria-hidden /> },
@@ -83,32 +88,22 @@ export function EquipeDoDesafio({ tipo, bloqueio, ocupado, aoDesafiar }: {
           : `Só POKEs ${tipo}. No fim do mandato, assume quem venceu no menor tempo — e defende com esta equipe.`}
       </p>
 
-      <div className="flex items-center gap-[.4em]">
-        <div className="flex flex-1 flex-wrap gap-[.2em]" aria-label="Equipe escolhida">
-          {Array.from({ length: TAMANHO_DA_EQUIPE_DE_GINASIO }, (_, i) => {
-            const p = slots[i] ? candidatos.get(slots[i].pokemonId) : undefined
-            return p
-              ? <PokeSwatch key={i} species={SPECIES[p.speciesId]} isShiny={p.isShiny} size={2.2} />
-              : <span key={i} className="h-[2.2em] w-[2.2em] rounded-[.4em] border border-dashed border-menu-line" />
-          })}
-        </div>
-        <GameButton aria-expanded={editando} onClick={() => setEditando((v) => !v)}>
-          <PencilSimple aria-hidden /> {editando ? 'Fechar' : 'Montar equipe'}
-        </GameButton>
-      </div>
-
-      {editando && (
-        <MontadorDeEquipe
-          slots={slots}
-          onMudar={mudar}
-          candidatos={candidatos}
-          vagas={TAMANHO_DA_EQUIPE_DE_GINASIO}
-          desabilitado={ocupado}
-          carregandoCandidatos={!mochilaCarregada}
-          filtro={duelo === 'destronar' ? (p) => temOTipo(p, tipo) : undefined}
-          textoDoFiltro={duelo === 'destronar' ? `Só POKEs do tipo ${tipo}. Máximo de 2 da mesma espécie.` : 'Máximo de 2 da mesma espécie.'}
-        />
-      )}
+      <MontadorDeEquipe
+        key={duelo}
+        slots={slots}
+        onMudar={mudar}
+        candidatos={candidatos}
+        vagas={TAMANHO_DA_EQUIPE_DE_GINASIO}
+        maxPorEspecie={MAXIMO_DA_MESMA_ESPECIE}
+        desabilitado={ocupado}
+        carregandoCandidatos={!mochilaCarregada}
+        filtro={duelo === 'destronar' ? (p) => temOTipo(p, tipo) : undefined}
+        rivais={rivais}
+        forca={forca}
+        sugerir={() => melhorEquipe([...candidatos.values()].filter(serve), teto, rivais)
+          .map((p) => ({ pokemonId: p.uid, golpes: [], rotacao: false }))}
+        textoDoFiltro={duelo === 'destronar' ? `Só POKEs do tipo ${tipo}. Máximo de 2 da mesma espécie.` : 'Máximo de 2 da mesma espécie.'}
+      />
 
       <GameButton variant="primary" disabled={ocupado || motivo != null} carregando={ocupado} onClick={() => aoDesafiar(duelo, slots)}>
         {duelo === 'insignia' ? <Medal aria-hidden /> : <Sword aria-hidden />} {duelo === 'insignia' ? 'Desafiar pela insígnia' : 'Desafiar para destronar'}
