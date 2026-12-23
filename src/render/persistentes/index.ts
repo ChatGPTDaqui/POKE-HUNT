@@ -11,7 +11,7 @@ import { desenharPixelizado } from '../vfx/pixelizador'
 import type { Pele } from '../vfx/tipos'
 import { campoNaLotacao, DESENHOS_DO_CAMPO, RAIO_DO_CAMPO } from './campo'
 import { DESENHOS, desenharOrbita } from './desenhos'
-import { cenaDoMundo, desejoACaminho, efeitosDoCampo, estadosVisuais, naLotacao, type Cena } from './estados'
+import { cenaDoMundo, contextoDoEfeito, desejoACaminho, efeitosDoCampo, estadosVisuais, naLotacao, type Cena } from './estados'
 import { carimbarSigilo } from './sigilos'
 import type { Corpo, EstadoVisual } from './tipos'
 
@@ -74,6 +74,9 @@ export class EfeitosPersistentes {
     this.completos = new Set(completos.filter((id): id is string => !!id))
     if (this.memorias.size > 24) for (const [id, m] of this.memorias) if (agora - m.visto > SUMIU_MS) this.memorias.delete(id)
   }
+
+  /** Pra fileira de etiquetas contar os mesmos efeitos que o corpo mostra. */
+  contexto(e: WorldEntity) { return contextoDoEfeito(e, this.cena) }
 
   private memoria(e: WorldEntity): Memoria {
     let m = this.memorias.get(e.id)

@@ -4,7 +4,7 @@
 // Condicao (veneno, queimadura, sono, confusao...) NAO entra: ela ja tem tinta
 // no corpo e simbolo proprio (render/sprites.ts#drawVfxSobreCorpo).
 import { TURNO_SEGUNDOS } from '@/data/abilities'
-import { PRAZO_ACABANDO_SEGUNDOS } from '@/data/efeitosVisiveis'
+import { PRAZO_ACABANDO_SEGUNDOS, type ContextoDoEfeito } from '@/data/efeitosVisiveis'
 import type { ElementType } from '@/data/generated/types'
 import { SPECIES } from '@/data/pokes'
 import type { StatDeEstagio } from '@/data/statusEffects'
@@ -132,6 +132,29 @@ export function cenaDoMundo(world: WorldState): Cena {
   return { clima: world.clima, banco: world.banco?.traits ?? SEM_BANCO, mirados, gas, bastao: !!world.bastao }
 }
 
+/** A habilidade do POKE foi desligada (Gastro Acid ou Neutralizing Gas)? So importa em luta. */
+function traitDesligada(e: WorldEntity, cena: Cena): boolean {
+  return e.poke.trait === TRAIT_ANULADA || (cena.gas && traitDoPoke(e.poke) !== TRAIT_DO_GAS)
+}
+
+/** O sinal ativo da habilidade, se a condicao dela vale agora. */
+function habilidadeAcesa(e: WorldEntity, cena: Cena) {
+  const trait = traitDoPoke(e.poke)
+  const a = trait && !traitDesligada(e, cena) ? SINAL_DA_TRAIT[trait]?.ativa : undefined
+  return a?.quando({ entidade: e, clima: cena.clima?.tipo ?? null, banco: cena.banco }) ? { trait: trait!, sinal: a } : null
+}
+
+/** O que as ETIQUETAS (data/efeitosVisiveis.ts) precisam saber do mundo: a mesma leitura do desenho. */
+export function contextoDoEfeito(e: WorldEntity, cena: Cena): ContextoDoEfeito {
+  return {
+    mirado: cena.mirados.has(e.id),
+    bastao: cena.bastao && e.kind === 'player',
+    gas: cena.gas && traitDesligada(e, cena) && (e.state === 'engaged' || e.kind === 'player'),
+    // Fora de luta a etiqueta seria ruido: Sturdy vale com a vida cheia, o tempo todo.
+    habilidade: e.targetId || e.state === 'engaged' ? habilidadeAcesa(e, cena)?.trait ?? null : null,
+  }
+}
+
 export function estadosVisuais(e: WorldEntity, cena: Cena): EstadoVisual[] {
   const lista: EstadoVisual[] = []
   if (e.poke.hp <= 0) return lista
@@ -210,15 +233,15 @@ export function estadosVisuais(e: WorldEntity, cena: Cena): EstadoVisual[] {
 
   // --- habilidade -------------------------------------------------------------
   const trait = traitDoPoke(e.poke)
-  const anulada = e.poke.trait === TRAIT_ANULADA || (cena.gas && trait !== TRAIT_DO_GAS)
-  if (anulada) marca('traitAnulada', e.state === 'engaged' || e.kind === 'player')
+  if (traitDesligada(e, cena)) marca('traitAnulada', e.state === 'engaged' || e.kind === 'player')
   else {
     if (e.traitOriginal !== undefined && !transformado) marca('traitTrocada', true)
     const sinal = trait ? SINAL_DA_TRAIT[trait] : undefined
-    if (sinal?.ativa?.quando({ entidade: e, clima: cena.clima?.tipo ?? null, banco: cena.banco })) {
-      const a = sinal.ativa
+    const acesa = habilidadeAcesa(e, cena)
+    if (acesa) {
+      const { vaga, desenho, cor } = acesa.sinal
       // Peso baixo: buff e debuff da luta ganham a vaga da habilidade.
-      lista.push({ id: `trait-${trait}`, vaga: a.vaga, desenho: a.desenho, cor: a.cor, forca: 1, acabando: false, peso: 42 })
+      lista.push({ id: `trait-${trait}`, vaga, desenho, cor, forca: 1, acabando: false, peso: 42 })
     }
     if (sinal?.presenca) {
       const [desenho, cor] = sinal.presenca

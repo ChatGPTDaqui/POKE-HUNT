@@ -17,7 +17,7 @@
 //
 // A LISTA vem de `data/efeitosVisiveis.ts`, a mesma do HUD.
 import type { WorldEntity } from '@/engine/types'
-import { COR_DESCE, COR_PROTECAO, efeitosVisiveis, estaAcabando, fileiraNoCampo, type EfeitoVisivel } from '@/data/efeitosVisiveis'
+import { COR_DESCE, COR_PROTECAO, efeitosVisiveis, estaAcabando, fileiraNoCampo, type ContextoDoEfeito, type EfeitoVisivel } from '@/data/efeitosVisiveis'
 
 /** Corpo da fonte das etiquetas, em pixel de MUNDO (o zoom da hunt multiplica). */
 export const FONTE_DA_ETIQUETA = 'bold 6px "Poke Digitos", "Pixelify Sans", monospace'
@@ -44,8 +44,8 @@ interface Etiqueta {
 }
 
 /** As etiquetas que a fileira desenha, na ordem. Puro — o teste le daqui. */
-export function etiquetasDaFileira(entidade: WorldEntity): Etiqueta[] {
-  const { etiquetas, resto } = fileiraNoCampo(efeitosVisiveis(entidade))
+export function etiquetasDaFileira(entidade: WorldEntity, contexto?: ContextoDoEfeito): Etiqueta[] {
+  const { etiquetas, resto } = fileiraNoCampo(efeitosVisiveis(entidade, contexto))
   const lista: Etiqueta[] = etiquetas.map((e: EfeitoVisivel) => ({
     id: e.id,
     texto: e.sigla,
@@ -123,9 +123,9 @@ export function larguraDaEtiqueta(ctx: CanvasRenderingContext2D, e: Etiqueta): n
  */
 export function drawFileiraDeEfeitos(
   ctx: CanvasRenderingContext2D, entidade: WorldEntity, cx: number, topo: number,
-  agora: number = performance.now(),
+  agora: number = performance.now(), contexto?: ContextoDoEfeito,
 ): { x: number; y: number; w: number; h: number }[] {
-  const etiquetas = etiquetasDaFileira(entidade)
+  const etiquetas = etiquetasDaFileira(entidade, contexto)
   if (etiquetas.length === 0) { limparVistas(entidade.id, new Set()); return [] }
   const larguras = etiquetas.map((e) => larguraDaEtiqueta(ctx, e))
   const total = larguras.reduce((a, b) => a + b, 0) + VAO_ENTRE_ETIQUETAS * (etiquetas.length - 1)
