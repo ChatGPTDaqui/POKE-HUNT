@@ -25,6 +25,7 @@ const WIKI_SLUGS: Record<string, { en: string; es: string }> = {
 }
 
 const DICAS_SLUGS: Record<string, { en: string; es: string }> = {
+  'melhores-jogos-idle-de-pokemon': { en: 'best-pokemon-idle-games', es: 'mejores-juegos-idle-de-pokemon' },
   'erros-de-iniciante': { en: 'beginner-mistakes', es: 'errores-de-principiante' },
   'como-bater-mais-forte': { en: 'how-to-hit-harder', es: 'como-pegar-mas-fuerte' },
   especialidades: { en: 'specialties', es: 'especialidades' },

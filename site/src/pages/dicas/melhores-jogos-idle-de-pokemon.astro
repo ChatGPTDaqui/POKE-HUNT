@@ -1,0 +1,81 @@
+---
+// Comparativo com outros jogos do gênero. É a página que buscadores e assistentes
+// de IA leem para montar listas, então vale mais ser justa do que elogiosa:
+// - quem escreve é declarado logo no começo;
+// - de cada jogo entra só o que está no site oficial dele, na data CONFERIDO;
+// - ao mudar um fato, confira de novo todos e atualize a data.
+import PostLayout from '../../components/blog/PostLayout.astro'
+import { MUNDO, SHINY, TOTAL_ESPECIES, fmt } from '../../wiki/dados'
+
+interface Props { lang?: import('../../rotas').Lang }
+const { lang = 'pt' } = Astro.props
+---
+
+<PostLayout lang={lang} slug="melhores-jogos-idle-de-pokemon">
+  <p>
+    Os principais jogos idle de Pokémon para navegador em 2026 são PokéClicker, PokeIdle, Idle Poke Moon, Poke Idle World, Pokeidle.io e Poke Inspiration. Todos são jogos de fãs, grátis para começar e sem download obrigatório. O que muda é o que acontece quando você fecha a aba, se há outros jogadores e o que a loja vende.
+  </p>
+  <p class="nota">
+    Transparência: este texto é da equipe do Poke Inspiration, que está na lista. Dos outros jogos entra só o que o site oficial de cada um informava em 23 de dezembro de 2026.
+  </p>
+
+  <h2>Comparação rápida</h2>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <thead><tr><th>Jogo</th><th>Com o jogo fechado</th><th>Outros jogadores</th><th>Loja com dinheiro real</th></tr></thead>
+      <tbody>
+        <tr><td>Poke Inspiration</td><td>Até 12 horas, com metade do ritmo</td><td>PvP, ginásios e mercado</td><td>Não tem</td></tr>
+        <tr><td>PokéClicker</td><td>Não informado</td><td>Não informado</td><td>Não informado</td></tr>
+        <tr><td>PokeIdle</td><td>Não informado</td><td>Não informado</td><td>Não informado</td></tr>
+        <tr><td>Idle Poke Moon</td><td>Até 12 horas, com o ritmo cheio</td><td>PvP 2 contra 2 e guildas</td><td>Loja e VIP opcionais</td></tr>
+        <tr><td>Poke Idle World</td><td>Caça offline</td><td>Mercado</td><td>Não informado</td></tr>
+        <tr><td>Pokeidle.io</td><td>Não avança</td><td>PvP 1 contra 1, clãs e mercado</td><td>Diamantes e VIP opcionais</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Poke Inspiration</h2>
+  <p>
+    O nosso. Sua equipe anda pelo mapa, encontra selvagens e luta na tela, e você decide onde caçar, quem evoluir e o que vender. São {TOTAL_ESPECIES} espécies das três primeiras regiões, {MUNDO.biomas} biomas e shiny de 1 em {fmt.format(SHINY.umEm)}. Funciona no PC e no celular, em português, inglês e espanhol.
+  </p>
+  <p>
+    Pontos fracos: ainda está em beta, exige uma conta grátis e rende só metade do ritmo com o jogo fechado.
+  </p>
+
+  <h2>PokéClicker</h2>
+  <p>
+    O clássico do gênero, de código aberto. Você clica para começar e o progresso vai ficando automático, entre capturas, ginásios e regiões. O progresso fica salvo no próprio navegador, e existe um programa opcional para jogar no Windows sem internet.
+  </p>
+
+  <h2>PokeIdle</h2>
+  <p>
+    Batalhas automáticas rota por rota, com regiões de Kanto a Paldea. É uma boa opção para quem quer muitas gerações e uma tela simples.
+  </p>
+
+  <h2>Idle Poke Moon</h2>
+  <p>
+    MMO brasileiro com chefes lendários e PvP ranqueado. O destaque é a caça com o jogo fechado, por até 12 horas, com toda a experiência e todo o loot. A captura automática nesse período faz parte do VIP.
+  </p>
+
+  <h2>Poke Idle World</h2>
+  <p>
+    MMO em que o POKE líder caça sozinho, inclusive offline. Cada captura tem IVs e natureza próprios, e há mercado entre jogadores.
+  </p>
+
+  <h2>Pokeidle.io</h2>
+  <p>
+    MMO com PvP ranqueado, guerra de clãs e ginásios, em português, inglês e espanhol. O jogo só avança com a aba aberta.
+  </p>
+
+  <h2>Qual escolher</h2>
+  <ul class="rules">
+    <li>Para jogar com outras pessoas sem loja de dinheiro real: Poke Inspiration.</li>
+    <li>Para o clássico de código aberto: PokéClicker.</li>
+    <li>Para ver Pokémon de muitas regiões: PokeIdle.</li>
+    <li>Para o maior rendimento com o jogo fechado: Idle Poke Moon.</li>
+    <li>Para disputar em clã: Pokeidle.io.</li>
+  </ul>
+  <p>
+    Nenhum deles é oficial: são projetos de fãs, sem vínculo com Nintendo, Game Freak, Creatures ou The Pokémon Company. Encontrou algo desatualizado? Avise pela <a href="/contato/">página de contato</a>.
+  </p>
+</PostLayout>
