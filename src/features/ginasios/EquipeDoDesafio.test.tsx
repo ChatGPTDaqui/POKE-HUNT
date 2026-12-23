@@ -11,11 +11,13 @@ import { useMochilaStore } from '@/stores/mochilaStore'
 import { EquipeDoDesafio } from './EquipeDoDesafio'
 
 const insetos = ['scyther', 'pinsir', 'heracross', 'scizor', 'butterfree', 'beedrill']
-  .map((id, i) => createPokeInstance(createRng(i + 1), id, 90, { uid: `${id}-1` }))
+  .map((id, i) => createPokeInstance(createRng(i + 1), id, 100, { uid: `${id}-1` }))
 const outros = ['rattata', 'pidgey', 'spearow', 'zubat', 'geodude', 'machop']
-  .map((id, i) => createPokeInstance(createRng(i + 20), id, 90, { uid: `${id}-1` }))
+  .map((id, i) => createPokeInstance(createRng(i + 20), id, 100, { uid: `${id}-1` }))
 
 const RIVAIS = ['scizor', 'heracross']
+const LIVRE = { insignia: null, destronar: null }
+const TAXAS = { insignia: 5_000_000, destronar: 10_000_000 }
 
 beforeEach(() => {
   window.localStorage.clear()
@@ -28,7 +30,7 @@ describe('EquipeDoDesafio', () => {
   it('pela insignia comeca com a equipe de caca e desafia com ela', async () => {
     const user = userEvent.setup()
     const aoDesafiar = vi.fn()
-    render(<EquipeDoDesafio tipo="BUG" teto={100} rivais={RIVAIS} bloqueio={null} ocupado={false} aoDesafiar={aoDesafiar} />)
+    render(<EquipeDoDesafio tipo="BUG" teto={100} rivais={RIVAIS} bloqueios={LIVRE} taxas={TAXAS} ocupado={false} aoDesafiar={aoDesafiar} />)
     await user.click(screen.getByRole('button', { name: /Desafiar pela insígnia/ }))
     const [duelo, slots] = aoDesafiar.mock.calls[0]
     expect(duelo).toBe('insignia')
@@ -38,10 +40,10 @@ describe('EquipeDoDesafio', () => {
   it('para destronar so entra o tipo; Rotacao vai junto e fica lembrada', async () => {
     const user = userEvent.setup()
     const aoDesafiar = vi.fn()
-    const { unmount } = render(<EquipeDoDesafio tipo="BUG" teto={100} rivais={RIVAIS} bloqueio={null} ocupado={false} aoDesafiar={aoDesafiar} />)
+    const { unmount } = render(<EquipeDoDesafio tipo="BUG" teto={100} rivais={RIVAIS} bloqueios={LIVRE} taxas={TAXAS} ocupado={false} aoDesafiar={aoDesafiar} />)
     await user.click(screen.getByRole('button', { name: /Para destronar/ }))
     // Equipe de caca nao tem BUG: comeca vazia e bloqueada.
-    expect(screen.getByText('Faltam 6 POKEs BUG na equipe.')).toBeTruthy()
+    expect(screen.getByText('Faltam 6 POKEs BUG no nível 100 ou acima.')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Adicionar POKE à vaga 1' }))
     // Escolher ja leva pra proxima vaga vazia, sem reabrir a caixa.
     for (let i = 0; i < 6; i++) {
@@ -58,7 +60,7 @@ describe('EquipeDoDesafio', () => {
     expect(slots[0].rotacao).toBe(true)
 
     unmount()
-    render(<EquipeDoDesafio tipo="BUG" teto={100} rivais={RIVAIS} bloqueio={null} ocupado={false} aoDesafiar={aoDesafiar} />)
+    render(<EquipeDoDesafio tipo="BUG" teto={100} rivais={RIVAIS} bloqueios={LIVRE} taxas={TAXAS} ocupado={false} aoDesafiar={aoDesafiar} />)
     await user.click(screen.getByRole('button', { name: /Para destronar/ }))
     expect(screen.queryByText(/Faltam/)).toBeNull()
   })
@@ -66,7 +68,7 @@ describe('EquipeDoDesafio', () => {
   it('as setas mudam a ordem de entrada, e a ordem vai pro desafio', async () => {
     const user = userEvent.setup()
     const aoDesafiar = vi.fn()
-    render(<EquipeDoDesafio tipo="BUG" teto={100} rivais={RIVAIS} bloqueio={null} ocupado={false} aoDesafiar={aoDesafiar} />)
+    render(<EquipeDoDesafio tipo="BUG" teto={100} rivais={RIVAIS} bloqueios={LIVRE} taxas={TAXAS} ocupado={false} aoDesafiar={aoDesafiar} />)
     expect((screen.getByRole('button', { name: 'Subir Rattata' }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'Descer Machop' }) as HTMLButtonElement).disabled).toBe(true)
     await user.click(screen.getByRole('button', { name: 'Descer Rattata' }))
@@ -79,16 +81,25 @@ describe('EquipeDoDesafio', () => {
   it('"Montar para mim" fecha uma equipe valida, so do tipo no destronar', async () => {
     const user = userEvent.setup()
     const aoDesafiar = vi.fn()
-    render(<EquipeDoDesafio tipo="BUG" teto={100} rivais={RIVAIS} bloqueio={null} ocupado={false} aoDesafiar={aoDesafiar} />)
+    render(<EquipeDoDesafio tipo="BUG" teto={100} rivais={RIVAIS} bloqueios={LIVRE} taxas={TAXAS} ocupado={false} aoDesafiar={aoDesafiar} />)
     await user.click(screen.getByRole('button', { name: /Para destronar/ }))
     await user.click(screen.getByRole('button', { name: /Montar para mim/ }))
     await user.click(screen.getByRole('button', { name: /Desafiar para destronar/ }))
     expect(aoDesafiar.mock.calls[0][1].map((s: { pokemonId: string }) => s.pokemonId).sort()).toEqual(insetos.map((p) => p.uid).sort())
   })
 
-  it('bloqueio de fora (ouro, limite) trava o botao e aparece', () => {
-    render(<EquipeDoDesafio tipo="BUG" teto={100} rivais={RIVAIS} bloqueio="Precisa de 50.000 de ouro." ocupado={false} aoDesafiar={vi.fn()} />)
+  it('POKE abaixo do nivel do ginasio nao entra na equipe', () => {
+    const fraco = createPokeInstance(createRng(40), 'abra', 99, { uid: 'abra-1' })
+    useGameStateStore.setState({ team: [...outros.slice(0, 5), fraco] })
+    render(<EquipeDoDesafio tipo="BUG" teto={100} rivais={RIVAIS} bloqueios={LIVRE} taxas={TAXAS} ocupado={false} aoDesafiar={vi.fn()} />)
+    expect(screen.queryByText('Abra')).toBeNull()
+    expect(screen.getByText('Falta 1 POKE no nível 100 ou acima.')).toBeTruthy()
     expect((screen.getByRole('button', { name: /Desafiar pela insígnia/ }) as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByText('Precisa de 50.000 de ouro.')).toBeTruthy()
+  })
+
+  it('bloqueio de fora (ouro, limite) trava o botao e aparece', () => {
+    render(<EquipeDoDesafio tipo="BUG" teto={100} rivais={RIVAIS} bloqueios={{ insignia: 'Precisa de 5.000.000 de ouro.', destronar: null }} taxas={TAXAS} ocupado={false} aoDesafiar={vi.fn()} />)
+    expect((screen.getByRole('button', { name: /Desafiar pela insígnia/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('Precisa de 5.000.000 de ouro.')).toBeTruthy()
   })
 })

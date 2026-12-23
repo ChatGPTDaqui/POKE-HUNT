@@ -22,9 +22,9 @@ describe('HistoricoDoGinasio', () => {
       { desafiante: 'Caio', lider: 'Bia', liderHumano: true, duelo: 'destronar', resultado: 'vitoria', ticks: 1800, repasse: 0, quando: agora },
     ])
     montar()
-    expect(await screen.findByText(/Bia defendeu · 41s/)).toBeTruthy()
+    expect(await screen.findByText(/Bia defendeu · 0:41.0/)).toBeTruthy()
     expect(screen.getByText(/\+15\.000 ao líder/)).toBeTruthy()
-    expect(screen.getByText(/Caio venceu · 30s/)).toBeTruthy()
+    expect(screen.getByText(/Caio venceu · 0:30.0/)).toBeTruthy()
     expect(screen.getByLabelText('Para destronar')).toBeTruthy()
   })
 

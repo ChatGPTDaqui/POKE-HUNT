@@ -1,0 +1,17 @@
+.destronar-cartao {
+  border: 2px solid var(--liga-cor);
+  background-image: radial-gradient(circle at 50% 0, color-mix(in srgb, var(--liga-cor) 30%, transparent), transparent 62%);
+}
+.destronar-brasao { filter: drop-shadow(0 0 .7em var(--liga-cor)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .destronar-cartao { animation: destronar-entra .45s cubic-bezier(.2, .9, .3, 1.2) both; }
+  .destronar-brasao { animation: destronar-brasao .8s cubic-bezier(.2, .8, .3, 1) both; }
+}
+@keyframes destronar-entra {
+  from { opacity: 0; transform: translateY(1.2em) scale(.94); }
+}
+@keyframes destronar-brasao {
+  from { opacity: 0; transform: scale(2.1) rotate(-14deg); }
+  55% { opacity: 1; transform: scale(.94) rotate(3deg); }
+}

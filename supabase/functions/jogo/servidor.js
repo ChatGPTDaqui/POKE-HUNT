@@ -145673,7 +145673,7 @@ function grauDoImpacto(dano, hpMaximo, detalhe = {}) {
 }
 function estaEsquivando(e) {
 	const v = e.esquivaVisual;
-	return v != null && v.idade >= v.espera && v.idade < v.espera + .4;
+	return v != null && v.idade >= v.espera && v.idade < v.espera + .6;
 }
 /**
 * Segundos que o flinch fica na tela. Toda arte de Hurt do acervo PMD tem 2
@@ -145743,7 +145743,7 @@ function tickAttackAnimTimers(world, dt) {
 		}
 		if (entity.esquivaVisual) {
 			entity.esquivaVisual.idade += dt;
-			if (entity.esquivaVisual.idade >= entity.esquivaVisual.espera + .4) delete entity.esquivaVisual;
+			if (entity.esquivaVisual.idade >= entity.esquivaVisual.espera + .6) delete entity.esquivaVisual;
 		}
 		if (entity.impactoVisual) {
 			entity.impactoVisual.idade += dt;
@@ -149628,8 +149628,8 @@ function golpeErrouNaCena(world, atacante, alvo, ability, tempo, silent) {
 	const px = -Math.sin(angulo) * lado, py = Math.cos(angulo) * lado;
 	if (ability.power > 0) {
 		const efeito = efeitoDoGolpeUnico(atacante, alvo, ability, { delay: tempo.apice });
-		const dx = px * DESVIO_DO_GOLPE_QUE_ERRA + Math.cos(angulo) * 10;
-		const dy = py * DESVIO_DO_GOLPE_QUE_ERRA + Math.sin(angulo) * 10;
+		const dx = -px * DESVIO_DO_GOLPE_QUE_ERRA + Math.cos(angulo) * 10;
+		const dy = -py * DESVIO_DO_GOLPE_QUE_ERRA + Math.sin(angulo) * 10;
 		world.effects.push(createWorldEffect(world.counters, {
 			...efeito,
 			x: efeito.x + dx,
@@ -151924,6 +151924,7 @@ function criarMundoArena({ semente, meuTime, rivalTime, nomeDoRival, casaEhOJoga
 		trocaMeu: null,
 		trocaRival: null,
 		ticks: 0,
+		ticksDeLuta: 0,
 		encounterId: mapDef.enemyPool[0],
 		meuSpawn,
 		rivalSpawn
@@ -152006,6 +152007,7 @@ function stepArena(world, dt, opts = {}) {
 		if (!silent) updateAnimations(world, dt);
 		return;
 	}
+	if (!isDead(player) && world.enemies.some((e) => !isDead(e))) arena.ticksDeLuta++;
 	updateMovement(world, dt);
 	updateCombat(world, dt, { silent });
 	tickAttackAnimTimers(world, dt);
@@ -152078,6 +152080,7 @@ function rodarArena(opcoes, passo) {
 	return {
 		resultado: world.arena.resultado,
 		ticks: world.arena.ticks,
+		ticksDeLuta: world.arena.ticksDeLuta,
 		world
 	};
 }
@@ -154891,31 +154894,36 @@ var FAIXAS_DE_GINASIO = [
 	{
 		nivel: 100,
 		liga: "Liga Regional",
-		taxa: 5e4,
+		taxa: 5e6,
+		taxaDestronar: 1e7,
 		raridadeNpc: "incomum"
 	},
 	{
 		nivel: 200,
 		liga: "Liga Elite",
-		taxa: 15e4,
+		taxa: 1e7,
+		taxaDestronar: 2e7,
 		raridadeNpc: "raro"
 	},
 	{
 		nivel: 300,
 		liga: "Liga Campeã",
-		taxa: 4e5,
+		taxa: 2e7,
+		taxaDestronar: 4e7,
 		raridadeNpc: "raro"
 	},
 	{
 		nivel: 400,
 		liga: "Liga Lendária",
-		taxa: 1e6,
+		taxa: 4e7,
+		taxaDestronar: 8e7,
 		raridadeNpc: "ultra"
 	},
 	{
 		nivel: 500,
 		liga: "Liga Mestra",
-		taxa: 25e5,
+		taxa: 8e7,
+		taxaDestronar: 16e7,
 		raridadeNpc: "ultra"
 	}
 ];
@@ -155556,13 +155564,13 @@ function tetoDoGinasio(ginasioId) {
 	].includes(n)) throw new ErroHttp(409, "Ginasio invalido.");
 	return n;
 }
-/** A luta de um desafio, pura. Desafiante e o "meu time"; o lider e a casa. */
+/** A luta de um desafio, pura. Desafiante e o "meu time"; o lider e a casa. `ticks` e so tempo de luta, sem abertura nem troca de POKE. */
 function lutaDoDesafio(d) {
 	const teto = tetoDoGinasio(d.ginasio_id);
 	const meuTime = equipeDoGinasio(d.equipe_desafiante, teto, `d-${d.id}`);
 	const rivalTime = equipeDoGinasio(d.equipe_lider, teto, `l-${d.id}`);
 	if (meuTime.length === 0 || rivalTime.length === 0) throw new ErroHttp(409, "Uma das equipes deste desafio esta vazia.");
-	const { resultado, ticks } = rodarArena({
+	const { resultado, ticksDeLuta } = rodarArena({
 		semente: sementeDaSessao(d.id),
 		meuTime,
 		rivalTime,
@@ -155572,7 +155580,7 @@ function lutaDoDesafio(d) {
 	}, LIVE_SIM_STEP_SECONDS);
 	return {
 		resultado: resultado === "lutando" ? "empate" : resultado,
-		ticks
+		ticks: ticksDeLuta
 	};
 }
 async function resolverGinasio(cfg, jogadorId, req) {
@@ -155595,7 +155603,11 @@ async function resolverGinasio(cfg, jogadorId, req) {
 	return json$1({
 		resultado: aplicado?.estado ?? resultado,
 		ticks: aplicado?.ticks ?? ticks,
-		insigniaNova: aplicado?.insigniaNova ?? false
+		insigniaNova: aplicado?.insigniaNova ?? false,
+		naFrente: aplicado?.naFrente ?? false,
+		melhorAntes: aplicado?.melhorAntes ?? null,
+		melhorAntesDe: aplicado?.melhorAntesDe ?? null,
+		mandatoAte: aplicado?.mandatoAte ?? null
 	});
 }
 //#endregion

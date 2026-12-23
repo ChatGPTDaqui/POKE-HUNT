@@ -9,7 +9,7 @@
 // Nada aqui calcula preco, taxa ou quem recebe o que: o cliente manda
 // intencao, o servidor responde com o estado novo. Mesmo contrato do resto do
 // jogo sob autoridade.
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { ClockCounterClockwise, Coin, Diamond, ListChecks, Package, PawPrint, Storefront, Tag } from '@phosphor-icons/react'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useDeviceMode } from '@/stores/uiStore'
@@ -22,7 +22,11 @@ import { Ativos } from './components/Ativos'
 import { Historico } from './components/Historico'
 import { ABAS, ABAS_CURTAS, fmt, type Aba } from './utils'
 import { useMercadoStore } from './mercadoStore'
+import { useVitrineSalva } from './vitrineSalva'
 import './mercado.css'
+
+const setAba = (aba: Aba) => useVitrineSalva.setState({ aba })
+const setTipo = (tipo: 'itens' | 'pokes') => useVitrineSalva.setState({ tipo })
 
 const ICONE_DA_ABA: Record<Aba, ReactNode> = {
   comprar: <Storefront weight="duotone" />,
@@ -32,8 +36,8 @@ const ICONE_DA_ABA: Record<Aba, ReactNode> = {
 }
 
 export function MercadoMenu() {
-  const [aba, setAba] = useState<Aba>('comprar')
-  const [tipo, setTipo] = useState<'itens' | 'pokes'>('itens')
+  const aba = useVitrineSalva((s) => s.aba)
+  const tipo = useVitrineSalva((s) => s.tipo)
   const gold = useGameStateStore((s) => s.wallet.gold)
   const diamonds = useGameStateStore((s) => s.wallet.diamonds)
   const { compacto } = useDeviceMode()

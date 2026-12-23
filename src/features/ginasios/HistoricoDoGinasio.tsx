@@ -4,6 +4,7 @@
 // proprios desafios).
 import { useQuery } from '@tanstack/react-query'
 import { ClockCounterClockwise, Medal, Sword } from '@phosphor-icons/react'
+import { tempoDeLuta } from '@/data/ginasios'
 import { historicoDoGinasio, type DesafioNoHistorico } from '@/data/remote/ginasiosRpc'
 
 const fmt = new Intl.NumberFormat('pt-BR')
@@ -26,7 +27,7 @@ function Linha({ d }: { d: DesafioNoHistorico }) {
       <span className="min-w-0 flex-1">
         <span className="block truncate"><b>{d.desafiante}</b> × {d.lider}</span>
         <span className={desafianteVenceu ? 'text-ok' : 'text-menu-muted'}>
-          {vencedor}{d.ticks != null ? ` · ${Math.round(d.ticks / 60)}s` : ''}
+          {vencedor}{d.ticks != null ? ` · ${tempoDeLuta(d.ticks)}` : ''}
           {d.repasse > 0 && <span className="text-gold"> · +{fmt.format(d.repasse)} ao líder</span>}
         </span>
       </span>

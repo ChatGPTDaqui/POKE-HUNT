@@ -16,7 +16,7 @@ import { protetorDaSala } from '@/engine/systems/salaSystem'
 import { hasBattleSprites } from '@/data/battleSprites'
 import { effectProgress } from '@/engine/effect'
 import { desenharVfxDeGolpe } from './vfx/desenharVfx'
-import { deslocamentoDaEsquiva } from './reacaoAoGolpe'
+import { deslocamentoDaEsquiva, rastroDaEsquiva } from './reacaoAoGolpe'
 import type { CorpoEmCena } from './encenacao'
 import { relogioDaFrase } from '@/engine/partitura'
 import { TEXTO_DO_ERRO } from '@/data/textoDoErro'
@@ -517,7 +517,9 @@ function drawShadow(ctx: CanvasRenderingContext2D, entity: WorldEntity): void {
     : entity.radius * 2
   const rx = baseWidth * 0.32
   // A sombra acompanha o corpo no chao, menos o salto.
-  const { dx, dy } = encenados.get(entity.id) ?? { dx: 0, dy: 0 }
+  const corpo = encenados.get(entity.id)
+  const esquiva = deslocamentoDaEsquiva(entity.esquivaVisual, movimentoReduzidoNoCorpo)
+  const dx = (corpo?.dx ?? 0) + esquiva.dx, dy = (corpo?.dy ?? 0) + esquiva.dy
   ctx.save()
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'
   ctx.beginPath()
@@ -561,9 +563,51 @@ function drawAuraDoProtetor(ctx: CanvasRenderingContext2D, entity: WorldEntity):
   ctx.restore()
 }
 
+/** Dash da esquiva: copias azuladas da sprite, linhas de velocidade e poeira no pe de onde ela saiu. */
+function desenharRastroDaEsquiva(ctx: CanvasRenderingContext2D, entity: WorldEntity): void {
+  const rastro = rastroDaEsquiva(entity.esquivaVisual, movimentoReduzidoNoCorpo)
+  const frame = rastro && currentFrameSource(entity)
+  const caixa = frame && caixaEmCena(entity)
+  if (!rastro || !frame || !caixa) return
+  const { dx, dy } = desvioDoCorpo(entity)
+  const esquiva = deslocamentoDaEsquiva(entity.esquivaVisual, false)
+  ctx.save()
+  ctx.imageSmoothingEnabled = false
+  const base = ctx.globalAlpha
+  for (const c of rastro.copias) {
+    const b = { ...caixa, x: caixa.x - esquiva.dx + c.dx, y: caixa.y - esquiva.dy + c.dy }
+    ctx.globalAlpha = base * c.alfa
+    ctx.drawImage(frame.img, frame.sx, frame.sy, frame.sw, frame.sh, b.x, b.y, b.w, b.h)
+    tingirCorpo(ctx, frame, b, '#7fd4ff', 0.55)
+  }
+  const pe = entity.y + groundOffset(entity)
+  const alto = visualTopOffset(entity) + groundOffset(entity)
+  const origem = { x: entity.x + dx - esquiva.dx, y: pe + dy - esquiva.dy }
+  ctx.strokeStyle = '#ffffff'
+  ctx.lineCap = 'round'
+  ctx.lineWidth = 1.5
+  for (const [f, atraso] of [[0.2, 6], [0.5, 0], [0.78, 9]]) {
+    ctx.globalAlpha = base * 0.8 * rastro.forca
+    ctx.beginPath()
+    ctx.moveTo(origem.x - rastro.rumo.x * (8 - atraso), origem.y - alto * f - rastro.rumo.y * (8 - atraso))
+    ctx.lineTo(entity.x + dx - rastro.rumo.x * (8 + atraso), pe + dy - alto * f - rastro.rumo.y * (8 + atraso))
+    ctx.stroke()
+  }
+  ctx.fillStyle = '#e8dcc0'
+  const abre = 1 - rastro.forca
+  for (const k of [-1, 0, 1]) {
+    ctx.globalAlpha = base * 0.55 * rastro.forca
+    ctx.beginPath()
+    ctx.arc(origem.x - rastro.rumo.x * (4 + 14 * abre) + k * 5, origem.y - 1 - 5 * abre * (1 - Math.abs(k) * 0.5), 2 + 3 * abre, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
 export function drawEntity(ctx: CanvasRenderingContext2D, entity: WorldEntity): void {
   drawShadow(ctx, entity)
   drawAuraDoProtetor(ctx, entity)
+  desenharRastroDaEsquiva(ctx, entity)
   drawAura(ctx, entity)
   const drewSprite = Boolean(entity.battleAnim) && drawBattleSprite(ctx, entity)
   // O placeholder geometrico (triangulo/circulo colorido) e pra especie que NAO

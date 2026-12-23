@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import {
   DESAFIOS_POR_DIA, FAIXAS_DE_GINASIO, MANDATO_EM_DIAS, MAXIMO_DA_MESMA_ESPECIE, REPASSE_DO_LIDER,
   TAMANHO_DA_EQUIPE_DE_GINASIO, TIPOS_DE_GINASIO, NOME_DO_LIDER_NPC, equipeNpc, idDoGinasio,
-  motivoDeEquipeInvalida, pokeDoGinasio, partesDoGinasio, type PokeDeGinasio,
+  motivoDeEquipeInvalida, motivoDeNivelInsuficiente, taxaDoDuelo, pokeDoGinasio, partesDoGinasio, type PokeDeGinasio,
 } from './ginasios'
 import { SPECIES } from './pokes'
 import { SUFIXO_DO_TIPO } from './titulos'
@@ -17,6 +17,8 @@ const PUBLIC = 'supabase/migrations/20261023140000_ginasios_public.sql'
 const DEV = 'supabase/migrations/20261023140001_ginasios_dev.sql'
 const INICIO = '-- CATALOGO:INICIO'
 const FIM = '-- CATALOGO:FIM'
+// A migration de 23/10 guarda as taxas do dia dela; as atuais estao em JUSTO.
+const TAXAS_DE_OUTUBRO: Record<number, number> = { 100: 50_000, 200: 150_000, 300: 400_000, 400: 1_000_000, 500: 2_500_000 }
 const lit = (s: string) => `'${s.replace(/'/g, "''")}'`
 
 function blocoDoCatalogo(): string {
@@ -25,7 +27,7 @@ function blocoDoCatalogo(): string {
   for (const f of FAIXAS_DE_GINASIO) {
     for (const t of TIPOS_DE_GINASIO) {
       const id = idDoGinasio(t, f.nivel)
-      ginasios.push(`  (${lit(id)}, ${lit(t)}::text, ${f.nivel}, ${f.taxa})`)
+      ginasios.push(`  (${lit(id)}, ${lit(t)}::text, ${f.nivel}, ${TAXAS_DE_OUTUBRO[f.nivel]})`)
       lideres.push(`  (${lit(id)}, ${lit(NOME_DO_LIDER_NPC(t))}, ${lit(JSON.stringify(equipeNpc(t, f)))}::jsonb, now() + interval '${MANDATO_EM_DIAS} days')`)
     }
   }
@@ -63,6 +65,11 @@ const MURAL = 'supabase/migrations/20261024180000_mural_de_lideres_public.sql'
 const MURAL_DEV = 'supabase/migrations/20261024180001_mural_de_lideres_dev.sql'
 const muralDev = () => paraDev(readFileSync(MURAL, 'utf8'), '20261024180000_mural_de_lideres_public.sql')
 
+// Ginasio justo (23/12/2026): nivel minimo, taxas novas e tempo so de luta.
+const JUSTO = 'supabase/migrations/20261223150000_ginasio_justo_public.sql'
+const JUSTO_DEV = 'supabase/migrations/20261223150001_ginasio_justo_dev.sql'
+const justoDev = () => paraDev(readFileSync(JUSTO, 'utf8'), '20261223150000_ginasio_justo_public.sql')
+
 function paraDev(sql: string, origem = '20261023140000_ginasios_public.sql'): string {
   return `-- Espelho de ${origem} no schema \`dev\`. GERADO por src/data/ginasios.test.ts.\n`
     + sql.replace(/public\./g, 'dev.').replace(/set search_path = public/g, 'set search_path = dev, public')
@@ -82,6 +89,7 @@ if (process.env.GERAR_GINASIOS === '1') {
   writeFileSync(DESAFIANTE_DEV, desafianteDev(), 'utf8')
   writeFileSync(HISTORICO_DEV, historicoDev(), 'utf8')
   writeFileSync(MURAL_DEV, muralDev(), 'utf8')
+  writeFileSync(JUSTO_DEV, justoDev(), 'utf8')
 }
 const SQL = readFileSync(PUBLIC, 'utf8')
 
@@ -94,11 +102,12 @@ describe('ginasios: catalogo e SQL', () => {
     expect(readFileSync(DESAFIANTE_DEV, 'utf8')).toBe(desafianteDev())
     expect(readFileSync(HISTORICO_DEV, 'utf8')).toBe(historicoDev())
     expect(readFileSync(MURAL_DEV, 'utf8')).toBe(muralDev())
+    expect(readFileSync(JUSTO_DEV, 'utf8')).toBe(justoDev())
   })
 
   // `$$` vira `$` num String.replace de JS (ja derrubou duas migrations).
   it('todo corpo de funcao abre e fecha com $$', () => {
-    for (const sql of [SQL, readFileSync(DEFESA, 'utf8'), readFileSync(AVISOS, 'utf8'), readFileSync(DESAFIANTE, 'utf8'), readFileSync(HISTORICO, 'utf8'), readFileSync(MURAL, 'utf8')]) {
+    for (const sql of [SQL, readFileSync(DEFESA, 'utf8'), readFileSync(AVISOS, 'utf8'), readFileSync(DESAFIANTE, 'utf8'), readFileSync(HISTORICO, 'utf8'), readFileSync(MURAL, 'utf8'), readFileSync(JUSTO, 'utf8')]) {
       expect((sql.match(/^as \$\$$/gm) ?? []).length).toBe((sql.match(/^(end;?\n)?\$\$;$/gm) ?? []).length)
       expect(sql).not.toMatch(/^as \$$/m)
     }
@@ -115,6 +124,23 @@ describe('ginasios: catalogo e SQL', () => {
     expect(TIPOS_DE_GINASIO).toHaveLength(18)
     expect(FAIXAS_DE_GINASIO.map((f) => f.nivel)).toEqual([100, 200, 300, 400, 500])
     expect((SQL.match(/^ {2}\('[A-Z]+_\d00', '[A-Z]+'::text, \d00, \d+\)/gm) ?? []).length).toBe(90)
+  })
+
+  it('taxas atuais batem com o SQL: a base do nivel 100 dobra a cada liga', () => {
+    const sql = readFileSync(JUSTO, 'utf8')
+    const base = (coluna: string) => Number(new RegExp(`${coluna} = (\\d+) \\* power\\(2, faixa / 100 - 1\\)`).exec(sql)?.[1])
+    for (const f of FAIXAS_DE_GINASIO) {
+      expect(f.taxa, f.liga).toBe(base(' taxa') * 2 ** (f.nivel / 100 - 1))
+      expect(f.taxaDestronar, f.liga).toBe(base('taxa_destronar') * 2 ** (f.nivel / 100 - 1))
+      expect(taxaDoDuelo(f, 'insignia')).toBe(f.taxa)
+      expect(taxaDoDuelo(f, 'destronar')).toBe(f.taxaDestronar)
+    }
+  })
+
+  it('nivel minimo: basta um POKE abaixo pra recusar, com o mesmo texto do SQL', () => {
+    expect(motivoDeNivelInsuficiente([100, 100, 100, 100, 100, 100], 100)).toBeNull()
+    expect(motivoDeNivelInsuficiente([400, 400, 400, 400, 400, 199], 200)).toBe('Os 6 POKEs precisam estar no nível 200 ou acima.')
+    expect(readFileSync(JUSTO, 'utf8')).toContain("format('Os 6 POKEs precisam estar no nível %s ou acima.', p_nivel)")
   })
 
   it('limites batem com o SQL', () => {

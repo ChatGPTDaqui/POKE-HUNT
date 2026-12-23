@@ -41,8 +41,8 @@ export function grauDoImpacto(dano: number, hpMaximo: number, detalhe: DetalheDo
   return Math.min(3, grau) as GrauDoImpacto
 }
 
-/** Quanto dura o pulinho de esquiva de um golpe que errou. */
-export const DURACAO_DA_ESQUIVA = 0.4
+/** Quanto dura o dash de esquiva de um golpe que errou (ida, espera e volta). */
+export const DURACAO_DA_ESQUIVA = 0.6
 
 export function estaEsquivando(e: { esquivaVisual?: { espera: number; idade: number } }): boolean {
   const v = e.esquivaVisual

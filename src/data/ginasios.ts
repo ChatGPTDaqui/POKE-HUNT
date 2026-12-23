@@ -4,7 +4,8 @@
 // 90 ginasios: 18 tipos x 5 faixas de nivel. A luta e 6 contra 6, ao vivo na
 // tela do desafiante, com o motor da arena do PvP; o servidor roda a MESMA luta
 // (semente do desafio) e e quem decide. Os numeros daqui sao repetidos no SQL
-// (migration 20261023140000_ginasios); `ginasios.test.ts` tranca os dois.
+// (migrations 20261023140000_ginasios e 20261223150000_ginasio_justo);
+// `ginasios.test.ts` tranca os dois.
 import type { ElementType } from './generated/types'
 import { SPECIES, computeStatsAtLevel, type PokeInstance, type StatBlock } from './pokes'
 import { LEGENDARY_SPECIES_IDS } from './legendaries'
@@ -14,20 +15,26 @@ import type { NatureKey } from './natures'
 import type { RarityKey } from './rarity'
 
 export interface FaixaDeGinasio {
-  /** Teto de nivel: POKE acima dele luta com os atributos do teto. */
+  /**
+   * Teto E piso (23/12/2026): os 6 POKEs de quem desafia precisam estar neste
+   * nivel ou acima, e quem passa dele luta com os atributos do teto.
+   */
   nivel: 100 | 200 | 300 | 400 | 500
   liga: string
+  /** Taxa do duelo pela insignia. */
   taxa: number
+  /** Taxa do duelo para destronar. */
+  taxaDestronar: number
   /** Raridade da equipe do lider NPC. */
   raridadeNpc: RarityKey
 }
 
 export const FAIXAS_DE_GINASIO: readonly FaixaDeGinasio[] = [
-  { nivel: 100, liga: 'Liga Regional', taxa: 50_000, raridadeNpc: 'incomum' },
-  { nivel: 200, liga: 'Liga Elite', taxa: 150_000, raridadeNpc: 'raro' },
-  { nivel: 300, liga: 'Liga Campeã', taxa: 400_000, raridadeNpc: 'raro' },
-  { nivel: 400, liga: 'Liga Lendária', taxa: 1_000_000, raridadeNpc: 'ultra' },
-  { nivel: 500, liga: 'Liga Mestra', taxa: 2_500_000, raridadeNpc: 'ultra' },
+  { nivel: 100, liga: 'Liga Regional', taxa: 5_000_000, taxaDestronar: 10_000_000, raridadeNpc: 'incomum' },
+  { nivel: 200, liga: 'Liga Elite', taxa: 10_000_000, taxaDestronar: 20_000_000, raridadeNpc: 'raro' },
+  { nivel: 300, liga: 'Liga Campeã', taxa: 20_000_000, taxaDestronar: 40_000_000, raridadeNpc: 'raro' },
+  { nivel: 400, liga: 'Liga Lendária', taxa: 40_000_000, taxaDestronar: 80_000_000, raridadeNpc: 'ultra' },
+  { nivel: 500, liga: 'Liga Mestra', taxa: 80_000_000, taxaDestronar: 160_000_000, raridadeNpc: 'ultra' },
 ]
 
 export const TIPOS_DE_GINASIO = Object.keys(TYPE_COLORS) as ElementType[]
@@ -41,6 +48,15 @@ export const REPASSE_DO_LIDER = 0.3
 export const IV_DO_NPC = 20
 
 export type TipoDeDuelo = 'insignia' | 'destronar'
+
+export const taxaDoDuelo = (faixa: Pick<FaixaDeGinasio, 'taxa' | 'taxaDestronar'>, duelo: TipoDeDuelo) =>
+  duelo === 'destronar' ? faixa.taxaDestronar : faixa.taxa
+
+/** Tempo de luta pra tela: "1:55.4". O decimo aparece porque a disputa e por tempo. */
+export function tempoDeLuta(ticks: number): string {
+  const decimos = Math.round(ticks / 6)
+  return `${Math.floor(decimos / 600)}:${String(Math.floor(decimos / 10) % 60).padStart(2, '0')}.${decimos % 10}`
+}
 
 export const idDoGinasio = (tipo: ElementType, faixa: number) => `${tipo}_${faixa}`
 export function partesDoGinasio(id: string): { tipo: ElementType; faixa: FaixaDeGinasio } | null {
@@ -83,6 +99,11 @@ export function motivoDeEquipeInvalida(especies: readonly string[], tipo: Elemen
   }
   if (tipo && especies.some((e) => !temOTipo(e, tipo))) return `Todos os POKEs precisam ser do tipo ${tipo}.`
   return null
+}
+
+/** Todo POKE de quem desafia no nivel do ginasio? Devolve o motivo da recusa, ou null. */
+export function motivoDeNivelInsuficiente(niveis: readonly number[], nivel: number): string | null {
+  return niveis.some((n) => n < nivel) ? `Os ${TAMANHO_DA_EQUIPE_DE_GINASIO} POKEs precisam estar no nível ${nivel} ou acima.` : null
 }
 
 const ivs = (iv: PokeDeGinasio['iv']): StatBlock =>

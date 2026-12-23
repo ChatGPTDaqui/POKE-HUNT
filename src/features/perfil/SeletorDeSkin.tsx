@@ -13,6 +13,8 @@ import { SKINS_DO_TREINADOR, folhaDaSkin, quadroDaSkin, skinDesbloqueada } from 
 import { skinDe, useSkinDoTreinadorStore } from '@/stores/skinDoTreinadorStore'
 import { useConquistasStore } from '@/stores/conquistasStore'
 import { useToastStore } from '@/stores/toastStore'
+import { useItensNovos } from '@/features/novidades/novidades'
+import { SeloDeNovo } from '@/features/novidades/SeloDeNovo'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -25,6 +27,8 @@ export function SeletorDeSkin({ userId }: Props) {
   const conquistas = useConquistasStore((s) => s.desbloqueadas)
   const carregado = useConquistasStore((s) => s.carregado)
   const carregar = useConquistasStore((s) => s.carregar)
+  const { novos, aoVer } = useItensNovos('skin')
+  const skins = [...SKINS_DO_TREINADOR.filter((s) => novos.has(s.id)), ...SKINS_DO_TREINADOR.filter((s) => !novos.has(s.id))]
 
   // Sem as conquistas carregadas toda skin de merito pareceria trancada. A
   // leitura e a mesma da tela de Conquistas (e celebra o que fechar nela).
@@ -41,7 +45,7 @@ export function SeletorDeSkin({ userId }: Props) {
 
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(72px,1fr))] gap-[.35em]" data-testid="seletor-de-skin">
-      {SKINS_DO_TREINADOR.map((s) => {
+      {skins.map((s) => {
         const livre = skinDesbloqueada(s, conquistas)
         const dica = s.desbloqueio.t === 'conquista' ? s.desbloqueio.dica : null
         return (
@@ -54,11 +58,12 @@ export function SeletorDeSkin({ userId }: Props) {
             disabled={!livre}
             onClick={() => livre && escolher(s.id)}
             className={cn(
-              'flex flex-col items-center gap-[.15em] rounded-[.5em] border bg-menu-wash px-[.2em] pb-[.25em] pt-[.35em]',
-              atual === s.id ? 'border-gold' : 'border-menu-line hover:border-menu-line',
+              'relative flex flex-col items-center gap-[.15em] rounded-[.5em] border bg-menu-wash px-[.2em] pb-[.25em] pt-[.35em]',
+              atual === s.id ? 'border-gold' : novos.has(s.id) ? 'border-bad' : 'border-menu-line hover:border-menu-line',
               !livre && 'cursor-not-allowed',
             )}
           >
+            {novos.has(s.id) && <SeloDeNovo aoVer={() => aoVer(s.id)} className="absolute right-[.25em] top-[.25em]" />}
             <PreviaDaSkin id={s.id} trancada={!livre} />
             <span className="max-w-full truncate text-[.7em] text-menu-ink">
               {livre ? s.nome : `🔒 ${s.nome}`}
