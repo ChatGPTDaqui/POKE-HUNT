@@ -1,10 +1,11 @@
 // Port de js/systems/MovementSystem.js.
 import { randRange } from '@/core/random'
 import type { Rng } from '@/core/rng'
-import { mapWalkRadius, isCellBlocked, type MapDef } from '@/data/maps'
+import { mapWalkRadius, isCellBlocked, nearestOpenPoint, type MapDef } from '@/data/maps'
 import { COLLISION_GRID_CELL_SIZE } from '@/data/collisionConstants'
 import { findPath } from '@/core/pathfinding'
 import { engageRangeFor, velocidadeEfetiva } from './combatSystem'
+import { FOLGA_COLADO, FOLGA_ENTRE_CORPOS } from '../distanciaDeLuta'
 import { fatorDePasso } from './passoDoPoke'
 import { isDead, distanceTo, PLAYER_MOVE_SPEED } from '../entity'
 import { imobilizadoPorStatus } from './statusSystem'
@@ -98,6 +99,17 @@ function hasLineOfSight(mapDef: MapDef, x0: number, y0: number, x1: number, y1: 
   return true
 }
 
+/**
+ * O par pode lutar daqui? Alem do alcance, nao pode haver parede ou agua no
+ * meio — salvo colado, onde uma quina entre os dois nao separa ninguem. Sem
+ * linha limpa os dois seguem andando pela rota ate se acharem.
+ */
+function podemLutar(mapDef: MapDef, a: PlayerEntity | EnemyEntity, b: PlayerEntity | EnemyEntity): boolean {
+  const dist = distanceTo(a, b)
+  if (dist > engageRangeFor(a, b)) return false
+  return dist <= a.radius + b.radius + FOLGA_COLADO || hasLineOfSight(mapDef, a.x, a.y, b.x, b.y)
+}
+
 interface Movable {
   x: number
   y: number
@@ -117,6 +129,17 @@ interface Movable {
 function moveToward(entity: Movable, tx: number, ty: number, speed: number, dt: number, mapDef: MapDef | null): boolean {
   if (!mapDef || !mapDef.collisionGrid) {
     return stepDirect(entity, tx, ty, speed, dt)
+  }
+
+  // Dentro de parede (cantinho de celula, recuo de golpe): sai pro chao mais
+  // proximo antes de qualquer rota, que dali nao existe.
+  if (!canOccupy(mapDef, entity.x, entity.y)) {
+    const saida = nearestOpenPoint(mapDef, entity.x, entity.y)
+    if (saida) {
+      entity.pathWaypoints = null
+      stepDirect(entity, saida.x, saida.y, speed, dt)
+      return false
+    }
   }
 
   const dist = Math.hypot(tx - entity.x, ty - entity.y)
@@ -164,7 +187,9 @@ function moveToward(entity: Movable, tx: number, ty: number, speed: number, dt: 
   // eventualmente forcar o A* real (acima).
   const beforeX = entity.x, beforeY = entity.y
   const arrived = slideToward(entity, tx, ty, speed, dt, mapDef)
-  entity.pathStuckSeconds = (!arrived && entity.x === beforeX && entity.y === beforeY)
+  // 10% do passo, e nao zero: contra a parede ele ainda escorrega um fio de pixel
+  // por tick, e a contagem nunca comecava.
+  entity.pathStuckSeconds = (!arrived && Math.hypot(entity.x - beforeX, entity.y - beforeY) < speed * dt * 0.1)
     ? entity.pathStuckSeconds + dt
     : 0
   return arrived
@@ -182,28 +207,20 @@ function moveToward(entity: Movable, tx: number, ty: number, speed: number, dt: 
 // o NASCIMENTO e mais nada; dois segundos de perseguicao desfazem o
 // espacamento.
 //
-// POR QUE A SEPARACAO E A SOMA DOS RAIOS, E NAO MAIS QUE ISSO
+// A SEPARACAO FICA ABAIXO DO ALCANCE DE COMBATE, SEMPRE
 //
-// `engageRangeFor(a, b)` = `a.radius + b.radius + MELEE_RANGE_PADDING` (10).
-// Separar por mais que a soma dos raios + 10 faria o perseguidor nunca alcancar
+// `engageRangeFor(a, b)` = `a.radius + b.radius + FOLGA_DE_LUTA` (ver
+// distanciaDeLuta.ts). Separar por mais que isso faria o perseguidor nunca alcancar
 // o alcance de combate: os dois se empurrariam pra fora da distancia em que
 // lutam, e o combate PARAVA — trocar um defeito visual por um jogo que nao
-// bate. Com a soma dos raios sobra exatamente a folga de 10 do
-// `MELEE_RANGE_PADDING`.
+// bate.
 //
 // A geometria tambem fecha pro caso cheio: seis inimigos em volta do jogador,
-// todos no alcance de combate (39), ficam num circulo cujos vizinhos distam 39
-// um do outro — mais que os 30 que esta regra exige. Ou seja, os seis cabem em
+// todos no alcance de combate (65), ficam num circulo cujos vizinhos distam 65
+// um do outro — mais que os 50 que esta regra exige. Ou seja, os seis cabem em
 // volta do jogador sem briga entre a separacao e o combate. Separacao maior que
 // isso comecaria a expulsar inimigo do circulo e viraria um vai-e-vem.
 //
-// LIMITE CONHECIDO, ACEITO: isto separa os CORPOS (o raio de 14/15 que o motor
-// declara), nao os SPRITES. O quadro PMD desenhado tem dezenas de pixels de
-// largura, boa parte deles padding vazio, e a 30 unidades de distancia duas
-// artes ainda se encostam. Encostar e o que um corpo-a-corpo deve parecer;
-// afastar mais que isso exige mexer no alcance do combate (balanceamento) ou
-// derivar a largura opaca real por especie, como `spriteTopOffsets.generated.ts`
-// fez pra altura. Nenhum dos dois cabe nesta issue.
 const SEPARACAO_MAXIMA_POR_SEGUNDO = 120
 /**
  * Quantas varreduras de pares por tick.
@@ -294,10 +311,14 @@ function separarCorpos(world: WorldState, dt: number): void {
       for (let j = i + 1; j < corpos.length; j++) {
         const a = corpos[i]
         const b = corpos[j]
-        const minima = a.radius + b.radius
+        const raios = a.radius + b.radius
         const dx = b.x - a.x
         const dy = b.y - a.y
         const dist = Math.hypot(dx, dy)
+        if (dist >= raios + FOLGA_ENTRE_CORPOS) continue
+        // Com uma quina no meio so valem os corpos: o par precisa chegar em
+        // FOLGA_COLADO pra lutar (ver podemLutar), e a folga cheia nao deixaria.
+        const minima = dist < raios || hasLineOfSight(mapDef, a.x, a.y, b.x, b.y) ? raios + FOLGA_ENTRE_CORPOS : raios
         if (dist >= minima) continue
         sobrou = true
 
@@ -360,6 +381,26 @@ function findNearestAliveEnemy(player: PlayerEntity, enemies: EnemyEntity[]): En
     }
   }
   return nearest
+}
+
+/** Troca de alvo no meio do caminho so por um inimigo bem mais perto que o atual. */
+const TROCA_DE_ALVO = 0.6
+
+/**
+ * Quem perseguir: o mais proximo, sem trocar a cada passo.
+ *
+ * Recalcular do zero todo tick prendia o POKE para sempre entre dois inimigos a
+ * mesma distancia em linha reta: um passo na rota de um aproximava do outro, a
+ * rota virava, e ele ia e voltava no mesmo lugar. Agora so troca por alguem que
+ * ja da pra lutar, ou bem mais perto e sem parede no meio.
+ */
+function alvoDaPerseguicao(player: PlayerEntity, enemies: EnemyEntity[], mapDef: MapDef): EnemyEntity | null {
+  const perto = findNearestAliveEnemy(player, enemies)
+  const atual = enemies.find((e) => e.id === player.perseguindo && !isDead(e))
+  if (!perto || !atual || perto === atual) return perto
+  if (podemLutar(mapDef, player, perto)) return perto
+  const bemMaisPerto = distanceTo(player, perto) < distanceTo(player, atual) * TROCA_DE_ALVO
+  return bemMaisPerto && hasLineOfSight(mapDef, player.x, player.y, perto.x, perto.y) ? perto : atual
 }
 
 /**
@@ -543,14 +584,13 @@ export function updateMovement(world: WorldState, dt: number): void {
   } else {
     // Um shiny OU um protetor (PH-331) em qualquer lugar da hunt sobrepoe tudo
     // mais — o jogador troca de foco pra ele imediatamente, mesmo no meio de
-    // outra luta. Fora isso, o jogador sempre anda em direcao a qualquer inimigo
-    // vivo mais PROXIMO agora — recalculado do zero todo frame.
+    // outra luta. Fora isso, vai no mais proximo e fica nele (alvoDaPerseguicao).
     const prioritario = findNearestAlivePrioritario(player, enemies)
-    const targetEnemy = prioritario || findNearestAliveEnemy(player, enemies)
+    const targetEnemy = prioritario || alvoDaPerseguicao(player, enemies, mapDef)
+    player.perseguindo = targetEnemy?.id ?? null
 
     if (targetEnemy) {
-      const engageRange = engageRangeFor(player, targetEnemy)
-      if (distanceTo(player, targetEnemy) <= engageRange) {
+      if (podemLutar(mapDef, player, targetEnemy)) {
         player.state = 'engaged'
       } else {
         player.state = 'chase'
@@ -609,9 +649,9 @@ export function updateMovement(world: WorldState, dt: number): void {
     }
 
     const dist = distanceTo(enemy, player)
-    const engageRange = engageRangeFor(enemy, player)
 
-    if (dist <= engageRange) {
+    // Mesma ordem (jogador, inimigo) dos dois lados: a amostragem da linha e a mesma.
+    if (podemLutar(mapDef, player, enemy)) {
       enemy.state = 'engaged'
       enemy.targetId = player.id
       enemy.wanderTarget = null

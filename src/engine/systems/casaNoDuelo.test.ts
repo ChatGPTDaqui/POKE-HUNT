@@ -33,8 +33,8 @@ describe('volta ao lugar no duelo', () => {
     for (let k = 0; k < 60 * 3 && !world.enemies.some((e) => !isDead(e)); k++) stepArena(world, LIVE_SIM_STEP_SECONDS)
     expect(dist(world.player!, arena.meuSpawn)).toBeLessThan(longe - 60)
     expect(world.player!.state).not.toBe('wander')
-    // Olha pro lado do rival (a bola verde fica a direita da amarela no palco).
-    expect(Math.sign(world.player!.facing.x)).toBe(Math.sign(arena.rivalSpawn.x - arena.meuSpawn.x))
+    // Olha pro lado do rival (as bolas ficam uma acima da outra no palco).
+    expect(Math.sign(world.player!.facing.y)).toBe(Math.sign(arena.rivalSpawn.y - arena.meuSpawn.y))
   })
 
   it('so comemora a vitoria depois de chegar em casa', () => {

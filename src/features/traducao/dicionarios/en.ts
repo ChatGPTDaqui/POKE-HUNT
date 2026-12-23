@@ -3,6 +3,16 @@
 import type { Dicionario } from '../tradutor'
 
 const EN: Dicionario = {
+  "POKEs com mais espaço e o fim das lutas infinitas": "More room for POKEs and no more endless battles",
+  "Os POKEs agora lutam mais afastados um do outro, nas caçadas e nos duelos. Golpe de contato continua indo até o alvo e voltando.": "POKEs now fight farther apart, in hunts and duels. Contact moves still rush to the target and back.",
+  "Rest, Wish, Pain Split, Ingrain e Aqua Ring entraram no limite de usos por alvo, como os outros golpes de cura.": "Rest, Wish, Pain Split, Ingrain and Aqua Ring now follow the per-target usage limit, like the other healing moves.",
+  "Em lutas longas, os dois lados ficam cansados: toda cura perde força até parar. Poções continuam curando normalmente.": "In long battles both sides get tired: all healing weakens until it stops. Potions still heal as usual.",
+  "O selvagem comum que seu POKE não consegue ferir vai embora depois de um tempo, e outro aparece. Shiny nunca vai embora.": "A common wild Pokémon your POKE can't hurt leaves after a while, and another appears. Shinies never leave.",
+  "Corrigido: o chefe derrotado pela própria confusão não contava, e a sala ficava vazia para sempre. O POKE também não fica mais preso no mapa indo e voltando entre dois alvos.": "Fixed: a boss defeated by its own confusion didn't count, leaving the room empty forever. Your POKE also no longer gets stuck on the map going back and forth between two targets.",
+  "O selvagem foi embora: seu POKE não conseguia feri-lo.": "The wild Pokémon left: your POKE couldn't hurt it.",
+  "Cansado": "Tired",
+  "A luta se arrastou: as curas dele perdem força até parar.": "The battle dragged on: its healing weakens until it stops.",
+  "Numa luta muito longa contra o mesmo POKE, os dois lados se cansam: toda cura perde força até parar. Poções não perdem força.": "In a very long battle against the same POKE, both sides get tired: all healing weakens until it stops. Potions don't weaken.",
   "Tática no ginásio e no PvP": "Tactics in gyms and PvP",
   "A Tática chegou ao ginásio e ao PvP: ao montar a equipe, abra os golpes de um POKE e escolha entre Inteligente, Tática e Rotação. Vale no ataque e na defesa.": "Tactics is now in gyms and PvP: when building your team, open a POKE's moves and choose Smart, Tactics or Rotation. It works on attack and defense.",
   "Nas caçadas, a Tática agora sabe que clima e buffs do próprio POKE continuam valendo contra os próximos inimigos da sala. Golpes como Sunny Day, Rain Dance e Swords Dance passam a sair bem mais.": "In hunts, Tactics now knows that weather and your POKE's own buffs keep working against the next enemies in the room. Moves like Sunny Day, Rain Dance and Swords Dance are used much more often.",

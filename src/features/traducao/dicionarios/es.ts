@@ -3,6 +3,16 @@
 import type { Dicionario } from '../tradutor'
 
 const ES: Dicionario = {
+  "POKEs com mais espaço e o fim das lutas infinitas": "Más espacio para los POKE y el fin de los combates infinitos",
+  "Os POKEs agora lutam mais afastados um do outro, nas caçadas e nos duelos. Golpe de contato continua indo até o alvo e voltando.": "Los POKE ahora luchan más separados, en las cacerías y en los duelos. Los golpes de contacto siguen yendo hasta el objetivo y volviendo.",
+  "Rest, Wish, Pain Split, Ingrain e Aqua Ring entraram no limite de usos por alvo, como os outros golpes de cura.": "Rest, Wish, Pain Split, Ingrain y Aqua Ring ahora siguen el límite de usos por objetivo, como los demás golpes de curación.",
+  "Em lutas longas, os dois lados ficam cansados: toda cura perde força até parar. Poções continuam curando normalmente.": "En los combates largos ambos lados se cansan: toda curación pierde fuerza hasta detenerse. Las pociones siguen curando como siempre.",
+  "O selvagem comum que seu POKE não consegue ferir vai embora depois de um tempo, e outro aparece. Shiny nunca vai embora.": "El salvaje común al que tu POKE no puede herir se va después de un rato, y aparece otro. Los shiny nunca se van.",
+  "Corrigido: o chefe derrotado pela própria confusão não contava, e a sala ficava vazia para sempre. O POKE também não fica mais preso no mapa indo e voltando entre dois alvos.": "Corregido: el jefe derrotado por su propia confusión no contaba y la sala quedaba vacía para siempre. Tu POKE tampoco se queda atascado en el mapa yendo y viniendo entre dos objetivos.",
+  "O selvagem foi embora: seu POKE não conseguia feri-lo.": "El salvaje se fue: tu POKE no podía herirlo.",
+  "Cansado": "Cansado",
+  "A luta se arrastou: as curas dele perdem força até parar.": "El combate se alargó: sus curaciones pierden fuerza hasta detenerse.",
+  "Numa luta muito longa contra o mesmo POKE, os dois lados se cansam: toda cura perde força até parar. Poções não perdem força.": "En un combate muy largo contra el mismo POKE, ambos lados se cansan: toda curación pierde fuerza hasta detenerse. Las pociones no pierden fuerza.",
   "Tática no ginásio e no PvP": "Táctica en gimnasios y PvP",
   "A Tática chegou ao ginásio e ao PvP: ao montar a equipe, abra os golpes de um POKE e escolha entre Inteligente, Tática e Rotação. Vale no ataque e na defesa.": "La Táctica llegó a los gimnasios y al PvP: al armar el equipo, abre los movimientos de un POKE y elige entre Inteligente, Táctica y Rotación. Vale en ataque y en defensa.",
   "Nas caçadas, a Tática agora sabe que clima e buffs do próprio POKE continuam valendo contra os próximos inimigos da sala. Golpes como Sunny Day, Rain Dance e Swords Dance passam a sair bem mais.": "En las cacerías, la Táctica ahora sabe que el clima y los buffs propios del POKE siguen valiendo contra los próximos enemigos de la sala. Movimientos como Sunny Day, Rain Dance y Swords Dance se usan mucho más.",

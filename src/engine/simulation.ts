@@ -41,7 +41,9 @@ import { SUB_BIOMA_POR_CHAVE } from '@/data/biomas'
 import { parseEstagioIdOuEspelho, quantidadeDeSalas } from '@/data/estagios'
 import type { ProgressoPorBioma } from '@/data/progressoDeBioma'
 
-import { createPlayerEntity, createEnemyEntity, isDead, takeDamage, heal } from './entity'
+import { createPlayerEntity, createEnemyEntity, curarNaLuta, isDead, takeDamage, heal } from './entity'
+import { CANSACO_TOTAL, SELVAGEM_SEM_DANO_LIMITE } from './cansacoDaLuta'
+import { FOLGA_DE_LUTA } from './distanciaDeLuta'
 import { createWorldEffect } from './effect'
 import { updateMovement } from './systems/movementSystem'
 import { atualizarLure } from './systems/lureSystem'
@@ -374,8 +376,8 @@ function randomSpawnPoint(
  * lado a lado com o POKE — hoje so o protetor retomado, ver
  * `criarEntidadeDoProtetor`.
  *
- * A distancia pedida e um pouco MENOR que `engageRangeFor` (~39px = raio + raio
- * + `MELEE_RANGE_PADDING`): nascer exatamente no limite deixa o primeiro tick
+ * A distancia pedida e um pouco MENOR que `engageRangeFor` (raio + raio +
+ * `FOLGA_DE_LUTA`): nascer exatamente no limite deixa o primeiro tick
  * decidindo entre `chase` e `engaged` por arredondamento de ponto flutuante, e
  * um tick de perseguicao a mais nao custa nada. Nascer COLADO (distancia 0) e
  * que seria errado — as duas entidades se sobrepondo fazem o passo de separacao
@@ -405,7 +407,7 @@ function pontoEmAlcanceDeCombate(
   mapDef: MapDef,
   jogador: { x: number; y: number; radius: number; facing: Point },
 ): Point {
-  const distancia = jogador.radius + RAIO_PADRAO_DE_INIMIGO + MELEE_RANGE_PADDING_LOCAL - 6
+  const distancia = jogador.radius + RAIO_PADRAO_DE_INIMIGO + FOLGA_DE_LUTA - 6
   const inicial = Math.atan2(jogador.facing.y, jogador.facing.x)
   for (let i = 0; i < 8; i++) {
     const ang = inicial + (i * Math.PI) / 4
@@ -415,13 +417,6 @@ function pontoEmAlcanceDeCombate(
   }
   return nearestOpenPoint(mapDef, jogador.x, jogador.y) ?? { x: jogador.x, y: jogador.y }
 }
-
-// Espelho local de `MELEE_RANGE_PADDING` (combatSystem) e do raio com que
-// `createEnemyEntity` nasce. Locais, e nao importados, porque importar
-// `combatSystem` aqui fecharia o ciclo `simulation -> combatSystem -> simulation`
-// — o mesmo motivo pelo qual `garantirProtetorDaSala` e injetado de fora em
-// `garantirTransicaoDeQuotaFechada`.
-const MELEE_RANGE_PADDING_LOCAL = 10
 
 /**
  * Onde o protetor (Guardian/Lord) aparece quando entra NOVO na sala: um ponto
@@ -527,7 +522,7 @@ function criarEntidadeDoProtetor(
     //   nasce a 250-550px -> persegue -> janela fecha a 114px -> mundo descartado
     //   -> nasce a 250-550px de novo, com o rng restaurado e a mesma geometria
     //
-    // `engageRangeFor` e ~39px (raio + raio + 10), entao 114px nunca vira luta.
+    // `engageRangeFor` era ~39px na epoca, entao 114px nunca vira luta.
     // Sonda de 46 janelas seguidas numa sala travada: `dist=114` IDENTICO em
     // todas, os dois em `chase` e nunca `engaged`, `hpAtual` congelado em 33 —
     // "caiu 0". A sala nao avancava NUNCA, nao "devagar": 10 salas em 100 no piso
@@ -550,6 +545,9 @@ function criarEntidadeDoProtetor(
       poke, x: pontoDeRetomada.x, y: pontoDeRetomada.y, encounterId: protetorSalvo.encounterId,
     })
     enemy.isProtetor = true
+    // A luta ja vem de antes: o chefe volta cansado, sem se curar. Sem isto cada
+    // janela do servidor devolvia as curas e o chefe com Rest nunca caia.
+    enemy.tempoDeLuta = CANSACO_TOTAL
     return { enemy, pendente: protetorSalvo }
   }
 
@@ -1315,7 +1313,10 @@ export function buildMapWorld(
         // O clamp protege contra valor gravado por uma versao com outra
         // formula de stat (o HP maximo depende de nivel e IV).
         const hpSalvo = progresso?.sequenceHp
-        if (hpSalvo != null && hpSalvo > 0) enemy.poke.hp = Math.min(hpSalvo, enemy.poke.stats.hp)
+        if (hpSalvo != null && hpSalvo > 0) {
+          enemy.poke.hp = Math.min(hpSalvo, enemy.poke.stats.hp)
+          enemy.tempoDeLuta = CANSACO_TOTAL
+        }
         aplicarHazardsAoInimigo(base.rng, base.enemyHazards, enemy)
         enemies.push(enemy)
       }
@@ -1329,7 +1330,10 @@ export function buildMapWorld(
       for (let i = 0; i < Math.min(vagas, limiteDeInimigos(mapDef, player?.poke)); i++) {
         const enemy = spawnEnemyAt(base, mapDef, ctx, player, entradaDoInimigo(mapDef, sala), enemies)
         const hpSalvo = ehCovil(mapDef) ? progresso?.sequenceHp : null
-        if (hpSalvo != null && hpSalvo > 0) enemy.poke.hp = Math.min(hpSalvo, enemy.poke.stats.hp)
+        if (hpSalvo != null && hpSalvo > 0) {
+          enemy.poke.hp = Math.min(hpSalvo, enemy.poke.stats.hp)
+          enemy.tempoDeLuta = CANSACO_TOTAL
+        }
         aplicarHazardsAoInimigo(base.rng, base.enemyHazards, enemy)
         enemies.push(enemy)
       }
@@ -1425,7 +1429,7 @@ export function handleEnemyDefeated(
   // campo desmaiado, entao o "ao sair" vira "ao vencer um inimigo".
   const traitDoAtivo = traitDoPoke(player.poke)
   if (traitDoAtivo === 'regenerator' && !isDead(player)) {
-    heal(player, Math.max(1, Math.round(player.poke.stats.hp / 8)))
+    curarNaLuta(player, Math.max(1, Math.round(player.poke.stats.hp / 8)))
   }
   if (traitDoAtivo === 'natural_cure' && player.poke.status) curarStatus(player)
   const loot = awardKillLoot(world.rng, gameState, enemy, world.mapDef!, lootAtivo(world.sala, world.mapDef!.itemDrops), pedraTematicaDaSala(world.sala), Boolean(world.salaSobAutoridade),
@@ -2180,7 +2184,35 @@ export function stepWorld(world: WorldState, dt: number, gameState: GameStateSto
     world.protetorSemDanoSegundos = 0
   }
 
+  mandarEmboraQuemNaoSeFere(world, dt, silent)
+
   return kills
+}
+
+/**
+ * O selvagem comum que o POKE nao consegue ferir vai embora (imunidade de tipo,
+ * Wonder Guard, Water Absorb), igual ao chefe acima: sem isto a hunt parava
+ * nele para sempre. Sem premio e sem contar abate; outro nasce no lugar.
+ *
+ * Shiny fica: perder um por falta de golpe seria pior que esperar o jogador
+ * trocar de POKE.
+ */
+function mandarEmboraQuemNaoSeFere(world: WorldState, dt: number, silent: boolean): void {
+  const { player, mapDef } = world
+  if (!player || !mapDef || mapDef.encarada || mapDef.sequence || mapDef.noRespawn || mapDef.passiveEnemies) return
+  const alvo = world.enemies.find((e) => e.id === player.targetId && !isDead(e))
+  if (!alvo || alvo.isProtetor || alvo.poke.isShiny) return
+  if (alvo.vidaVista !== undefined && alvo.poke.hp < alvo.vidaVista) alvo.semDanoSegundos = 0
+  else if (player.state === 'engaged' && !bloqueiaAcaoSempre(player.poke.status ?? null)) {
+    alvo.semDanoSegundos = (alvo.semDanoSegundos ?? 0) + dt
+  }
+  alvo.vidaVista = alvo.poke.hp
+  if ((alvo.semDanoSegundos ?? 0) < SELVAGEM_SEM_DANO_LIMITE) return
+  world.enemies = world.enemies.filter((e) => e.id !== alvo.id)
+  player.targetId = null
+  if (!silent) {
+    toastStore.getState().pushToast('O selvagem foi embora: seu POKE não conseguia feri-lo.', 'info', 'world')
+  }
 }
 
 // Copia world.player.poke (autoritativo ao vivo durante combate) de volta

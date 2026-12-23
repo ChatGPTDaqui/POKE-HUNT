@@ -68143,6 +68143,10 @@ function footOffsetFraction(speciesId) {
 	const fraction = FOOT_OFFSET_FRACTION[speciesId];
 	return fraction == null ? DEFAULT_FRACTION : fraction;
 }
+/** 1 = cura inteira; 0 = nao cura mais. */
+function forcaDaCura(tempoDeLuta) {
+	return Math.min(1, Math.max(0, (90 - (tempoDeLuta ?? 0)) / 30));
+}
 var ENEMY_MOVE_SPEED = 58.5;
 var AGGRO_RADIUS_MULTIPLIER = 1;
 var ENEMY_LEASH_MULTIPLIER = 2.2;
@@ -68348,6 +68352,18 @@ function heal(entity, amount) {
 	const antes = entity.poke.hp;
 	entity.poke.hp = Math.min(getMaxHp(entity), entity.poke.hp + amount);
 	if (entity.poke.hp > antes) entity.vfxCuraHp = VFX_CURA_DURACAO;
+}
+/**
+* Cura que vem DA LUTA (golpe, dreno, habilidade, clima, item segurado): perde
+* forca quando a luta se arrasta. Devolve quanto valeu, pro numero na tela.
+* Pocao, revive e troca de sala chamam `heal` direto.
+*/
+function curarNaLuta(entity, amount) {
+	const forca = forcaDaCura(entity.tempoDeLuta);
+	if (forca <= 0) return 0;
+	const quanto = forca < 1 ? Math.max(1, Math.round(amount * forca)) : amount;
+	heal(entity, quanto);
+	return quanto;
 }
 function findEntityById(player, enemies, id) {
 	if (!id) return null;
@@ -69682,7 +69698,7 @@ function tickStatus(rng, entity, dt, clima = null) {
 	let dano = 0;
 	const nv = statusNaoVolatil(entity);
 	if (nv) {
-		if (nv.tipo === "poison" && traitDoPoke(entity.poke) === "poison_heal") heal(entity, danoPorTurno$1(nv.tipo, entity.poke.stats.hp));
+		if (nv.tipo === "poison" && traitDoPoke(entity.poke) === "poison_heal") curarNaLuta(entity, danoPorTurno$1(nv.tipo, entity.poke.stats.hp));
 		else dano += danoPorTurno$1(nv.tipo, entity.poke.stats.hp);
 		const chanceDeSair = chanceDeDescongelar(nv.tipo);
 		if (chanceDeSair > 0) {
@@ -69704,7 +69720,7 @@ function tickStatus(rng, entity, dt, clima = null) {
 		const especie = SPECIES[entity.poke.speciesId];
 		if (!(Boolean(traitDaEntidade && TRAIT_IMUNE_A_DANO_DE_CLIMA.has(traitDaEntidade)) || Boolean(efeitoDoItem(entity)?.imuneAClimaEPo))) dano += danoDeClimaPorTurno(clima, entity.poke.stats.hp, especie.type, especie.type2);
 		const cura = traitDaEntidade ? CURA_POR_CLIMA[traitDaEntidade] : void 0;
-		if (cura && clima && cura.climas.includes(clima)) heal(entity, Math.max(1, Math.round(entity.poke.stats.hp * cura.fracao)));
+		if (cura && clima && cura.climas.includes(clima)) curarNaLuta(entity, Math.max(1, Math.round(entity.poke.stats.hp * cura.fracao)));
 		const custo = traitDaEntidade ? DANO_POR_CLIMA[traitDaEntidade] : void 0;
 		if (custo && clima && custo.climas.includes(clima)) dano += Math.max(1, Math.round(entity.poke.stats.hp * custo.fracao));
 	}
@@ -69760,8 +69776,8 @@ function tickStatus(rng, entity, dt, clima = null) {
 	}
 	if (entity.curseDot) dano += Math.max(1, Math.round(entity.poke.stats.hp * CURSE_DOT_PERCENT));
 	if (entity.nightmareDot && entity.poke.status?.tipo === "sleep") dano += Math.max(1, Math.round(entity.poke.stats.hp * NIGHTMARE_DOT_PERCENT));
-	if (entity.regenPercent) heal(entity, Math.max(1, Math.round(entity.poke.stats.hp * entity.regenPercent)));
-	if (campoAtivo("grassy_terrain") && !((entity.curaBloqueadaAte ?? 0) > 0) && entity.poke.hp > 0) heal(entity, Math.max(1, Math.round(entity.poke.stats.hp / 16)));
+	if (entity.regenPercent) curarNaLuta(entity, Math.max(1, Math.round(entity.poke.stats.hp * entity.regenPercent)));
+	if (campoAtivo("grassy_terrain") && !((entity.curaBloqueadaAte ?? 0) > 0) && entity.poke.hp > 0) curarNaLuta(entity, Math.max(1, Math.round(entity.poke.stats.hp / 16)));
 	if (entity.kind === "player" && entity.poke.status && bancoTem("healer") && nextFloat(rng) < .3) curarStatus(entity);
 	comerBerrySePrecisar(rng, entity, clima);
 	const item = efeitoDoItem(entity);
@@ -69769,7 +69785,7 @@ function tickStatus(rng, entity, dt, clima = null) {
 		const { fracao, soTipo, danoNosOutros } = item.curaPorTurno;
 		const especie = SPECIES[entity.poke.speciesId];
 		if (!(!soTipo || especie.type === soTipo || especie.type2 === soTipo)) dano += Math.max(1, Math.round(entity.poke.stats.hp * (danoNosOutros ?? 0)));
-		else if (!((entity.curaBloqueadaAte ?? 0) > 0)) heal(entity, Math.max(1, Math.round(entity.poke.stats.hp * fracao)));
+		else if (!((entity.curaBloqueadaAte ?? 0) > 0)) curarNaLuta(entity, Math.max(1, Math.round(entity.poke.stats.hp * fracao)));
 	}
 	if (entity.yawnTurnos != null) {
 		entity.yawnTurnos -= 1;
@@ -69905,7 +69921,7 @@ function comerBerrySePrecisar(rng, entity, clima) {
 	const precisaCurar = berry.cura != null && entity.poke.hp <= entity.poke.stats.hp * limiar && entity.poke.hp < entity.poke.stats.hp;
 	const precisaStatus = berry.curaStatus && (entity.poke.status || entity.statusVolatil);
 	if (!precisaCurar && !precisaStatus) return;
-	if (precisaCurar && !((entity.curaBloqueadaAte ?? 0) > 0)) heal(entity, Math.max(1, Math.round(entity.poke.stats.hp * berry.cura)));
+	if (precisaCurar && !((entity.curaBloqueadaAte ?? 0) > 0)) curarNaLuta(entity, Math.max(1, Math.round(entity.poke.stats.hp * berry.cura)));
 	if (precisaStatus) {
 		curarStatus(entity);
 		entity.statusVolatil = null;
@@ -146026,9 +146042,17 @@ function turnosDoGolpe(abilityId, clima = null) {
 }
 //#endregion
 //#region src/engine/ppDeCura.ts
+var CURAM_SEM_HEAL_PERCENT = /* @__PURE__ */ new Set([
+	"rest",
+	"wish",
+	"pain_split",
+	"ingrain",
+	"aqua_ring",
+	"swallow"
+]);
 /** Cura pura: cura e não causa dano. Dreno (Giga Drain) não entra. */
 function ehCuraPura(ability) {
-	return Boolean(ability.healPercent) && !ability.power;
+	return CURAM_SEM_HEAL_PERCENT.has(ability.id) || Boolean(ability.healPercent) && !ability.power;
 }
 /** Trocou de alvo: zera a contagem. Chamar antes de escolher o golpe. */
 function sincronizarAlvoDaCura(entity, alvoId) {
@@ -146995,7 +147019,7 @@ function pivoDaPerna(estado) {
 * juntos e a distancia entre eles nao muda.
 */
 function raioOrbitalDe(estado) {
-	return Math.hypot(estado.raioDaCurva, 17);
+	return Math.hypot(estado.raioDaCurva, 30);
 }
 /** Onde o ponto medio do par para, se esta perna for percorrida ate o fim. */
 function pontoDoFimDaPerna(estado) {
@@ -147027,7 +147051,7 @@ function girarEmTorno(x, y, pivo, angulo) {
 * sem deixar o eixo derivar tick a tick, que foi o defeito da primeira versao.
 */
 function alvoNoCaminho(estado, sinal) {
-	const meia = 17;
+	const meia = 30;
 	return girarEmTorno(estado.centroX + Math.cos(estado.anguloBase) * meia * sinal, estado.centroY + Math.sin(estado.anguloBase) * meia * sinal, pivoDaPerna(estado), estado.arcoDaPerna * estado.progresso);
 }
 /**
@@ -147261,8 +147285,26 @@ function hasLineOfSight(mapDef, x0, y0, x1, y1) {
 	}
 	return true;
 }
+/**
+* O par pode lutar daqui? Alem do alcance, nao pode haver parede ou agua no
+* meio — salvo colado, onde uma quina entre os dois nao separa ninguem. Sem
+* linha limpa os dois seguem andando pela rota ate se acharem.
+*/
+function podemLutar(mapDef, a, b) {
+	const dist = distanceTo(a, b);
+	if (dist > engageRangeFor(a, b)) return false;
+	return dist <= a.radius + b.radius + 10 || hasLineOfSight(mapDef, a.x, a.y, b.x, b.y);
+}
 function moveToward(entity, tx, ty, speed, dt, mapDef) {
 	if (!mapDef || !mapDef.collisionGrid) return stepDirect(entity, tx, ty, speed, dt);
+	if (!canOccupy(mapDef, entity.x, entity.y)) {
+		const saida = nearestOpenPoint(mapDef, entity.x, entity.y);
+		if (saida) {
+			entity.pathWaypoints = null;
+			stepDirect(entity, saida.x, saida.y, speed, dt);
+			return false;
+		}
+	}
 	if (Math.hypot(tx - entity.x, ty - entity.y) <= ARRIVE_THRESHOLD) {
 		entity.pathWaypoints = null;
 		return true;
@@ -147294,7 +147336,7 @@ function moveToward(entity, tx, ty, speed, dt, mapDef) {
 	}
 	const beforeX = entity.x, beforeY = entity.y;
 	const arrived = slideToward(entity, tx, ty, speed, dt, mapDef);
-	entity.pathStuckSeconds = !arrived && entity.x === beforeX && entity.y === beforeY ? entity.pathStuckSeconds + dt : 0;
+	entity.pathStuckSeconds = !arrived && Math.hypot(entity.x - beforeX, entity.y - beforeY) < speed * dt * .1 ? entity.pathStuckSeconds + dt : 0;
 	return arrived;
 }
 var SEPARACAO_MAXIMA_POR_SEGUNDO = 120;
@@ -147380,10 +147422,12 @@ function separarCorpos(world, dt) {
 		for (let i = 0; i < corpos.length; i++) for (let j = i + 1; j < corpos.length; j++) {
 			const a = corpos[i];
 			const b = corpos[j];
-			const minima = a.radius + b.radius;
+			const raios = a.radius + b.radius;
 			const dx = b.x - a.x;
 			const dy = b.y - a.y;
 			const dist = Math.hypot(dx, dy);
+			if (dist >= raios + 20) continue;
+			const minima = dist < raios || hasLineOfSight(mapDef, a.x, a.y, b.x, b.y) ? raios + 20 : raios;
 			if (dist >= minima) continue;
 			sobrou = true;
 			const normal = dist > 0 ? {
@@ -147428,6 +147472,23 @@ function findNearestAliveEnemy(player, enemies) {
 		}
 	}
 	return nearest;
+}
+/** Troca de alvo no meio do caminho so por um inimigo bem mais perto que o atual. */
+var TROCA_DE_ALVO = .6;
+/**
+* Quem perseguir: o mais proximo, sem trocar a cada passo.
+*
+* Recalcular do zero todo tick prendia o POKE para sempre entre dois inimigos a
+* mesma distancia em linha reta: um passo na rota de um aproximava do outro, a
+* rota virava, e ele ia e voltava no mesmo lugar. Agora so troca por alguem que
+* ja da pra lutar, ou bem mais perto e sem parede no meio.
+*/
+function alvoDaPerseguicao(player, enemies, mapDef) {
+	const perto = findNearestAliveEnemy(player, enemies);
+	const atual = enemies.find((e) => e.id === player.perseguindo && !isDead(e));
+	if (!perto || !atual || perto === atual) return perto;
+	if (podemLutar(mapDef, player, perto)) return perto;
+	return distanceTo(player, perto) < distanceTo(player, atual) * TROCA_DE_ALVO && hasLineOfSight(mapDef, player.x, player.y, perto.x, perto.y) ? perto : atual;
 }
 /**
 * Este inimigo sobrepoe a regra de "o mais proximo"?
@@ -147576,10 +147637,10 @@ function updateMovement(world, dt) {
 		player.wanderTarget = null;
 		if (lure.destino && !naoAnda(player)) moveToward(player, lure.destino.x, lure.destino.y, player.moveSpeed, dt, mapDef);
 	} else {
-		const targetEnemy = findNearestAlivePrioritario(player, enemies) || findNearestAliveEnemy(player, enemies);
+		const targetEnemy = findNearestAlivePrioritario(player, enemies) || alvoDaPerseguicao(player, enemies, mapDef);
+		player.perseguindo = targetEnemy?.id ?? null;
 		if (targetEnemy) {
-			const engageRange = engageRangeFor(player, targetEnemy);
-			if (distanceTo(player, targetEnemy) <= engageRange) player.state = "engaged";
+			if (podemLutar(mapDef, player, targetEnemy)) player.state = "engaged";
 			else {
 				player.state = "chase";
 				if (!naoAnda(player)) moveToward(player, targetEnemy.x, targetEnemy.y, player.moveSpeed, dt, mapDef);
@@ -147622,7 +147683,7 @@ function updateMovement(world, dt) {
 			continue;
 		}
 		const dist = distanceTo(enemy, player);
-		if (dist <= engageRangeFor(enemy, player)) {
+		if (podemLutar(mapDef, player, enemy)) {
 			enemy.state = "engaged";
 			enemy.targetId = player.id;
 			enemy.wanderTarget = null;
@@ -148314,8 +148375,8 @@ function golpeDaTatica(eu, alvo, golpes, golpesDoAlvo, contas) {
 		} else if (a.id === "leech_seed") {
 			const dreno = alvo.poke.stats.hp * DRENO_DA_SEMENTE * contas.segundosPorTurno / TURNO_SEGUNDOS;
 			comMeu += dreno;
-			cura = dreno * turnosBase;
-		} else if (a.healPercent) cura = Math.min(eu.poke.stats.hp - eu.poke.hp, eu.poke.stats.hp * a.healPercent / 100);
+			cura = dreno * turnosBase * forcaDaCura(eu.tempoDeLuta);
+		} else if (a.healPercent) cura = Math.min(eu.poke.stats.hp - eu.poke.hp, eu.poke.stats.hp * a.healPercent / 100) * forcaDaCura(eu.tempoDeLuta);
 		else if (BLOQUEIA_CATEGORIA[a.id]) {
 			if (BLOQUEIA_CATEGORIA[a.id] === categoriaDele) comDele *= .5;
 			turnosDoDele = TURNOS_DE_CAMPO;
@@ -148367,6 +148428,7 @@ function tickRodadaDeDuelo(world, dt) {
 	if (!rodada) return;
 	if (rodada.espera > 0) rodada.espera = Math.max(0, rodada.espera - dt);
 	if (rodada.espera < 1e-6) rodada.espera = 0;
+	rodada.semAgir = rodada.espera > 0 ? 0 : (rodada.semAgir ?? 0) + dt;
 }
 /**
 * Um tick da decisao de acao no duelo: no maximo UMA entidade age, e so
@@ -148397,6 +148459,11 @@ function executarRodadaDeDuelo(world, player, engajados, regras, executores) {
 	if (quem.globalCooldown > 0 && quem.globalCooldown !== cooldownAntes) {
 		rodada.indice++;
 		rodada.espera = INTERVALO_DO_TURNO;
+		rodada.semAgir = 0;
+	} else if (quem.globalCooldown > 0) rodada.semAgir = 0;
+	else if ((rodada.semAgir ?? 0) >= INTERVALO_DO_TURNO) {
+		rodada.indice++;
+		rodada.semAgir = 0;
 	}
 }
 function abrirRound(world, player, rival, regras, numero, espera) {
@@ -148482,7 +148549,7 @@ function resolverImunidadeDeTipo(rng, tipoDoGolpe, defensor, aplicarEfeitos, tra
 	if (!trait || IMUNIDADE_POR_TRAIT[trait] !== tipoDoGolpe) return { imune: false };
 	if (trait === "levitate") return { imune: true };
 	if (trait === "volt_absorb" || trait === "water_absorb" || trait === "dry_skin") {
-		if (aplicarEfeitos) heal(defensor, Math.round(getMaxHp(defensor) * HP_CURADO_POR_ABSORCAO));
+		if (aplicarEfeitos) curarNaLuta(defensor, Math.round(getMaxHp(defensor) * HP_CURADO_POR_ABSORCAO));
 		return {
 			imune: true,
 			curou: true
@@ -148678,9 +148745,8 @@ var WISH_HEAL_PERCENT = .5;
 var SPEED_REFERENCE = formulaEngine$4.evalOrDefault("ATTACK_SPEED_REFERENCE", 100);
 var BASE_ATTACK_INTERVAL = formulaEngine$4.evalOrDefault("BASIC_ATTACK_COOLDOWN", 2);
 var MIN_ACTION_GAP = TURNO_SEGUNDOS;
-var MELEE_RANGE_PADDING = 10;
 function engageRangeFor(attacker, defender) {
-	return attacker.radius + defender.radius + MELEE_RANGE_PADDING;
+	return attacker.radius + defender.radius + 36;
 }
 /**
 * Recarga CHEIA deste golpe para ESTE POKE, ja escalada pela Velocidade.
@@ -149103,6 +149169,10 @@ function chanceDeProtecao(entity) {
 function registrarUsoParaProtecao(entity, ability) {
 	if (!PROTECAO_ABILITY_KEYS.has(ability.id)) entity.protecoesSeguidas = 0;
 }
+/** Luta arrastada (cansacoDaLuta.ts): curar pela metade ou menos nao paga o turno. */
+function curaAindaVale(entity) {
+	return forcaDaCura(entity.tempoDeLuta) > .5;
+}
 function golpeDeApoioUtil(world, entity, defenderEntity, ability, golpesDeDanoProntos, clima) {
 	if (ability.id === "taunt") return !(defenderEntity.silenciadoAte && defenderEntity.silenciadoAte > 0);
 	if (ability.id === "torment") return !(defenderEntity.tormentedUntil && defenderEntity.tormentedUntil > 0);
@@ -149120,10 +149190,12 @@ function golpeDeApoioUtil(world, entity, defenderEntity, ability, golpesDeDanoPr
 			return entity.poke.hp > entity.poke.stats.hp * CURSE_SELF_MAX_HP_LOSS_PERCENT;
 		case "nightmare": return !defenderEntity.nightmareDot && defenderEntity.poke.status?.tipo === "sleep";
 		case "ingrain":
-		case "aqua_ring": return !entity.regenPercent && entity.poke.hp < entity.poke.stats.hp;
-		case "wish": return entity.poke.hp / entity.poke.stats.hp <= .5;
+		case "aqua_ring": return curaAindaVale(entity) && !entity.regenPercent && entity.poke.hp < entity.poke.stats.hp;
+		case "wish":
+			if (!curaAindaVale(entity)) return false;
+			return entity.poke.hp / entity.poke.stats.hp <= .5;
 	}
-	if (ability.healPercent) return entity.poke.hp / entity.poke.stats.hp <= 1 - ability.healPercent / 100;
+	if (ability.healPercent) return curaAindaVale(entity) && entity.poke.hp / entity.poke.stats.hp <= 1 - ability.healPercent / 100;
 	const chaveDeEscudo = ESCUDO_ABILITIES[ability.id];
 	if (chaveDeEscudo) return (entity.escudos?.[chaveDeEscudo] ?? 0) <= 0;
 	if (ability.id === "aurora_veil") return (clima === "granizo" || clima === "neve") && ((entity.escudos?.reflect ?? 0) <= 0 || (entity.escudos?.lightScreen ?? 0) <= 0);
@@ -149168,7 +149240,7 @@ function golpeDeApoioUtil(world, entity, defenderEntity, ability, golpesDeDanoPr
 		});
 	}
 	switch (ability.id) {
-		case "rest": return entity.poke.hp / entity.poke.stats.hp <= .5 && !entity.poke.status;
+		case "rest": return curaAindaVale(entity) && entity.poke.hp / entity.poke.stats.hp <= .5 && !entity.poke.status;
 		case "belly_drum": return (entity.estagios.atkFis ?? 0) < 6 && entity.poke.hp / entity.poke.stats.hp > .5 && !temFontePropriaViva(entity, "atkFis");
 		case "acupressure": return true;
 		case "endure": return entity.poke.hp / entity.poke.stats.hp <= .25 && !entity.enduraAtiva;
@@ -151189,10 +151261,9 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 		statusRecebeuEm = attacker;
 	}
 	if (ability.healPercent && !curaBloqueada(attacker)) {
-		const quanto = Math.max(1, Math.round(attacker.poke.stats.hp * ability.healPercent / 100 * multiplicadorDeCuraPorClima(ability, world.clima, attacker, target)));
-		heal(attacker, quanto);
-		if (!silent) spawnDamageNumber(world, attacker, {
-			amount: -quanto,
+		const curou = curarNaLuta(attacker, Math.max(1, Math.round(attacker.poke.stats.hp * ability.healPercent / 100 * multiplicadorDeCuraPorClima(ability, world.clima, attacker, target))));
+		if (!silent && curou) spawnDamageNumber(world, attacker, {
+			amount: -curou,
 			effectiveness: "normal",
 			effectivenessLabel: null,
 			isCrit: false
@@ -151287,9 +151358,9 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 				});
 				creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted);
 			} else if (!curaBloqueada(attacker)) {
-				heal(attacker, quanto);
-				if (!silent) spawnDamageNumber(world, attacker, {
-					amount: -quanto,
+				const curou = curarNaLuta(attacker, quanto);
+				if (!silent && curou) spawnDamageNumber(world, attacker, {
+					amount: -curou,
 					effectiveness: "normal",
 					effectivenessLabel: null,
 					isCrit: false
@@ -151309,10 +151380,9 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 	const itemDeQuemBateu = efeitoDoItem(attacker);
 	if (itemDeQuemBateu && target !== attacker) {
 		if (itemDeQuemBateu.curaDoDano && danoCausado > 0 && !isDead(attacker) && !curaBloqueada(attacker)) {
-			const cura = Math.max(1, Math.round(danoCausado * itemDeQuemBateu.curaDoDano));
-			heal(attacker, cura);
-			if (!silent) spawnDamageNumber(world, attacker, {
-				amount: -cura,
+			const curou = curarNaLuta(attacker, Math.max(1, Math.round(danoCausado * itemDeQuemBateu.curaDoDano)));
+			if (!silent && curou) spawnDamageNumber(world, attacker, {
+				amount: -curou,
 				effectiveness: "normal",
 				effectivenessLabel: null,
 				isCrit: false
@@ -151392,7 +151462,7 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 		case "pain_split":
 			if (!isDead(target)) {
 				const media = Math.round((attacker.poke.hp + target.poke.hp) / 2);
-				for (const entity of [attacker, target]) if (media > entity.poke.hp) heal(entity, media - entity.poke.hp);
+				for (const entity of [attacker, target]) if (media > entity.poke.hp) curarNaLuta(entity, media - entity.poke.hp);
 				else entity.poke.hp = Math.min(entity.poke.stats.hp, media);
 			}
 			break;
@@ -151400,7 +151470,7 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 			if (!isDead(target)) target.curaBloqueadaAte = HEAL_BLOCK_SEGUNDOS;
 			break;
 		case "rest": {
-			heal(attacker, attacker.poke.stats.hp - attacker.poke.hp);
+			curarNaLuta(attacker, attacker.poke.stats.hp - attacker.poke.hp);
 			const traitAttacker = traitDoPoke(attacker.poke);
 			if (traitAttacker !== "insomnia" && traitAttacker !== "vital_spirit") {
 				attacker.poke.status = {
@@ -151864,6 +151934,11 @@ function updateCombat(world, dt, opts = {}) {
 	definirCampoAtual(world);
 	const defeatedEnemyIds = [];
 	let playerJustFainted = false;
+	const creditarMortesSoltas = () => {
+		for (const e of [player, ...enemies]) creditarMorteSeNecessario(e, defeatedEnemyIds, () => {
+			playerJustFainted = true;
+		});
+	};
 	tickCooldowns(player, dt);
 	for (const enemy of enemies) tickCooldowns(enemy, dt);
 	tickRodadaDeDuelo(world, dt);
@@ -151887,9 +151962,9 @@ function updateCombat(world, dt, opts = {}) {
 		if (drenoParaOrigem) {
 			const origem = findEntityById(player, enemies, drenoParaOrigem.sourceId);
 			if (origem && !isDead(origem)) {
-				heal(origem, drenoParaOrigem.amount);
-				if (!silent) spawnDamageNumber(world, origem, {
-					amount: -drenoParaOrigem.amount,
+				const curou = curarNaLuta(origem, drenoParaOrigem.amount);
+				if (!silent && curou) spawnDamageNumber(world, origem, {
+					amount: -curou,
 					effectiveness: "normal",
 					effectivenessLabel: null,
 					isCrit: false
@@ -151926,19 +152001,22 @@ function updateCombat(world, dt, opts = {}) {
 	for (const wish of wishesResolvidas) {
 		const alvo = findEntityById(player, enemies, wish.targetId);
 		if (alvo && !isDead(alvo)) {
-			heal(alvo, wish.healAmount);
-			if (!silent) spawnDamageNumber(world, alvo, {
-				amount: -wish.healAmount,
+			const curou = curarNaLuta(alvo, wish.healAmount);
+			if (!silent && curou) spawnDamageNumber(world, alvo, {
+				amount: -curou,
 				effectiveness: "normal",
 				effectivenessLabel: null,
 				isCrit: false
 			});
 		}
 	}
-	if (player.fainted) return {
-		defeatedEnemyIds,
-		playerJustFainted
-	};
+	if (player.fainted) {
+		creditarMortesSoltas();
+		return {
+			defeatedEnemyIds,
+			playerJustFainted
+		};
+	}
 	for (const enemy of enemies) {
 		if (enemy.state !== "engaged" && enemy.entradaProcessada) enemy.entradaProcessada = false;
 		if (enemy.state !== "engaged" && enemy.preparando) enemy.preparando = void 0;
@@ -151946,6 +152024,12 @@ function updateCombat(world, dt, opts = {}) {
 	const engagedEnemies = ordenarPorPrioridade(player, enemies.filter((e) => !isDead(e) && e.state === "engaged" && e.targetId === player.id));
 	if (engagedEnemies.length === 0 && player.entradaProcessada) player.entradaProcessada = false;
 	player.targetId = engagedEnemies[0]?.id ?? null;
+	for (const enemy of engagedEnemies) {
+		if (enemy.lutaCom !== void 0 && enemy.lutaCom !== player.poke.uid) enemy.tempoDeLuta = 0;
+		enemy.lutaCom = player.poke.uid;
+		enemy.tempoDeLuta = (enemy.tempoDeLuta ?? 0) + dt / (world.mapDef?.encarada ? 2 : 1);
+	}
+	player.tempoDeLuta = engagedEnemies[0]?.tempoDeLuta ?? 0;
 	if (engagedEnemies.length > 0) {
 		const primaryTarget = engagedEnemies[0];
 		if (!world.mapDef?.encarada) {
@@ -151984,6 +152068,7 @@ function updateCombat(world, dt, opts = {}) {
 			}
 		}
 	} else limparEstadoVolatil(player);
+	creditarMortesSoltas();
 	return {
 		defeatedEnemyIds,
 		playerJustFainted
@@ -154256,8 +154341,8 @@ function randomSpawnPoint(rng, mapDef, player, ocupados = []) {
 * lado a lado com o POKE — hoje so o protetor retomado, ver
 * `criarEntidadeDoProtetor`.
 *
-* A distancia pedida e um pouco MENOR que `engageRangeFor` (~39px = raio + raio
-* + `MELEE_RANGE_PADDING`): nascer exatamente no limite deixa o primeiro tick
+* A distancia pedida e um pouco MENOR que `engageRangeFor` (raio + raio +
+* `FOLGA_DE_LUTA`): nascer exatamente no limite deixa o primeiro tick
 * decidindo entre `chase` e `engaged` por arredondamento de ponto flutuante, e
 * um tick de perseguicao a mais nao custa nada. Nascer COLADO (distancia 0) e
 * que seria errado — as duas entidades se sobrepondo fazem o passo de separacao
@@ -154284,7 +154369,7 @@ function randomSpawnPoint(rng, mapDef, player, ocupados = []) {
 * deterministico e, de bonus, poe o protetor onde o POKE ja esta olhando.
 */
 function pontoEmAlcanceDeCombate(mapDef, jogador) {
-	const distancia = jogador.radius + RAIO_PADRAO_DE_INIMIGO + MELEE_RANGE_PADDING_LOCAL - 6;
+	const distancia = jogador.radius + RAIO_PADRAO_DE_INIMIGO + 36 - 6;
 	const inicial = Math.atan2(jogador.facing.y, jogador.facing.x);
 	for (let i = 0; i < 8; i++) {
 		const ang = inicial + i * Math.PI / 4;
@@ -154300,7 +154385,6 @@ function pontoEmAlcanceDeCombate(mapDef, jogador) {
 		y: jogador.y
 	};
 }
-var MELEE_RANGE_PADDING_LOCAL = 10;
 /**
 * Onde o protetor (Guardian/Lord) aparece quando entra NOVO na sala: um ponto
 * andavel qualquer do mapa, longe do POKE (pedido do dono, 17/10/2026: "ele
@@ -154399,6 +154483,7 @@ function criarEntidadeDoProtetor(world, mapDef, ctx, tipo, protetorSalvo, player
 			encounterId: protetorSalvo.encounterId
 		});
 		enemy.isProtetor = true;
+		enemy.tempoDeLuta = 90;
 		return {
 			enemy,
 			pendente: protetorSalvo
@@ -154701,7 +154786,10 @@ function buildMapWorld(mapId, activePoke, carry, progresso, especialidadeNiveis,
 			if (progresso?.sequenceHp !== 0 || !retomando) {
 				const enemy = spawnSequenceEnemy(base, mapDef, sequenceIndex, entradaDoInimigo(mapDef, sala));
 				const hpSalvo = progresso?.sequenceHp;
-				if (hpSalvo != null && hpSalvo > 0) enemy.poke.hp = Math.min(hpSalvo, enemy.poke.stats.hp);
+				if (hpSalvo != null && hpSalvo > 0) {
+					enemy.poke.hp = Math.min(hpSalvo, enemy.poke.stats.hp);
+					enemy.tempoDeLuta = 90;
+				}
 				aplicarHazardsAoInimigo(base.rng, base.enemyHazards, enemy);
 				enemies.push(enemy);
 			}
@@ -154710,7 +154798,10 @@ function buildMapWorld(mapId, activePoke, carry, progresso, especialidadeNiveis,
 			for (let i = 0; i < Math.min(vagas, limiteDeInimigos(mapDef, player?.poke)); i++) {
 				const enemy = spawnEnemyAt(base, mapDef, ctx, player, entradaDoInimigo(mapDef, sala), enemies);
 				const hpSalvo = ehCovil(mapDef) ? progresso?.sequenceHp : null;
-				if (hpSalvo != null && hpSalvo > 0) enemy.poke.hp = Math.min(hpSalvo, enemy.poke.stats.hp);
+				if (hpSalvo != null && hpSalvo > 0) {
+					enemy.poke.hp = Math.min(hpSalvo, enemy.poke.stats.hp);
+					enemy.tempoDeLuta = 90;
+				}
 				aplicarHazardsAoInimigo(base.rng, base.enemyHazards, enemy);
 				enemies.push(enemy);
 			}
@@ -154773,7 +154864,7 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 	const trainerResult = grantTrainerExp(gameState.trainer, expDoTreinador);
 	gameState.setTrainer(trainerResult.trainer);
 	const traitDoAtivo = traitDoPoke(player.poke);
-	if (traitDoAtivo === "regenerator" && !isDead(player)) heal(player, Math.max(1, Math.round(player.poke.stats.hp / 8)));
+	if (traitDoAtivo === "regenerator" && !isDead(player)) curarNaLuta(player, Math.max(1, Math.round(player.poke.stats.hp / 8)));
 	if (traitDoAtivo === "natural_cure" && player.poke.status) curarStatus(player);
 	const loot = awardKillLoot(world.rng, gameState, enemy, world.mapDef, lootAtivo(world.sala, world.mapDef.itemDrops), pedraTematicaDaSala(world.sala), Boolean(world.salaSobAutoridade), {
 		sala: opts.offline ? null : world.sala?.chave,
@@ -155136,7 +155227,29 @@ function stepWorld(world, dt, gameState, opts = {}) {
 			}
 		}
 	} else world.protetorSemDanoSegundos = 0;
+	mandarEmboraQuemNaoSeFere(world, dt, silent);
 	return kills;
+}
+/**
+* O selvagem comum que o POKE nao consegue ferir vai embora (imunidade de tipo,
+* Wonder Guard, Water Absorb), igual ao chefe acima: sem isto a hunt parava
+* nele para sempre. Sem premio e sem contar abate; outro nasce no lugar.
+*
+* Shiny fica: perder um por falta de golpe seria pior que esperar o jogador
+* trocar de POKE.
+*/
+function mandarEmboraQuemNaoSeFere(world, dt, silent) {
+	const { player, mapDef } = world;
+	if (!player || !mapDef || mapDef.encarada || mapDef.sequence || mapDef.noRespawn || mapDef.passiveEnemies) return;
+	const alvo = world.enemies.find((e) => e.id === player.targetId && !isDead(e));
+	if (!alvo || alvo.isProtetor || alvo.poke.isShiny) return;
+	if (alvo.vidaVista !== void 0 && alvo.poke.hp < alvo.vidaVista) alvo.semDanoSegundos = 0;
+	else if (player.state === "engaged" && !bloqueiaAcaoSempre(player.poke.status ?? null)) alvo.semDanoSegundos = (alvo.semDanoSegundos ?? 0) + dt;
+	alvo.vidaVista = alvo.poke.hp;
+	if ((alvo.semDanoSegundos ?? 0) < 36) return;
+	world.enemies = world.enemies.filter((e) => e.id !== alvo.id);
+	player.targetId = null;
+	if (!silent) toastStore.getState().pushToast("O selvagem foi embora: seu POKE não conseguia feri-lo.", "info", "world");
 }
 //#endregion
 //#region src/engine/pokeDoSnapshotDePvp.ts

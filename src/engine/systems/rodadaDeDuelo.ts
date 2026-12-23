@@ -78,6 +78,7 @@ export function tickRodadaDeDuelo(world: WorldState, dt: number): void {
   // relogio sobraria um epsilon e o proximo agiria um tick depois do que
   // o cooldown global dele (que desce do mesmo jeito) ja libera.
   if (rodada.espera < 1e-6) rodada.espera = 0
+  rodada.semAgir = rodada.espera > 0 ? 0 : (rodada.semAgir ?? 0) + dt
 }
 
 /**
@@ -133,6 +134,14 @@ export function executarRodadaDeDuelo(
   if (quem.globalCooldown > 0 && quem.globalCooldown !== cooldownAntes) {
     rodada.indice++
     rodada.espera = INTERVALO_DO_TURNO
+    rodada.semAgir = 0
+  } else if (quem.globalCooldown > 0) {
+    rodada.semAgir = 0
+  } else if ((rodada.semAgir ?? 0) >= INTERVALO_DO_TURNO) {
+    // Livre pra agir e sem golpe nenhum pra usar: perde a vez. Sem isto o
+    // rival tambem parava de atacar e o duelo nunca acabava.
+    rodada.indice++
+    rodada.semAgir = 0
   }
 }
 
