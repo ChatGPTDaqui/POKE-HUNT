@@ -83,6 +83,7 @@ import {
   registrarUsoDoItem, turnosDoClima,
 } from './itemSegurado'
 import { reunindoParaLure } from './lureSystem'
+import { ABATES_POR_SALA } from '@/data/biomas'
 import { golpeDaTatica } from './tatica'
 import { executarRodadaDeDuelo, tickRodadaDeDuelo } from './rodadaDeDuelo'
 import { ehAlvoPrioritario } from './movementSystem'
@@ -1673,6 +1674,31 @@ function fatorDosEstagios(de: WorldEntity, em: WorldEntity, ability: Ability): n
     / multiplicadorDeStat(em.estagios, fisico ? 'def' : 'defEsp')
 }
 
+/** Quantos adversarios faltam ate a troca de sala ou o fim do time do outro lado. */
+function alvosPelaFrente(world: WorldState, entity: WorldEntity): number {
+  if (world.arena) {
+    const { meuTime, rivalTime, indiceMeu, indiceRival } = world.arena
+    return Math.max(1, entity.kind === 'player' ? rivalTime.length - indiceRival : meuTime.length - indiceMeu)
+  }
+  return world.sala ? Math.max(1, ABATES_POR_SALA - world.sala.abates) : Number.POSITIVE_INFINITY
+}
+
+/** O dano que a Tatica compara: conta clima e buffs, que `estimateDamage` ignora. */
+function danoDaTatica(rng: Rng, de: WorldEntity, em: WorldEntity, base: Ability, climaCru: ClimaTipo | null): number {
+  const clima = climaEfetivo(climaCru, traitsDoConfronto(de, em))
+  const ability = golpeAjustadoPeloClima(base, clima)
+  let fator = 1
+  if (!(ability.id in FIXED_DAMAGE_ABILITIES)) {
+    if (clima === 'sol' || clima === 'chuva') {
+      const [favorecido, fraco] = clima === 'sol' ? ['FIRE', 'WATER'] : ['WATER', 'FIRE']
+      if (ability.type === favorecido) fator = CLIMA_MULTIPLICADOR_FAVORECIDO
+      else if (ability.type === fraco) fator = CLIMA_MULTIPLICADOR_DESFAVORECIDO
+    }
+    if (ability.id === 'solar_beam' && clima != null && clima !== 'sol') fator *= SOLAR_BEAM_SOB_CLIMA_RUIM
+  }
+  return danoPorTurno(rng, de, em, ability, clima) * fator * fatorDosEstagios(de, em, ability)
+}
+
 export type Effectiveness = 'normal' | 'immune' | 'super' | 'effective' | 'weak'
 
 export interface DamageResult {
@@ -2077,6 +2103,8 @@ function pickAbilityGreedy(
    * do PP/Struggle em `pickAbility`. O selvagem segue com a regra antiga.
    */
   soDano = false,
+  /** Como comparar os golpes de dano. A Tatica conta clima e buffs. */
+  comparar: typeof danoPorTurno = danoPorTurno,
 ): Ability | null {
   const rng = world.rng
   const ready = prontos.filter((ability) => isDamagingAbility(ability))
@@ -2116,7 +2144,7 @@ function pickAbilityGreedy(
   const aoeReady = ready.filter((a) => a.target === 'aoe' && aoeTargetCounter(a) >= 2)
   const pool = aoeReady.length > 0 ? aoeReady : ready
   return pool.reduce((best, a) => (
-    danoPorTurno(rng, entity, defenderEntity, a, clima) > danoPorTurno(rng, entity, defenderEntity, best, clima) ? a : best
+    comparar(rng, entity, defenderEntity, a, clima) > comparar(rng, entity, defenderEntity, best, clima) ? a : best
   ))
 }
 
@@ -2293,17 +2321,24 @@ function pickAbility(world: WorldState, entity: WorldEntity, defenderEntity: Wor
   // sem ela, vale a chave global do jogador no modo livre.
   const doPoke = 'poke' in entity ? entity.poke.rotacaoDeGolpes : undefined
   const segueFila = doPoke ?? (entity.kind === 'player' && world.rotacaoDeGolpes === true)
-  // Tatica: so do jogador no modo livre. POKE com escolha de slot (arena) segue o slot.
-  if (entity.kind === 'player' && doPoke === undefined && world.tatica === true && !estaSilenciado) {
+  // Tatica: na arena vale a escolha do slot, dos dois lados; no modo livre, a chave do jogador.
+  const usaTatica = doPoke === undefined
+    ? entity.kind === 'player' && world.tatica === true
+    : !doPoke && entity.poke.tatica === true
+  if (usaTatica && !estaSilenciado) {
     const danosProntos = abilidadesFinais.filter((a) => isDamagingAbility(a) && isAbilityReady(entity, a.id))
+    const segundosPorTurno = world.mapDef?.encarada ? 2 * TURNO_SEGUNDOS : TURNO_SEGUNDOS
     const apoio = golpeDaTatica(
       entity, defenderEntity, abilidadesFinais,
       golpesDaEntidade(defenderEntity).map((id) => getAbility(id)).filter((a): a is Ability => a != null),
       {
-        dano: (de, em, a) => danoPorTurno(world.rng, de, em, a, clima) * fatorDosEstagios(de, em, a),
+        dano: (de, em, a, novo) => danoDaTatica(world.rng, de, em, a, novo ?? clima),
+        segundosPorTurno,
+        recarga: (a) => cooldownTotalDoGolpe(entity, a, clima) / segundosPorTurno,
         apoioUtil: (a) => (a.status != null && statusVaiPegar(defenderEntity, a.status, a.id, clima))
           || golpeDeApoioUtil(world, entity, defenderEntity, a, danosProntos, clima),
         climaDoGolpe: (a) => CLIMA_DO_GOLPE[a.id] ?? null,
+        alvosPelaFrente: alvosPelaFrente(world, entity),
       },
     )
     if (apoio) return apoio
@@ -2313,7 +2348,8 @@ function pickAbility(world: WorldState, entity: WorldEntity, defenderEntity: Wor
       world, entity, defenderEntity,
       abilidadesFinais.filter((a) => isAbilityReady(entity, a.id)),
       estaSilenciado, clima, aoeTargetCounter,
-      entity.kind === 'player',
+      entity.kind === 'player' || usaTatica,
+      usaTatica ? danoDaTatica : danoPorTurno,
     )
     : pickAbilityDaFila(
       world, entity, defenderEntity,

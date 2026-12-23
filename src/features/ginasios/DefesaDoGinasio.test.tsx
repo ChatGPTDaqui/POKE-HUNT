@@ -52,6 +52,9 @@ describe('DefesaDoGinasio', () => {
     // Rotacao no 1o POKE.
     await user.click(screen.getAllByRole('button', { name: 'Golpes' })[0])
     await user.click(screen.getByRole('radio', { name: /Rotação/ }))
+    // Tatica no 2o.
+    await user.click(screen.getAllByRole('button', { name: 'Golpes' })[1])
+    await user.click(screen.getByRole('radio', { name: /Tática/ }))
     await user.click(screen.getByRole('button', { name: 'Salvar defesa' }))
 
     const [id, slots] = vi.mocked(rpc.definirDefesaDoGinasio).mock.calls[0]
@@ -59,6 +62,7 @@ describe('DefesaDoGinasio', () => {
     expect(slots).toHaveLength(6)
     expect(slots[0].rotacao).toBe(true)
     expect(slots.slice(1).every((s) => !s.rotacao)).toBe(true)
+    expect(slots.map((s) => s.tatica === true)).toEqual([false, true, false, false, false, false])
     // Os POKEs da defesa ganham o cadeado na hora.
     const todos = [...useGameStateStore.getState().team, ...useGameStateStore.getState().bagPokes]
     expect(todos.filter((p) => p.locked).map((p) => p.uid).sort()).toEqual(slots.map((s) => s.pokemonId).sort())

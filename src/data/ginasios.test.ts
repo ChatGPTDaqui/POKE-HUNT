@@ -70,6 +70,11 @@ const JUSTO = 'supabase/migrations/20261223150000_ginasio_justo_public.sql'
 const JUSTO_DEV = 'supabase/migrations/20261223150001_ginasio_justo_dev.sql'
 const justoDev = () => paraDev(readFileSync(JUSTO, 'utf8'), '20261223150000_ginasio_justo_public.sql')
 
+// Tatica por vaga no ginasio e no PvP (23/12/2026): mesmo esquema.
+const TATICA = 'supabase/migrations/20261223210000_tatica_nos_duelos_public.sql'
+const TATICA_DEV = 'supabase/migrations/20261223210001_tatica_nos_duelos_dev.sql'
+const taticaDev = () => paraDev(readFileSync(TATICA, 'utf8'), '20261223210000_tatica_nos_duelos_public.sql')
+
 function paraDev(sql: string, origem = '20261023140000_ginasios_public.sql'): string {
   return `-- Espelho de ${origem} no schema \`dev\`. GERADO por src/data/ginasios.test.ts.\n`
     + sql.replace(/public\./g, 'dev.').replace(/set search_path = public/g, 'set search_path = dev, public')
@@ -90,6 +95,7 @@ if (process.env.GERAR_GINASIOS === '1') {
   writeFileSync(HISTORICO_DEV, historicoDev(), 'utf8')
   writeFileSync(MURAL_DEV, muralDev(), 'utf8')
   writeFileSync(JUSTO_DEV, justoDev(), 'utf8')
+  writeFileSync(TATICA_DEV, taticaDev(), 'utf8')
 }
 const SQL = readFileSync(PUBLIC, 'utf8')
 
@@ -103,6 +109,7 @@ describe('ginasios: catalogo e SQL', () => {
     expect(readFileSync(HISTORICO_DEV, 'utf8')).toBe(historicoDev())
     expect(readFileSync(MURAL_DEV, 'utf8')).toBe(muralDev())
     expect(readFileSync(JUSTO_DEV, 'utf8')).toBe(justoDev())
+    expect(readFileSync(TATICA_DEV, 'utf8')).toBe(taticaDev())
   })
 
   // `$$` vira `$` num String.replace de JS (ja derrubou duas migrations).
@@ -190,6 +197,8 @@ describe('ginasios: regras', () => {
       is_shiny: false, nature: null, active_abilities: null, golpes_de_maquina: null,
     }
     expect(pokeDoGinasio({ ...base, rotacao: true }, 100, 'a')!.rotacaoDeGolpes).toBe(true)
+    expect(pokeDoGinasio({ ...base, tatica: true }, 100, 'a')!.tatica).toBe(true)
+    expect(pokeDoGinasio(base, 100, 'a')!.tatica).toBe(false)
     expect(pokeDoGinasio(base, 100, 'b')!.rotacaoDeGolpes).toBe(false)
   })
 

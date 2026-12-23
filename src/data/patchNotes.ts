@@ -13,6 +13,16 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.55',
+    date: '2026-12-23',
+    title: 'Tática no ginásio e no PvP',
+    highlights: [
+      'A Tática chegou ao ginásio e ao PvP: ao montar a equipe, abra os golpes de um POKE e escolha entre Inteligente, Tática e Rotação. Vale no ataque e na defesa.',
+      'Nas caçadas, a Tática agora sabe que clima e buffs do próprio POKE continuam valendo contra os próximos inimigos da sala. Golpes como Sunny Day, Rain Dance e Swords Dance passam a sair bem mais.',
+      'Com sol ou chuva em campo, a Tática também prefere os golpes que o clima fortalece.',
+    ],
+  },
+  {
     version: '9.54',
     date: '2026-12-23',
     title: 'Tática: buffs e debuffs na hora certa',

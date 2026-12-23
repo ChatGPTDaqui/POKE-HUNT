@@ -88,4 +88,28 @@ describe('Tatica', () => {
     expect(naTela.player!.lastUsedAbilityId).toBe('leer')
     expect(world.player!.lastUsedAbilityId).toBe('leer')
   })
+
+  it('clima vale pelos proximos inimigos da sala, mesmo com cada um caindo em poucos golpes', () => {
+    const c = cenario(['ember', 'sunny_day'], { hpDoAlvo: 25, alvo: 'rattata' })
+    c.world.sala = { indice: 0, chave: 'grass', abates: 2, ciclos: 0 }
+    expect(usados(c, 3)[0]).toBe('sunny_day')
+    expect(c.world.clima?.tipo).toBe('sol')
+  })
+
+  it('ultimo inimigo da sala: nao gasta o turno com clima que vai sumir', () => {
+    const c = cenario(['ember', 'sunny_day'], { hpDoAlvo: 8, alvo: 'rattata' })
+    c.world.sala = { indice: 0, chave: 'grass', abates: 29, ciclos: 0 }
+    expect(usados(c, 3)[0]).toBe('ember')
+  })
+
+  it('arena: vale a escolha da vaga, dos dois lados, e nao a chave da cacada', () => {
+    const semEscolha = cenario(['leer', 'peck'], { hpDoAlvo: 600 })
+    semEscolha.player.poke.rotacaoDeGolpes = false
+    expect(usados(semEscolha, 40).some(ehApoio)).toBe(false)
+
+    const comTatica = cenario(['leer', 'peck'], { hpDoAlvo: 600, tatica: false })
+    comTatica.player.poke.rotacaoDeGolpes = false
+    comTatica.player.poke.tatica = true
+    expect(usados(comTatica, 40)).toContain('leer')
+  })
 })

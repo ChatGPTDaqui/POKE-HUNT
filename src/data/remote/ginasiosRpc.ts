@@ -29,7 +29,7 @@ export interface GinasioNoEstado {
   /** So vem pro proprio lider. */
   ganhos: number | null
   /** Defesa (referencias) — so vem pro proprio lider. */
-  defesa: { pokemon_id: string; golpes?: string[] | null; rotacao?: boolean | null }[] | null
+  defesa: { pokemon_id: string; golpes?: string[] | null; rotacao?: boolean | null; tatica?: boolean | null }[] | null
   candidatoNome: string | null
   candidatoTicks: number | null
 }
@@ -59,16 +59,16 @@ export const desafiarGinasio = (ginasioId: string, tipo: TipoDeDuelo, slots: Slo
     p_tipo: tipo,
     // O valor que o jogador viu: o banco recusa se o preco mudou nesse meio tempo.
     p_taxa: taxa,
-    p_slots: slots.map((s) => ({ pokemon_id: s.pokemonId, golpes: s.golpes, rotacao: s.rotacao })),
+    p_slots: slots.map((s) => ({ pokemon_id: s.pokemonId, golpes: s.golpes, rotacao: s.rotacao, tatica: s.tatica === true })),
   })
 export const definirDefesaDoGinasio = (ginasioId: string, slots: SlotDeEquipe[]) =>
   chamar<{ mensagem: string }>('definir_defesa_do_ginasio', {
     p_ginasio: ginasioId,
-    p_slots: slots.map((s) => ({ pokemon_id: s.pokemonId, golpes: s.golpes, rotacao: s.rotacao })),
+    p_slots: slots.map((s) => ({ pokemon_id: s.pokemonId, golpes: s.golpes, rotacao: s.rotacao, tatica: s.tatica === true })),
   })
 
 export const slotsDaDefesa = (d: GinasioNoEstado['defesa']): SlotDeEquipe[] =>
-  (d ?? []).map((s) => ({ pokemonId: s.pokemon_id, golpes: s.golpes ?? [], rotacao: s.rotacao === true }))
+  (d ?? []).map((s) => ({ pokemonId: s.pokemon_id, golpes: s.golpes ?? [], rotacao: s.rotacao === true, tatica: s.tatica === true }))
 export const resolverDesafio = (desafioId: string): Promise<RespostaResolverGinasio> => servidor.resolverGinasio(desafioId)
 
 export interface DesafioNoHistorico {

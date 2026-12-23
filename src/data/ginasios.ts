@@ -79,6 +79,8 @@ export interface PokeDeGinasio {
   pokemon_id?: string
   /** Rotacao do slot; ausente = Inteligente. */
   rotacao?: boolean
+  /** Tatica do slot; ausente = desligada. */
+  tatica?: boolean
 }
 
 const temOTipo = (speciesId: string, tipo: ElementType) => {
@@ -139,6 +141,7 @@ export function pokeDoGinasio(p: PokeDeGinasio, teto: number, uid: string): Poke
     disabledAbilities: {},
     activeAbilities: sanearEscolhaDeGolpes(escolha, conhecidos, species, p.level),
     rotacaoDeGolpes: p.rotacao === true,
+    tatica: p.tatica === true,
     status: null,
     locked: false,
     capturedAt: new Date(0).toISOString(),

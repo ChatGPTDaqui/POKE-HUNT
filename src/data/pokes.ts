@@ -106,6 +106,8 @@ export interface PokeInstance {
   // Ausente = segue a chave global do modo livre (autoToggles.rotacaoDeGolpes).
   // Vem do slot da equipe; nao e gravado no POKE.
   rotacaoDeGolpes?: boolean
+  /** Escolha da vaga na arena: usa buffs, debuffs e status quando compensa. */
+  tatica?: boolean
   // Status NAO-VOLATIL (veneno, queimadura, paralisia, sono, congelamento).
   // Mora no POKE, e nao na entidade de combate, porque sobrevive a hunt e e
   // gravado — nos jogos ele so sai por item ou pelo Centro Pokemon. A

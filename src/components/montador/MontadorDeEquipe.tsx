@@ -1,14 +1,14 @@
 // Montador de equipe (23/10/2026, design aprovado pelo dono): um componente so
 // pra escalar POKEs em vagas, escolher os golpes de cada um e COMO ele escolhe
-// o golpe na luta — Rotacao (ordem 1→2→3→4) ou Inteligente (le o oponente e
-// usa o de mais dano). Usado no Build do PvP e na defesa do ginasio.
+// o golpe na luta — Rotacao (ordem 1→2→3→4), Inteligente (le o oponente e
+// usa o de mais dano) ou Tatica (Inteligente que tambem usa golpe de apoio). Usado no Build do PvP e na defesa do ginasio.
 //
 // REFEITO em 22/12/2026 (pedido do dono): a grade de cartoes virou uma FILA
 // numerada, porque a ordem e a ordem de entrada na luta. Reordena arrastando
 // pelo numero ou pelas setas (dedo, mouse e teclado), e escolher um POKE ja pula
 // pra proxima vaga vazia.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowsClockwise, ArrowUp, Brain, DotsSixVertical, Lock, MagicWand, Sword, Trash, Warning, X } from '@phosphor-icons/react'
+import { ArrowDown, ArrowsClockwise, ArrowUp, Brain, DotsSixVertical, Lock, MagicWand, Strategy, Sword, Trash, Warning, X } from '@phosphor-icons/react'
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent, type Modifier } from '@dnd-kit/core'
 import { SortableContext, arrayMove, verticalListSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -16,6 +16,7 @@ import { GameButton, SectionLabel } from '@/components/game/controls'
 import { PokeSwatch } from '@/components/shared/PokeSwatch'
 import { TypeChip } from '@/components/shared/TypeChip'
 import { Explicacao } from '@/components/shared/Explicacao'
+import { EXPLICA_TATICA } from '@/components/hud/BotaoTatica'
 import './montador.css'
 import { bestOffensiveMultiplier } from '@/data/typeMatchups'
 import { SPECIES, averageIvPercent, type PokeInstance, type Species } from '@/data/pokes'
@@ -31,6 +32,8 @@ export interface SlotDeEquipe {
   golpes: string[]
   /** true = Rotacao (segue a ordem); false = Inteligente. */
   rotacao: boolean
+  /** true = Tatica (buffs, debuffs e status quando compensa); vale so com `rotacao` false. */
+  tatica?: boolean
 }
 
 /** A fila so anda pra cima e pra baixo. */
@@ -200,7 +203,7 @@ export function MontadorDeEquipe({
                         <div className="montador-acoes">
                           <GameButton aria-expanded={editando === indice} disabled={desabilitado}
                             onClick={() => { setEscolhendo(null); setEditando(editando === indice ? null : indice) }}>
-                            {slot.rotacao ? <ArrowsClockwise aria-hidden /> : <Brain aria-hidden />}Golpes
+                            {slot.rotacao ? <ArrowsClockwise aria-hidden /> : slot.tatica ? <Strategy aria-hidden /> : <Brain aria-hidden />}Golpes
                           </GameButton>
                           <GameButton data-slot={indice} disabled={desabilitado || carregandoCandidatos} onClick={abrir}>Trocar</GameButton>
                           <GameButton variant="ghost" aria-label={`Remover ${species.name}`} disabled={desabilitado} onClick={remover}><X /></GameButton>
@@ -324,6 +327,7 @@ function EditorDeGolpes({ indice, poke, species, slot, onFechar, onFicha, onMuda
   onMudar: (patch: Partial<SlotDeEquipe>) => void
 }) {
   const escolhidos = slot.golpes
+  const modo = slot.rotacao ? 'Rotação' : slot.tatica ? 'Tática' : 'Inteligente'
   const conhecidos = golpesConhecidos(poke, species)
   const porTm = new Set(poke.golpesDeMaquina ?? [])
   const usaDoPoke = escolhidos.length === 0
@@ -352,14 +356,15 @@ function EditorDeGolpes({ indice, poke, species, slot, onFechar, onFicha, onMuda
 
       <div className="mb-[.5em]">
         <div className="mb-[.25em] text-[.75em] text-menu-muted">Como escolher o golpe na luta</div>
-        <div className="grid grid-cols-2 gap-[.35em]" role="radiogroup" aria-label="Como escolher o golpe">
+        <div className="grid grid-cols-3 gap-[.35em]" role="radiogroup" aria-label="Como escolher o golpe">
           {([
-            { rotacao: false, nome: 'Inteligente', Icone: Brain, resumo: 'Golpe de mais dano no oponente', explica: EXPLICA_INTELIGENTE },
-            { rotacao: true, nome: 'Rotação', Icone: ArrowsClockwise, resumo: 'Na ordem 1, 2, 3, 4', explica: EXPLICA_ROTACAO },
+            { rotacao: false, tatica: false, nome: 'Inteligente', Icone: Brain, resumo: 'Golpe de mais dano no oponente', explica: EXPLICA_INTELIGENTE },
+            { rotacao: false, tatica: true, nome: 'Tática', Icone: Strategy, resumo: 'Buffs e debuffs na hora certa', explica: EXPLICA_TATICA },
+            { rotacao: true, tatica: false, nome: 'Rotação', Icone: ArrowsClockwise, resumo: 'Na ordem 1, 2, 3, 4', explica: EXPLICA_ROTACAO },
           ] as const).map((m) => (
             <Explicacao key={m.nome} conteudo={m.explica} envolve="bloco" classeDoConteudo="max-w-[18em]">
-              <button type="button" role="radio" aria-checked={slot.rotacao === m.rotacao} onClick={() => onMudar({ rotacao: m.rotacao })}
-                className={`flex flex-col items-start rounded-[.55em] border p-[.45em] text-left ${slot.rotacao === m.rotacao ? 'border-menu-brand bg-menu-card' : 'border-menu-line'}`}>
+              <button type="button" role="radio" aria-checked={modo === m.nome} onClick={() => onMudar({ rotacao: m.rotacao, tatica: m.tatica })}
+                className={`flex h-full w-full flex-col items-start rounded-[.55em] border p-[.45em] text-left ${modo === m.nome ? 'border-menu-brand bg-menu-card' : 'border-menu-line'}`}>
                 <span className="flex items-center gap-[.3em] text-[.85em] font-bold"><m.Icone aria-hidden />{m.nome}</span>
                 <span className="text-[.72em] text-menu-muted">{m.resumo}</span>
               </button>
@@ -370,7 +375,7 @@ function EditorDeGolpes({ indice, poke, species, slot, onFechar, onFicha, onMuda
 
       <p className="mb-[.4em] text-[.75em] text-menu-muted">
         {usaDoPoke ? 'Usa os golpes ativos do POKE. Marque golpes para dar um kit só desta equipe.'
-          : slot.rotacao ? 'A ordem marcada é a ordem da rotação.' : 'No Inteligente a ordem não importa.'}
+          : slot.rotacao ? 'A ordem marcada é a ordem da rotação.' : slot.tatica ? 'Na Tática a ordem não importa: deixe pelo menos um golpe de apoio.' : 'No Inteligente a ordem não importa.'}
       </p>
       <div className="montador-opcoes">
         {conhecidos.map((id) => {
