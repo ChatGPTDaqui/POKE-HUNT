@@ -20,6 +20,7 @@
 // Camadas (z-index):
 //   0      canvas do jogo
 //   18–22  HUD (trilho, doca, chips)
+//   28     avisos da batalha (components/camadaDosAvisos.ts), atras de todo menu
 //   30/31  backdrop + painel (sheet no celular, janela no amplo)
 //   33     sheets que abrem POR CIMA de um painel (Mais, chat)
 //   40     painel Auto (nao passa pelo backdrop, de proposito)

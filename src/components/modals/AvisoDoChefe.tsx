@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { SPECIES } from '@/data/pokes'
 import { useWorldStore } from '@/stores/worldStore'
-import { useJanelaSobreOCampo } from '@/stores/janelaSobreOCampo'
+import { CAMADA_DOS_AVISOS } from '@/components/camadaDosAvisos'
 
 export const DURACAO_DO_AVISO_DO_CHEFE_MS = 2600
 
@@ -26,7 +26,6 @@ const CSS = `
 export function AvisoDoChefe() {
   const uid = useWorldStore((s) => s.protetorPendente?.uid ?? null)
   const especie = useWorldStore((s) => s.protetorPendente?.speciesId ?? null)
-  const janelaAberta = useJanelaSobreOCampo()
   const [visivel, setVisivel] = useState<string | null>(null)
   const anterior = useRef<string | null>(uid)
 
@@ -43,11 +42,11 @@ export function AvisoDoChefe() {
     return () => clearTimeout(t)
   }, [visivel])
 
-  if (!visivel || janelaAberta) return null
+  if (!visivel) return null
   const nome = especie ? SPECIES[especie]?.name ?? null : null
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 z-[46] flex justify-center" style={{ top: '38%' }} role="alert">
+    <div className={`pointer-events-none fixed inset-x-0 ${CAMADA_DOS_AVISOS} flex justify-center`} style={{ top: '38%' }} role="alert">
       <style>{CSS}</style>
       <div
         className="aviso-chefe flex flex-col items-center gap-[.2em] rounded-[.6em] border-2 border-red-500 bg-black/80 px-[1.6em] py-[.6em] text-center"

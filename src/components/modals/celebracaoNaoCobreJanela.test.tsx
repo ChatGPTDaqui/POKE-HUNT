@@ -2,7 +2,7 @@
 //
 // PH-398: o cartao de celebracao NAO desenha com janela do jogo aberta.
 //
-// Pedido explicito do usuario. O cartao e `z-[45]` e os paineis sao 30/33 —
+// Pedido explicito do usuario. O cartao era `z-[45]` e os paineis sao 30/33 —
 // entao antes ele desenhava por cima da Equipe, da Mochila, do perfil do POKE.
 // Com level-up a cada poucos abates, ler qualquer tela durante a hunt virava uma
 // disputa com o splash.

@@ -29,6 +29,7 @@ import { backgroundParaSala } from '@/data/maps'
 import { quantidadeDeSalas } from '@/data/estagios'
 import { ehSalaEspecial, janelaDaSala, nomeDaSala, SALA_TRANSITION_COUNTDOWN } from '@/engine/systems/salaSystem'
 import { useWorldStore } from '@/stores/worldStore'
+import { CAMADA_DOS_AVISOS } from '@/components/camadaDosAvisos'
 import { CenaDeViagem } from './CutsceneDeArea'
 
 export function SalaCountdownModal() {
@@ -91,7 +92,7 @@ const ESTRELAS = [[-7, -3], [7, -3], [-5, 3], [5, 3], [0, -5], [-9, 0], [9, 0]]
  */
 function VitoriaSobreOChefe() {
   return (
-    <div className="pointer-events-none fixed inset-0 z-[46] flex items-center justify-center" role="status" aria-live="polite">
+    <div className={`pointer-events-none fixed inset-0 ${CAMADA_DOS_AVISOS} flex items-center justify-center`} role="status" aria-live="polite">
       <style>{CSS_VITORIA}</style>
       <div className="relative flex flex-col items-center gap-[.3em]">
         {ESTRELAS.map(([dx, dy], i) => (
