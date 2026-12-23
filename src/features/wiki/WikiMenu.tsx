@@ -830,7 +830,10 @@ function CombateTab() {
         Cada POKE nasce com <b>uma</b> habilidade, sorteada entre as da espécie: um efeito passivo que vale o
         tempo todo, sem gastar golpe nem turno. A sua está na ficha do POKE.
         <TraitTable titulo={`Com efeito no combate (${TRAITS_ATIVAS.length})`} traits={TRAITS_ATIVAS} />
-        <TraitTable titulo={`Sem efeito neste jogo, e o motivo (${TRAITS_SEM_EFEITO.length})`} traits={TRAITS_SEM_EFEITO} />
+        {/* Desde a 9.44 a lista esta vazia: sem isto sobrava um "Sem efeito (0)" na tela. */}
+        {TRAITS_SEM_EFEITO.length > 0 && (
+          <TraitTable titulo={`Sem efeito neste jogo, e o motivo (${TRAITS_SEM_EFEITO.length})`} traits={TRAITS_SEM_EFEITO} />
+        )}
       </WikiCard>
 
       <WikiCard title="Buffs e debuffs: quanto duram">
