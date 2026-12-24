@@ -4,6 +4,7 @@
 // `plpgsql`. Mercado/acoes/social/ranking/reset viraram RPC (`dev.*`) e nao
 // passam mais por aqui — ver as ~20 funcoes ja criadas.
 import { autenticar } from './auth.js'
+import { cabecalhoDeTempos, cronometrar, type Tempo } from './tempos.js'
 import { ErroHttp, selecionar, inserir, atualizar, chamarRpc, type Config } from './db.js'
 import { resolverPvp } from './appPvp.js'
 import { resolverGinasio } from './appGinasio.js'
@@ -37,6 +38,8 @@ function corsHeaders(origem: string | null, permitidas: string[]): Record<string
     'access-control-allow-headers': 'authorization, content-type',
     'access-control-allow-methods': 'GET, POST, OPTIONS',
     'access-control-max-age': '86400',
+    'access-control-expose-headers': 'server-timing',
+    'timing-allow-origin': origem,
   }
 }
 
@@ -44,12 +47,18 @@ export interface OpcoesApp extends Config {
   origensPermitidas: string[]
 }
 
-export function criarApp(cfg: OpcoesApp) {
+export function criarApp(cfgDoServico: OpcoesApp) {
+  let atendidos = 0
   return async function handler(req: Request): Promise<Response> {
+    const tempos: Tempo[] = []
+    // Copia por request: os tempos de dois requests no mesmo isolate nao se misturam.
+    const cfg: OpcoesApp = { ...cfgDoServico, tempos }
+    const inicio = performance.now()
     const cors = corsHeaders(req.headers.get('origin'), cfg.origensPermitidas)
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
 
     const url = new URL(req.url)
+    const ordem = ++atendidos
     let resposta: Response
     try {
       resposta = await rotear(cfg, req, url)
@@ -70,6 +79,9 @@ export function criarApp(cfg: OpcoesApp) {
       }
     }
     for (const [k, v] of Object.entries(cors)) resposta.headers.set(k, v)
+    // `n` = quantos requests este isolate ja atendeu: 1 e partida a frio.
+    tempos.push({ nome: 'total', ms: performance.now() - inicio }, { nome: 'n', ms: ordem })
+    resposta.headers.set('server-timing', cabecalhoDeTempos(tempos))
     return resposta
   }
 }
@@ -102,7 +114,7 @@ async function rotear(cfg: OpcoesApp, req: Request, url: URL): Promise<Response>
   if (url.pathname === '/saude') return json({ ok: true, schema: cfg.schema ?? 'public' })
 
   // Toda rota abaixo exige um jogador autenticado.
-  const jogador = await autenticar(cfg, req)
+  const jogador = await cronometrar(cfg, 'auth', () => autenticar(cfg, req))
 
   if (url.pathname === '/sessao/abrir' && req.method === 'POST') {
     return abrirSessao(cfg, jogador.id, req)

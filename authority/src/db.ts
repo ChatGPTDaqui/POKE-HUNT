@@ -9,6 +9,8 @@
 // Cloudflare Workers, Deno e Bun sem depender de nada — a escolha de
 // hospedagem continua em aberto (ver CLAUDE.md, Fase D).
 
+import { cronometrar, nomeDaEtapa, type Tempo } from './tempos.js'
+
 export interface Config {
   supabaseUrl: string
   serviceRoleKey: string
@@ -20,6 +22,8 @@ export interface Config {
   // nao e segredo, e nao ha risco em ela estar no ambiente. Ausente, `auth.ts`
   // busca o JWKS sozinho -- funciona igual, so paga uma requisicao.
   jwksJson?: string
+  /** Tempo por etapa DESTE request (tempos.ts). Preenchido pelo handler. */
+  tempos?: Tempo[]
 }
 
 export class ErroHttp extends Error {
@@ -69,11 +73,13 @@ async function buscarComRetry(cfg: Config, caminho: string, init: RequestInit): 
   for (let tentativa = 0; tentativa <= ESPERA_ENTRE_TENTATIVAS_MS.length; tentativa++) {
     if (tentativa > 0) await dormir(ESPERA_ENTRE_TENTATIVAS_MS[tentativa - 1])
     try {
-      const resposta = await fetch(`${cfg.supabaseUrl}/rest/v1/${caminho}`, {
-        ...init,
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+      const { resposta, texto } = await cronometrar(cfg, nomeDaEtapa(caminho), async () => {
+        const resposta = await fetch(`${cfg.supabaseUrl}/rest/v1/${caminho}`, {
+          ...init,
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        })
+        return { resposta, texto: await resposta.text() }
       })
-      const texto = await resposta.text()
       if (resposta.ok || !ehFalhaTransitoria(resposta.status)) return { resposta, texto }
       console.error(`PostgREST ${resposta.status} em ${caminho} (tentativa ${tentativa + 1}): ${texto.slice(0, 400)}`)
       ultimo = { resposta, texto }
