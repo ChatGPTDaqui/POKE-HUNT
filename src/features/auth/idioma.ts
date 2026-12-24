@@ -119,6 +119,11 @@ const PT = {
 
   registroDescricao: 'Seu progresso fica salvo na nuvem e acompanha você em qualquer dispositivo.',
   registroRodape: 'Já tem conta?',
+  // Páginas do site (site/src/i18n.mjs).
+  legal: {
+    antes: 'Ao criar a conta, você concorda com os', termos: 'Termos de uso', termosUrl: 'https://pokeinspiration.pages.dev/termos/',
+    meio: 'e a', privacidade: 'Política de privacidade', privacidadeUrl: 'https://pokeinspiration.pages.dev/privacidade/',
+  },
   nomeTreinador: 'Nome do treinador',
   nomeTreinadorExemplo: 'Como você aparece no mundo',
   dicaNick: (min: number, max: number) => `${min} a ${max} caracteres, letras/números/_ . Aparece no chat, no ranking e no Mercado.`,
@@ -182,6 +187,10 @@ const EN: Textos = {
 
   registroDescricao: 'Your progress is saved in the cloud and follows you on any device.',
   registroRodape: 'Already have an account?',
+  legal: {
+    antes: 'By creating an account, you agree to the', termos: 'Terms of use', termosUrl: 'https://pokeinspiration.pages.dev/en/terms/',
+    meio: 'and the', privacidade: 'Privacy policy', privacidadeUrl: 'https://pokeinspiration.pages.dev/en/privacy/',
+  },
   nomeTreinador: 'Trainer name',
   nomeTreinadorExemplo: 'How the world will see you',
   dicaNick: (min, max) => `${min} to ${max} characters, letters/numbers/_ . Shown in chat, rankings and the Market.`,
@@ -243,6 +252,10 @@ const ES: Textos = {
 
   registroDescricao: 'Tu progreso se guarda en la nube y te acompaña en cualquier dispositivo.',
   registroRodape: '¿Ya tienes cuenta?',
+  legal: {
+    antes: 'Al crear la cuenta, aceptas los', termos: 'Términos de uso', termosUrl: 'https://pokeinspiration.pages.dev/es/terminos/',
+    meio: 'y la', privacidade: 'Política de privacidad', privacidadeUrl: 'https://pokeinspiration.pages.dev/es/privacidad/',
+  },
   nomeTreinador: 'Nombre de entrenador',
   nomeTreinadorExemplo: 'Cómo te verá el mundo',
   dicaNick: (min, max) => `De ${min} a ${max} caracteres, letras/números/_ . Aparece en el chat, el ranking y el Mercado.`,

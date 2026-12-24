@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { CenaDeEntrada } from './CenaDeEntrada'
+import { AvisoLegal } from './AvisoLegal'
 import { CampoDeSenha } from './CampoDeSenha'
 import { TEXTOS, erroNoIdioma, useIdioma } from './idioma'
 import { MAX_NICK, MIN_NICK, MIN_SENHA, validaNick, validaSenha } from './validacao'
@@ -134,6 +135,7 @@ export function AuthForm({
         <Button type="submit" variant="brand" className="entrada-btn w-full" disabled={enviando}>
           {enviando ? t.aguarde : rotuloAcao}
         </Button>
+        {pedirNomeTreinador && <AvisoLegal className="pt-1 text-center text-xs text-muted-foreground" />}
 
         <p className="text-center text-sm text-muted-foreground">
           {rodape.texto}{' '}
