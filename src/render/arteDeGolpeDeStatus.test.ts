@@ -33,10 +33,8 @@ class ImagemPronta {
 
 vi.stubGlobal('Image', ImagemPronta)
 
-// PH-493: o selo de ATRIBUTO virou TEXTO (`+Atk` / `−Vel`), entao ele nao
-// aparece mais em `pedidas` — nenhuma imagem e pedida por ele. O observavel
-// passou a ser o `fillText`, e o espiao registra os dois canais: o que foi
-// PEDIDO como arte e o que foi ESCRITO.
+// O QUE mudou e DE QUEM veio e escrito pela placa (persistentes/momentos.ts); o
+// desenho do golpe nao escreve nada, e o espiao confere isso.
 let escritas: string[] = []
 
 function ctxFalso() {
@@ -84,15 +82,6 @@ async function spritesNovo() {
 await import('./sprites')
 
 const { vfxDoGolpe } = await import('@/data/moveVfx')
-// PH-416: o fallback de golpe de status deixou de ser o GIF por TIPO e passou a
-// ser a tira por ATRIBUTO. O que este arquivo testa nao mudou — a precedencia
-// da arte por golpe sobre a arte generica — so o nome da generica.
-// PH-493: o selo de ATRIBUTO deixou de ser arte e virou a SIGLA em texto. O que
-// este arquivo mede continua sendo a precedencia da arte por golpe sobre a
-// generica — so que a generica agora e uma escrita, e nao um arquivo.
-const { textoDoSelo } = await import('@/data/statLabels')
-const seloEsperado = () => textoDoSelo('atkFis', -1)
-
 // Os tres golpes de status que tinham arte propria engolida, com o TIPO que
 // causava o engolimento. Sao dados, nao suposicao: cada um sai do cadastro.
 const ENGOLIDOS: [string, string][] = [
@@ -110,48 +99,18 @@ describe('arte propria de golpe de status', () => {
   beforeEach(() => { pedidas = [] })
 
   it('os tres golpes continuam tendo arte propria (senao o teste nao mede nada)', () => {
-    for (const [golpe, tipo] of ENGOLIDOS) {
+    for (const [golpe] of ENGOLIDOS) {
       expect(vfxDoGolpe(golpe)?.single.url, golpe).toBeDefined()
-      expect(seloEsperado(), tipo).toBeTruthy()
     }
   })
 
-  it.each(ENGOLIDOS)('%s pede a arte do golpe E o selo — os dois (PH-480)', async (golpe, tipo) => {
-    // MUDOU NA PH-480, e a mudanca e de propósito. Ate aqui os dois disputavam o
-    // mesmo espaco (48x48 no meio do corpo), entao um tinha que vencer. Agora o
-    // selo tem 40x24 e mora ACIMA DA CABECA: os dois cabem, e cada um diz uma
-    // coisa — a arte do golpe diz QUAL golpe, o selo diz QUAL atributo e pra
-    // que lado. O que a PH-367 protegia (a arte nomeada chegar na tela)
-    // continua valendo.
+  it.each(ENGOLIDOS)('%s pede a arte do golpe, e nao escreve selo', async (golpe, tipo) => {
     const { drawEffect } = await spritesNovo()
     escritas = []
     drawEffect(ctxFalso(), efeitoDeStatus(golpe, tipo), mundoVazio)
     expect(pedidas, `${golpe} tem arte propria e ela tem que chegar na tela`)
       .toContain(vfxDoGolpe(golpe)!.single.url)
-    expect(escritas, `${golpe} tambem ganha o selo de atributo`).toContain(seloEsperado())
-  })
-
-  it('golpe de status SEM arte propria desenha o selo', async () => {
-    // O outro lado da guarda: os ~194 golpes de status restantes continuam no
-    // caminho de comportamento. `growl` e NORMAL/status/aoe e nao tem entrada em
-    // VFX_POR_GOLPE.
-    expect(vfxDoGolpe('growl')).toBeNull()
-    const { drawEffect } = await spritesNovo()
-    escritas = []
-    drawEffect(ctxFalso(), efeitoDeStatus('growl', 'NORMAL', true), mundoVazio)
-    expect(escritas).toContain(seloEsperado())
-  })
-
-  it('golpe de status de AREA com arte so de alvo-unico desenha o selo', async () => {
-    // A guarda olha o RAMO, nao a existencia da entrada. `charm` tem `single` e
-    // nao tem `aoe`; num efeito de area, deixar a arte de golpe vencer levaria
-    // o desenho pra tira de AREA do tipo — arte de ataque, e ainda por cima
-    // esticada pro diametro do splash.
-    expect(vfxDoGolpe('charm')?.aoe).toBeUndefined()
-    const { drawEffect } = await spritesNovo()
-    escritas = []
-    drawEffect(ctxFalso(), efeitoDeStatus('charm', 'FAIRY', true), mundoVazio)
-    expect(escritas).toContain(seloEsperado())
+    expect(escritas).toEqual([])
   })
 })
 

@@ -13,6 +13,7 @@
 //  - `prefers-reduced-motion` tira o movimento e deixa so o fade.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useFaixaDoCampo } from '@/hooks/useFaixaDoCampo'
+import { DicaDaVez } from '@/components/DicaDaVez'
 import { cn } from '@/lib/utils'
 import './cenaDeViagem.css'
 
@@ -83,6 +84,7 @@ export function CutsceneDeArea({
           )}
           <Rota progresso={progresso} passoMs={passoMs} />
           {rodape}
+          <DicaDaVez />
         </div>
       </div>
     </div>

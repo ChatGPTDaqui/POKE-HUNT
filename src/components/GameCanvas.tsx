@@ -27,6 +27,8 @@ import { skinDe, useSkinDoTreinadorStore } from '@/stores/skinDoTreinadorStore'
 import { useArenaStore } from '@/features/arena/arena'
 import { useRendererStore } from '@/stores/rendererStore'
 import { useUiStore } from '@/stores/uiStore'
+import { useCampoApontadoStore } from '@/stores/campoApontadoStore'
+import { InfoDoCampo } from './InfoDoCampo'
 import { controller } from '@/engine/controller'
 import { buildHospitalWorld, syncActivePokeToGameState } from '@/engine/simulation'
 import { preloadHospital } from '@/data/preload'
@@ -136,14 +138,49 @@ export function GameCanvas() {
     // O toque fora de um painel serve pra fecha-lo, e ele ja sumiu quando o
     // `click` chega: a pergunta tem que ser feita no `pointerdown`.
     let toqueFechouPainel = false
-    function handlePointerDown() {
+    // Bolha do campo (InfoDoCampo): a seta parada continua apontando enquanto os
+    // POKEs andam, entao guarda-se o ponto e pergunta-se de novo no desenho. No
+    // dedo nao ha seta: o toque fixa o alvo ate tocar fora.
+    let seta: { x: number; y: number } | null = null
+    let fixado: { donoId: string; efeitoId: string | null } | null = null
+    let ultimoApontar = 0
+    function handlePointerDown(event: PointerEvent) {
       toqueFechouPainel = painelAberto()
+      if (event.pointerType !== 'mouse') { seta = null; return }
+      fixado = null
+    }
+    function handlePointerMove(event: PointerEvent) {
+      if (event.pointerType !== 'mouse') return
+      seta = canvasPointFromEvent(event)
+      fixado = null
+    }
+    function handlePointerLeave() { seta = null }
+    function atualizarApontado(noCampo: boolean) {
+      const alvo = !noCampo ? null : fixado ?? (seta && renderer.apontar(seta.x, seta.y))
+      const caixa = alvo && renderer.caixaDoPoke(alvo.donoId)
+      if (!alvo || !caixa) {
+        // O POKE fixado caiu ou saiu de cena: a ficha nao volta sozinha depois.
+        fixado = null
+        useCampoApontadoStore.getState().apontar(null)
+        return
+      }
+      const k = canvas!.clientWidth / canvas!.width
+      useCampoApontadoStore.getState().apontar({ ...alvo, caixa: { x: caixa.x * k, y: caixa.y * k, w: caixa.w * k, h: caixa.h * k } })
     }
 
     function handleClick(event: MouseEvent) {
       const { mapDef, player, arena } = useWorldStore.getState()
       const { x, y } = canvasPointFromEvent(event)
       if (mapDef) {
+        // Toque num POKE ou simbolo abre a explicacao em vez de andar. Click de
+        // mouse segue andando: a seta em cima ja mostrou.
+        if ((event as PointerEvent).pointerType !== 'mouse' && !toqueFechouPainel) {
+          const tocado = renderer.apontar(x, y, folgaDoAlvo() / 2)
+          const repetido = tocado && fixado?.donoId === tocado.donoId && fixado.efeitoId === tocado.efeitoId
+          const tinha = fixado !== null
+          fixado = repetido ? null : tocado
+          if (tocado || tinha) return
+        }
         if (!arena && !toqueFechouPainel) renderer.huntAndarAte(mapDef, player, x, y)
         return
       }
@@ -180,6 +217,8 @@ export function GameCanvas() {
       (x, y) => renderer.dirigir(x, y),
     )
     canvas.addEventListener('pointerdown', handlePointerDown)
+    canvas.addEventListener('pointermove', handlePointerMove)
+    canvas.addEventListener('pointerleave', handlePointerLeave)
     canvas.addEventListener('click', handleClick)
     canvas.addEventListener('mousemove', handleMouseMove)
     canvas.addEventListener('mouseleave', handleMouseLeave)
@@ -238,6 +277,7 @@ export function GameCanvas() {
       }
       if (world.mapDef) renderer.renderMap(world.mapDef, world)
       else renderer.renderHospital(world.player, emFoco)
+      if (agora - ultimoApontar > 80) { ultimoApontar = agora; atualizarApontado(!!world.mapDef) }
 
       // Recompensa de abate -> voo ate a carteira (PH-191). Le os `rewardText`
       // que o motor ja empurra no `WorldState` e converte os NOVOS em voo; o
@@ -270,6 +310,9 @@ export function GameCanvas() {
       window.removeEventListener('resize', resize)
       pararDeOuvirDirecao()
       canvas.removeEventListener('pointerdown', handlePointerDown)
+      canvas.removeEventListener('pointermove', handlePointerMove)
+      canvas.removeEventListener('pointerleave', handlePointerLeave)
+      useCampoApontadoStore.getState().apontar(null)
       canvas.removeEventListener('click', handleClick)
       canvas.removeEventListener('mousemove', handleMouseMove)
       canvas.removeEventListener('mouseleave', handleMouseLeave)
@@ -283,5 +326,10 @@ export function GameCanvas() {
     }
   }, [])
 
-  return <canvas ref={canvasRef} id="game-canvas" className="block h-full w-full" />
+  return (
+    <>
+      <canvas ref={canvasRef} id="game-canvas" className="block h-full w-full" />
+      <InfoDoCampo />
+    </>
+  )
 }

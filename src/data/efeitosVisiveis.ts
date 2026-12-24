@@ -330,7 +330,7 @@ export const ETIQUETAS_NO_CAMPO = 4
 export interface FileiraNoCampo {
   /** As etiquetas com texto: condicoes e atributos, na ordem. */
   etiquetas: EfeitoVisivel[]
-  /** O resto, contado: controle, protecao e o que estourou o limite. */
+  /** As condicoes e atributos que estouraram o limite, contados. */
   resto: { quantos: number; polaridade: Polaridade } | null
 }
 
@@ -338,17 +338,15 @@ export interface FileiraNoCampo {
  * O recorte da lista que vai pro campo (plano 3.3).
  *
  * So condicao e atributo ganham etiqueta com texto: sao os que tem sigla curta
- * que o jogador ja conhece (`PAR`, `AtkF▲`). Controle e protecao viram o `+N` —
- * o nome deles nao cabe em 11px, e um icone novo seria vocabulario a decorar (a
- * licao da PH-493). O nome por extenso esta a um toque, no HUD.
+ * que o jogador ja conhece (`PAR`, `AtkF▲`). Controle e protecao vao pra coluna
+ * de icones ao lado do corpo (render/persistentes/coluna.ts); o nome deles a
+ * placa do instante diz quando entram, e o HUD repete.
  */
 export function fileiraNoCampo(lista: EfeitoVisivel[], limite = ETIQUETAS_NO_CAMPO): FileiraNoCampo {
   const comTexto = lista.filter((e) => e.categoria === 'condicao' || e.categoria === 'atributo')
-  const outros = lista.filter((e) => e.categoria !== 'condicao' && e.categoria !== 'atributo')
-  const precisaDeResto = outros.length > 0 || comTexto.length > limite
-  const cabem = precisaDeResto ? Math.min(comTexto.length, limite - 1) : comTexto.length
+  const cabem = comTexto.length > limite ? limite - 1 : comTexto.length
   const etiquetas = comTexto.slice(0, cabem)
-  const sobra = [...comTexto.slice(cabem), ...outros]
+  const sobra = comTexto.slice(cabem)
   if (sobra.length === 0) return { etiquetas, resto: null }
   const ruins = sobra.filter((e) => e.polaridade === 'ruim').length
   return {

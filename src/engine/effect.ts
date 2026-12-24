@@ -23,6 +23,8 @@ export interface CreateWorldEffectParams {
   effectivenessLabel?: string | null
   /** Ver types.ts#WorldEffect.isCrit — canal separado da efetividade (PH-131). */
   isCrit?: boolean
+  /** Ver types.ts#WorldEffect.causas. */
+  causas?: string[]
   text?: string
   /** Visual do texto: 'habilidade' = trait ativada, placa propria (12/12/2026). */
   estilo?: 'habilidade' | 'semResultado'
@@ -69,7 +71,7 @@ export interface CreateWorldEffectParams {
 export function createWorldEffect(counters: WorldCounters, params: CreateWorldEffectParams): WorldEffect {
   const {
     type, x, y, targetX, targetY, radius = 10, color = '#fff', duration = 0.25, delay = 0,
-    value, effectiveness, effectivenessLabel, isCrit, text, unit, isAoe, owner = null, laneSize = 1,
+    value, effectiveness, effectivenessLabel, isCrit, causas, text, unit, isAoe, owner = null, laneSize = 1,
     worldSize, elementType, abilityId, acertosVisuais, anguloDeAtaque, origemX, origemY, ballItemId, success, statusDirection,
     statusStat, statusMudancas, itemId, estilo,
     seguir = null, apontarPara = null, lado,
@@ -88,6 +90,7 @@ export function createWorldEffect(counters: WorldCounters, params: CreateWorldEf
     effectiveness,
     effectivenessLabel: effectivenessLabel ?? undefined,
     isCrit,
+    causas,
     text, unit, isAoe, worldSize, elementType, abilityId, acertosVisuais, anguloDeAtaque, origemX, origemY, ballItemId, success, statusDirection,
     statusStat, statusMudancas, itemId, estilo,
     laneSize,

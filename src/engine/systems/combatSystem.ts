@@ -1714,6 +1714,8 @@ export interface DamageResult {
   effectiveness: Effectiveness
   effectivenessLabel: string | null
   isCrit: boolean
+  /** De onde veio, quando nao foi um golpe recebido (veneno, recuo...). So a tela le. */
+  causas?: string[]
 }
 
 // Pipeline de dano real Gen2: DAMAGE_BASE -> STAB -> efetividade de tipo ->
@@ -2051,8 +2053,9 @@ function spawnDamageNumber(world: WorldState, target: WorldEntity, result: Damag
     // texto flutuando sobre o alvo, e a raia e espaco disputado com o nome do
     // golpe e o texto de status.
     isCrit: result.isCrit || undefined,
+    causas: result.causas,
     owner: target,
-    laneSize: result.effectivenessLabel ? 2 : 1,
+    laneSize: result.effectivenessLabel || result.causas?.length ? 2 : 1,
     // So desenho: o render atrasa o numero ate o impacto da coreografia do
     // golpe (render/vfx). A simulacao nunca le.
     abilityId,
@@ -2859,7 +2862,7 @@ function statusImpedeAcao(world: WorldState, entity: WorldEntity, silent: boolea
   startGlobalCooldown(entity, MIN_ACTION_GAP)
   if (r.autoDano != null && r.autoDano > 0) {
     takeDamage(entity, r.autoDano, 'physical')
-    if (!silent) spawnDamageNumber(world, entity, { amount: r.autoDano, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+    if (!silent) spawnDamageNumber(world, entity, { amount: r.autoDano, effectiveness: 'normal', effectivenessLabel: null, isCrit: false, causas: ['Confusão'] })
   }
   if (!silent) anunciarStatus(world, entity, r.motivo)
   return true
@@ -3665,7 +3668,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
     if (SELF_DESTRUCT_ABILITY_KEYS.has(ability.id) && !isDead(attacker) && !alguemComDamp) {
       const recoil = Math.round(attacker.poke.hp * SELF_DESTRUCT_HP_LOSS_PERCENT)
       takeDamage(attacker, recoil)
-      if (!silent) spawnDamageNumber(world, attacker, { amount: recoil, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+      if (!silent) spawnDamageNumber(world, attacker, { amount: recoil, effectiveness: 'normal', effectivenessLabel: null, isCrit: false, causas: ['Recuo'] })
       if (isDead(attacker)) {
         if (attacker.kind === 'player') {
           if (!attacker.fainted) {
@@ -3740,7 +3743,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
       if (ability.category === 'physical' && !isDead(attacker)) {
         const recoil = Math.max(1, Math.round(attacker.poke.stats.hp / 8))
         takeDamage(attacker, recoil)
-        if (!silent) spawnDamageNumber(world, attacker, { amount: recoil, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+        if (!silent) spawnDamageNumber(world, attacker, { amount: recoil, effectiveness: 'normal', effectivenessLabel: null, isCrit: false, causas: ['Spiky Shield'] })
         creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted)
       }
       return
@@ -3973,7 +3976,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
     const contraAtaque = attacker.poke.hp
     if (contraAtaque > 0) {
       takeDamage(attacker, contraAtaque)
-      if (!silent) spawnDamageNumber(world, attacker, { amount: contraAtaque, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+      if (!silent) spawnDamageNumber(world, attacker, { amount: contraAtaque, effectiveness: 'normal', effectivenessLabel: null, isCrit: false, causas: ['Destiny Bond'] })
       creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted)
     }
   }
@@ -4026,7 +4029,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
     if (espinho > 0 && target !== attacker && !isDead(attacker) && traitDoPoke(attacker.poke) !== TRAIT_SO_DANO_DIRETO) {
       const recoil = Math.max(1, Math.round(attacker.poke.stats.hp * espinho))
       takeDamage(attacker, recoil)
-      if (!silent) spawnDamageNumber(world, attacker, { amount: recoil, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+      if (!silent) spawnDamageNumber(world, attacker, { amount: recoil, effectiveness: 'normal', effectivenessLabel: null, isCrit: false, causas: ['Item'] })
       creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted)
     }
     switch (trait) {
@@ -4064,7 +4067,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
         // atacante, credita o kill/desmaio corretamente.
         const recoil = Math.max(1, Math.round(attacker.poke.stats.hp / 8))
         takeDamage(attacker, recoil)
-        if (!silent) spawnDamageNumber(world, attacker, { amount: recoil, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+        if (!silent) spawnDamageNumber(world, attacker, { amount: recoil, effectiveness: 'normal', effectivenessLabel: null, isCrit: false, causas: [nomeDaTrait(traitDoPoke(target.poke)) ?? 'Recuo'] })
         creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted)
         break
       }
@@ -4089,7 +4092,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
         if (isDead(target) && traitDoPoke(attacker.poke) !== TRAIT_DAMP) {
           const recoil = Math.round(attacker.poke.stats.hp / 4)
           takeDamage(attacker, recoil)
-          if (!silent) spawnDamageNumber(world, attacker, { amount: recoil, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+          if (!silent) spawnDamageNumber(world, attacker, { amount: recoil, effectiveness: 'normal', effectivenessLabel: null, isCrit: false, causas: ['Aftermath'] })
           creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted)
         }
         break
@@ -4379,7 +4382,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
     if (atacanteEhGhost && !isDead(attacker)) {
       const custo = Math.max(1, Math.round(attacker.poke.stats.hp * CURSE_SELF_MAX_HP_LOSS_PERCENT))
       takeDamage(attacker, custo)
-      if (!silent) spawnDamageNumber(world, attacker, { amount: custo, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+      if (!silent) spawnDamageNumber(world, attacker, { amount: custo, effectiveness: 'normal', effectivenessLabel: null, isCrit: false, causas: ['Maldição'] })
       if (!isDead(target)) { target.curseDot = true; statusRecebeuEm = target }
       if (isDead(attacker)) {
         if (attacker.kind === 'player') {
@@ -4467,7 +4470,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
       // perigosa de verdade e nao so um cancelamento.
       if (traitDef === TRAIT_LIQUID_OOZE) {
         takeDamage(attacker, quanto)
-        if (!silent) spawnDamageNumber(world, attacker, { amount: quanto, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+        if (!silent) spawnDamageNumber(world, attacker, { amount: quanto, effectiveness: 'normal', effectivenessLabel: null, isCrit: false, causas: ['Liquid Ooze'] })
         creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted)
       } else if (!curaBloqueada(attacker)) {
         const curou = curarNaLuta(attacker, quanto)
@@ -4476,7 +4479,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
     } else if (traitAtk !== TRAIT_ROCK_HEAD) {
       // ROCK HEAD: recuo simplesmente nao acontece. Nao e reducao, e imunidade.
       takeDamage(attacker, quanto)
-      if (!silent) spawnDamageNumber(world, attacker, { amount: quanto, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+      if (!silent) spawnDamageNumber(world, attacker, { amount: quanto, effectiveness: 'normal', effectivenessLabel: null, isCrit: false, causas: ['Recuo'] })
       creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted)
     }
   }
@@ -4499,7 +4502,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
       attacker.usoCobradoPeloItem = hit.uso
       const custo = Math.max(1, Math.round(attacker.poke.stats.hp * itemDeQuemBateu.custoPorGolpe))
       takeDamage(attacker, custo)
-      if (!silent) spawnDamageNumber(world, attacker, { amount: custo, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+      if (!silent) spawnDamageNumber(world, attacker, { amount: custo, effectiveness: 'normal', effectivenessLabel: null, isCrit: false, causas: ['Item'] })
       creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted)
     }
   }
@@ -4510,7 +4513,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
   if (ability.id === STRUGGLE.id && !isDead(attacker)) {
     const recuo = Math.max(1, Math.round(attacker.poke.stats.hp * RECUO_DO_STRUGGLE))
     takeDamage(attacker, recuo)
-    if (!silent) spawnDamageNumber(world, attacker, { amount: recuo, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+    if (!silent) spawnDamageNumber(world, attacker, { amount: recuo, effectiveness: 'normal', effectivenessLabel: null, isCrit: false, causas: ['Recuo'] })
     creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted)
   }
 
@@ -4540,7 +4543,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
   if (ability.id === 'final_gambit' && danoCausado > 0 && !isDead(attacker)) {
     const custo = Math.max(1, Math.round(attacker.poke.hp * SELF_DESTRUCT_HP_LOSS_PERCENT))
     takeDamage(attacker, custo)
-    if (!silent) spawnDamageNumber(world, attacker, { amount: custo, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+    if (!silent) spawnDamageNumber(world, attacker, { amount: custo, effectiveness: 'normal', effectivenessLabel: null, isCrit: false, causas: ['Recuo'] })
     creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted)
   }
 
@@ -5164,7 +5167,7 @@ export function updateCombat(world: WorldState, dt: number, opts: { silent?: boo
   // creditar o kill seria um buraco silencioso na economia.
   for (const entity of [player, ...enemies]) {
     if (isDead(entity)) continue
-    const { dano, expirados, drenoParaOrigem, pereceu, entrou } = tickStatus(world.rng, entity, dt, world.clima?.tipo ?? null)
+    const { dano, causas, expirados, drenoParaOrigem, pereceu, entrou } = tickStatus(world.rng, entity, dt, world.clima?.tipo ?? null)
     if (!silent) {
       for (const tipo of expirados) anunciarStatus(world, entity, tipo, 'saiu')
       if (entrou) anunciarStatus(world, entity, entrou)
@@ -5176,7 +5179,7 @@ export function updateCombat(world: WorldState, dt: number, opts: { silent?: boo
     if (danoDoTurno <= 0) continue
 
     takeDamage(entity, danoDoTurno)
-    if (!silent) spawnDamageNumber(world, entity, { amount: danoDoTurno, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+    if (!silent) spawnDamageNumber(world, entity, { amount: danoDoTurno, effectiveness: 'normal', effectivenessLabel: null, isCrit: false, causas: pereceu ? ['Perish Song'] : causas })
 
     // LEECH_SEED: dreno vai pra quem plantou a semente, se ela ainda estiver
     // viva. Se a origem ja saiu de campo (derrotada/removida), fizzle
@@ -5185,7 +5188,7 @@ export function updateCombat(world: WorldState, dt: number, opts: { silent?: boo
       const origem = findEntityById(player, enemies, drenoParaOrigem.sourceId)
       if (origem && !isDead(origem)) {
         const curou = curarNaLuta(origem, drenoParaOrigem.amount)
-        if (!silent && curou) spawnDamageNumber(world, origem, { amount: -curou, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+        if (!silent && curou) spawnDamageNumber(world, origem, { amount: -curou, effectiveness: 'normal', effectivenessLabel: null, isCrit: false, causas: ['Semente'] })
       }
     }
 
@@ -5227,7 +5230,7 @@ export function updateCombat(world: WorldState, dt: number, opts: { silent?: boo
     const alvo = findEntityById(player, enemies, wish.targetId)
     if (alvo && !isDead(alvo)) {
       const curou = curarNaLuta(alvo, wish.healAmount)
-      if (!silent && curou) spawnDamageNumber(world, alvo, { amount: -curou, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+      if (!silent && curou) spawnDamageNumber(world, alvo, { amount: -curou, effectiveness: 'normal', effectivenessLabel: null, isCrit: false, causas: ['Wish'] })
     }
   }
 
