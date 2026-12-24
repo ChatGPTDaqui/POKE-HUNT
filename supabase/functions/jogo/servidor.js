@@ -1,3 +1,32 @@
+//#region authority/src/tempos.ts
+/** Anota quanto `fn` levou. Sem `cfg.tempos` (teste, script), so executa. */
+function cronometrar(cfg, nome, fn) {
+	const inicio = performance.now();
+	const anotar = () => {
+		cfg.tempos?.push({
+			nome,
+			ms: performance.now() - inicio
+		});
+	};
+	let r;
+	try {
+		r = fn();
+	} catch (erro) {
+		anotar();
+		throw erro;
+	}
+	if (r instanceof Promise) return r.finally(anotar);
+	anotar();
+	return r;
+}
+/** `players?user_id=eq.…` vira `players`; `rpc/x` vira `x`. */
+function nomeDaEtapa(caminho) {
+	return caminho.split("?")[0].replace(/^rpc\//, "").replace(/[^\w-]/g, "_");
+}
+function cabecalhoDeTempos(tempos) {
+	return tempos.map((t) => `${t.nome};dur=${t.ms.toFixed(1)}`).join(", ");
+}
+//#endregion
 //#region authority/src/db.ts
 var ErroHttp = class extends Error {
 	status;
@@ -31,11 +60,16 @@ async function buscarComRetry(cfg, caminho, init) {
 	for (let tentativa = 0; tentativa <= ESPERA_ENTRE_TENTATIVAS_MS.length; tentativa++) {
 		if (tentativa > 0) await dormir$1(ESPERA_ENTRE_TENTATIVAS_MS[tentativa - 1]);
 		try {
-			const resposta = await fetch(`${cfg.supabaseUrl}/rest/v1/${caminho}`, {
-				...init,
-				signal: AbortSignal.timeout(TIMEOUT_MS)
+			const { resposta, texto } = await cronometrar(cfg, nomeDaEtapa(caminho), async () => {
+				const resposta = await fetch(`${cfg.supabaseUrl}/rest/v1/${caminho}`, {
+					...init,
+					signal: AbortSignal.timeout(TIMEOUT_MS)
+				});
+				return {
+					resposta,
+					texto: await resposta.text()
+				};
 			});
-			const texto = await resposta.text();
 			if (resposta.ok || !ehFalhaTransitoria(resposta.status)) return {
 				resposta,
 				texto
@@ -154007,7 +154041,7 @@ function recordPokedexKill(gameState, speciesId, isShiny) {
 	gameState.setPokedexKillEntry(speciesId, next);
 }
 //#endregion
-//#region node_modules/zustand/esm/vanilla.mjs
+//#region E:/backup_mark2/Documents/NOVO POKE IDLE/node_modules/zustand/esm/vanilla.mjs
 var createStoreImpl = (createState) => {
 	let state;
 	const listeners = /* @__PURE__ */ new Set();
@@ -157412,7 +157446,7 @@ async function simularSessao(cfg, userId, sessao, dados, pokeIdsNoLoad, playerUp
 	const offline = segundos > 120;
 	world.pessimista = offline;
 	const segundosCreditados = segundosACreditar(segundos);
-	const resumo = simulateWorldSeconds({
+	const resumo = cronometrar(cfg, "simular", () => simulateWorldSeconds({
 		world,
 		gameState: store,
 		seconds: segundosCreditados,
@@ -157421,7 +157455,7 @@ async function simularSessao(cfg, userId, sessao, dados, pokeIdsNoLoad, playerUp
 			...opts,
 			offline
 		})
-	});
+	}));
 	let avancoDeSalaAplicado = false;
 	if (forcarAvancoDeSala && world.sala && world.sala.abates >= quotaDeAbatesDaSala(world.sala, sessao.map_id, world)) {
 		if (world.salaCountdownRemaining == null && !world.salaPendente) solicitarAvancoDeSala(world, sessao.map_id);
@@ -157448,7 +157482,7 @@ async function simularSessao(cfg, userId, sessao, dados, pokeIdsNoLoad, playerUp
 		pokeUid: sessao.poke_uid,
 		fimDaAmostraMs: agora - segundos * 1e3,
 		ausenciaSegundos: segundos - segundosCreditados,
-		previsao: preverTaxa(estado, sessao.map_id, sessao.poke_uid, 400)
+		previsao: cronometrar(cfg, "prever", () => preverTaxa(estado, sessao.map_id, sessao.poke_uid, 400))
 	});
 	estado.currentMapId = resumo.stoppedEarly ? null : sessao.map_id;
 	const ganhouGrupoDoLance = GRUPOS_DO_LANCE.some((g) => !continentesAntes.has(g) && estado.unlockedContinents.includes(g));
@@ -157508,17 +157542,27 @@ function corsHeaders(origem, permitidas) {
 		"access-control-allow-origin": origem,
 		"access-control-allow-headers": "authorization, content-type",
 		"access-control-allow-methods": "GET, POST, OPTIONS",
-		"access-control-max-age": "86400"
+		"access-control-max-age": "86400",
+		"access-control-expose-headers": "server-timing",
+		"timing-allow-origin": origem
 	};
 }
-function criarApp(cfg) {
+function criarApp(cfgDoServico) {
+	let atendidos = 0;
 	return async function handler(req) {
+		const tempos = [];
+		const cfg = {
+			...cfgDoServico,
+			tempos
+		};
+		const inicio = performance.now();
 		const cors = corsHeaders(req.headers.get("origin"), cfg.origensPermitidas);
 		if (req.method === "OPTIONS") return new Response(null, {
 			status: 204,
 			headers: cors
 		});
 		const url = new URL(req.url);
+		const ordem = ++atendidos;
 		let resposta;
 		try {
 			resposta = await rotear(cfg, req, url);
@@ -157535,6 +157579,14 @@ function criarApp(cfg) {
 			}
 		}
 		for (const [k, v] of Object.entries(cors)) resposta.headers.set(k, v);
+		tempos.push({
+			nome: "total",
+			ms: performance.now() - inicio
+		}, {
+			nome: "n",
+			ms: ordem
+		});
+		resposta.headers.set("server-timing", cabecalhoDeTempos(tempos));
 		return resposta;
 	};
 }
@@ -157566,7 +157618,7 @@ async function rotear(cfg, req, url) {
 		ok: true,
 		schema: cfg.schema ?? "public"
 	});
-	const jogador = await autenticar(cfg, req);
+	const jogador = await cronometrar(cfg, "auth", () => autenticar(cfg, req));
 	if (url.pathname === "/sessao/abrir" && req.method === "POST") return abrirSessao(cfg, jogador.id, req);
 	if (url.pathname === "/sessao/flush" && req.method === "POST") {
 		const corpo = await lerCorpoDoFlush(req);
