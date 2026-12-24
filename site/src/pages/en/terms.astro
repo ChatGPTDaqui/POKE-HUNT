@@ -1,0 +1,60 @@
+---
+import Legal from '../../components/Legal.astro'
+import { CONTACT_EMAIL } from '../../config.mjs'
+---
+
+<Legal
+  lang="en"
+  page="terms"
+  title="Terms of use — Poke Inspiration"
+  description="Rules for using the Poke Inspiration website and game: account, chat conduct, intellectual property and limits of liability."
+  heading="Terms of use"
+  intro="The rules for using the website and the game. By creating an account, you agree to them."
+  updated="2026-12-04"
+>
+  <section>
+    <h2>The game</h2>
+    <p>Poke Inspiration is a free, non-profit fan game. It is not affiliated with Nintendo, Game Freak, Creatures or The Pokémon Company. Pokémon and related names are trademarks of their respective owners.</p>
+  </section>
+
+  <section>
+    <h2>Your account</h2>
+    <ul>
+      <li>Use an email address of your own and keep your password safe. You are responsible for what is done in your account.</li>
+      <li>One person may have more than one account, but may not use them to get around the rules or harm other players.</li>
+      <li>Anyone under 18 should play with the knowledge of a parent or guardian.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Conduct</h2>
+    <p>You may not:</p>
+    <ul>
+      <li>insult, threaten, harass or discriminate against other players in chat or in your trainer name;</li>
+      <li>share other people's personal data, send spam or run scams;</li>
+      <li>use programs, scripts or bugs to gain an advantage, or try to break into the game or its servers.</li>
+    </ul>
+    <p>Anyone who breaks these rules may have messages deleted and their account suspended or closed. Found a bug? Tell us instead of using it.</p>
+  </section>
+
+  <section>
+    <h2>The service</h2>
+    <ul>
+      <li>The game is in continuous development: rules, values and features may change at any time.</li>
+      <li>We do our best to keep everything online and your progress saved, but the game is provided “as is”, with no guarantee of uninterrupted operation.</li>
+      <li>The game is free. Items, gold and Pokémon in it have no cash value and may not be sold.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Privacy</h2>
+    <p>How your data is used is explained in the <a href="/en/privacy/">Privacy policy</a>.</p>
+  </section>
+
+  <section>
+    <h2>Contact and changes</h2>
+    <p>Questions about these terms: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. When the terms change, the date at the top changes with them; continuing to play after that means accepting the new version. Brazilian law applies.</p>
+  </section>
+
+  <p>This is a translation. If it differs from the Portuguese version, the Portuguese version applies.</p>
+</Legal>

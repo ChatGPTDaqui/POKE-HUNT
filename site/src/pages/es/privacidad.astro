@@ -1,0 +1,87 @@
+---
+import Legal from '../../components/Legal.astro'
+import { CONTACT_EMAIL, GAME_URL } from '../../config.mjs'
+---
+
+<Legal
+  lang="es"
+  page="privacy"
+  title="Política de privacidad — Poke Inspiration"
+  description="Qué datos recopila Poke Inspiration en el sitio y en el juego, para qué sirven, con quién se comparten y cómo pedir acceso o eliminación."
+  heading="Política de privacidad"
+  intro="Qué recopilamos, por qué y cómo controlas tus datos. En lenguaje sencillo."
+  updated="2026-12-24"
+>
+  <section>
+    <h2>Quiénes somos</h2>
+    <p>Poke Inspiration es un juego de fans, gratuito, formado por este sitio y por el juego en <a href={GAME_URL}>{GAME_URL.replace('https://', '')}</a>. Para cualquier asunto sobre tus datos, escribe a <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
+  </section>
+
+  <section>
+    <h2>En el sitio (esta página, Wiki, Consejos)</h2>
+    <ul>
+      <li><b>Sin registro.</b> El sitio no pide nombre, correo ni contraseña.</li>
+      <li><b>Estadísticas de visitas (Cloudflare Web Analytics):</b> cuenta visitas, páginas vistas, país y tipo de dispositivo. No usa cookies y no te identifica.</li>
+      <li><b>Microsoft Clarity, solo si lo aceptas:</b> registra clics, desplazamiento y movimientos en la página, para saber qué resulta confuso. Los textos que escribes quedan ocultos. Usa sus propias cookies y solo se carga después de elegir “Aceptar” en el aviso. Puedes cambiar de opinión en cualquier momento con el enlace <b>Cookies</b> del pie de página. Consulta también la <a href="https://privacy.microsoft.com/es-es/privacystatement" rel="noopener">declaración de privacidad de Microsoft</a>.</li>
+      <li><b>Tu elección en el aviso</b> se guarda en tu propio navegador (almacenamiento local), no en nuestro servidor.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>En la demostración (jugar sin cuenta)</h2>
+    <ul>
+      <li><b>Sin registro.</b> Juegas sin dar nombre, correo ni contraseña. La partida funciona en tu navegador.</li>
+      <li><b>Progreso de la demostración:</b> se guarda en tu propio navegador (almacenamiento local), para que puedas continuar si recargas la página. Después de 24 horas deja de ser válido y se borra la próxima vez que abras la demostración.</li>
+      <li><b>Si creas la cuenta:</b> enviamos al servidor lo que pasa a tu partida guardada: Pokémon inicial, nivel, capturas, victorias, apariencia y nivel de entrenador. Si el envío no termina, esos datos esperan en tu navegador y son válidos por hasta 7 días.</li>
+      <li><b>Contador anónimo de pasos:</b> sumamos cuántas veces se alcanzó cada etapa de la demostración por día, para saber dónde resulta confusa. Guardamos solo el día, el nombre de la etapa y el total, sin nada que te identifique. Tu navegador anota las etapas ya contadas para no contarlas dos veces.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>En el juego</h2>
+    <ul>
+      <li><b>Cuenta:</b> correo y contraseña para entrar. El servicio de inicio de sesión guarda la contraseña cifrada; nosotros no la vemos.</li>
+      <li><b>Perfil y progreso:</b> nombre de entrenador, Pokémon, objetos, logros y el resto de tu partida guardada.</li>
+      <li><b>Social:</b> mensajes enviados en el chat y lista de amigos, para que lleguen a quien escribiste.</li>
+      <li><b>Preferencias</b> como volumen y pantalla se quedan en tu navegador.</li>
+      <li>El juego no tiene anuncios y no vende ni cede tus datos para publicidad.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Para qué los usamos</h2>
+    <p>Para mantener tu cuenta y tu progreso, hacer funcionar el chat y los amigos, proteger el juego contra abusos y entender cómo mejorar el sitio y el juego. La base legal es la ejecución del servicio que pediste al abrir la demostración o crear la cuenta y, en el caso de Clarity, tu consentimiento (Ley General de Protección de Datos de Brasil, LGPD, Ley 13.709/2018).</p>
+  </section>
+
+  <section>
+    <h2>Quién guarda los datos</h2>
+    <ul>
+      <li><b>Supabase:</b> base de datos e inicio de sesión del juego.</li>
+      <li><b>Cloudflare:</b> alojamiento del sitio y del juego, y estadísticas de visitas.</li>
+      <li><b>Microsoft:</b> Clarity, solo con tu consentimiento.</li>
+    </ul>
+    <p>Estos servicios pueden guardar datos fuera de Brasil, con las protecciones de sus propios contratos. No compartimos datos con nadie más, salvo obligación legal.</p>
+  </section>
+
+  <section>
+    <h2>Durante cuánto tiempo</h2>
+    <p>Los datos de la cuenta se conservan mientras exista. Cuando pides la eliminación, borramos la cuenta y el progreso; las copias de seguridad se reemplazan con el tiempo.</p>
+  </section>
+
+  <section>
+    <h2>Tus derechos</h2>
+    <p>Puedes pedir ver, corregir, llevarte o borrar tus datos, y retirar el consentimiento de Clarity. Escribe a <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> desde el correo registrado en el juego, para que confirmemos que la cuenta es tuya.</p>
+  </section>
+
+  <section>
+    <h2>Menores</h2>
+    <p>Los menores de 18 años deben jugar con el conocimiento de una persona responsable. Si eres responsable de un menor y quieres borrar su cuenta, escribe al correo indicado arriba.</p>
+  </section>
+
+  <section>
+    <h2>Cambios</h2>
+    <p>Cuando esta política cambie, la fecha al inicio de la página cambiará también. Los cambios importantes aparecen además en <a href="/novidades/">Novedades (en portugués)</a>.</p>
+  </section>
+
+  <p>Esta es una traducción. Si difiere de la versión en portugués, se aplica la versión en portugués.</p>
+</Legal>

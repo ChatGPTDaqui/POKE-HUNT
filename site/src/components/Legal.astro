@@ -2,9 +2,12 @@
 // Moldura das páginas de rodapé (contato, privacidade, termos): cabeçalho e
 // coluna de leitura no mesmo visual dos posts de Dicas.
 import Base from '../layouts/Base.astro'
+import { ROUTES, UI } from '../i18n.mjs'
 import '../wiki.css'
 
 interface Props {
+  /** Contato só existe em português; privacidade e termos, nos três idiomas. */
+  lang?: 'pt' | 'en' | 'es'
   page: 'contact' | 'privacy' | 'terms'
   title: string
   description: string
@@ -13,14 +16,15 @@ interface Props {
   /** ISO. Mostrada como "Atualizado em". */
   updated?: string
 }
-const { page, title, description, heading, intro, updated } = Astro.props
-const quando = updated && new Date(`${updated}T12:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
+const { lang = 'pt', page, title, description, heading, intro, updated } = Astro.props
+const quando = updated && new Date(`${updated}T12:00:00Z`).toLocaleDateString(UI[lang].lang, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
+const atualizado = { pt: 'Atualizado em', en: 'Updated on', es: 'Actualizado el' }[lang]
 ---
 
-<Base lang="pt" page={page} title={title} description={description}>
+<Base lang={lang} page={page} title={title} description={description}>
   <header class="wiki-head">
     <div class="wrap post-wrap">
-      <p class="crumb"><a href="/">Início</a>{quando && <> · Atualizado em <time datetime={updated}>{quando}</time></>}</p>
+      <p class="crumb"><a href={ROUTES.home[lang]}>{UI[lang].nav.home}</a>{quando && <> · {`${atualizado} `}<time datetime={updated}>{quando}</time></>}</p>
       <h1>{heading}</h1>
       <p>{intro}</p>
     </div>
