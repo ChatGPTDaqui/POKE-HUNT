@@ -38,6 +38,17 @@ describe('cadastro', () => {
     expect(screen.getByText(t.dicaSenha(8))).toBeTruthy()
   })
 
+  it.each(['pt', 'en', 'es'] as const)('avisa dos termos e da privacidade em %s', (idioma) => {
+    montar()
+    act(() => escolherIdioma(idioma))
+    const { legal } = TEXTOS[idioma]
+    for (const [nome, url] of [[legal.termos, legal.termosUrl], [legal.privacidade, legal.privacidadeUrl]]) {
+      const link = screen.getByRole('link', { name: nome })
+      expect(link.getAttribute('href')).toBe(url)
+      expect(link.getAttribute('target')).toBe('_blank')
+    }
+  })
+
   it('o botão mostra e oculta a senha sem enviar o formulário', () => {
     const { onSubmit } = montar()
     const senha = screen.getByLabelText(t.senha) as HTMLInputElement
