@@ -24,7 +24,8 @@
 // COMO REGERAR (o id e a unica coisa que o banco .dat nao deduz sozinho):
 //   py POKE/PXG_2026/objectbuilder/tira_efeito.py <id> --recortar \
 //      --out assets/move-vfx/tiras/<tipo>.png
-// e depois quantizar pra PNG-8 (255 cores, FASTOCTREE) — corta ~80% do byte
+// e depois quantizar pra PNG-8 (255 cores, FASTOCTREE) e rodar
+// `node scripts/tiras-para-webp.mjs` (WebP sem perda). Quantizar corta ~80% do byte
 // sem diferenca visivel no tamanho de jogo, conferido lado a lado.
 //
 // Escolha da arte: varredura dos 5691 efeitos do banco por matiz/tamanho/
@@ -166,13 +167,13 @@ const RAIZ = 'assets/move-vfx/tiras'
  * de reencontrar a arte pra regerar, porque o banco nao guarda nome nenhum.
  */
 export const TIRA_POR_ELEMENTO: Record<ElementType, TiraDeVfx> = {
-  NORMAL: { url: `${RAIZ}/normal.png`, quadros: 30 },            // 2447 — meia-lua branca
+  NORMAL: { url: `${RAIZ}/normal.webp`, quadros: 30 },            // 2447 — meia-lua branca
   // Jato: cauda fina a esquerda, estouro a direita — ja nasce na convencao
   // "aponta pra direita", dai base 0 (o eixo medido deu -2°, ruido). Ancora no
   // p75 da massa (0.78), que e onde fica o estouro; centralizar enfiava metade
   // do jato pra dentro do inimigo.
   FIRE: {
-    url: `${RAIZ}/fire.png`, quadros: 16,                        // 2465 — labareda larga
+    url: `${RAIZ}/fire.webp`, quadros: 16,                        // 2465 — labareda larga
     // A UNICA tira fora de escala do lote, e nao por pouco: o quadro e 220x119
     // (proporcao 1.85), entao a altura pedida virava 150px de LARGURA na tela —
     // 4,9x o POKE, contra 2,3x da mediana das outras 17. A `escala: 1.15` que
@@ -190,21 +191,21 @@ export const TIRA_POR_ELEMENTO: Record<ElementType, TiraDeVfx> = {
     // a distancia do atacante.
     direcional: { anguloBaseGraus: 0, ancoraX: 0.78, recorteX: 0.68 },
   },
-  WATER: { url: `${RAIZ}/water.png`, quadros: 22 },              // 641  — estouro azul
-  ELECTRIC: { url: `${RAIZ}/electric.png`, quadros: 14 },        // 2572 — arcos amarelos
-  GRASS: { url: `${RAIZ}/grass.png`, quadros: 15 },              // 2575 — redemoinho verde
-  ICE: { url: `${RAIZ}/ice.png`, quadros: 30 },                  // 4693 — cristal ciano
-  FIGHTING: { url: `${RAIZ}/fighting.png`, quadros: 19 },        // 2079 — anel de impacto
-  POISON: { url: `${RAIZ}/poison.png`, quadros: 29 },            // 2707 — vortice roxo
-  GROUND: { url: `${RAIZ}/ground.png`, quadros: 24 },            // 2495 — redemoinho de terra
+  WATER: { url: `${RAIZ}/water.webp`, quadros: 22 },              // 641  — estouro azul
+  ELECTRIC: { url: `${RAIZ}/electric.webp`, quadros: 14 },        // 2572 — arcos amarelos
+  GRASS: { url: `${RAIZ}/grass.webp`, quadros: 15 },              // 2575 — redemoinho verde
+  ICE: { url: `${RAIZ}/ice.webp`, quadros: 30 },                  // 4693 — cristal ciano
+  FIGHTING: { url: `${RAIZ}/fighting.webp`, quadros: 19 },        // 2079 — anel de impacto
+  POISON: { url: `${RAIZ}/poison.webp`, quadros: 29 },            // 2707 — vortice roxo
+  GROUND: { url: `${RAIZ}/ground.webp`, quadros: 24 },            // 2495 — redemoinho de terra
   // TROCADA em 2026-08-18. A arte anterior (efeito 1029) tinha um SPRITE DE
   // ITEM embutido — um objeto amarelo com a palavra DROP escrita — visivel em
   // 2 dos 5 quadros amostrados. Texto de outro jogo no meio de um golpe. Nao
   // era ajuste de escala nem de direcao: a arte estava imprestavel, e passou
   // porque a escolha original foi feita por varredura de matiz/tamanho, sem
   // ninguem OLHAR quadro a quadro.
-  FLYING: { url: `${RAIZ}/flying.png`, quadros: 20 },            // 4735 — tornado
-  PSYCHIC: { url: `${RAIZ}/psychic.png`, quadros: 19 },          // 4468 — arco magenta
+  FLYING: { url: `${RAIZ}/flying.webp`, quadros: 20 },            // 4735 — tornado
+  PSYCHIC: { url: `${RAIZ}/psychic.webp`, quadros: 19 },          // 4468 — arco magenta
   // TROCADA em 2026-08-31 (PH-368), e o motivo nao e escala nem direcao: a arte
   // anterior era o efeito 5446, que o dono do banco nomeou `grass`. E um
   // respingo de folhagem verde — todo golpe BUG do jogo desenhava grama. Passou
@@ -223,7 +224,7 @@ export const TIRA_POR_ELEMENTO: Record<ElementType, TiraDeVfx> = {
   // Com 1.5 a tira ia pra 69px e virava a MAIOR das 18, abrindo o espalhamento
   // do lote pra 1.9x. Escala a olho neste arquivo ja errou duas vezes (o 1.15
   // do FIRE e o 1.2 do DARK); esta e a terceira, pega antes de entrar.
-  BUG: { url: `${RAIZ}/bug.png`, quadros: 7 },                   // 4675 — aneis de som
+  BUG: { url: `${RAIZ}/bug.webp`, quadros: 7 },                   // 4675 — aneis de som
   // TROCADA em 2026-08-31 (PH-368). A arte anterior era o efeito 5504, que o
   // dono do banco nomeou `dig sair`: um buraco marrom no chao com centro
   // escuro. Nao e uma cratera de pedra — e a SAIDA DA ESCAVACAO, e todo golpe
@@ -234,9 +235,9 @@ export const TIRA_POR_ELEMENTO: Record<ElementType, TiraDeVfx> = {
   // O 4798 (`rock`) desenha pedra estourando em cascalho, que e o que um golpe
   // de pedra faz. Quadro 68x72, proporcao 0.94 — cai em 44px de largura contra
   // 46 de altura, dentro da faixa do lote e sem precisar de escala.
-  ROCK: { url: `${RAIZ}/rock.png`, quadros: 11 },                // 4798 — pedra estourando
-  GHOST: { url: `${RAIZ}/ghost.png`, quadros: 28 },              // 2583 — anel roxo
-  DRAGON: { url: `${RAIZ}/dragon.png`, quadros: 15 },            // 2432 — esfera de energia
+  ROCK: { url: `${RAIZ}/rock.webp`, quadros: 11 },                // 4798 — pedra estourando
+  GHOST: { url: `${RAIZ}/ghost.webp`, quadros: 28 },              // 2583 — anel roxo
+  DRAGON: { url: `${RAIZ}/dragon.webp`, quadros: 15 },            // 2432 — esfera de energia
   // Era o 4109 (um vazio preto de borda roxa). Bonito na conferencia, ruim em
   // jogo: e um disco OPACO do tamanho do POKE, e com o impacto durando 1,0s
   // ele escondia o alvo por um segundo inteiro. Trocado por um corte, que le
@@ -247,7 +248,7 @@ export const TIRA_POR_ELEMENTO: Record<ElementType, TiraDeVfx> = {
   // na mesma diagonal, mesmo com o inimigo do lado oposto. Ancora centrada — um
   // talho corta EM CIMA do alvo.
   DARK: {
-    url: `${RAIZ}/dark.png`, quadros: 20,                        // 4881 — corte escuro
+    url: `${RAIZ}/dark.webp`, quadros: 20,                        // 4881 — corte escuro
     // MANTIDA depois de medir, e nao por falta de candidato. O talho e
     // marrom e nao le como "escuridao" — a critica e justa. Mas os tres
     // candidatos escuros do banco (efeitos 4547, 4548 e 4936) medem
@@ -270,7 +271,7 @@ export const TIRA_POR_ELEMENTO: Record<ElementType, TiraDeVfx> = {
     // tras mede 17px e o atacante esta a 39px, entao nao chega nele.
     direcional: { anguloBaseGraus: -41, ancoraX: 0.63 },
   },
-  STEEL: { url: `${RAIZ}/steel.png`, quadros: 22 },              // 3297 — anel metalico
+  STEEL: { url: `${RAIZ}/steel.webp`, quadros: 22 },              // 3297 — anel metalico
   // Duas trocas, e a segunda desfaz metade da primeira.
   //
   // 2026-08-18: a arte era o efeito 4073, que desenhava CAVEIRAS rosa — leitura
@@ -290,7 +291,7 @@ export const TIRA_POR_ELEMENTO: Record<ElementType, TiraDeVfx> = {
   // quadro a quadro na geometria do combate, o branco e o miolo de dois quadros
   // e o resto tem contorno roxo definido. Quadro 143x142, proporcao 1.01, sem
   // escala.
-  FAIRY: { url: `${RAIZ}/fairy.png`, quadros: 12 },              // 5345 — floracao pastel
+  FAIRY: { url: `${RAIZ}/fairy.webp`, quadros: 12 },              // 5345 — floracao pastel
 }
 
 export function tiraDoElemento(tipo: string | null | undefined): TiraDeVfx | null {
@@ -331,34 +332,34 @@ const RAIZ_AOE = 'assets/move-vfx/tiras-aoe'
  * PH-368, que trouxe o 4836 da camada de impacto pra ca.
  */
 export const TIRA_AOE_POR_ELEMENTO: Partial<Record<ElementType, TiraDeVfx>> = {
-  NORMAL: { url: `${RAIZ_AOE}/normal.png`, quadros: 5 },         // 5556 — aneis brancos abrindo
+  NORMAL: { url: `${RAIZ_AOE}/normal.webp`, quadros: 5 },         // 5556 — aneis brancos abrindo
   // TROCADA em 2026-08-31 (PH-368). O 5467 e nomeado `fire` (tipo), nao
   // `aoe fogo`, e o desenho e uma COLUNA VERTICAL de 140x268 — proporcao 0.52.
   // Como arte de area ela era um pilar fino esticado ate o diametro do splash.
   // O 5487 (`aoe fogo`) e anel de chamas abrindo do centro, que e a forma que
   // esta camada existe pra ter. O 5467 nao se perde: virou a arte do golpe
   // `eruption` (moveVfx.ts), onde coluna vertical e exatamente o desenho certo.
-  FIRE: { url: `${RAIZ_AOE}/fire.png`, quadros: 27 },            // 5487 — anel de chamas abrindo
-  WATER: { url: `${RAIZ_AOE}/water.png`, quadros: 8 },           // 4286 — respingo azul
-  ELECTRIC: { url: `${RAIZ_AOE}/electric.png`, quadros: 13 },    // 5621 — anel de faiscas
-  GRASS: { url: `${RAIZ_AOE}/grass.png`, quadros: 11 },          // 5471 — anel de folhas
-  ICE: { url: `${RAIZ_AOE}/ice.png`, quadros: 18 },              // 4276 — esfera ciano
-  POISON: { url: `${RAIZ_AOE}/poison.png`, quadros: 6 },         // 5489 — anel roxo
-  GROUND: { url: `${RAIZ_AOE}/ground.png`, quadros: 6 },         // 5538 — anel de terra
-  FLYING: { url: `${RAIZ_AOE}/flying.png`, quadros: 13 },        // 4313 — redemoinho branco
-  PSYCHIC: { url: `${RAIZ_AOE}/psychic.png`, quadros: 28 },      // 4382 — estrela rosa
-  BUG: { url: `${RAIZ_AOE}/bug.png`, quadros: 16 },              // 4326 — enxame verde
+  FIRE: { url: `${RAIZ_AOE}/fire.webp`, quadros: 27 },            // 5487 — anel de chamas abrindo
+  WATER: { url: `${RAIZ_AOE}/water.webp`, quadros: 8 },           // 4286 — respingo azul
+  ELECTRIC: { url: `${RAIZ_AOE}/electric.webp`, quadros: 13 },    // 5621 — anel de faiscas
+  GRASS: { url: `${RAIZ_AOE}/grass.webp`, quadros: 11 },          // 5471 — anel de folhas
+  ICE: { url: `${RAIZ_AOE}/ice.webp`, quadros: 18 },              // 4276 — esfera ciano
+  POISON: { url: `${RAIZ_AOE}/poison.webp`, quadros: 6 },         // 5489 — anel roxo
+  GROUND: { url: `${RAIZ_AOE}/ground.webp`, quadros: 6 },         // 5538 — anel de terra
+  FLYING: { url: `${RAIZ_AOE}/flying.webp`, quadros: 13 },        // 4313 — redemoinho branco
+  PSYCHIC: { url: `${RAIZ_AOE}/psychic.webp`, quadros: 28 },      // 4382 — estrela rosa
+  BUG: { url: `${RAIZ_AOE}/bug.webp`, quadros: 16 },              // 4326 — enxame verde
   // TROCADA em 2026-08-31 (PH-368). O 4275 e a MESMA arte do ICE (4276) noutro
   // matiz — esfera de pas, dois ids vizinhos do mesmo lote. Nao ha nada na tela
   // que separe uma Explosao Elemental de gelo de uma de dragao, e a camada de
   // area existe justamente pra dar desenho proprio por tipo. O 5490 (`aoe drag`)
   // e estrela de cristal abrindo em esfera: le como area e nao repete o ICE.
-  DRAGON: { url: `${RAIZ_AOE}/dragon.png`, quadros: 6 },         // 5490 — estrela de cristal
-  DARK: { url: `${RAIZ_AOE}/dark.png`, quadros: 10 },            // 5648 — esfera roxa
+  DRAGON: { url: `${RAIZ_AOE}/dragon.webp`, quadros: 6 },         // 5490 — estrela de cristal
+  DARK: { url: `${RAIZ_AOE}/dark.webp`, quadros: 10 },            // 5648 — esfera roxa
   // Entrou em 2026-08-31 (PH-368) com a arte que estava na camada de IMPACTO:
   // 4836 e nomeado `fairy aoe` e desenha aneis crescendo do centro. Ver a nota
   // do FAIRY em TIRA_POR_ELEMENTO.
-  FAIRY: { url: `${RAIZ_AOE}/fairy.png`, quadros: 14 },          // 4836 — aneis de particulas
+  FAIRY: { url: `${RAIZ_AOE}/fairy.webp`, quadros: 14 },          // 4836 — aneis de particulas
 }
 
 export function tiraDeAreaDoElemento(tipo: string | null | undefined): TiraDeVfx | null {

@@ -46,6 +46,13 @@ describe('recuperar o build', () => {
     }
     expect(total).toBe(3)
   })
+  it('falha do download de fundo das telas nao recarrega', async () => {
+    const m = montar(['application/javascript'])
+    window.pokeBaixandoAoFundo = true
+    try { m.ouvintes['vite:preloadError']({}) } finally { window.pokeBaixandoAoFundo = false }
+    await vi.advanceTimersByTimeAsync(0)
+    expect(m.pedir).not.toHaveBeenCalled()
+  })
   it('ignora imagem quebrada e erro de codigo', async () => {
     const m = montar(['application/javascript'])
     m.falhar(document.createElement('img')); m.falhar(window)

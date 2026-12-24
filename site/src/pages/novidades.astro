@@ -2,7 +2,7 @@
 // Lê as patch notes do próprio jogo: o site nunca fica atrás do que foi lançado.
 import Base from '../layouts/Base.astro'
 import PageHero from '../components/PageHero.astro'
-import { PATCH_NOTES } from '../../../src/data/patchNotes'
+import { PATCH_NOTES } from '../../../src/data/patchNotesAntigas'
 
 const recentes = [...PATCH_NOTES].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15)
 const data = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' })

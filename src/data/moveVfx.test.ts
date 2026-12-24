@@ -25,7 +25,7 @@ import { TIRA_POR_ELEMENTO, orientacaoDaTira, type TiraDeVfx } from './vfxTiras'
 // pelo mesmo motivo — um arquivo que existe em disco mas fora do alcance do
 // bundler não chega ao jogador.
 const ARQUIVOS = new Set(
-  Object.keys(import.meta.glob('/assets/move-vfx/golpes/*.png')).map((p) => p.replace(/^\//, '')),
+  Object.keys(import.meta.glob('/assets/move-vfx/golpes/*.webp')).map((p) => p.replace(/^\//, '')),
 )
 
 describe('arte de efeito por golpe', () => {

@@ -22,7 +22,7 @@ import { STARTER_HUNT_ID } from '@/data/huntSpawnOverrides'
 import { useCutsceneStore } from '@/stores/cutsceneStore'
 import { useRendererStore } from '@/stores/rendererStore'
 import { baixarArteDaHunt } from './arteDaEntrada'
-import { preloadEspecies, preloadFundoDaSala, preloadArteDeCena, aquecerHuntEmSegundoPlano, pararAquecimento } from '@/data/preload'
+import { preloadEspecies, preloadFundoDaSala, preloadEspeciesDaSala, preloadArteDeCena, aquecerHuntEmSegundoPlano, pararAquecimento } from '@/data/preload'
 import { getMap } from '@/data/maps'
 import type { Point } from './types'
 import { apagarTodosOsEstagios, limparEfeitosAoDesmaiar } from './systems/statusSystem'
@@ -171,7 +171,9 @@ export const controller = {
       avisarErro: avisar, retomando,
     })
     if (!sessao.ok) return false
-    await Promise.all([arte, preloadFundoDaSala(mapId, sessao.sala)])
+    await Promise.all([
+      arte, preloadFundoDaSala(mapId, sessao.sala), preloadEspeciesDaSala(mapId, sessao.sala),
+    ])
     // PH-400: o que a hunt precisa DEPOIS do primeiro frame — a arte de fundo das
     // outras salas que ela pode sortear (~2,9 MB cada) e as tiras dos golpes que
     // o time conhece. Nao entra no `preloadHunt` acima porque bioma de 4

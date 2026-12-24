@@ -6,8 +6,11 @@
 import { describe, expect, it } from 'vitest'
 import EN from './dicionarios/en'
 import ES from './dicionarios/es'
+import EN_ANTIGAS from './dicionarios/enNotasAntigas'
+import ES_ANTIGAS from './dicionarios/esNotasAntigas'
 import { criarTradutor } from './tradutor'
-import { PATCH_NOTES } from '@/data/patchNotes'
+import { PATCH_NOTES_RECENTES } from '@/data/patchNotes'
+import { PATCH_NOTES_ANTIGAS } from '@/data/patchNotesAntigas'
 import { AVISO_ATUAL, AVISO_DE_NATAL, PASSOS_DO_NATAL } from '@/data/avisos'
 import { ITENS_DE_EVENTO } from '@/data/eventoDeNatal'
 import { ITENS_DA_HERBALISTA } from '@/data/mentaDaNatureza'
@@ -16,7 +19,7 @@ import { ITENS_SEGURAVEIS, NOME_DO_DEGRAU } from '@/data/itensSeguraveis'
 import { lugaresDoSeguravel } from '@/data/dropDeSeguraveis'
 
 const textos = [
-  ...PATCH_NOTES.flatMap((n) => [n.title, ...n.highlights]),
+  ...PATCH_NOTES_RECENTES.flatMap((n) => [n.title, ...n.highlights]),
   AVISO_ATUAL.selo, AVISO_ATUAL.titulo, AVISO_ATUAL.texto,
   AVISO_DE_NATAL.selo, AVISO_DE_NATAL.titulo, AVISO_DE_NATAL.texto,
   ...PASSOS_DO_NATAL.flatMap((p) => [p.titulo, p.texto]),
@@ -29,6 +32,14 @@ describe('conteúdo do jogo tem tradução', () => {
     it(`patch notes e aviso do banner em ${idioma}`, () => {
       const t = criarTradutor(dic)
       expect(textos.filter((x) => t.traduzir(x) == null)).toEqual([])
+    })
+  }
+
+  for (const [idioma, dic] of [['en', { ...EN, ...EN_ANTIGAS }], ['es', { ...ES, ...ES_ANTIGAS }]] as const) {
+    it(`patch notes antigas em ${idioma}, com o dicionario da tela delas`, () => {
+      const t = criarTradutor(dic)
+      const antigas = PATCH_NOTES_ANTIGAS.flatMap((n) => [n.title, ...n.highlights])
+      expect(antigas.filter((x) => t.traduzir(x) == null)).toEqual([])
     })
   }
 })

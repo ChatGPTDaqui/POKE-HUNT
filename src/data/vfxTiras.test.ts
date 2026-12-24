@@ -25,16 +25,24 @@ import {
 import { TYPE_COLORS } from './typeColors'
 import type { ElementType } from './generated/types'
 
-const ARQUIVOS = import.meta.glob('/assets/{move-vfx/tiras,move-vfx/tiras-aoe,status-vfx}/*.png', {
+const ARQUIVOS = import.meta.glob('/assets/{move-vfx/tiras,move-vfx/tiras-aoe,status-vfx}/*.{png,webp}', {
   query: '?inline', import: 'default', eager: true,
 }) as Record<string, string>
 
-/** Cabecalho IHDR: largura em 16..19, altura em 20..23, big-endian. */
+/**
+ * PNG: IHDR com largura em 16..19 e altura em 20..23, big-endian. WebP sem perda
+ * (VP8L): 14 bits de largura-1 e 14 de altura-1 a partir do byte 21.
+ */
 function dimensoes(url: string): { largura: number; altura: number } {
   const dataUri = ARQUIVOS[`/${url}`]
   const base64 = dataUri.slice(dataUri.indexOf(',') + 1)
   const bytes = Uint8Array.from(atob(base64.slice(0, 64)), (c) => c.charCodeAt(0))
   const view = new DataView(bytes.buffer)
+  if (dataUri.startsWith('data:image/webp')) {
+    expect(String.fromCharCode(...bytes.slice(12, 16)), url).toBe('VP8L')
+    const bits = view.getUint32(21, true)
+    return { largura: (bits & 0x3fff) + 1, altura: ((bits >>> 14) & 0x3fff) + 1 }
+  }
   return { largura: view.getUint32(16), altura: view.getUint32(20) }
 }
 

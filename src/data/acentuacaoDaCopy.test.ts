@@ -121,7 +121,7 @@ describe('a copy do jogo continua acentuada (PH-379)', () => {
   it('nenhum texto de tela usa a grafia sem diacritico', () => {
     const faltando: string[] = []
     for (const [caminho, fonte] of Object.entries(FONTES)) {
-      if (/\.test\.|\/data\/generated\/|patchNotes\.ts$/.test(caminho)) continue
+      if (/\.test\.|\/data\/generated\/|patchNotes(Antigas)?\.ts$/.test(caminho)) continue
       for (const { linha, texto } of trechosDeCopy(fonte)) {
         const erro = RE_PROIBIDAS.exec(texto)
         if (erro) faltando.push(`${caminho}:${linha}  "${erro[2]}"  em: ${texto.slice(0, 80)}`)

@@ -1,8 +1,19 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
+
+/**
+ * O que o jogador baixa, resumido: muda quando qualquer JS ou CSS muda. O hash da
+ * entrada não serve mais, porque com o import map ela continua igual quando só
+ * outro pedaço mudou. O commit também não: nele, mudança só de servidor ou de
+ * documento pediria recarga à toa.
+ */
+export function assinaturaDoBuild(arquivos: string[]): string {
+  const codigo = arquivos.filter(f => /\.(js|css)$/.test(f)).sort()
+  return createHash('sha256').update(codigo.join('\n')).digest('hex').slice(0, 16)
+}
 
 /** No staging há duas entradas; a primeira pode ser a bancada de VFX. */
 export function entradaDoCliente(entries: string[], html?: string): string {
@@ -27,8 +38,11 @@ export function buildInfo(): Plugin {
       const entry = entradaDoCliente(entries, entries.length > 1 ? readFileSync(resolve(options.dir, 'index.html'), 'utf8') : undefined)
       // Após TODOS os generateBundle: Vite pode finalizar referências e sourcemaps depois deles.
       const code = readFileSync(resolve(options.dir, entry))
+      const build = assinaturaDoBuild(Object.keys(bundle))
+      const index = resolve(options.dir, 'index.html')
+      if (existsSync(index)) writeFileSync(index, readFileSync(index, 'utf8').replace('</head>', `<meta name="poke-build" content="${build}" /></head>`))
       writeFileSync(resolve(options.dir, 'build-info.json'), JSON.stringify({
-        commit, entry: `/${entry}`, sha256: createHash('sha256').update(code).digest('hex'),
+        commit, build, entry: `/${entry}`, sha256: createHash('sha256').update(code).digest('hex'),
       }))
     },
   }

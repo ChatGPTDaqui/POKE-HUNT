@@ -49,7 +49,7 @@ export interface VfxDeGolpe {
 
 const RAIZ = 'assets/move-vfx/golpes'
 const tira = (arquivo: string, quadros: number, extra?: Partial<TiraDeVfx>): TiraDeVfx => ({
-  url: `${RAIZ}/${arquivo}.png`,
+  url: `${RAIZ}/${arquivo}.webp`,
   quadros,
   ...extra,
 })

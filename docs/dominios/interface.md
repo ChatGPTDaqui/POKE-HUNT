@@ -123,7 +123,7 @@ com espaços colapsados, números trocados por `#` e trechos de template como `{
 ## Banner de avisos
 
 `features/avisos/BannerDeAvisos` abre uma vez por carregamento ao entrar no jogo: o aviso de
-`data/avisos.ts` e o resumo das últimas notas de `data/patchNotes.ts`, com botão para a aba
+`data/avisos.ts` e o resumo das últimas notas de `data/patchNotes.ts` (as antigas ficam em `patchNotesAntigas.ts`, baixadas só com a tela), com botão para a aba
 Patch-notes das Configurações (`abrirPatchNotes`). Espera o relatório do farm offline, tutorial e
 tela de carregamento da hunt fecharem, e não aparece na sessão em que o jogador escolheu o
 inicial. Aviso novo precisa de entrada nos dicionários de tradução. Bancada:

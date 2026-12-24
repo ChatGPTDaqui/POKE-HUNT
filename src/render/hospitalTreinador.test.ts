@@ -86,7 +86,7 @@ describe('treinador no Hospital', () => {
     renderer.treinador.skin = skin.id
     renderer.renderHospital(null)
     const args = ctx.drawImage.mock.calls[0]
-    expect(args[0].src).toContain(`/${skin.id}/Idle-Anim.png`)
+    expect(args[0].src).toContain(`/${skin.id}/Idle-Anim.webp`)
     expect(args[2]).toBe(0) // linha Down, nunca herda costas da hunt
     const g = quadroDaSkin(skin.id)
     expect(args.slice(3, 5)).toEqual([g.frameWidth, g.frameHeight])

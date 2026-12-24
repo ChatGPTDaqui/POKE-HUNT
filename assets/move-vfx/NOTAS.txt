@@ -2,7 +2,7 @@ Arte de efeito de golpe.
 
 Duas camadas:
 
-  tiras/           por TIPO ELEMENTAL, 18 tipos — UM PNG por tipo com os
+  tiras/           por TIPO ELEMENTAL, 18 tipos — UM WebP por tipo com os
                    quadros lado a lado, consumido por src/data/vfxTiras.ts
   bullet-punch/    por GOLPE — 8 quadros de 96x64, consumido por
                    src/data/moveVfx.ts

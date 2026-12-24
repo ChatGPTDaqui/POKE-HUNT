@@ -29,7 +29,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const require = createRequire(import.meta.url)
-const { decodePng } = require('./lib/png.js')
+const { lerImagem } = require('./lib/imagem.js')
 const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)))
 const SAIDA = join(RAIZ, 'scripts', 'body-block-refs', '_conferencia', 'vfx-mira')
 const LINHA = String.fromCharCode(10)
@@ -78,7 +78,7 @@ function campos(corpo) {
 function tirasDeVfxTiras() {
   const src = readFileSync(join(RAIZ, 'src', 'data', 'vfxTiras.ts'), 'utf8')
   const saida = []
-  const re = /(\w+):\s*\{\s*url:\s*`\$\{(RAIZ|RAIZ_AOE)\}\/([\w-]+\.png)`,\s*quadros:\s*(\d+)([^}]*)/g
+  const re = /(\w+):\s*\{\s*url:\s*`\$\{(RAIZ|RAIZ_AOE)\}\/([\w-]+\.(?:png|webp))`,\s*quadros:\s*(\d+)([^}]*)/g
   for (const m of src.matchAll(re)) {
     const camada = m[2] === 'RAIZ' ? 'tipo' : 'area'
     const pasta = camada === 'tipo'
@@ -99,7 +99,7 @@ function tirasDeGolpe() {
   for (const m of src.matchAll(re)) {
     saida.push({
       nome: m[1], camada: 'golpe',
-      arquivo: join('assets', 'move-vfx', 'golpes', `${m[1]}.png`),
+      arquivo: join('assets', 'move-vfx', 'golpes', `${m[1]}.webp`),
       quadros: Number(m[2]), ...campos(m[3]),
     })
   }
@@ -290,7 +290,7 @@ for (const [n, folha] of folhas.entries()) {
   for (const [linha, tira] of folha.entries()) {
     let img
     try {
-      img = decodePng(readFileSync(join(RAIZ, tira.arquivo)))
+      img = lerImagem(join(RAIZ, tira.arquivo))
     } catch {
       console.error(`  ${tira.nome}: arquivo ausente (${tira.arquivo})`)
       continue
