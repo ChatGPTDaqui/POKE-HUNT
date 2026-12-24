@@ -26,6 +26,10 @@ begin
     execute format('insert into %I.game_sessions(id,user_id,map_id,poke_uid,seed,rng_state,last_flush_at) values($1,$2,''route_1'',$3,1,1,$4)',s) using sess,eu,poke,ancora;
     execute format('insert into %I.market_deliveries(user_id,gold,motivo) values($1,50,''fixture'')',s) using eu;
 
+    -- A Edge fala como service_role; `gravar_flush_de_sessao` confere.
+    perform set_config('request.jwt.claim.sub','',true);
+    perform set_config('request.jwt.claim.role','service_role',true);
+    perform set_config('request.jwt.claims','{"role":"service_role"}',true);
     -- Âncora errada: perde o claim e não toca em nada.
     execute format('select %I.abrir_janela_do_flush($1,$2,$3,$4,now(),false,false)',s) into j using eu,sess,ancora - interval '1 second',nova;
     assert j is null, s || ': claim com âncora velha devolveu estado';
@@ -73,6 +77,7 @@ begin
       ($1,$2,'B','pedido_amizade','e','pendente','[]',null,null,null),
       ($1,null,'Sistema','sistema','f','pendente','[]','{"speciesId":"eevee"}',null,null)$q$,s) using eu,outro;
     perform set_config('request.jwt.claim.sub',eu::text,true);
+    perform set_config('request.jwt.claim.role','authenticated',true);
     perform set_config('request.jwt.claims',jsonb_build_object('sub',eu,'role','authenticated')::text,true);
     set local role authenticated;
     execute format('select %I.minhas_pendencias()',s) into j;
