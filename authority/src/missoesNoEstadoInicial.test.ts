@@ -5,7 +5,7 @@
 // flush continua sem essa leitura.
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import type { Config } from './db.js'
-import { lerSnapshot } from './progresso.js'
+import { comEstadoParaEscrita, lerSnapshot } from './progresso.js'
 
 const CAMINHOS: string[] = []
 
@@ -38,6 +38,18 @@ describe('missoes reivindicadas no estado inicial', () => {
   it('/estado (comMissoes) traz as missoes reivindicadas', async () => {
     const { estado } = await lerSnapshot(cfg, 'j1', { comMissoes: true })
     expect(estado.missoesReivindicadas).toEqual({ 'NORMAL:rattata': true })
+  })
+
+  // `/estado` nao chama `lerSnapshot`: passa por `comEstadoParaEscrita`, que
+  // repassava so `comBag`/`comDex` e perdia `comMissoes` no caminho (24/12/2026).
+  it('comEstadoParaEscrita, o caminho real de /estado, repassa comMissoes', async () => {
+    const missoes = await comEstadoParaEscrita(cfg, 'j1', async ({ estado }) => estado.missoesReivindicadas, { comBag: false, comMissoes: true })
+    expect(missoes).toEqual({ 'NORMAL:rattata': true })
+  })
+
+  it('comEstadoParaEscrita sem comMissoes (flush) nao le a tabela', async () => {
+    await comEstadoParaEscrita(cfg, 'j1', async () => null, { comBag: false, comDex: false })
+    expect(CAMINHOS.some((c) => c.startsWith('player_missoes_reivindicadas?'))).toBe(false)
   })
 
   it('o flush (padrao) nao le a tabela', async () => {
