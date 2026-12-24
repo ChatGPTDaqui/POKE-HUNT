@@ -228,6 +228,25 @@ export type Database = {
           },
         ]
       }
+      demo_funil: {
+        Row: {
+          dia: string
+          passo: string
+          total: number
+        }
+        ComputedFields: never
+        Insert: {
+          dia?: string
+          passo: string
+          total?: number
+        }
+        Update: {
+          dia?: string
+          passo?: string
+          total?: number
+        }
+        Relationships: []
+      }
       encounter_slot_rates: {
         Row: {
           percent: number
@@ -3919,6 +3938,7 @@ export type Database = {
           quantity: number
         }[]
       }
+      concluir_demo: { Args: { p_payload: Json }; Returns: Json }
       configurar_auto: { Args: { p_patch: Json }; Returns: Json }
       confirmar_troca: {
         Args: { p_sessao_id: string; p_versao: number }
@@ -4170,6 +4190,7 @@ export type Database = {
       }
       marcar_conversa_lida: { Args: { p_contato_id: string }; Returns: Json }
       marcar_correio_lido: { Args: { p_mensagem_id: string }; Returns: Json }
+      marcar_passo_da_demo: { Args: { p_passo: string }; Returns: undefined }
       meu_perfil: { Args: Record<PropertyKey, never>; Returns: Json }
       meu_rank_pvp: {
         Args: Record<PropertyKey, never>
@@ -4903,6 +4924,25 @@ export type Database = {
             referencedColumns: ["user_id"]
           },
         ]
+      }
+      demo_funil: {
+        Row: {
+          dia: string
+          passo: string
+          total: number
+        }
+        ComputedFields: never
+        Insert: {
+          dia?: string
+          passo: string
+          total?: number
+        }
+        Update: {
+          dia?: string
+          passo?: string
+          total?: number
+        }
+        Relationships: []
       }
       encounter_slot_rates: {
         Row: {
@@ -8595,6 +8635,7 @@ export type Database = {
           quantity: number
         }[]
       }
+      concluir_demo: { Args: { p_payload: Json }; Returns: Json }
       configurar_auto: { Args: { p_patch: Json }; Returns: Json }
       confirmar_troca: {
         Args: { p_sessao_id: string; p_versao: number }
@@ -8846,6 +8887,7 @@ export type Database = {
       }
       marcar_conversa_lida: { Args: { p_contato_id: string }; Returns: Json }
       marcar_correio_lido: { Args: { p_mensagem_id: string }; Returns: Json }
+      marcar_passo_da_demo: { Args: { p_passo: string }; Returns: undefined }
       meu_perfil: { Args: Record<PropertyKey, never>; Returns: Json }
       meu_rank_pvp: {
         Args: Record<PropertyKey, never>
