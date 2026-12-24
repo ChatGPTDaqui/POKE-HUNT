@@ -167,7 +167,7 @@ export const controller = {
     await preloadHunt(mapId, { speciesId: activePoke.speciesId, isShiny: activePoke.isShiny }, {
       especies: time.map((p) => p.speciesId),
       golpes: time.flatMap((p) => [...(p.golpesDeMaquina ?? []), ...(p.activeAbilities ?? [])]),
-    })
+    }, sessao.sala)
     // PH-400: o que a hunt precisa DEPOIS do primeiro frame — a arte de fundo das
     // outras salas que ela pode sortear (~2,9 MB cada) e as tiras dos golpes que
     // o time conhece. Nao entra no `preloadHunt` acima porque bioma de 4

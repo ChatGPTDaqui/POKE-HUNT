@@ -25,7 +25,7 @@ import { ErroServidor, servidor } from './servidor'
 import { executarAcaoRpc } from './acoesRpc'
 import {
   abrirSessaoDeHunt, liquidar, pararFlushPeriodico, registrarEncerramentoDeSessao,
-  INTERVALO_FLUSH_MS, INTERVALO_FLUSH_MAX_MS, commitAgora, pedirAcao,
+  INTERVALO_FLUSH_MS, INTERVALO_FLUSH_MAX_MS, INTERVALO_FLUSH_OCULTO_MS, commitAgora, pedirAcao,
 } from './autoridade'
 import { LIMIAR_OFFLINE_SEGUNDOS } from '@/engine/simulation'
 import { useToastStore } from '@/stores/toastStore'
@@ -179,6 +179,32 @@ describe('ritmo adaptativo do flush', () => {
     const apos = mock.flush.mock.calls.length
     await vi.advanceTimersByTimeAsync(INTERVALO_FLUSH_MS)
     expect(mock.flush.mock.calls.length).toBeGreaterThan(apos)
+  })
+
+  it('com a aba oculta o tique vai a 60s, abaixo do limiar de ausencia', async () => {
+    vi.stubGlobal('document', { hidden: true })
+    try {
+      expect(INTERVALO_FLUSH_OCULTO_MS).toBeLessThan(LIMIAR_OFFLINE_SEGUNDOS * 1000)
+      mock.abrirSessao.mockResolvedValue({ sessaoId: 's1', mapId: 'route_46' })
+      mock.flush.mockResolvedValue(janelaProdutiva)
+      await abrirSessaoDeHunt('route_46', 'poke-1')
+      await vi.advanceTimersByTimeAsync(INTERVALO_FLUSH_OCULTO_MS - 1)
+      expect(mock.flush).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(mock.flush).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('resposta curta nao estica o ritmo nem mexe no estado local', async () => {
+    mock.abrirSessao.mockResolvedValue({ sessaoId: 's1', mapId: 'route_46' })
+    mock.flush.mockResolvedValue({ curta: true, resumo: { kills: 0, gold: 0, xp: 0 } })
+    await abrirSessaoDeHunt('route_46', 'poke-1')
+    const antes = useGameStateStore.getState()
+    await vi.advanceTimersByTimeAsync(INTERVALO_FLUSH_MS * 2)
+    expect(mock.flush).toHaveBeenCalledTimes(2)
+    expect(useGameStateStore.getState()).toBe(antes)
   })
 
   it('a espera nunca passa do teto, que fica abaixo do limiar de ausencia', async () => {

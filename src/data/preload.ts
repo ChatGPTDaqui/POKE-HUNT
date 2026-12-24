@@ -20,14 +20,14 @@ import { battleSpriteUrl } from './battleSprites'
 import { POSES_SO_DE_GOLPE, posesDeGolpeDaEspecie } from './poseDoGolpe'
 import type { Ability } from './abilities'
 import { TM_ITEMS, aceitaTm } from './maquinas'
-import { getMap } from './maps'
+import { backgroundParaSala, getMap } from './maps'
 import { getEncounter } from './enemies'
 import { faceIconUrl, spriteUrl } from './sprites'
 import { todasAsTirasDeVfx, tirasDeVfxDosTipos } from './vfxTiras'
 import { todosOsIconesDeHabilidade } from './abilityIcons'
 import { urlDeCondicaoAplicada } from './estagioVfx'
 import { todasAsTirasDeProps } from '@/render/ambienteProps'
-import { primeImage } from '@/render/sprites'
+import { primeImage, primeImageDecodificada } from '@/render/sprites'
 import { CENA_HOSPITAL } from './hospital'
 import { todasAsTirasDeCaptura } from './captureAnim'
 import { SUB_BIOMA_POR_CHAVE } from './biomas'
@@ -204,6 +204,8 @@ export async function preloadHunt(
   mapId: string,
   jogador: EspeciePreload | null,
   time: TimeParaPreload = { especies: [], golpes: [] },
+  /** Sala em que a hunt abre: e a arte DELA que a cena desenha, nao a do bioma. */
+  sala: { chave: string } | null = null,
 ): Promise<void> {
   const mapDef = getMap(mapId)
   if (!mapDef) return
@@ -212,7 +214,10 @@ export async function preloadHunt(
   const especies: EspeciePreload[] = jogador ? [jogador] : []
   for (const speciesId of pool) especies.push({ speciesId, isShiny: false })
 
-  const fundo = mapDef.bg?.image ? [primeImage(mapDef.bg.image)] : []
+  const arteDoFundo = backgroundParaSala(mapDef, sala)?.image
+  const fundo = arteDoFundo
+    ? [comTimeout(primeImageDecodificada(arteDoFundo), PRELOAD_TIMEOUT_MS)]
+    : []
   // Tiras de elemento SO dos tipos que alguem nesta hunt pode usar: o learnset
   // inteiro do time e do pool (e nao so os 4 golpes de agora — subir de nivel
   // troca golpe no meio da hunt), mais maquinas e escolhas gravadas do time.

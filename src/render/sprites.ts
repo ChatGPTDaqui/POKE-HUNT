@@ -97,10 +97,22 @@ function groundOffset(entity: WorldEntity): number {
 // Battle sprites (assets/battle-sprites/) carregam de forma lazy/async; isso
 // cacheia os Image entre desenhos pra nao recriar um a cada frame.
 const imageCache = new Map<string, HTMLImageElement>()
+/** Poucas e espacadas: arquivo que nao existe nao pode virar pedido sem fim. */
+export const ESPERAS_DE_NOVA_TENTATIVA_MS = [1000, 4000, 15000]
 function getOrLoadImage(url: string): HTMLImageElement {
   let img = imageCache.get(url)
   if (!img) {
     img = new Image()
+    const nova = img
+    let tentativas = 0
+    // Falha de rede deixava a imagem quebrada no cache pra sempre: `complete`
+    // vira true com largura 0, e o POKE ficava invisivel ate recarregar a pagina.
+    nova.onerror = () => {
+      const espera = ESPERAS_DE_NOVA_TENTATIVA_MS[tentativas]
+      if (espera == null) return
+      tentativas += 1
+      setTimeout(() => { nova.src = url }, espera)
+    }
     img.src = url
     imageCache.set(url, img)
   }
@@ -128,6 +140,16 @@ export function primeImage(url: string): Promise<void> {
     img.addEventListener('load', () => resolve(), { once: true })
     img.addEventListener('error', () => resolve(), { once: true })
   })
+}
+
+/**
+ * Como `primeImage`, e tambem espera a DECODIFICACAO. Para o fundo: decodificar
+ * uma arte de 2048 px no primeiro `drawImage` trava o quadro em que a cena abre.
+ */
+export async function primeImageDecodificada(url: string): Promise<void> {
+  await primeImage(url)
+  if (typeof Image === 'undefined') return
+  await getOrLoadImage(url).decode?.().catch(() => {})
 }
 
 // AQUI VIVIA `isImageReady(url)`, e ela saiu com PH-82 em vez de ficar sem uso.
@@ -2665,7 +2687,12 @@ function desmancharBorda(
   chave: string,
   cor: string,
   x: number, y: number, w: number, h: number,
+  janela: Viewport,
 ): void {
+  // Fora da tela o canvas descarta o pixel, mas o gradiente ja foi criado: no
+  // celular quase todas as manchas caem fora.
+  const visivel = (rx: number, ry: number, rw: number, rh: number) =>
+    rx < janela.x + janela.w && rx + rw > janela.x && ry < janela.y + janela.h && ry + rh > janela.y
   const menorLado = Math.min(w, h)
   const faixa = menorLado * BORDA_FRACAO
   if (faixa <= 0) return
@@ -2680,6 +2707,7 @@ function desmancharBorda(
     [x + w, y, x + w - faixa, y, x + w - faixa, y, faixa, h],
   ]
   for (const [gx0, gy0, gx1, gy1, rx, ry, rw, rh] of rampas) {
+    if (!visivel(rx, ry, rw, rh)) continue
     const g = ctx.createLinearGradient(gx0, gy0, gx1, gy1)
     g.addColorStop(0, cor)
     g.addColorStop(1, corSumindo)
@@ -2693,6 +2721,7 @@ function desmancharBorda(
     const cx = x + m.u * w
     const cy = y + m.v * h
     const raio = m.r * menorLado
+    if (!visivel(cx - raio, cy - raio, raio * 2, raio * 2)) continue
     const g = ctx.createRadialGradient(cx, cy, raio * 0.42, cx, cy, raio)
     g.addColorStop(0, cor)
     g.addColorStop(1, corSumindo)
@@ -2762,7 +2791,7 @@ export function drawMapBackground(ctx: CanvasRenderingContext2D, map: MapBackgro
       const iw = img.naturalWidth * map.arte.escala
       const ih = img.naturalHeight * map.arte.escala
       ctx.drawImage(img, map.arte.x, map.arte.y, iw, ih)
-      desmancharBorda(ctx, image!, primary, map.arte.x, map.arte.y, iw, ih)
+      desmancharBorda(ctx, image!, primary, map.arte.x, map.arte.y, iw, ih, viewport)
     } else {
       const escalaMinima = Math.max(
         (map.bounds.width * HUNT_BG_COVERAGE_MARGIN) / img.naturalWidth,
