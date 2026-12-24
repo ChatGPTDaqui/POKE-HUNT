@@ -11,7 +11,7 @@ import '@fontsource/atkinson-hyperlegible/700.css'
 import { useAuthStore } from '@/stores/authStore'
 import { IDIOMAS, escolherIdioma, useIdioma } from '@/features/auth/idioma'
 import { alternarMusica, montarMusicaDaEntrada, useMusicaLigada } from '@/features/auth/musicaDaEntrada'
-import { definirDemo } from '@/lib/modoDemo'
+import { definirDemo, demoAtiva } from '@/lib/modoDemo'
 import { LabDaDemo } from './LabDaDemo'
 import { TEXTOS_DA_DEMO } from './textos'
 import { retomarCopia, useDemoStore, zerarDemo } from './demoStore'
@@ -50,10 +50,13 @@ export function DemoPage() {
       montagens -= 1
       desligarMusica()
       window.setTimeout(() => {
-        if (montagens > 0) return
+        // `demoAtiva`: quem tem sessao so passa por aqui no redirecionamento, e
+        // limpar as stores nessa hora apagaria a conta de verdade da memoria.
+        if (montagens > 0 || !demoAtiva()) return
         definirDemo(false)
         zerarDemo()
-        void import('./jogoLocal').then((m) => m.limparJogo())
+        // Entrou numa conta (ou voltou a demo) antes de o chunk chegar: nao mexe.
+        void import('./jogoLocal').then((m) => { if (!demoAtiva() && !useAuthStore.getState().session) m.limparJogo() })
       }, 0)
     }
   }, [])

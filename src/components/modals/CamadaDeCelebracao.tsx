@@ -293,7 +293,7 @@ function corDe(c: Celebracao): string {
 
 function Titulo({ c, cor }: { c: Celebracao; cor: string }) {
   const texto = c.tipo === 'capitulo'
-    ? (c.capitulo >= CAPITULOS.length ? 'JORNADA COMPLETA!' : `Capítulo ${c.capitulo} completo!`)
+    ? (!c.seguinte ? 'JORNADA COMPLETA!' : `Capítulo ${c.capitulo} completo!`)
     : c.tipo === 'conquista'
     ? (c.ids.length > 1 ? `${c.ids.length} CONQUISTAS!` : 'CONQUISTA!')
     : c.tipo === 'evolucao'
@@ -338,7 +338,7 @@ function Corpo({ c, cheio }: { c: Celebracao; cheio: boolean }) {
     )
   }
 
-  if (c.tipo === 'capitulo') return <CorpoDoCapitulo capitulo={c.capitulo} />
+  if (c.tipo === 'capitulo') return <CorpoDoCapitulo seguinte={c.seguinte} />
 
   if (c.tipo === 'shiny') {
     return (
@@ -424,8 +424,8 @@ function Corpo({ c, cheio }: { c: Celebracao; cheio: boolean }) {
 }
 
 /** O capitulo que comeca agora e o que ele abre; no ultimo, a despedida do professor. */
-function CorpoDoCapitulo({ capitulo }: { capitulo: number }) {
-  const proximo = CAPITULOS.find((x) => x.numero === capitulo + 1)
+function CorpoDoCapitulo({ seguinte }: { seguinte?: number }) {
+  const proximo = CAPITULOS.find((x) => x.numero === seguinte)
   if (!proximo) {
     return <p className="max-w-[18em] text-center text-[.85em] text-menu-ink">Você completou a Jornada do Novato. O mundo inteiro é seu agora!</p>
   }

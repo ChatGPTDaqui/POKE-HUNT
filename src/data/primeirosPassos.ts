@@ -172,7 +172,7 @@ export const PRIMEIROS_PASSOS: PassoDef[] = [
   {
     id: 'sair_da_rota',
     capitulo: 2,
-    titulo: 'Vença 3 selvagens de outro mapa',
+    titulo: 'Vença 3 selvagens que não vivem na Rota 46',
     dica: 'Abra Hunt e escolha um bioma: Fogo vai bem na Mata, Água no Marinho, Planta nas Águas Interiores.',
     dicaNaRota46: 'A Rota 46 ficou pequena: aqui quase não há mais EXP. Abra Hunt e escolha um bioma: Fogo vai bem na Mata, Água no Marinho, Planta nas Águas Interiores.',
     alvo: 3,

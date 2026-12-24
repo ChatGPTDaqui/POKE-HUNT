@@ -33,7 +33,7 @@ declare
     'modest', 'mild', 'quiet', 'bashful', 'rash',
     'calm', 'gentle', 'sassy', 'careful', 'quirky'
   ];
-  c_max_capturas constant int := 5;
+  c_max_capturas constant int := 4; -- com o inicial sao 5: a equipe de seis continua sendo conquista de quem joga
   c_max_abates_por_especie constant int := 20;
   c_max_abates constant int := 60;
   v_inicial text;
@@ -193,7 +193,8 @@ begin
   -- -------------------------------------------------------------------------
   v_num := case when jsonb_typeof(p_payload->'treinador'->'nivel') = 'number'
     then floor((p_payload->'treinador'->>'nivel')::numeric) end;
-  v_nivel_treinador := least(greatest(coalesce(v_num, 1), 1), 10)::int;
+  -- Teto 8: os premios do nivel 10 do treinador nao saem de um payload.
+  v_nivel_treinador := least(greatest(coalesce(v_num, 1), 1), 8)::int;
   v_num := case when jsonb_typeof(p_payload->'treinador'->'exp') = 'number'
     then floor((p_payload->'treinador'->>'exp')::numeric) end;
   v_exp_treinador := least(

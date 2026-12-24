@@ -154130,7 +154130,7 @@ function juntar(a, b) {
 		ids: [.../* @__PURE__ */ new Set([...a.ids, ...b.ids])]
 	};
 	if (a.tipo === "capitulo" && b.tipo === "capitulo") return {
-		tipo: "capitulo",
+		...b,
 		capitulo: Math.max(a.capitulo, b.capitulo)
 	};
 	if (a.tipo === "nivel" && b.tipo === "nivel") {
@@ -154877,8 +154877,9 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 		};
 	}
 	const efeitoNaMao = efeitoDoItem(player);
-	const expDoTreinador = expRewardForEnemy(enemy.poke, poke.level) * (opts.offline ? 1 : impulsoDoNovato(gameState.trainer.level));
-	const expGain = Math.round(expDoTreinador * (efeitoNaMao?.expDoPoke ?? 1));
+	const expBase = expRewardForEnemy(enemy.poke, poke.level) * (opts.offline ? 1 : impulsoDoNovato(gameState.trainer.level));
+	const expDoTreinador = gameState.trainer.level >= (world.tetoDeNivel?.treinador ?? Infinity) ? 0 : expBase;
+	const expGain = poke.level >= (world.tetoDeNivel?.poke ?? Infinity) ? 0 : Math.round(expBase * (efeitoNaMao?.expDoPoke ?? 1));
 	const nivelDoTreinadorAntes = gameState.trainer.level;
 	const grantResult = grantExp(poke, expGain);
 	player.poke = grantResult.poke;

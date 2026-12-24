@@ -194,6 +194,11 @@
 }
 .demo-tarefa-bolas { white-space: nowrap; color: var(--ember-deep); }
 
+/* Janela aberta no celular: so a frase. */
+.demo-tarefa[data-compacto] { z-index: 75; }
+.demo-tarefa[data-compacto] .demo-tarefa-topo { display: none; }
+.demo-tarefa[data-compacto] .demo-tarefa-texto { padding: 8px 2px; font-size: 1rem; }
+
 /* ---------- Holofote ---------- */
 .demo-holofote {
   position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none;
@@ -271,6 +276,7 @@
   border: 3px solid var(--ink); border-radius: 0; user-select: text;
 }
 .demo-cadastro small { font-weight: 400; font-size: .8rem; color: var(--ink-soft); }
+.demo-cadastro-saidas { display: flex; justify-content: center; gap: 1em; }
 .demo-senha { position: relative; }
 .demo-senha input { padding-right: 50px; }
 .demo-senha button { position: absolute; inset: 0 0 0 auto; width: 48px; display: grid; place-items: center; font-size: 1.2rem; cursor: var(--cursor-clicavel, pointer); }

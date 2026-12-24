@@ -15,7 +15,7 @@ import { useUiStore } from '@/stores/uiStore'
 import { useCelebracaoStore } from '@/stores/celebracaoStore'
 import { ativarPredicoesDeCaptura } from '@/data/remote/predicoesDeCaptura'
 import { JOGADOR_DA_DEMO } from '@/lib/modoDemo'
-import { COMPRA, KIT, type Retrato } from './roteiro'
+import { COMPRA, KIT, NIVEL_MAXIMO_DA_DEMO, NIVEL_MAXIMO_DO_TREINADOR, type Retrato } from './roteiro'
 import { useDemoStore, type JogoGuardado } from './demoStore'
 
 /** O rival que derruba o POKE: a evolucao de um morador da propria rota. */
@@ -27,7 +27,9 @@ export function prepararJogo(): void {
   ativarPredicoesDeCaptura(false)
   useGameStateStore.getState().resetToDefaults()
   useWorldStore.getState().resetWorld()
-  useUiStore.setState({ currentScreen: null, autoOpen: false, moreOpen: false })
+  useUiStore.setState({
+    currentScreen: null, autoOpen: false, moreOpen: false, perfilOpen: false, perfilPublicoAlvo: null, analyzerOpen: false,
+  })
   // Sem isto a Mochila perguntaria ao servidor o que ha nela.
   useMochilaStore.setState({ carregada: true })
   useAvatarStore.getState().lembrar([[JOGADOR_DA_DEMO, avatar]])
@@ -94,8 +96,9 @@ export function protegerPoke(): void {
 /** Chance de captura da demo: a primeira e certa, as outras sao generosas. */
 export function facilitarCaptura(pokes: number): void {
   const vezes = pokes < 2 ? 100 : 2.2
-  if (useWorldStore.getState().capturaFacilitada === vezes) return
-  useWorldStore.getState().update((w) => { w.capturaFacilitada = vezes })
+  const w = useWorldStore.getState()
+  if (w.capturaFacilitada === vezes && w.tetoDeNivel) return
+  w.update((d) => { d.capturaFacilitada = vezes; d.tetoDeNivel = { poke: NIVEL_MAXIMO_DA_DEMO, treinador: NIVEL_MAXIMO_DO_TREINADOR } })
 }
 
 /** Poe o rival em campo, ja de olho no POKE do visitante. */
@@ -136,6 +139,8 @@ export function depoisDaCura(): void {
 export function limparJogo(): void {
   useGameStateStore.getState().resetToDefaults()
   useWorldStore.getState().resetWorld()
+  // O reset nao apaga campo opcional que o mundo vazio nao tem.
+  useWorldStore.getState().update((w) => { w.capturaFacilitada = undefined; w.tetoDeNivel = undefined })
   useCelebracaoStore.getState().limpar()
   useMochilaStore.setState({ carregada: false })
 }

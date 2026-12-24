@@ -462,8 +462,12 @@ export const useUiStore = create<UiState>((set, get) => ({
 
   perfilOpen: false,
   // Abrir zera a posicao arrastada, mesma regra de `openScreen`.
-  setPerfilOpen: (perfilOpen) =>
-    set((s) => ({ perfilOpen, winPos: perfilOpen ? { ...s.winPos, perfil: undefined } : s.winPos })),
+  // Na demo as duas janelas nem estao montadas: abertas, elas so esconderiam o
+  // botao do Bot e prenderiam o visitante no passo dele.
+  setPerfilOpen: (perfilOpen) => {
+    if (perfilOpen && demoAtiva()) return
+    set((s) => ({ perfilOpen, winPos: perfilOpen ? { ...s.winPos, perfil: undefined } : s.winPos }))
+  },
 
   perfilPublicoAlvo: null,
   // Fecha o perfil PROPRIO ao abrir o de terceiro: os dois usam a mesma chave de
@@ -487,13 +491,15 @@ export const useUiStore = create<UiState>((set, get) => ({
   consumirSocialContatoInicial: () => set({ socialContatoInicial: null }),
 
   analyzerOpen: false,
-  setAnalyzerOpen: (analyzerOpen) =>
+  setAnalyzerOpen: (analyzerOpen) => {
+    if (analyzerOpen && demoAtiva()) return
     set((s) => ({
       analyzerOpen,
       // Simetrico do `openScreen`: so uma janela de painel por vez.
       currentScreen: analyzerOpen ? null : s.currentScreen,
       winPos: analyzerOpen ? { ...s.winPos, analyzer: undefined } : s.winPos,
-    })),
+    }))
+  },
 
   chatTab: lerChatAba(),
   chatOpen: lerChatAberto(),

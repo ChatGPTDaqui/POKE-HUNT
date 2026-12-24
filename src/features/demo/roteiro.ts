@@ -17,6 +17,7 @@ export const KIT = { potion: 5, poke_ball: 6, ouro: 1300 } as const
 export const COMPRA = 10
 /** A partir daqui a demo nao guarda mais nada: o servidor grava ate o Lv 10. */
 export const NIVEL_MAXIMO_DA_DEMO = 10
+export const NIVEL_MAXIMO_DO_TREINADOR = 8
 
 /** O que o roteiro enxerga do jogo num instante. */
 export interface Retrato {

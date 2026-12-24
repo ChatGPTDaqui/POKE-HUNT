@@ -1,17 +1,21 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { SPECIES } from '@/data/pokes'
 import { ITEMS } from '@/data/items'
 import { STARTER_HUNT_ID } from '@/data/huntSpawnOverrides'
 import { MAPS } from '@/data/maps'
+import { TETOS_DA_DEMO } from '@/data/remote/concluirDemo'
 import { definirDemo } from '@/lib/modoDemo'
 import { servidorAtivo } from '@/data/remote/servidor'
 import {
-  COMPRA, KIT, PASSOS_DA_DEMO, ROTEIRO, alvosDoPasso, foraDoLugar, passoAoRetomar, proximoPasso, type Retrato,
+  COMPRA, KIT, NIVEL_MAXIMO_DA_DEMO, NIVEL_MAXIMO_DO_TREINADOR, PASSOS_DA_DEMO, ROTEIRO, alvosDoPasso, foraDoLugar, passoAoRetomar, proximoPasso, type Retrato,
 } from './roteiro'
 import { TEXTOS_DA_DEMO } from './textos'
 import { INICIAIS_NA_VITRINE } from './vitrine'
 import { RIVAL } from './jogoLocal'
+import { retomarCopia } from './demoStore'
+import { useUiStore } from '@/stores/uiStore'
 
 const nada: Retrato = {
   emHunt: false, tela: null, autoAberto: false, abates: 0, pokes: 1, pokeBolas: 6, pocoes: 5,
@@ -79,6 +83,26 @@ describe('roteiro da demo', () => {
     for (const p of INICIAIS_NA_VITRINE) {
       expect(SPECIES[p.id].name).toBe(p.nome)
     }
+  })
+
+  it('a demo para de dar EXP no mesmo nivel que a conta recebe', () => {
+    expect(NIVEL_MAXIMO_DA_DEMO).toBe(TETOS_DA_DEMO.nivelMaximo)
+    expect(NIVEL_MAXIMO_DO_TREINADOR).toBe(TETOS_DA_DEMO.nivelDoTreinador)
+  })
+
+  it('copia estragada ou de outra versao comeca do zero em vez de travar', () => {
+    for (const c of [{ em: Date.now(), inicial: 'charmander', passo: 'passo-que-saiu', jogo: { team: [{ speciesId: 'charmander' }] } }, { em: Date.now(), inicial: 'mew' }, 'x']) {
+      localStorage.setItem('poke-demo:v1', JSON.stringify(c))
+      expect(retomarCopia()).toBe(false)
+      expect(localStorage.getItem('poke-demo:v1')).toBeNull()
+    }
+  })
+
+  it('na demo o perfil e o analyzer nao abrem: eles escondem o botao do Bot', () => {
+    definirDemo(true)
+    useUiStore.getState().setPerfilOpen(true)
+    useUiStore.getState().setAnalyzerOpen(true)
+    expect(useUiStore.getState()).toMatchObject({ perfilOpen: false, analyzerOpen: false })
   })
 
   it('o rival existe e usa um encontro da propria rota', () => {

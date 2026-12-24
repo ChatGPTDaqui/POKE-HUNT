@@ -9,6 +9,7 @@
 // Enquanto nao hidratar, o jogo NAO pode montar: o GameCanvas construiria o
 // mundo a partir do estado default (equipe vazia) e o primeiro save
 // sobrescreveria o progresso real do jogador com um save em branco.
+import { marcarBoasVindas } from '@/features/demo/boasVindas'
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/stores/authStore'
 import { useGameStateStore, defaultGameStateData } from '@/stores/gameStateStore'
@@ -51,7 +52,10 @@ export function useProgressoRemoto(): EstadoProgresso {
     // recusaria o progresso dele. Falha nao trava o boot — segue como conta nova.
     const hidratar = () => useGameStateStore.persist.rehydrate()
     const carga = lerDemoPendente()
-      ? entregarDemoPendente().then(() => (cancelado ? undefined : hidratar()))
+      ? entregarDemoPendente().then((r) => {
+        if (r === 'ok') marcarBoasVindas()
+        return cancelado ? undefined : hidratar()
+      })
       : hidratar()
 
     carga

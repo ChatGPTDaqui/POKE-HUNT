@@ -12,7 +12,7 @@ import { useWorldStore } from '@/stores/worldStore'
 import { useUiStore } from '@/stores/uiStore'
 import { useRendererStore } from '@/stores/rendererStore'
 import {
-  ALVO_ENFERMEIRA, ALVO_PROFESSOR, NIVEL_MAXIMO_DA_DEMO, ROTEIRO, alvosDoPasso, foraDoLugar, proximoPasso,
+  ALVO_ENFERMEIRA, ALVO_PROFESSOR, NIVEL_MAXIMO_DA_DEMO, NIVEL_MAXIMO_DO_TREINADOR, ROTEIRO, alvosDoPasso, foraDoLugar, proximoPasso,
   type IdDoPasso, type Retrato,
 } from './roteiro'
 import { guardarCopia, useDemoStore } from './demoStore'
@@ -186,7 +186,7 @@ export function useDiretor(nomeDoProfessor: string): {
 /** O jogo livre depois da demo chegou no teto do que o servidor guarda? */
 export function bateuNoTeto(): boolean {
   const s = useGameStateStore.getState()
-  return (s.team[0]?.level ?? 0) >= NIVEL_MAXIMO_DA_DEMO || s.trainer.level >= NIVEL_MAXIMO_DA_DEMO
+  return (s.team[0]?.level ?? 0) >= NIVEL_MAXIMO_DA_DEMO || s.trainer.level >= NIVEL_MAXIMO_DO_TREINADOR
 }
 
 /** Nomes que as falas citam. */

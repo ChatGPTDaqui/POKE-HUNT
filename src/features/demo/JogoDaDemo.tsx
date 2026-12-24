@@ -72,6 +72,7 @@ function CartaoDaTarefa({ cena, aoSalvar }: { cena: Cena; aoSalvar: () => void }
   const trilho = useUiStore((s) => s.trilhoHeight)
   const janela = useUiStore((s) => s.currentScreen != null || s.autoOpen)
   const rodape = useUiStore((s) => s.footerHeight)
+  const estreito = useDeviceMode().mode !== 'amplo'
   const som = useMusicaLigada()
   const n = Math.min(PASSOS_DA_DEMO.indexOf(passo) + 1, TOTAL_DE_PASSOS)
   const caidoNoLivre = passo === 'livre' && cena.caido
@@ -82,10 +83,12 @@ function CartaoDaTarefa({ cena, aoSalvar }: { cena: Cena; aoSalvar: () => void }
       : caidoNoLivre ? t.tarefas[cena.emHunt ? 'voltar' : 'enfermeira'] : t.tarefas[passo]
   return (
     <aside className="demo-tarefa" 
-      // Com a Loja ou o mapa aberto o cartao desce para cima da doca: no alto ele
-      // tapava as abas da janela.
+      // Com a Loja ou o mapa aberto o cartao sai de cima da janela: na tela larga
+      // vai para a doca; no celular a janela ocupa o pe da tela (o botao de compra
+      // mora la), entao ele encolhe a uma linha sobre o trilho do alto.
+      data-compacto={(janela && estreito) || undefined}
       style={janela
-        ? { bottom: Math.round(rodape * 0.2) + 8 }
+        ? estreito ? { top: 'calc(var(--sa-top, 0px) + 6px)' } : { bottom: Math.round(rodape * 0.2) + 8 }
         : { top: `calc(${trilho}px + var(--sa-top, 0px) + 10px)` }}
       data-keep-open data-sem-traducao>
       <div className="demo-tarefa-topo">

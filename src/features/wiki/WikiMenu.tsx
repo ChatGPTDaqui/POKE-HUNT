@@ -119,7 +119,7 @@ function ComecandoTab() {
         leva o progresso.
         <br />
         <br />
-        A primeira caçada é na <b>Rota 46 (Inicial)</b>, a única feita pro começo: seu inicial já chega no nível 5, e só aparecem POKEs de nível 1 e 2, então não existe risco de cruzar com algo
+        A primeira caçada é na <b>Rota 46 (Inicial)</b>, a única feita pro começo: seu inicial já chega no nível 5, e só aparecem POKEs de nível 1 a 3, então não existe risco de cruzar com algo
         forte logo de cara. Os biomas vêm depois, quando seu POKE tiver nível pra eles.
       </WikiCard>
 

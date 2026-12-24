@@ -6,7 +6,8 @@
 // abertura de um navegador novo (lib/resetGlobal.ts).
 import { create } from 'zustand'
 import type { GameStateData } from '@/stores/gameStateDefaults'
-import { passoAoRetomar, type IdDoPasso } from './roteiro'
+import { INICIAIS_NA_VITRINE } from './vitrine'
+import { PASSOS_DA_DEMO, passoAoRetomar, type IdDoPasso } from './roteiro'
 
 const CHAVE = 'poke-demo:v1'
 /** Depois disto a pessoa ja esqueceu o que fez: comeca de novo. */
@@ -62,9 +63,12 @@ export const useDemoStore = create<DemoState>((set) => ({
   confirmar: () => set({ confirmado: true }),
 }))
 
+/** A conta ja recebeu o progresso: o `pagehide` da saida nao pode regravar a copia. */
+let encerrada = false
+
 export function guardarCopia(jogo: JogoGuardado, agora = Date.now()): void {
   const { skin, avatar, inicial, passo, fase } = useDemoStore.getState()
-  if (fase !== 'jogo' || !inicial || jogo.team.length === 0) return
+  if (encerrada || fase !== 'jogo' || !inicial || jogo.team.length === 0) return
   try {
     localStorage.setItem(CHAVE, JSON.stringify({ em: agora, skin, avatar, inicial, passo, jogo } satisfies CopiaDaDemo))
   } catch { /* modo privado ou cota: a demo segue so na memoria */ }
@@ -74,11 +78,26 @@ export function apagarCopia(): void {
   try { localStorage.removeItem(CHAVE) } catch { /* idem */ }
 }
 
+export function encerrarDemo(): void {
+  encerrada = true
+  apagarCopia()
+}
+
+const ehObjeto = (x: unknown): x is object => typeof x === 'object' && x !== null
+
+/** Copia de outra versao do roteiro, ou mexida, travaria a demo a cada F5. */
+function copiaValida(c: CopiaDaDemo): boolean {
+  return INICIAIS_NA_VITRINE.some((p) => p.id === c.inicial) && PASSOS_DA_DEMO.includes(c.passo)
+    && ehObjeto(c.jogo) && Array.isArray(c.jogo.team) && c.jogo.team.length > 0 && Array.isArray(c.jogo.bagPokes)
+    && ehObjeto(c.jogo.items) && ehObjeto(c.jogo.wallet) && ehObjeto(c.jogo.trainer) && ehObjeto(c.jogo.pokedexKills)
+}
+
 /** Le a copia e poe a demo no ponto em que parou. Devolve se havia o que retomar. */
 export function retomarCopia(agora = Date.now()): boolean {
   try {
     const c = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as CopiaDaDemo | null
-    if (!c || agora - c.em > VALIDADE_MS || !c.inicial || !c.jogo?.team?.length) return false
+    if (!c) return false
+    if (!(agora - c.em <= VALIDADE_MS) || !copiaValida(c)) { apagarCopia(); return false }
     useDemoStore.setState({
       fase: 'jogo', skin: c.skin, avatar: c.avatar, inicial: c.inicial,
       passo: passoAoRetomar(c.passo), falando: true, confirmado: false, aRestaurar: c.jogo,

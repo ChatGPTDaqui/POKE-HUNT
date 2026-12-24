@@ -14,6 +14,7 @@ create table if not exists public.demo_funil (
 );
 alter table public.demo_funil enable row level security;
 revoke all on table public.demo_funil from public, anon, authenticated;
+grant select on table public.demo_funil to service_role;
 
 create or replace function public.marcar_passo_da_demo(p_passo text) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$

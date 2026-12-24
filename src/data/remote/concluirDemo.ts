@@ -35,8 +35,8 @@ export interface PayloadDaDemo {
 export const TETOS_DA_DEMO = {
   nivelMinimo: 5,
   nivelMaximo: 10,
-  nivelDoTreinador: 10,
-  capturas: 5,
+  nivelDoTreinador: 8,
+  capturas: 4,
   abatesPorEspecie: 20,
   abates: 60,
 } as const

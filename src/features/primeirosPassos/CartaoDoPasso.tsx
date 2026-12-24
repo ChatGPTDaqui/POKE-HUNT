@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Gift, LockSimple } from '@phosphor-icons/react'
 import {
-  capitulosFechadosPor, dicaDoPasso, precisaIr, situacaoDosCapitulos, situacaoDosPassos,
+  PRIMEIROS_PASSOS, capitulosFechadosPor, dicaDoPasso, precisaIr, situacaoDosCapitulos, situacaoDosPassos,
   type EstadoDosPassos, type PassoDef, type RecompensaDoPasso,
 } from '@/data/primeirosPassos'
 import { somaDasRecompensas } from '@/data/recompensasDeNivel'
@@ -118,7 +118,12 @@ export async function coletarObjetivos(lista: readonly PassoDef[]): Promise<void
   useToastStore.getState().pushToast(`Recompensa: ${textoDaRecompensa(somaDasRecompensas(pagos))}`, 'success', 'world')
   // Um cartão só, do capítulo mais alto: o veterano fecha vários de uma vez.
   const fechado = capitulosFechadosPor(pagos.map(p => p.id), antes).at(-1)
-  if (fechado) useCelebracaoStore.getState().celebrar({ tipo: 'capitulo', capitulo: fechado })
+  if (!fechado) return
+  // Fora de ordem, o que vem a seguir e o primeiro capitulo ainda aberto, e a
+  // jornada so esta completa quando nao sobra nenhum.
+  const feitos = usePassosStore.getState().reivindicados
+  const seguinte = PRIMEIROS_PASSOS.find(p => !feitos.has(p.id))?.capitulo
+  useCelebracaoStore.getState().celebrar({ tipo: 'capitulo', capitulo: fechado, ...(seguinte ? { seguinte } : {}) })
 }
 
 export const coletar = (p: PassoDef): Promise<void> => coletarObjetivos([p])

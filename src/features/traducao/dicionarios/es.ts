@@ -4,7 +4,7 @@ import type { Dicionario } from '../tradutor'
 
 const ES: Dicionario = {
   "Entrar": "Entrar",
-  "Na demo, a caçada é na Rota 46. Salve seu progresso para abrir as outras.": "En la demo, la caza es en la Ruta 46. Guarda tu progreso para abrir las demás.",
+  "Na demo, a caçada é na Rota #. Salve seu progresso para abrir as outras.": "En la demo, la caza es en la Ruta #. Guarda tu progreso para abrir las demás.",
   "{0} ouro + {1}": "{0} oro + {1}",
   "# diamantes + {0}": "# diamantes + {0}",
   "Jornada do Novato": "Aventura del Novato",
@@ -29,7 +29,7 @@ const ES: Dicionario = {
   "Você ganha EXP junto com o POKE em toda vitória. Deixe a caçada rodando.": "Ganas EXP junto con tu POKE en cada victoria. Deja la cacería corriendo.",
   "Vença # espécies diferentes": "Vence a # especies diferentes",
   "A Rota # tem # espécies. Continue caçando até enfrentar # delas.": "La Ruta # tiene # especies. Sigue cazando hasta enfrentar # de ellas.",
-  "Vença # selvagens de outro mapa": "Vence a # salvajes de otro mapa",
+  "Vença # selvagens que não vivem na Rota #": "Vence a # salvajes que no viven en la Ruta #",
   "Abra Hunt e escolha um bioma: Fogo vai bem na Mata, Água no Marinho, Planta nas Águas Interiores.": "Abre Hunt y elige un bioma: Fuego va bien en el Monte, Agua en el Marino, Planta en las Aguas Interiores.",
   "A Rota # ficou pequena: aqui quase não há mais EXP. Abra Hunt e escolha um bioma: Fogo vai bem na Mata, Água no Marinho, Planta nas Águas Interiores.": "La Ruta # te quedó pequeña: aquí casi no queda EXP. Abre Hunt y elige un bioma: Fuego va bien en el Monte, Agua en el Marino, Planta en las Aguas Interiores.",
   "Selvagens de bioma dão mais EXP que os da Rota #. Com Lv # o primeiro Lord fica ao seu alcance.": "Los salvajes de los biomas dan más EXP que los de la Ruta #. Con Lv # el primer Lord queda a tu alcance.",
@@ -73,7 +73,7 @@ const ES: Dicionario = {
   "O Mercado e a Troca agora abrem quando você vence o seu primeiro Lord.": "El Mercado y el Intercambio ahora se abren cuando vences a tu primer Lord.",
   "Criar a conta ficou mais rápido: são só três campos, e um botão mostra a senha enquanto você digita.": "Crear la cuenta es más rápido: solo tres campos, y un botón muestra la contraseña mientras escribes.",
   "Na primeira vez que você abre o jogo, o Professor Carvalho recebe você em uma demo, sem cadastro, e deixa escolher um dos # iniciais clássicos (Charmander, Squirtle ou Bulbasaur). No fim dela, você cria a conta e leva o progresso.": "La primera vez que abres el juego, el Profesor Oak te recibe en una demo, sin registro, y te deja elegir uno de los # iniciales clásicos (Charmander, Squirtle o Bulbasaur). Al final, creas la cuenta y te llevas el progreso.",
-  ", a única feita pro começo: seu inicial já chega no nível #, e só aparecem POKEs de nível # e #, então não existe risco de cruzar com algo forte logo de cara. Os biomas vêm depois, quando seu POKE tiver nível pra eles.": ", la única hecha para el comienzo: tu inicial ya llega en el nivel #, y solo aparecen POKEs de nivel # y #, así que no hay riesgo de cruzarte con algo fuerte de entrada. Los biomas vienen después, cuando tu POKE tenga nivel para ellos.",
+  ", a única feita pro começo: seu inicial já chega no nível #, e só aparecem POKEs de nível # a #, então não existe risco de cruzar com algo forte logo de cara. Os biomas vêm depois, quando seu POKE tiver nível pra eles.": ", la única hecha para el comienzo: tu inicial ya llega en el nivel #, y solo aparecen POKEs de nivel # a #, así que no hay riesgo de cruzarte con algo fuerte de entrada. Los biomas vienen después, cuando tu POKE tenga nivel para ellos.",
   "Impulso de Novato": "Impulso de Novato",
   ": enquanto o seu Treinador é novo, a EXP das caçadas vale até # vezes o normal, para o POKE e para o Treinador. O impulso diminui conforme o Treinador sobe e acaba depois do Lv #. Ele não vale no baú de farm offline.": ": mientras tu Entrenador es nuevo, la EXP de las cazas vale hasta # veces lo normal, para el POKE y para el Entrenador. El impulso disminuye a medida que el Entrenador sube y termina después del Lv #. No vale en el cofre de farm offline.",
   "Os POKEs agora lutam mais afastados um do outro, nas caçadas e nos duelos. Golpe de contato continua indo até o alvo e voltando.": "Los POKE ahora luchan más separados, en las cacerías y en los duelos. Los golpes de contacto siguen yendo hasta el objetivo y volviendo.",

@@ -77,7 +77,7 @@ describe('jornada por capítulos', () => {
     useUiStore.setState({ currentScreen: 'missoes' })
     render(<><CapitulosDaJornada /><CamadaDeCelebracao /></>)
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Coletar' })) })
-    expect(celebracaoStore.getState().fila.map(f => f.celebracao)).toEqual([{ tipo: 'capitulo', capitulo: 1 }])
+    expect(celebracaoStore.getState().fila.map(f => f.celebracao)).toEqual([{ tipo: 'capitulo', capitulo: 1, seguinte: 2 }])
     expect(screen.queryByText('Capítulo 1 completo!')).toBeNull()
 
     vi.useFakeTimers()

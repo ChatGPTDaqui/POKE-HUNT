@@ -19,7 +19,7 @@ import { avatarUrl } from '@/data/avatares'
 import { entregarDemoPendente, guardarDemo, montarPayloadDaDemo } from '@/data/remote/concluirDemo'
 import { Painel } from './Paineis'
 import { TEXTOS_DA_DEMO } from './textos'
-import { apagarCopia, useDemoStore } from './demoStore'
+import { encerrarDemo, useDemoStore } from './demoStore'
 import { marcarPasso } from './funil'
 import { marcarBoasVindas } from './boasVindas'
 import { tocar } from './somDaDemo'
@@ -45,14 +45,15 @@ export function CadastroDaDemo({ aoAdiar }: { aoAdiar: () => void }) {
   }, [avatar, skin, inicial])
 
   function entrarNoJogo() {
-    apagarCopia()
-    marcarBoasVindas()
+    encerrarDemo()
     window.location.assign('/jogo')
   }
 
   async function salvar() {
     setEstado('salvando')
-    if ((await entregarDemoPendente()) === 'falhou') return setEstado('falhou')
+    const r = await entregarDemoPendente()
+    if (r === 'falhou') return setEstado('falhou')
+    if (r === 'ok') marcarBoasVindas()
     entrarNoJogo()
   }
 
@@ -131,7 +132,13 @@ export function CadastroDaDemo({ aoAdiar }: { aoAdiar: () => void }) {
           <button type="submit" className="demo-botao" disabled={ocupado}>
             {estado === 'criando' ? t.enviando : estado === 'salvando' ? t.salvando : t.enviar}
           </button>
-          {!ocupado && <button type="button" className="demo-link" onClick={aoAdiar}>{t.agoraNao}</button>}
+          {!ocupado && (
+            <div className="demo-cadastro-saidas">
+              <button type="button" className="demo-link" onClick={aoAdiar}>{t.agoraNao}</button>
+              {/* O progresso ja esta guardado: entrando numa conta ainda sem POKE, ele e entregue. */}
+              <a className="demo-link" href="/login">{TEXTOS_DA_DEMO[idioma].jaTenhoConta}</a>
+            </div>
+          )}
         </form>
       </div>
     </Painel>

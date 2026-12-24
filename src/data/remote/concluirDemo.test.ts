@@ -154,7 +154,7 @@ describe('montarPayloadDaDemo', () => {
     })
     expect(p.inicial).toBe('charmander')
     expect([p.nivel, p.exp]).toEqual([10, pokeExpForLevel(11, 'MEDIUM_SLOW') - 1])
-    expect(p.treinador).toEqual({ nivel: 10, exp: totalExpForLevel(11, 'MEDIUM_SLOW') - 1 })
+    expect(p.treinador).toEqual({ nivel: 8, exp: totalExpForLevel(9, 'MEDIUM_SLOW') - 1 })
   })
 
   it('EXP abaixo da base do nivel sobe pra base; sem o inicial em maos vale o Lv 5', () => {
@@ -168,7 +168,7 @@ describe('montarPayloadDaDemo', () => {
     expect(montarPayloadDaDemo({
       ...base, bagPokes: [poke('metapod', 7), poke('caterpie', 1), poke('pikachu', 3)],
     }).capturas).toEqual(['caterpie'])
-    expect(montarPayloadDaDemo({ ...base, bagPokes: ROTA.map((id) => poke(id, 1)) }).capturas).toEqual(ROTA.slice(0, 5))
+    expect(montarPayloadDaDemo({ ...base, bagPokes: ROTA.map((id) => poke(id, 1)) }).capturas).toEqual(ROTA.slice(0, 4))
   })
 
   it('abates respeitam o teto por especie e o total', () => {

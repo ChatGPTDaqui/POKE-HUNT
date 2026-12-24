@@ -1410,9 +1410,10 @@ export function handleEnemyDefeated(
   }
 
   const efeitoNaMao = efeitoDoItem(player)
-  const expDoTreinador = expRewardForEnemy(enemy.poke, poke.level) * (opts.offline ? 1 : impulsoDoNovato(gameState.trainer.level))
+  const expBase = expRewardForEnemy(enemy.poke, poke.level) * (opts.offline ? 1 : impulsoDoNovato(gameState.trainer.level))
+  const expDoTreinador = gameState.trainer.level >= (world.tetoDeNivel?.treinador ?? Infinity) ? 0 : expBase
   // Lucky Egg: so a EXP do POKE; a do treinador segue a tabela.
-  const expGain = Math.round(expDoTreinador * (efeitoNaMao?.expDoPoke ?? 1))
+  const expGain = poke.level >= (world.tetoDeNivel?.poke ?? Infinity) ? 0 : Math.round(expBase * (efeitoNaMao?.expDoPoke ?? 1))
   // O nivel do TREINADOR antes da concessao. `grantTrainerExp` devolve so o
   // nivel final, e o cartao dele CONTINUA coalescendo (PH-398) — entao o
   // intervalo importa. O do POKE nao esta mais aqui: `grantExp` passou a

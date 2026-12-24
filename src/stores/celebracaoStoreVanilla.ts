@@ -51,7 +51,8 @@ export type Celebracao =
    */
   | { tipo: 'conquista'; ids: string[] }
   /** Capitulo da Jornada do Novato que a coleta fechou (features/primeirosPassos). */
-  | { tipo: 'capitulo'; capitulo: number }
+  /** `seguinte`: o proximo capitulo ainda aberto; sem ele, a jornada inteira terminou. */
+  | { tipo: 'capitulo'; capitulo: number; seguinte?: number }
 
 /**
  * Uma celebracao na fila, com identidade propria.
@@ -150,7 +151,8 @@ function juntar(a: Celebracao, b: Celebracao): Celebracao {
   }
   // O capitulo mais alto conta a historia dos outros: ele diz o que vem a seguir.
   if (a.tipo === 'capitulo' && b.tipo === 'capitulo') {
-    return { tipo: 'capitulo', capitulo: Math.max(a.capitulo, b.capitulo) }
+    // `b` e a mais nova: e ela que sabe o que ainda falta.
+    return { ...b, capitulo: Math.max(a.capitulo, b.capitulo) }
   }
   if (a.tipo === 'nivel' && b.tipo === 'nivel') {
     const x = a as CelebNivel

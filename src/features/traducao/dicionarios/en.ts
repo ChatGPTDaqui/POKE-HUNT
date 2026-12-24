@@ -4,7 +4,7 @@ import type { Dicionario } from '../tradutor'
 
 const EN: Dicionario = {
   "Entrar": "Enter",
-  "Na demo, a caçada é na Rota 46. Salve seu progresso para abrir as outras.": "In the demo, you hunt on Route 46. Save your progress to open the others.",
+  "Na demo, a caçada é na Rota #. Salve seu progresso para abrir as outras.": "In the demo, you hunt on Route #. Save your progress to open the others.",
   "{0} ouro + {1}": "{0} gold + {1}",
   "# diamantes + {0}": "# diamonds + {0}",
   "Jornada do Novato": "Rookie Journey",
@@ -29,7 +29,7 @@ const EN: Dicionario = {
   "Você ganha EXP junto com o POKE em toda vitória. Deixe a caçada rodando.": "You earn EXP along with your POKE on every win. Leave the hunt running.",
   "Vença # espécies diferentes": "Beat # different species",
   "A Rota # tem # espécies. Continue caçando até enfrentar # delas.": "Route # has # species. Keep hunting until you have faced # of them.",
-  "Vença # selvagens de outro mapa": "Beat # wild ones on another map",
+  "Vença # selvagens que não vivem na Rota #": "Beat # wild ones that don't live on Route #",
   "Abra Hunt e escolha um bioma: Fogo vai bem na Mata, Água no Marinho, Planta nas Águas Interiores.": "Open Hunt and pick a biome: Fire does well in the Woods, Water in the Marine, Grass in the Inland Waters.",
   "A Rota # ficou pequena: aqui quase não há mais EXP. Abra Hunt e escolha um bioma: Fogo vai bem na Mata, Água no Marinho, Planta nas Águas Interiores.": "You have outgrown Route #: there is almost no EXP left here. Open Hunt and pick a biome: Fire does well in the Woods, Water in the Marine, Grass in the Inland Waters.",
   "Selvagens de bioma dão mais EXP que os da Rota #. Com Lv # o primeiro Lord fica ao seu alcance.": "Biome wild ones give more EXP than those on Route #. At Lv # the first Lord is within your reach.",
@@ -73,7 +73,7 @@ const EN: Dicionario = {
   "O Mercado e a Troca agora abrem quando você vence o seu primeiro Lord.": "The Market and Trading now open when you beat your first Lord.",
   "Criar a conta ficou mais rápido: são só três campos, e um botão mostra a senha enquanto você digita.": "Creating an account is faster: just three fields, and a button shows your password as you type.",
   "Na primeira vez que você abre o jogo, o Professor Carvalho recebe você em uma demo, sem cadastro, e deixa escolher um dos # iniciais clássicos (Charmander, Squirtle ou Bulbasaur). No fim dela, você cria a conta e leva o progresso.": "The first time you open the game, Professor Oak welcomes you to a demo, no sign-up needed, and lets you pick one of the # classic starters (Charmander, Squirtle or Bulbasaur). At the end of it, you create your account and keep your progress.",
-  ", a única feita pro começo: seu inicial já chega no nível #, e só aparecem POKEs de nível # e #, então não existe risco de cruzar com algo forte logo de cara. Os biomas vêm depois, quando seu POKE tiver nível pra eles.": ", the only one made for the start: your starter arrives at level #, and only level # and # POKEs appear, so there is no risk of running into something strong right away. Biomes come later, once your POKE has the level for them.",
+  ", a única feita pro começo: seu inicial já chega no nível #, e só aparecem POKEs de nível # a #, então não existe risco de cruzar com algo forte logo de cara. Os biomas vêm depois, quando seu POKE tiver nível pra eles.": ", the only one made for the start: your starter arrives at level #, and only level # to # POKEs appear, so there is no risk of running into something strong right away. Biomes come later, once your POKE has the level for them.",
   "Impulso de Novato": "Rookie Boost",
   ": enquanto o seu Treinador é novo, a EXP das caçadas vale até # vezes o normal, para o POKE e para o Treinador. O impulso diminui conforme o Treinador sobe e acaba depois do Lv #. Ele não vale no baú de farm offline.": ": while your Trainer is new, hunt EXP is worth up to # times the normal amount, for both the POKE and the Trainer. The boost fades as the Trainer levels up and ends after Lv #. It does not apply to the offline farm chest.",
   "Os POKEs agora lutam mais afastados um do outro, nas caçadas e nos duelos. Golpe de contato continua indo até o alvo e voltando.": "POKEs now fight farther apart, in hunts and duels. Contact moves still rush to the target and back.",

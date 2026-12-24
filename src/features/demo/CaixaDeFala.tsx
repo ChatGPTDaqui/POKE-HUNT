@@ -89,6 +89,11 @@ export function CaixaDeFala({ falas, aoTerminar, noAlto = false }: {
   useEffect(() => {
     const aoTeclar = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' && e.key !== ' ' && e.key.toLowerCase() !== 'z') return
+      // Atalho do navegador, ou foco em outro controle (idioma, som, chat): e dele.
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      const foco = e.target instanceof Element
+        ? e.target.closest('a, button, input, textarea, select, [contenteditable]') : null
+      if (foco && !foco.classList.contains('demo-fala-avancar')) return
       e.preventDefault()
       if (e.repeat) { rapido.current = true; return }
       avancar()
