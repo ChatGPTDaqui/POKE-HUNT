@@ -13,6 +13,7 @@ import {
 import {
   ErroHttp, selecionarTudo, selecionar, atualizar, inserir, apagar, chamarRpc, type Config,
 } from './db.js'
+import { cronometrar } from './tempos.js'
 import { criarEstadoDoJogador } from './estadoDoJogador.js'
 import { aplicarPiso, NENHUM_PISO, type ResultadoPiso } from './farmOffline.js'
 import { BAU_TETO_SEGUNDOS, preverTaxa, somarAoBau } from './bauOffline.js'
@@ -1645,13 +1646,13 @@ async function simularSessao(
   // desalinham a sequencia de sorteios de RNG so pelo tamanho do passo, e o
   // level-up do POKE que o client mostrou nunca e confirmado. Ver
   // LIVE_SIM_STEP_SECONDS em simulation.ts pro raciocinio completo.
-  const resumo = simulateWorldSeconds({
+  const resumo = cronometrar(cfg, 'simular', () => simulateWorldSeconds({
     world,
     gameState: store,
     seconds: segundosCreditados,
     stepSeconds: offline ? OFFLINE_SIM_STEP_SECONDS : LIVE_SIM_STEP_SECONDS,
     stepFn: (w, dt, opts) => stepWorld(w, dt, store, { ...opts, offline }),
-  })
+  }))
 
   // PH-178: avanco manual de sala. So depois da simulacao normal do
   // intervalo — a quota pode ter fechado no MEIO desta janela, e e essa sala
@@ -1720,7 +1721,7 @@ async function simularSessao(
       perf: estado.perfStats, itens: estado.items, mapId: sessao.map_id, pokeUid: sessao.poke_uid,
       fimDaAmostraMs: agora - segundos * 1000, ausenciaSegundos: segundos - segundosCreditados,
       // Orcamento menor que no boot: este request ja simulou o limiar.
-      previsao: preverTaxa(estado, sessao.map_id, sessao.poke_uid, 400),
+      previsao: cronometrar(cfg, 'prever', () => preverTaxa(estado, sessao.map_id, sessao.poke_uid, 400)),
     })
   }
 
