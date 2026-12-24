@@ -8,9 +8,17 @@
 # ou sprite que nao existe voltava como HTML com status 200 e o cache longo do
 # _headers — a origem da tela branca depois de deploy. O resto cai no 404.html,
 # com status 404 de verdade. Rota nova em src/App.tsx entra aqui (ha teste).
-/jogo           /index.html  200
-/login          /index.html  200
-/registro       /index.html  200
-/demo           /index.html  200
-/esqueci-senha  /index.html  200
-/admin          /index.html  200
+# O destino e `/`, e nao `/index.html`: numa regra sem curinga o Pages responde
+# 308 pra Home em vez de entregar a pagina na propria URL.
+/jogo           /  200
+/jogo/          /  200
+/login          /  200
+/login/         /  200
+/registro       /  200
+/registro/      /  200
+/demo           /  200
+/demo/          /  200
+/esqueci-senha  /  200
+/esqueci-senha/ /  200
+/admin          /  200
+/admin/         /  200

@@ -12,7 +12,9 @@ describe('rotas do app no Cloudflare Pages', () => {
   it('toda rota do App.tsx esta no _redirects', () => {
     const rotas = [...ler('./App.tsx').matchAll(/path="(\/[^"]+)"/g)].map((m) => m[1])
     expect(rotas.length).toBeGreaterThan(3)
-    expect(regras.map((r) => r[0]).sort()).toEqual(rotas.sort())
+    expect(regras.map((r) => r[0]).sort()).toEqual(rotas.flatMap((r) => [r, `${r}/`]).sort())
+    // `/index.html` como destino vira 308 pra Home (medido no wrangler).
+    expect(new Set(regras.map((r) => r.slice(1).join(' ')))).toEqual(new Set(['/ 200']))
   })
 
   it('nao ha catch-all: arquivo inexistente precisa ser 404', () => {
