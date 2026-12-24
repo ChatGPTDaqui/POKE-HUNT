@@ -61,6 +61,8 @@ export interface PassoDef {
   dicaNaRota46?: string
   alvo: number
   atual: (s: EstadoDosPassos) => number
+  /** Lê `bagPokes`, que só vem quando alguém pede (mochilaStore). */
+  contaAMochila?: true
   recompensa: RecompensaDoPasso
   destino?: DestinoDoPasso
   /** Cumpre-se em qualquer caçada: quem já está em campo não precisa ir a lugar nenhum. */
@@ -122,6 +124,7 @@ export const PRIMEIROS_PASSOS: PassoDef[] = [
     alvo: 2,
     // O inicial conta como 1: "capturou" é ter um segundo POKE em qualquer lugar.
     atual: s => s.team.length + s.bagPokes.length,
+    contaAMochila: true,
     recompensa: { ouro: 0, itens: [{ itemId: 'great_ball', quantidade: 25 }] },
     destino: 'auto',
   },
@@ -234,6 +237,7 @@ export const PRIMEIROS_PASSOS: PassoDef[] = [
     dica: 'Na Equipe, um POKE no nível certo mostra o botão Evoluir.',
     alvo: 1,
     atual: s => (s.team.some(evoluiu) || s.bagPokes.some(evoluiu) ? 1 : 0),
+    contaAMochila: true,
     recompensa: { ouro: 4000, itens: [{ itemId: 'revive', quantidade: 5 }] },
     destino: 'equipe',
   },

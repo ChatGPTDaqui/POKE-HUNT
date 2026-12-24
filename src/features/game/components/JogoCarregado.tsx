@@ -29,6 +29,7 @@ import { TutorialModal } from '@/features/tutorial/TutorialModal'
 import { BannerDeAvisos } from '@/features/avisos/BannerDeAvisos'
 import { BoasVindasDaDemo } from '@/features/demo/BoasVindasDaDemo'
 import { esquecerBoasVindas, veioDaDemo } from '@/features/demo/boasVindas'
+import { useTutorialStore } from '@/stores/tutorialStore'
 import { useState } from 'react'
 import { useUiStore } from '@/stores/uiStore'
 import { useHasStarter } from '@/stores/gameStateStore'
@@ -164,7 +165,11 @@ export function JogoCarregado() {
       {/* Avisos e últimas atualizações, uma vez por entrada no jogo. Espera o
           relatório do farm offline fechar (`bloqueado`). */}
       <BannerDeAvisos hasStarter={hasStarter} bloqueado={summary != null || daDemo} />
-      {saudando && hasStarter && <BoasVindasDaDemo aoTerminar={() => { esquecerBoasVindas(); setSaudando(false) }} />}
+      {saudando && hasStarter && <BoasVindasDaDemo aoTerminar={() => {
+        esquecerBoasVindas()
+        useTutorialStore.getState().marcarOsDaDemoComoVistos()
+        setSaudando(false)
+      }} />}
     </div>
   )
 }

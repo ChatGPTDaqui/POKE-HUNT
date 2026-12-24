@@ -50,6 +50,8 @@ interface TutorialState {
   /** Abre o tutorial so se ele ainda nao foi visto. Usado no primeiro boot. */
   abrirSeInedito: (id: string) => void
   marcarTodosComoNaoVistos: () => void
+  /** O que a demo ja ensinou na pratica: sem isto, a segunda visita explicava de novo. */
+  marcarOsDaDemoComoVistos: () => void
 }
 
 export const useTutorialStore = create<TutorialState>((set, get) => ({
@@ -76,6 +78,12 @@ export const useTutorialStore = create<TutorialState>((set, get) => ({
       set({ vistos: novos })
     }
     set({ aberto: null, passo: 0 })
+  },
+
+  marcarOsDaDemoComoVistos: () => {
+    const novos = new Set([...get().vistos, TUTORIAL_BOAS_VINDAS, TUTORIAL_BOT, TUTORIAL_CAPTURA])
+    gravarVistos(novos)
+    set({ vistos: novos })
   },
 
   proximo: () => {
