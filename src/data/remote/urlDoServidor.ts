@@ -26,3 +26,5 @@ export function urlDoServidor(caminho: string, base = BASE_DO_SERVIDOR, regiao =
 }
 
 export const ROTA_DO_ESTADO = '/estado?parcial=1'
+/** O estado mais o flush da sessao que ficou aberta, num pedido so (estadoAdiantado.ts). */
+export const ROTA_DA_ENTRADA = `${ROTA_DO_ESTADO}&continuar=1`
