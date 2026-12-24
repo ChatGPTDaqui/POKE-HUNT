@@ -5,6 +5,7 @@
 // nao estado de jogo. `gameState.currentMapId` nao serve pra isso porque o
 // servidor o zera quando a sessao acaba — justamente quando o atalho e util.
 import { create } from 'zustand'
+import { demoAtiva } from '@/lib/modoDemo'
 
 const CHAVE = 'poke:ultima-hunt'
 
@@ -20,6 +21,7 @@ interface UltimaHuntState {
 export const useUltimaHuntStore = create<UltimaHuntState>((set) => ({
   mapId: ler(),
   lembrar: (mapId) => {
+    if (demoAtiva()) return
     try { localStorage.setItem(CHAVE, mapId) } catch { /* modo privado: fica so na memoria */ }
     set({ mapId })
   },

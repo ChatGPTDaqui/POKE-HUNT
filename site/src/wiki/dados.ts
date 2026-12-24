@@ -47,6 +47,7 @@ import { ITENS_SEGURAVEIS, NOME_DO_DEGRAU } from '@/data/itensSeguraveis'
 import { lugaresDoSeguravel } from '@/data/dropDeSeguraveis'
 import { METAS_DO_DIA } from '@/data/diario'
 import { CONQUISTAS } from '@/data/conquistas'
+import { FIM_DO_IMPULSO, impulsoDoNovato } from '@/data/impulsoDoNovato'
 import {
   DESAFIOS_POR_DIA, FAIXAS_DE_GINASIO, MANDATO_EM_DIAS, MAXIMO_DA_MESMA_ESPECIE,
   REPASSE_DO_LIDER, TAMANHO_DA_EQUIPE_DE_GINASIO, TIPOS_DE_GINASIO,
@@ -196,6 +197,9 @@ export const BIOMAS_DA_WIKI = ATLAS_DOS_BIOMAS.map((f) => ({
 }))
 
 // ---------------- progresso ----------------
+/** Impulso de Novato: EXP a mais enquanto o Treinador é novo. */
+export const IMPULSO = { vezes: impulsoDoNovato(1), fim: FIM_DO_IMPULSO }
+
 export const PROGRESSO = {
   bonusPorNivel: Math.round(ESPECIALIDADE_BONUS_POR_NIVEL * 100),
   bonusMax: Math.round(ESPECIALIDADE_BONUS_POR_NIVEL * ESPECIALIDADE_NIVEL_MAX * 100),

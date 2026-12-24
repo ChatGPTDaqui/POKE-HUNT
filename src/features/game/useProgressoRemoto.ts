@@ -9,6 +9,7 @@
 // Enquanto nao hidratar, o jogo NAO pode montar: o GameCanvas construiria o
 // mundo a partir do estado default (equipe vazia) e o primeiro save
 // sobrescreveria o progresso real do jogador com um save em branco.
+import { marcarBoasVindas } from '@/features/demo/boasVindas'
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/stores/authStore'
 import { useGameStateStore, defaultGameStateData } from '@/stores/gameStateStore'
@@ -16,6 +17,7 @@ import { useMochilaStore } from '@/stores/mochilaStore'
 import {
   configurarPersistencia, limparPersistencia, flushAgora, erroDaUltimaCarga,
 } from '@/data/remote/gameStatePersistence'
+import { entregarDemoPendente, lerDemoPendente } from '@/data/remote/concluirDemo'
 import { retomarHuntSeHavia, reiniciarBootDaSessao } from './bootDaSessao'
 
 export type EstadoProgresso =
@@ -45,8 +47,18 @@ export function useProgressoRemoto(): EstadoProgresso {
     // sobrevive a troca de sessao, o jogador nao.
     useMochilaStore.getState().reiniciar()
 
-    useGameStateStore.persist
-      .rehydrate()
+    // A demo jogada antes do cadastro entra ANTES da leitura: hidratar primeiro
+    // mostraria a conta vazia, o jogador escolheria outro inicial e a RPC
+    // recusaria o progresso dele. Falha nao trava o boot — segue como conta nova.
+    const hidratar = () => useGameStateStore.persist.rehydrate()
+    const carga = lerDemoPendente()
+      ? entregarDemoPendente().then((r) => {
+        if (r === 'ok') marcarBoasVindas()
+        return cancelado ? undefined : hidratar()
+      })
+      : hidratar()
+
+    carga
       ?.then(async () => {
         if (cancelado) return
         // O `.catch` abaixo NAO cobre falha de leitura: o `persist` do zustand

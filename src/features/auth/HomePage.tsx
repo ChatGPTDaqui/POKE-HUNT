@@ -24,14 +24,18 @@ export function HomePage() {
         <h1 className="entrada-titulo">Poke Inspiration</h1>
         <p className="entrada-texto">{t.slogan}</p>
         <div className="entrada-botoes">
-          <Link to="/registro" className="entrada-btn">
+          <Link to="/demo" className="entrada-btn">
             <img src={POKEBOLA} alt="" className="entrada-bola" />
-            {t.criarConta}
+            {t.jogarAgora}
           </Link>
           <Link to="/login" className="entrada-btn" data-alt>
             {t.entrar}
           </Link>
         </div>
+        {/* A demo já termina no cadastro; este link é para quem quer a conta antes. */}
+        <p className="entrada-conta">
+          {t.contaAntes} <Link to="/registro">{t.criarConta}</Link>
+        </p>
         <ul className="entrada-fatos">{t.fatos.map((f) => <li key={f}>{f}</li>)}</ul>
         <ul className="entrada-destaques">
           {t.destaques.map(([titulo, texto]) => (

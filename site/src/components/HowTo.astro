@@ -19,8 +19,9 @@ const C = {
     intro: 'Poke Inspiration é um jogo idle: seu POKE em campo anda e luta sozinho, e você nunca aperta um botão de ataque. Seu trabalho é decidir onde caçar, cuidar do time e gerenciar itens, ouro e capturas.',
     sections: [
       ['bulbasaur', 'Seu inicial e a primeira caçada', [
-        'Na primeira vez você escolhe um dos 3 iniciais clássicos: Bulbasaur, Charmander ou Squirtle.',
+        'O jogo começa por uma demo, sem cadastro. O <strong>Professor Carvalho</strong> recebe você e entrega um dos 3 iniciais clássicos: Bulbasaur, Charmander ou Squirtle.',
         'A primeira caçada é na <strong>Rota 46</strong>. Ela é feita para o começo e só tem inimigos de nível baixo.',
+        'No fim da demo, crie a conta grátis para <strong>salvar o seu progresso</strong> e continuar de onde parou.',
         'Os biomas vêm depois, quando seu POKE tiver nível para eles.',
       ]],
       ['charmander', 'Combate automático', [
@@ -54,8 +55,9 @@ const C = {
     intro: 'Poke Inspiration is an idle game: your POKE on the field walks and fights by itself, and you never press an attack button. Your job is to choose where to hunt, look after your team and manage items, gold and catches.',
     sections: [
       ['bulbasaur', 'Your starter and first hunt', [
-        'The first time you play, you pick one of the 3 classic starters: Bulbasaur, Charmander or Squirtle.',
+        'The game opens with a demo, no sign-up needed. <strong>Professor Oak</strong> welcomes you and hands you one of the 3 classic starters: Bulbasaur, Charmander or Squirtle.',
         'Your first hunt is on <strong>Route 46</strong>. It is made for beginners and only has low-level enemies.',
+        'At the end of the demo, create a free account to <strong>save your progress</strong> and pick up where you left off.',
         'Biomes come later, once your POKE is strong enough.',
       ]],
       ['charmander', 'Automatic combat', [
@@ -89,8 +91,9 @@ const C = {
     intro: 'Poke Inspiration es un juego idle: tu POKE en el campo camina y lucha solo, y nunca pulsas un botón de ataque. Tu trabajo es decidir dónde cazar, cuidar al equipo y administrar objetos, oro y capturas.',
     sections: [
       ['bulbasaur', 'Tu inicial y la primera caza', [
-        'La primera vez eliges uno de los 3 iniciales clásicos: Bulbasaur, Charmander o Squirtle.',
+        'El juego empieza con una demo, sin registro. El <strong>Profesor Oak</strong> te recibe y te entrega uno de los 3 iniciales clásicos: Bulbasaur, Charmander o Squirtle.',
         'La primera caza es en la <strong>Ruta 46</strong>. Está hecha para el comienzo y solo tiene enemigos de nivel bajo.',
+        'Al final de la demo, crea la cuenta gratis para <strong>guardar tu progreso</strong> y seguir donde lo dejaste.',
         'Los biomas vienen después, cuando tu POKE tenga nivel para ellos.',
       ]],
       ['charmander', 'Combate automático', [
@@ -138,7 +141,7 @@ const C = {
         }
         <div class="frame tip">
           <p style="margin:0 0 12px">{C.tip}</p>
-          <a class="btn" href={`${GAME_URL}/registro`}><span class="ball" aria-hidden="true"></span>{t.play}</a>
+          <a class="btn" href={`${GAME_URL}/demo`}><span class="ball" aria-hidden="true"></span>{t.playNow}</a>
         </div>
       </article>
     </div>

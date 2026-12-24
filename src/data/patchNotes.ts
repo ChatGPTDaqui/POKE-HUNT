@@ -13,6 +13,18 @@ export interface PatchNoteEntry {
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: '9.57',
+    date: '2026-12-24',
+    title: 'Jogue agora, sem cadastro',
+    highlights: [
+      'Dá para jogar antes de criar a conta: na nova demo, o Professor Carvalho apresenta o jogo, da escolha do inicial à primeira caçada, à Loja e ao Hospital. No fim, crie a conta e leve o seu progresso.',
+      'Conheça a Jornada do Novato: os primeiros objetivos agora vêm em capítulos, com prêmios pelo caminho.',
+      'Novo Impulso de Novato: no começo, a EXP das caçadas vale 8 vezes o normal. O impulso diminui conforme o seu treinador sobe e acaba depois do Lv 30. Ele não vale no baú de farm offline.',
+      'O Mercado e a Troca agora abrem quando você vence o seu primeiro Lord.',
+      'Criar a conta ficou mais rápido: são só três campos, e um botão mostra a senha enquanto você digita.',
+    ],
+  },
+  {
     version: '9.56',
     date: '2026-12-23',
     title: 'POKEs com mais espaço e o fim das lutas infinitas',

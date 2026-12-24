@@ -13,7 +13,6 @@ export function RegisterPage() {
       titulo={t.criarConta}
       descricao={t.registroDescricao}
       rotuloAcao={t.criarConta}
-      confirmarSenha
       pedirNomeTreinador
       onSubmit={signUp}
       // Com `enable_confirmations = false` (ver supabase/config.toml), o

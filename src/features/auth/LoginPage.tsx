@@ -16,7 +16,8 @@ export function LoginPage() {
       onSubmit={signIn}
       mostrarEsqueciSenha
       aoConcluir={() => navigate('/jogo', { replace: true })}
-      rodape={{ texto: t.loginRodape, linkTexto: t.criarConta, para: '/registro' }}
+      // Quem não tem conta joga primeiro: a demo termina no cadastro.
+      rodape={{ texto: t.loginRodape, linkTexto: t.jogarAgora, para: '/demo' }}
     />
   )
 }

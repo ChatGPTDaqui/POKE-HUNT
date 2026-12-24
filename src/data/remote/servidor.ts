@@ -14,6 +14,7 @@
 // ainda nao foi decidida (ver CLAUDE.md, Fase D). Apontar a variavel pro
 // servico e literalmente o unico passo que falta.
 import { supabase } from '@/lib/supabase'
+import { demoAtiva } from '@/lib/modoDemo'
 import { mensagemDeFalhaDeRede } from '@/lib/erroDeRede'
 import type { OfflineSimSummary } from '@/engine/systems/offlineSimSystem'
 import type { PokeInstance } from '@/data/pokes'
@@ -43,9 +44,9 @@ export function urlDoServidor(caminho: string, base = BASE, regiao = REGIAO_DO_B
   return `${url}${url.includes('?') ? '&' : '?'}forceFunctionRegion=${encodeURIComponent(regiao)}`
 }
 
-/** Se o jogo esta rodando sob autoridade do servidor. */
+/** Se o jogo esta rodando sob autoridade do servidor. Na demo do visitante, nunca. */
 export function servidorAtivo(): boolean {
-  return BASE.length > 0
+  return BASE.length > 0 && !demoAtiva()
 }
 
 export class ErroServidor extends Error {

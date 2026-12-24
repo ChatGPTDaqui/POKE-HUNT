@@ -1,7 +1,7 @@
 ---
 import WikiLayout from '../../components/wiki/WikiLayout.astro'
 import Tipo from '../../components/wiki/Tipo.astro'
-import { PROGRESSO, CUSTOS_ESPECIALIDADE, MUNDO, COMBATE, fmt } from '../../wiki/dados'
+import { PROGRESSO, CUSTOS_ESPECIALIDADE, IMPULSO, MUNDO, COMBATE, fmt } from '../../wiki/dados'
 
 const tipos = PROGRESSO.tiposEspecialidade
 
@@ -27,6 +27,7 @@ const { lang = 'pt' } = Astro.props
     <ul class="rules">
       <li>O POKE em campo ganha EXP por abate e sobe sozinho. A <b>Equipe</b> tem até <b>{MUNDO.equipe}</b> POKEs; só um fica em campo e ganha a EXP.</li>
       <li>Selvagem de nível mais baixo rende a EXP cheia; de nível mais alto, rende um bônus.</li>
+      <li><b>Impulso de Novato</b>: treinador novo ganha até {IMPULSO.vezes}× a EXP normal, para o POKE e para o Treinador. O impulso diminui conforme o Treinador sobe e acaba depois do Lv {IMPULSO.fim}. Não vale no baú de farm offline.</li>
       <li>A curva do POKE é mais lenta que a do Treinador. Um nível pode não mover atributo nenhum: não é bug.</li>
       <li>Até <b>{COMBATE.golpesAtivos}</b> golpes ativos por POKE. Trocar quais estão ativos só fora de uma caçada.</li>
     </ul>

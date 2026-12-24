@@ -1,12 +1,12 @@
 // O botão que o Primeiro Passo atual pede pulsa até o jogador tocar nele.
 //
 // Mostrar em vez de explicar: o passo "Coloque um 2º POKE na Equipe" acende o
-// botão Equipe, o de missão acende Tasks. Some no primeiro toque (por passo, por
+// botão Equipe, o de Especialidade acende Especialidades. Some no primeiro toque (por passo, por
 // aparelho) — depois disso o jogador já sabe onde fica, e um anel piscando para
 // sempre vira ruído que ele aprende a ignorar.
 import { useMemo } from 'react'
 import { create } from 'zustand'
-import { situacaoDosPassos, type DestinoDoPasso } from '@/data/primeirosPassos'
+import { passoAtual, precisaIr, type DestinoDoPasso } from '@/data/primeirosPassos'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { usePassosStore } from '@/stores/passosStore'
 import { useWorldStore } from '@/stores/worldStore'
@@ -37,13 +37,13 @@ function usePassoQueApontaPara(destino: DestinoDoPasso): string | null {
   const carregado = usePassosStore(s => s.carregado)
   const reivindicados = usePassosStore(s => s.reivindicados)
   const vistas = useSetasVistas(s => s.vistas)
-  const emCampo = useWorldStore(s => s.mapDef != null)
+  const mapa = useWorldStore(s => s.mapDef?.id ?? null)
   const id = useGameStateStore(s => {
     if (!carregado) return null
-    const { atual, pronto } = situacaoDosPassos(s, reivindicados)
+    const { atual, pronto } = passoAtual(s, reivindicados)
     if (!atual || pronto || atual.destino !== destino) return null
-    // Passo que se cumpre caçando (o 1º) não aponta pra Hunt de quem já caça.
-    return emCampo && atual.dicaEmCampo ? null : atual.id
+    // Objetivo que se cumpre em qualquer caçada não aponta pra Hunt de quem já caça.
+    return precisaIr(atual, mapa) ? atual.id : null
   })
   return id && !vistas.has(id) ? id : null
 }

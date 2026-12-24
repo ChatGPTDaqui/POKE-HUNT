@@ -192,6 +192,17 @@
   box-shadow: 0 0 0 3px var(--ink), inset 0 3px 0 0 var(--paper-2);
 }
 .entrada input:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; box-shadow: 0 0 0 3px var(--ink); }
+/* Senha com o botão de mostrar/ocultar dentro da caixa. */
+.entrada-senha { position: relative; }
+.entrada .entrada-senha input { padding-right: 52px; }
+.journey-entry .entrada-ver-senha {
+  position: absolute; inset: 0 0 0 auto;
+  display: grid; place-items: center; width: 48px; padding: 0;
+  background: none; color: var(--ink-soft); font-size: 1.3rem;
+  cursor: var(--cursor-clicavel);
+}
+.entrada-ver-senha:hover { color: var(--ink); }
+.entrada-ver-senha:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
 .entrada [role='alert'] {
   border: 0; border-radius: 0;
   background: #fbe0d6; color: var(--ember-deep);
@@ -226,6 +237,8 @@
 
 /* ---------- Início ---------- */
 .entrada-botoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.entrada-conta { margin: 12px 0 0; font-size: .92rem; line-height: 1.45; color: var(--ink-soft); }
+.journey-entry .entrada-conta a { display: inline; min-height: 0; text-decoration: underline; text-underline-offset: 4px; }
 .entrada-fatos {
   display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 14px 0 0; padding: 0; list-style: none;
   font-family: var(--font-pixel); font-size: .95rem; color: var(--grass-deep);
@@ -271,7 +284,8 @@
     12px 12px 0 0 rgb(0 0 0 / .45);
 }
 :root[data-ui-theme='dark'] .entrada .entrada-moldura :is(h1, label) { color: var(--paper); }
-:root[data-ui-theme='dark'] .entrada .entrada-moldura :is(.text-muted-foreground, .entrada-texto, .entrada-destaques span, .entrada-aviso) { color: #d9d2bf; }
+:root[data-ui-theme='dark'] .entrada .entrada-ver-senha { color: #d9d2bf; }
+:root[data-ui-theme='dark'] .entrada .entrada-moldura :is(.text-muted-foreground, .entrada-texto, .entrada-conta, .entrada-destaques span, .entrada-aviso) { color: #d9d2bf; }
 :root[data-ui-theme='dark'] .entrada .entrada-chamada { color: var(--gold); }
 :root[data-ui-theme='dark'] .entrada .entrada-fatos { color: #9fd38f; }
 :root[data-ui-theme='dark'] .entrada .entrada-destaques { border-color: #3a4350; }

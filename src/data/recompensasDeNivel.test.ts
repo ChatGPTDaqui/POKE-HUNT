@@ -52,6 +52,12 @@ describe('recompensas por nível de treinador', () => {
     expect(situacaoDosMarcos(1000, new Set()).proximo).toBeNull()
   })
 
+  it('a soma leva os diamantes do Diário, e não inventa quando não há', () => {
+    const premio = { ouro: 10, itens: [], diamantes: 2 }
+    expect(somaDasRecompensas([{ recompensa: premio }, { recompensa: premio }])).toEqual({ ouro: 20, itens: [], diamantes: 4 })
+    expect(somaDasRecompensas([])).toEqual({ ouro: 0, itens: [] })
+  })
+
   it('a soma junta ouro e itens iguais', () => {
     const s = somaDasRecompensas(situacaoDosMarcos(25, new Set()).pendentes)
     expect(s.ouro).toBe(625 + 1500 + 2625 + 4000 + 5625)

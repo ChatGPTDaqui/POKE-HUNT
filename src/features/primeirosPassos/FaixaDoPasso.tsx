@@ -1,72 +1,83 @@
-// O Primeiro Passo atual, numa linha, logo acima da doca.
+// O objetivo da Jornada do Novato, em três linhas curtas, logo acima da doca.
 //
 // FTUE (05/12/2026). O cartão completo mora na aba Objetivos da janela Missões
 // desde a 8.32, e no campo não sobrava nada dizendo o que fazer: o passo ficava
 // atrás da bandeira, numa segunda aba. Nos dados de dezembro, um novato fez 22
-// abates na Rota 46 e saiu sem saber que o Passo 1 estava pronto para coletar.
+// abates na Rota 46 e saiu sem saber que o prêmio estava pronto para coletar.
 //
-// Esta faixa mostra o passo, a barra e, quando enche, o botão Coletar ali
-// mesmo. Some quando a cadeia acaba e quando um painel de gestão está aberto.
-import { useEffect, useState } from 'react'
+// 24/12/2026: capítulo, objetivo, barra e prêmio à vista, com Coletar (um pronto
+// sempre passa na frente do atual) ou "Ir". Tocar no texto abre a dica; na Rota 46
+// ela já vem aberta quando a hora é de sair dela, que era onde o novato encalhava.
+//
+// Some quando a jornada acaba e quando um painel de gestão está aberto.
+import { useState } from 'react'
 import { Gift } from '@phosphor-icons/react'
-import { PRIMEIROS_PASSOS } from '@/data/primeirosPassos'
-import { usePassosStore } from '@/stores/passosStore'
-import { useWorldStore } from '@/stores/worldStore'
+import { dicaDoPasso, HUNT_ROTA_46, precisaIr } from '@/data/primeirosPassos'
 import { Meter } from '@/components/game/controls'
 import { cn } from '@/lib/utils'
-import { servidorAtivo } from '@/data/remote/servidor'
-import { abrirDestino, coletar, textoDaRecompensa, useSituacao } from './CartaoDoPasso'
+import {
+  BotaoColetar, BotaoIr, rotuloDoCapitulo, textoDaRecompensa, useCarregarPassos, useMapaAtual, useSituacao,
+} from './CartaoDoPasso'
+import { SeloDoImpulso } from './SeloDoImpulso'
 
 export function FaixaDoPasso() {
-  const carregado = usePassosStore((s) => s.carregado)
-  const { atual, indice, progresso, pronto } = useSituacao()
-  const emCampo = useWorldStore((s) => s.mapDef != null)
-  const [coletando, setColetando] = useState(false)
-  // Antes só o cartão da aba Objetivos carregava o que já foi coletado. Sem isto
-  // a faixa esperaria o jogador abrir Missões para aparecer.
-  useEffect(() => {
-    if (carregado) return
-    if (servidorAtivo()) void usePassosStore.getState().carregar()
-    else usePassosStore.setState({ carregado: true })
-  }, [carregado])
-  if (!carregado || !atual) return null
+  const carregado = useCarregarPassos()
+  const { destaque, prontos } = useSituacao()
+  const mapa = useMapaAtual()
+  // A escolha do jogador vale para AQUELE objetivo; o seguinte volta ao padrão.
+  const [dicaDe, setDicaDe] = useState<{ id: string; aberta: boolean } | null>(null)
+  if (!carregado || !destaque) return null
 
-  const dica = (emCampo && atual.dicaEmCampo) || atual.dica
+  const { passo, progresso, pronto, posicao, total } = destaque
+  const horaDeSair = mapa === HUNT_ROTA_46 && !!passo.dicaNaRota46
+  const dicaAberta = !pronto && (dicaDe?.id === passo.id ? dicaDe.aberta : horaDeSair)
+  const dica = dicaDoPasso(passo, mapa)
+  const premio = textoDaRecompensa(passo.recompensa)
   return (
     <div
       data-faixa-do-passo
       className={cn(
         // Compacta, encostada à esquerda (pedido de 11/12/2026): no meio da tela
-        // ela cobria o campo. A dica e a recompensa vão para o title.
-        'pointer-events-auto flex max-w-[19em] items-center gap-[.4em] self-start rounded-[.55em] border bg-menu-card/90 px-[.5em] py-[.22em] text-[.7em]',
+        // ela cobria o campo.
+        'pointer-events-auto flex max-w-[23em] items-center gap-[.4em] self-start rounded-[.55em] border bg-menu-card/90 px-[.5em] py-[.22em] text-[.7em]',
         pronto ? 'border-ok/70' : 'border-menu-line',
       )}
     >
-      <button
-        type="button"
-        onClick={() => abrirDestino(atual)}
-        title={pronto ? textoDaRecompensa(atual.recompensa) : dica}
-        className="min-w-0 flex-1 text-left"
-        aria-label={`Passo ${indice + 1} de ${PRIMEIROS_PASSOS.length}: ${atual.titulo}, ${progresso} de ${atual.alvo}. ${pronto ? 'Pronto para coletar.' : dica}`}
-      >
-        <div className="flex items-baseline gap-[.4em]">
-          <span className="shrink-0 font-bold text-menu-brand">Passo {indice + 1}</span>
-          <span className="truncate font-medium text-menu-ink">{atual.titulo}</span>
-          {pronto && <Gift weight="fill" className="shrink-0 self-center text-warn" aria-hidden />}
-          <span className="ml-auto shrink-0 tabular-nums text-menu-ink">{progresso}/{atual.alvo}</span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-[.4em]">
+          <span className="font-bold text-menu-brand">{rotuloDoCapitulo(passo.capitulo, posicao, total)}</span>
+          <SeloDoImpulso curto className="text-[.85em]" />
         </div>
-        <Meter pct={progresso / atual.alvo * 100} height=".18em" color={pronto ? 'var(--color-ok)' : 'var(--color-primary)'} className="mt-[.15em]" />
-      </button>
-      {pronto && (
         <button
           type="button"
-          disabled={coletando}
-          onClick={async () => { setColetando(true); try { await coletar(atual) } finally { setColetando(false) } }}
-          className="jogo-botao shrink-0 rounded-[.5em] bg-ok px-[.6em] py-[.25em] font-bold text-n950 disabled:opacity-60"
+          onClick={() => setDicaDe({ id: passo.id, aberta: !dicaAberta })}
+          aria-expanded={dicaAberta}
+          className="block w-full text-left"
+          aria-label={pronto
+            ? `Objetivo pronto: ${passo.titulo}. Prêmio: ${premio}.`
+            : `Objetivo: ${passo.titulo}, ${progresso} de ${passo.alvo}. ${dica}`}
         >
-          {coletando ? '...' : 'Coletar'}
+          <span className="flex items-baseline gap-[.4em]">
+            <span className="line-clamp-2 font-medium text-menu-ink">{passo.titulo}</span>
+            <span className="ml-auto shrink-0 tabular-nums text-menu-ink">{progresso}/{passo.alvo}</span>
+          </span>
+          <Meter pct={progresso / passo.alvo * 100} height=".18em" color={pronto ? 'var(--color-ok)' : 'var(--color-primary)'} className="my-[.15em]" />
+          <span className="flex items-center gap-[.3em] text-[.92em] text-menu-muted">
+            <Gift weight="fill" className="shrink-0 text-warn" aria-hidden />
+            <span className="truncate">{premio}</span>
+          </span>
+          {dicaAberta && <span className="mt-[.15em] block text-[.92em] text-menu-ink">{dica}</span>}
         </button>
-      )}
+      </div>
+      {pronto
+        ? (
+          <div className="flex shrink-0 flex-col items-center">
+            <BotaoColetar passos={[passo]} className="px-[.6em] py-[.35em]" />
+            {/* Quantos esperam atrás deste: some coletando, ou de uma vez na aba Objetivos. */}
+            {prontos.length > 1 && <span className="font-bold tabular-nums text-menu-ink">{`+${prontos.length - 1}`}</span>}
+          </div>
+        )
+        : precisaIr(passo, mapa) && <BotaoIr passo={passo} className="px-[.5em] py-[.35em]" />}
     </div>
   )
 }

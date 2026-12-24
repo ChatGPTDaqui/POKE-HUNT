@@ -2,7 +2,7 @@ import { LockSimple } from '@phosphor-icons/react'
 import { textoDoRequisito } from '@/data/desbloqueios'
 
 /**
- * Cadeado no canto de um botão de menu, com o passo que libera ("Passo 6").
+ * Cadeado no canto de um botão de menu, com o capítulo da Jornada que libera ("Cap. 3").
  * O botão continua visível e tocável: o toque explica o requisito.
  */
 export function MarcaDeCadeado({ passoId }: { passoId: string }) {

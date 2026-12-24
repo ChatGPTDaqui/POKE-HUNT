@@ -194,15 +194,18 @@ export function GameCheck({
 
 /** Toggle deslizante do painel Auto. */
 export function GameSwitch({
-  checked, onChange, label,
+  checked, onChange, label, alvo,
 }: {
   checked: boolean
   onChange: (checked: boolean) => void
   label: string
+  /** Nome do alvo pro tutorial apontar (`data-alvo`). */
+  alvo?: string
 }) {
   return (
     <button
       type="button"
+      data-alvo={alvo}
       role="switch"
       aria-checked={checked}
       aria-label={label}

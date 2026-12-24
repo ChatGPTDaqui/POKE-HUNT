@@ -2,13 +2,13 @@
 //
 // Com marco pendente: o que há para coletar e um "Coletar tudo" (o veterano
 // que chega com dezenas de marcos coleta numa chamada só). Sem pendente e com
-// os Primeiros Passos concluídos: o próximo marco e a barra até ele — a meta de
+// a Jornada do Novato concluída: o próximo marco e a barra até ele — a meta de
 // longo prazo que sobra quando a cadeia acaba. Durante a cadeia, sem pendente,
 // não aparece: um objetivo por vez.
 import { useMemo, useState } from 'react'
 import { Gift } from '@phosphor-icons/react'
 import { MARCOS_DE_TREINADOR, situacaoDosMarcos, somaDasRecompensas, type MarcoDeTreinador } from '@/data/recompensasDeNivel'
-import { PRIMEIROS_PASSOS } from '@/data/primeirosPassos'
+import { jornadaConcluida } from '@/data/primeirosPassos'
 import { trainerExpProgress } from '@/engine/systems/progressionSystem'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { usePassosStore } from '@/stores/passosStore'
@@ -45,7 +45,7 @@ export function usePendentesDeTreinador(): MarcoDeTreinador[] {
 export function FaixaDoTreinador({ modo = 'tudo' }: { modo?: 'tudo' | 'so-pronto' | 'nada' }) {
   const carregado = usePassosStore(s => s.carregado)
   const coletados = usePassosStore(s => s.niveisColetados)
-  const passosFeitos = usePassosStore(s => s.reivindicados.size >= PRIMEIROS_PASSOS.length)
+  const passosFeitos = usePassosStore(s => jornadaConcluida(s.reivindicados))
   const trainer = useGameStateStore(s => s.trainer)
   const { pendentes, proximo } = useMemo(() => situacaoDosMarcos(trainer.level, coletados), [trainer.level, coletados])
   const [coletando, setColetando] = useState(false)

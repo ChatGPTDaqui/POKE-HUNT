@@ -27,6 +27,10 @@ import { PerfilTreinador } from '@/features/perfil/PerfilTreinador'
 import { PerfilPublico } from '@/features/perfil/PerfilPublico'
 import { TutorialModal } from '@/features/tutorial/TutorialModal'
 import { BannerDeAvisos } from '@/features/avisos/BannerDeAvisos'
+import { BoasVindasDaDemo } from '@/features/demo/BoasVindasDaDemo'
+import { esquecerBoasVindas, veioDaDemo } from '@/features/demo/boasVindas'
+import { useTutorialStore } from '@/stores/tutorialStore'
+import { useState } from 'react'
 import { useUiStore } from '@/stores/uiStore'
 import { useHasStarter } from '@/stores/gameStateStore'
 import { useOfflineFarmOnBoot } from '../hooks/useOfflineFarmOnBoot'
@@ -47,13 +51,17 @@ export function JogoCarregado() {
   const coarse = useUiStore((s) => s.coarsePointer)
   const tecladoPx = useUiStore((s) => s.tecladoPx)
   const { summary, dismiss } = useOfflineFarmOnBoot()
+  // Quem acabou de vir da demo ja aprendeu o que os tutoriais e o banner
+  // explicariam: a primeira visita fica so com a saudacao do Prof. Carvalho.
+  const [daDemo] = useState(veioDaDemo)
+  const [saudando, setSaudando] = useState(daDemo)
   useBackgroundCatchUp()
   useSaidaAoEncerrarSessao()
   useSyncOnUnload()
   useViewportTracking()
   useVoltarFechaPainel()
   useCommitOnLevelUp()
-  useTutorialInicial(hasStarter)
+  useTutorialInicial(hasStarter && !daDemo)
   useAvisoDeEstoqueNoChat()
   // PH-490: aqui, e nao dentro do painel de Automações. Ver a nota do hook — com
   // ele preso ao painel, mudar um toggle de outra tela nunca chegava ao
@@ -156,7 +164,12 @@ export function JogoCarregado() {
       {hasStarter && <BauOfflineCentral />}
       {/* Avisos e últimas atualizações, uma vez por entrada no jogo. Espera o
           relatório do farm offline fechar (`bloqueado`). */}
-      <BannerDeAvisos hasStarter={hasStarter} bloqueado={summary != null} />
+      <BannerDeAvisos hasStarter={hasStarter} bloqueado={summary != null || daDemo} />
+      {saudando && hasStarter && <BoasVindasDaDemo aoTerminar={() => {
+        esquecerBoasVindas()
+        useTutorialStore.getState().marcarOsDaDemoComoVistos()
+        setSaudando(false)
+      }} />}
     </div>
   )
 }

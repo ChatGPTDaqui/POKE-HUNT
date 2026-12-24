@@ -152991,6 +152991,19 @@ function maybeAutoCatch(rng, gameState, defeatedPoke, ehProtetor = false, multip
 	if (!ballId || !gameState.hasItem(ballId, 1)) return null;
 	return attemptCapture(rng, gameState, defeatedPoke, ballId, ehProtetor, multiplicadorDeCaptura);
 }
+//#endregion
+//#region src/data/impulsoDoNovato.ts
+var DEGRAUS = [
+	[10, 8],
+	[20, 6],
+	[25, 3],
+	[30, 2]
+];
+/** Quantas vezes a EXP rende neste nivel de treinador. 1 = sem impulso. */
+function impulsoDoNovato(nivelDoTreinador) {
+	return DEGRAUS.find(([ate]) => nivelDoTreinador <= ate)?.[1] ?? 1;
+}
+DEGRAUS[DEGRAUS.length - 1][0];
 function comForcaDeChefe(poke) {
 	const s = poke.stats;
 	const stats = {
@@ -154108,12 +154121,17 @@ function podeJuntar(a, b) {
 	if (!a) return false;
 	if (a.tipo === "treinador" && b.tipo === "treinador") return true;
 	if (a.tipo === "conquista" && b.tipo === "conquista") return true;
+	if (a.tipo === "capitulo" && b.tipo === "capitulo") return true;
 	return false;
 }
 function juntar(a, b) {
 	if (a.tipo === "conquista" && b.tipo === "conquista") return {
 		tipo: "conquista",
 		ids: [.../* @__PURE__ */ new Set([...a.ids, ...b.ids])]
+	};
+	if (a.tipo === "capitulo" && b.tipo === "capitulo") return {
+		...b,
+		capitulo: Math.max(a.capitulo, b.capitulo)
 	};
 	if (a.tipo === "nivel" && b.tipo === "nivel") {
 		const x = a;
@@ -154167,10 +154185,14 @@ var celebracaoStore = createStore()((set) => ({
 			id: proximoId$2++,
 			celebracao: c
 		}];
-		if (comNova.length > 4) return { fila: [comNova[0], ...comNova.slice(2)] };
+		if (comNova.length > 4) {
+			const cai = comNova.findIndex((c, i) => i > 0 && c.celebracao.tipo !== "capitulo");
+			return { fila: comNova.filter((_, i) => i !== cai) };
+		}
 		return { fila: comNova };
 	}),
 	encerrarAtual: () => set((estado) => ({ fila: estado.fila.slice(1) })),
+	adiarAtual: () => set((estado) => estado.fila.length < 2 ? estado : { fila: [...estado.fila.slice(1), estado.fila[0]] }),
 	limpar: () => set({ fila: [] })
 }));
 //#endregion
@@ -154855,8 +154877,9 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 		};
 	}
 	const efeitoNaMao = efeitoDoItem(player);
-	const expDoTreinador = expRewardForEnemy(enemy.poke, poke.level);
-	const expGain = Math.round(expDoTreinador * (efeitoNaMao?.expDoPoke ?? 1));
+	const expBase = expRewardForEnemy(enemy.poke, poke.level) * (opts.offline ? 1 : impulsoDoNovato(gameState.trainer.level));
+	const expDoTreinador = gameState.trainer.level >= (world.tetoDeNivel?.treinador ?? Infinity) ? 0 : expBase;
+	const expGain = poke.level >= (world.tetoDeNivel?.poke ?? Infinity) ? 0 : Math.round(expBase * (efeitoNaMao?.expDoPoke ?? 1));
 	const nivelDoTreinadorAntes = gameState.trainer.level;
 	const grantResult = grantExp(poke, expGain);
 	player.poke = grantResult.poke;
@@ -154872,7 +154895,7 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 		evento: !opts.offline,
 		trait: traitDoPoke(player.poke)
 	});
-	const captureResult = world.mapDef.noCatch || world.salaSobAutoridade ? null : maybeAutoCatch(world.rng, gameState, enemy.poke, Boolean(enemy.isProtetor), bonusDeCaptura(traitDoAtivo, [SPECIES[enemy.poke.speciesId]?.type ?? null, SPECIES[enemy.poke.speciesId]?.type2 ?? null], (enemy.efeitosTemporarios?.sem_fuga ?? 0) > 0));
+	const captureResult = world.mapDef.noCatch || world.salaSobAutoridade ? null : maybeAutoCatch(world.rng, gameState, enemy.poke, Boolean(enemy.isProtetor), bonusDeCaptura(traitDoAtivo, [SPECIES[enemy.poke.speciesId]?.type ?? null, SPECIES[enemy.poke.speciesId]?.type2 ?? null], (enemy.efeitosTemporarios?.sem_fuga ?? 0) > 0) * (world.capturaFacilitada ?? 1));
 	recordPokedexKill(gameState, enemy.poke.speciesId, Boolean(enemy.poke.isShiny));
 	const ouroDeAutoVenda = captureResult?.success && captureResult.location === "vendido" ? captureResult.vendidoPor : 0;
 	if (!silent) {

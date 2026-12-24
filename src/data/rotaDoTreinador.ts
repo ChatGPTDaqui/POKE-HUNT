@@ -63,8 +63,9 @@ export function rotaDoTreinador(e: EntradaDaRota): Fase[] {
     {
       fase: 'inicio', titulo: 'Início', resumo: 'Aprenda o básico, monte sua equipe e conheça os biomas.',
       marcos: [
-        { id: 'primeiros_passos', titulo: 'Primeiros Passos', atual: e.passosCumpridos, alvo: PRIMEIROS_PASSOS.length, libera: 'Abre os menus com cadeado, um a um.' },
+        { id: 'primeiros_passos', titulo: 'Jornada do Novato', atual: e.passosCumpridos, alvo: PRIMEIROS_PASSOS.length, libera: 'Abre os menus com cadeado, um a um.' },
         { id: 'treinador_pvp', titulo: `Treinador Lv ${NIVEL_DO_TREINADOR_DO_PVP}`, atual: e.nivelDoTreinador, alvo: NIVEL_DO_TREINADOR_DO_PVP, libera: 'Libera o PvP e o Ranking.' },
+        { id: 'primeiro_lord', titulo: 'Seu primeiro Lord', atual: Math.min(1, contar(1)), alvo: 1, libera: 'Libera o Mercado, a Troca e as Especialidades.' },
         { id: 'tres_biomas', titulo: `1º Lord em ${BIOMAS_DO_TREINAMENTO} biomas`, atual: contar(1), alvo: BIOMAS_DO_TREINAMENTO, libera: 'Libera a hunt de Treinamento (Lv 60).' },
       ],
     },

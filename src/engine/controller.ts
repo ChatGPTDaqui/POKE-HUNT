@@ -3,6 +3,7 @@
 // Tudo aqui toca as stores do navegador. O nucleo de simulacao vive em
 // simulation.ts justamente pra poder rodar headless no servidor sem arrastar
 // isto junto — ver a nota de topo de la.
+import { demoAtiva } from '@/lib/modoDemo'
 import { useCenaStore } from '@/stores/cenaStore'
 import { SPECIES, createPokeInstance, type PokeInstance } from '@/data/pokes'
 import { getItem } from '@/data/items'
@@ -61,6 +62,11 @@ export const controller = {
   // ciclo 1, sala 1.
   async enterMap(mapId: string, opcoes?: { silencioso?: boolean; retomando?: boolean }): Promise<boolean> {
     const avisar = !opcoes?.silencioso
+    // A demo ensina numa rota so: as outras pedem nivel que o visitante nao tem.
+    if (demoAtiva() && mapId !== STARTER_HUNT_ID) {
+      if (avisar) useToastStore.getState().pushToast('Na demo, a caçada é na Rota 46. Salve seu progresso para abrir as outras.', 'info', 'world')
+      return false
+    }
     const gameState = useGameStateStore.getState()
     const activePoke = gameState.team[gameState.activeIndex]
     // Slot ativo vazio. Era um `return false` MUDO, e custou uma sessao inteira

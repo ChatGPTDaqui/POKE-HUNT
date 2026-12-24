@@ -3,7 +3,7 @@
 import { useNovidades } from '@/features/novidades/novidades'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { usePassosStore } from '@/stores/passosStore'
-import { situacaoDosPassos } from '@/data/primeirosPassos'
+import { objetivosProntos } from '@/data/primeirosPassos'
 import { progressoDoContrato, type Contrato, type Ovo } from '@/data/ovos'
 import { useMuralStore } from '@/data/remote/muralRpc'
 import { usePremiosProntosDoDiario } from '@/features/primeirosPassos/Diario'
@@ -25,7 +25,7 @@ export function usePendenciasDeMissoes(): PendenciasDeMissoes {
   const diario = usePremiosProntosDoDiario()
   const carregado = usePassosStore((s) => s.carregado)
   const reivindicados = usePassosStore((s) => s.reivindicados)
-  const objetivos = useGameStateStore((s) => (carregado && situacaoDosPassos(s, reivindicados).pronto ? 1 : 0))
+  const objetivos = useGameStateStore((s) => (carregado ? objetivosProntos(s, reivindicados).length : 0))
   return { diario, objetivos }
 }
 
