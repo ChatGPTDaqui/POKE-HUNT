@@ -576,6 +576,49 @@ function agendarProximoFlush(): void {
 }
 
 /**
+ * Hunt nova comeca no piso: a primeira janela e quase sempre produtiva, e herdar
+ * o intervalo esticado da hunt anterior faria o jogador entrar e esperar 90s pelo
+ * primeiro credito.
+ */
+function iniciarRitmoDaSessao(): void {
+  pararFlushPeriodico()
+  agendarProximoFlush()
+  observarQuotaDeSala()
+}
+
+/** Sessao que ja existia e segue aberta (ver `continuarSessaoDeHunt`). */
+export interface SessaoContinuada {
+  ok: true
+  sala: SalaAtiva | null
+  clima?: ClimaTipo | null
+  protetor: RespostaFlush['protetor']
+}
+
+/**
+ * Continua, com UM flush, a sessao que ficou aberta. O caminho antigo (fechar e
+ * abrir outra) custa duas chamadas em fila no boot, e so serve de reserva.
+ *
+ * `null` = nao da pra continuar daqui e nada foi perdido: sessao abandonada (quem
+ * cuida do bau e o fechar), outro flush em voo, ou servidor que nao mandou a sala.
+ */
+export async function continuarSessaoDeHunt(): Promise<
+  { resumo: RespostaFlush['resumo']; sessao: SessaoContinuada | null } | null
+> {
+  try {
+    const r = await servidor.continuarSessao()
+    // Ausente, e nao nula: hunt sem salas (a Rota 46) responde `null`.
+    if (!r.sessaoEncerrada && r.sala === undefined) return null
+    aplicarEstadoDoServidor(r.estado, r.estadoParcial === true, r.resumo)
+    useConquistasStore.getState().receberNovas(r.conquistasNovas)
+    if (r.sessaoEncerrada) return { resumo: r.resumo, sessao: null }
+    iniciarRitmoDaSessao()
+    return { resumo: r.resumo, sessao: { ok: true, sala: r.sala ?? null, clima: r.clima, protetor: r.protetor } }
+  } catch {
+    return null
+  }
+}
+
+/**
  * Abre a sessao e devolve a SALA INICIAL que o servidor decidiu, pra quem
  * constroi o mundo comecar na mesma sala que ele.
  *
@@ -594,13 +637,7 @@ export async function abrirSessaoDeHunt(
     // as duas metades da mesma condicao ("o jogador nao pediu isto"). Ver
     // features/game/bootDaSessao.ts.
     const resposta = await servidor.abrirSessao(mapId, pokeUid, opcoes?.retomando ?? false)
-    pararFlushPeriodico()
-    // Hunt nova comeca no piso: a primeira janela e quase sempre produtiva, e
-    // herdar o intervalo esticado da hunt anterior faria o jogador entrar e
-    // esperar 90s pelo primeiro credito.
-    intervaloAtual = INTERVALO_FLUSH_MS
-    agendarProximoFlush()
-    observarQuotaDeSala()
+    iniciarRitmoDaSessao()
     return { ok: true, sala: resposta.sala ?? null, clima: resposta.clima ?? null }
   } catch (erro) {
     // Sempre avisa QUANDO A ENTRADA NASCEU DE UM CLIQUE: recusa do servidor
