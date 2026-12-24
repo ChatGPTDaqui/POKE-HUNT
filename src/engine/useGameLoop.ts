@@ -64,14 +64,17 @@ export function useGameLoop(active: boolean, onLiveTick?: () => void): void {
       } else {
         restoDaArenaRef.current = 0
       }
-      while (delta > 0) {
-        const step = Math.min(STEP, delta)
-        const gameState = useGameStateStore.getState()
+      // Uma publicacao por disparo, e nao por passo: quase todo disparo tem dois
+      // passos (o inteiro e a sobra), e publicar custa mais que simular.
+      if (delta > 0) {
         useWorldStore.getState().update((draft) => {
-          stepWorld(draft, step, gameState, { silent: false })
+          while (delta > 0) {
+            const step = Math.min(STEP, delta)
+            stepWorld(draft, step, useGameStateStore.getState(), { silent: false })
+            delta -= step
+            simulated += step
+          }
         })
-        delta -= step
-        simulated += step
       }
       // PH-428: o motor pediu pra avancar de estagio (o toggle do jogador esta
       // ligado e a ultima sala caiu). Quem EXECUTA e aqui, e nao o motor:

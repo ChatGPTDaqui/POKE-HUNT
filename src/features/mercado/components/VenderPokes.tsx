@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Coin, Diamond, Gavel, HandCoins, PawPrint, Tag } from '@phosphor-icons/react'
 import * as mercadoRpc from '@/data/remote/mercadoRpc'
 import { SPECIES, averageIvPercent } from '@/data/pokes'
@@ -6,6 +6,7 @@ import { rarityOf } from '@/data/rarity'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { EstadoVazio, GameButton } from '@/components/game/controls'
 import { GradeDeInventario } from '@/components/game/GradeDeInventario'
+import { RevelacaoIncremental, useRevelacaoIncremental } from '@/components/game/Paginacao'
 import { PokeSwatch } from '@/components/shared/PokeSwatch'
 import { useAcaoMercado } from '../hooks/useAcaoMercado'
 import { useTaxaDoMercado, taxaDeVenda } from '../useTaxaDoMercado'
@@ -56,8 +57,10 @@ export function VenderPokes() {
 
   // POKE travado nao aparece: a trava existe justamente pra ele nao sair da
   // mochila por engano, e anunciar e sair da mochila.
-  const elegiveis = bagPokes.filter((p) => !p.locked && SPECIES[p.speciesId])
-  const visiveis = filtrarPokes(elegiveis, filtro)
+  const elegiveis = useMemo(() => bagPokes.filter((p) => !p.locked && SPECIES[p.speciesId]), [bagPokes])
+  const visiveis = useMemo(() => filtrarPokes(elegiveis, filtro), [elegiveis, filtro])
+  // Com 500 POKEs, desenhar a grade inteira custava ~100 ms por toque no PC.
+  const revelacao = useRevelacaoIncremental(visiveis, filtro, 48)
   // O selecionado sai dos VISÍVEIS: manter escolhido um POKE que o filtro
   // escondeu deixaria a tela anunciando um e mostrando outro.
   const escolhido = visiveis.find((p) => p.uid === uid) ?? visiveis[0]
@@ -111,11 +114,14 @@ export function VenderPokes() {
           // a lista vazia sozinha não distingue as duas.
           <p className="py-[.4em] text-[.8em] text-menu-muted">Nenhum POKE casa com o filtro.</p>
         ) : (
+        <>
         <GradeDeInventario
+          ref={revelacao.containerRef}
+          onScroll={revelacao.aoRolar}
           rotuloDoGrupo="POKE para anunciar"
           selecionado={escolhido?.uid ?? null}
           onSelecionar={setUid}
-          slots={visiveis.map((p) => ({
+          slots={revelacao.mostrados.map((p) => ({
             id: p.uid,
             rotulo: `${p.isShiny ? '✨ ' : ''}${SPECIES[p.speciesId].name} Lv${p.level} · ${rarityOf(p).label} · IV ${averageIvPercent(p.ivs).toFixed(0)}%`,
             conteudo: (
@@ -127,6 +133,8 @@ export function VenderPokes() {
             ),
           }))}
         />
+        <RevelacaoIncremental estado={revelacao} rotulo="POKEs" />
+        </>
         )}
         {escolhido && (
           <span className="mc-escolhido">

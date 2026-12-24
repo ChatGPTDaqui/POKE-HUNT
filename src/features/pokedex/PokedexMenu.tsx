@@ -37,6 +37,7 @@ import { TypeChip } from '@/components/shared/TypeChip'
 import { Explicacao, Palavra } from '@/components/shared/Explicacao'
 import { TypeWeaknessSection } from '@/components/shared/TypeWeaknessSection'
 import { GameButton, GameInput, PilulasDeFiltro, SegmentedTabs, StickyHeader } from '@/components/game/controls'
+import { useRevelacaoIncremental } from '@/components/game/Paginacao'
 import { focusHunt } from '@/features/hunt/HuntMenu'
 import { salasEspeciaisDaEspecie } from '@/data/atlasDosBiomas'
 
@@ -419,6 +420,7 @@ export function PokedexMenu() {
     })()
     return term ? doEscopo.filter((s) => s.name.toLowerCase().includes(term)) : doEscopo
   }, [allSpecies, search, escopoAtivo, mapaAtual, regiaoAtual])
+  const revelacao = useRevelacaoIncremental(visible, visible, 48)
   // A ficha mostra a especie escolhida mesmo que ela nao esteja na lista (as
   // setas saem do filtro de proposito, ver `navegar`). Digitar na busca e o que
   // reconcilia: ver `aoDigitarBusca`.
@@ -478,8 +480,8 @@ export function PokedexMenu() {
       {visible.length === 0 && <p className="text-menu-muted">Nenhum Pokémon encontrado.</p>}
 
       <div className="journey-dex-workspace">
-      <div className="journey-dex-grid" role="group" aria-label="Espécies da Pokédex">
-      {visible.map((species) => {
+      <div className="journey-dex-grid" role="group" aria-label="Espécies da Pokédex" ref={revelacao.containerRef} onScroll={revelacao.aoRolar}>
+      {revelacao.mostrados.map((species) => {
         const kills = killCountFrom(pokedexKills, species.id, shinyView)
         const expanded = selected?.id === species.id
 
