@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ErroServidor, detalheDeErro } from '@/data/remote/servidor'
+import { CHAVE_PENDENCIAS } from '@/hooks/usePendencias'
 import { toast } from '../utils'
 
 /** Toda mutacao do Mercado segue o mesmo ciclo: manda intencao, sobrescreve o
@@ -13,6 +14,7 @@ export function useAcaoMercado<T>(fn: (arg: T) => Promise<{ mensagem?: string }>
     onSuccess: (r) => {
       if (r.mensagem) toast(r.mensagem)
       void qc.invalidateQueries({ queryKey: ['mercado'] })
+      void qc.invalidateQueries({ queryKey: CHAVE_PENDENCIAS })
     },
     onError: (erro) => {
       toast(

@@ -14,6 +14,17 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. As anteriores a 9.51 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.58',
+    date: '2026-12-24',
+    title: 'Jogo mais leve e entrada mais rápida',
+    highlights: [
+      'O jogo baixa bem menos coisa para abrir: os menus e as artes chegam em segundo plano, depois que você já está jogando.',
+      'Ao recarregar a página no meio de uma caçada, você volta para ela com menos espera.',
+      'As caçadas pedem menos do processador, e as listas grandes de POKEs, como a venda no Mercado e a Pokédex, abrem aos poucos em vez de travar.',
+      'Depois de uma atualização, seu navegador baixa só o que mudou.',
+    ],
+  },
+  {
     version: '9.57',
     date: '2026-12-24',
     title: 'Jogue agora, sem cadastro',

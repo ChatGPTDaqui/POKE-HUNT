@@ -65,6 +65,28 @@ export function comSnapshotViaRest<T extends Record<string, any>>(m: T): T {
     chamarRpc: vi.fn(async (cfg: unknown, nome: string, args: never) => {
       if (nome === 'ler_snapshot_do_flush') return emularSnapshotViaRest(cfg, args, m.selecionar, m.selecionarTudo)
       if (nome === 'gravar_estado_completo') return emularGravacaoViaRest(cfg, args, m, rpcOriginal)
+      if (nome === 'abrir_janela_do_flush') {
+        // O claim vira o PATCH condicional de antes; `[]` e a corrida perdida.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const a = args as any
+        const linhas = await m.atualizarRetornando(
+          cfg,
+          `game_sessions?id=eq.${a.p_session_id}&closed_at=is.null&last_flush_at=eq.${encodeURIComponent(a.p_ancora_lida)}`,
+          { last_flush_at: a.p_nova_ancora, flushing_since: a.p_marca },
+        )
+        if (!linhas?.length) return null
+        return emularSnapshotViaRest(cfg, { ...a, p_com_missoes: false, p_reivindicar: true }, m.selecionar, m.selecionarTudo)
+      }
+      if (nome === 'gravar_e_fechar_janela') {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const { p_sessao, p_abates_ovos, p_contadores, p_hall, ...gravacao } = args as any
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const r: any = await emularGravacaoViaRest(cfg, gravacao, m, rpcOriginal)
+        if (!r?.ok) return r
+        if (p_hall) await m.inserir?.(cfg, 'hall_da_fama', { user_id: gravacao.p_user, conquista: p_hall }, { upsert: 'user_id,conquista' })
+        const novas = await rpcOriginal(cfg, 'fechar_janela_do_flush', { p_user: gravacao.p_user, p_sessao, p_abates_ovos, p_contadores })
+        return { ...r, novas: Array.isArray(novas) ? novas : [] }
+      }
       return rpcOriginal(cfg, nome, args)
     }),
   }

@@ -10,6 +10,7 @@ import { faceIconUrl, itemIconUrl } from '@/data/sprites'
 import { GameButton, EstadoVazio } from '@/components/game/controls'
 import { useUiStore } from '@/stores/uiStore'
 import { RaridadeDoItem } from '@/components/shared/RaridadeDoItem'
+import { INTERVALO_PENDENCIAS_MS } from '@/hooks/usePendencias'
 import { useAcaoMercado } from '../hooks/useAcaoMercado'
 import { useTaxaDoMercado, taxaDeVenda } from '../useTaxaDoMercado'
 import { anuncioParaConversa, fmt, STALE_MS } from '../utils'
@@ -23,6 +24,8 @@ export function Ativos() {
     queryKey: ['mercado', 'meus'],
     queryFn: () => mercadoRpc.mercadoMeus(),
     staleTime: STALE_MS,
+    // Lance recebido nao tem Realtime.
+    refetchInterval: INTERVALO_PENDENCIAS_MS,
   })
   const cancelarOrdem = useAcaoMercado((id: string) => mercadoRpc.cancelarOrdem(id))
   const cancelarAnuncio = useAcaoMercado((id: string) => mercadoRpc.cancelarAnuncio(id))

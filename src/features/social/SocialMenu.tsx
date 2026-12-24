@@ -24,6 +24,7 @@ import {
 } from '@/data/remote/servidor'
 import * as socialRpc from '@/data/remote/socialRealtime'
 import { supabase } from '@/lib/supabase'
+import { INTERVALO_PENDENCIAS_MS, recarregarSocial, recarregarSocialEmLote } from '@/hooks/usePendencias'
 import { useToastStore, type ToastErroDetalhe } from '@/stores/toastStore'
 import { useDeviceMode, useUiStore } from '@/stores/uiStore'
 import { Carregando, EstadoVazio, GameButton, GameInput, SegmentedTabs } from '@/components/game/controls'
@@ -98,9 +99,13 @@ export function SocialMenu() {
     queryKey: ['social'],
     queryFn: () => socialRpc.social(),
     staleTime: STALE_MS,
+    // Rede de seguranca do Realtime enquanto a tela esta aberta.
+    refetchInterval: INTERVALO_PENDENCIAS_MS,
   })
 
-  const recarregar = useCallback(() => { void qc.invalidateQueries({ queryKey: ['social'] }) }, [qc])
+  const recarregar = useCallback(() => recarregarSocial(qc), [qc])
+  // Ler um fio ja volta como aviso do Realtime: os dois caem na mesma recarga.
+  const recarregarEmLote = useCallback(() => recarregarSocialEmLote(qc), [qc])
 
   useEffect(() => {
     let cancelado = false
@@ -118,8 +123,8 @@ export function SocialMenu() {
   //
   // Desde PH-81 cada assinante leva um sufixo de canal proprio, entao duas
   // assinaturas ate SERIAM possiveis (o fio aberto tem a dele). O ponto aqui e
-  // outro: nao PRECISA. Este componente compartilha a `queryKey` ['social']
-  // com o contador, entao a invalidacao que o Realtime dispara la ja atualiza a
+  // outro: nao PRECISA. O aviso do Realtime invalida ['social'] junto com o
+  // contador (`recarregarSocial`), entao ele ja atualiza a
   // tela aberta aqui — um socket a menos por aba.
 
   const adicionar = useMutation({
@@ -379,7 +384,7 @@ export function SocialMenu() {
       key={`${contatoAtual.userId}:${contatoAtual.anuncio?.id ?? ''}`}
       contato={contatoAtual}
       meuId={meuId}
-      aoMarcarLidas={recarregar}
+      aoMarcarLidas={recarregarEmLote}
       anuncio={contatoAtual.anuncio}
       acoes={(
         <>

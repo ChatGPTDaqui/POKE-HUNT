@@ -18,8 +18,12 @@ vi.mock('./db.js', async (importOriginal) => {
         sala_chave: 'grass', sala_indice: 2, sala_abates: 27, ciclos: 1,
       }]
     }),
-    atualizarRetornando: vi.fn(async () => { idas.push('claim'); throw new Seguiu() }),
-    chamarRpc: vi.fn(async () => null),
+    atualizar: vi.fn(async () => {}),
+    chamarRpc: vi.fn(async (_c: unknown, nome: string) => {
+      if (nome !== 'abrir_janela_do_flush') return null
+      idas.push('claim')
+      throw new Seguiu()
+    }),
   }
 })
 

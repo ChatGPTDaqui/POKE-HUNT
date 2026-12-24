@@ -3650,6 +3650,18 @@ export type Database = {
         Returns: number
       }
       abrir_dia: { Args: Record<PropertyKey, never>; Returns: Json }
+      abrir_janela_do_flush: {
+        Args: {
+          p_ancora_lida: string
+          p_com_bag: boolean
+          p_com_dex: boolean
+          p_marca: string
+          p_nova_ancora: string
+          p_session_id: string
+          p_user: string
+        }
+        Returns: Json
+      }
       abrir_pvp: {
         Args: { p_convidado_id: string; p_poke: Json; p_pokemon_id: string }
         Returns: {
@@ -4139,6 +4151,19 @@ export type Database = {
       }
       fechar_sessoes_inativas: { Args: { p_limite?: string }; Returns: number }
       ginasios_estado: { Args: Record<PropertyKey, never>; Returns: Json }
+      gravar_e_fechar_janela: {
+        Args: {
+          p_abates_ovos: number
+          p_contadores: Json
+          p_hall?: string
+          p_ops: Json
+          p_patch: Json
+          p_sessao: Json
+          p_updated_at_esperado: string
+          p_user: string
+        }
+        Returns: Json
+      }
       gravar_estado_completo: {
         Args: {
           p_ops: Json
@@ -4237,6 +4262,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      minhas_pendencias: { Args: Record<PropertyKey, never>; Returns: Json }
       mover_ovo: {
         Args: { p_ovo: string; p_para_equipe: boolean }
         Returns: Json
@@ -8347,6 +8373,18 @@ export type Database = {
         Returns: number
       }
       abrir_dia: { Args: Record<PropertyKey, never>; Returns: Json }
+      abrir_janela_do_flush: {
+        Args: {
+          p_ancora_lida: string
+          p_com_bag: boolean
+          p_com_dex: boolean
+          p_marca: string
+          p_nova_ancora: string
+          p_session_id: string
+          p_user: string
+        }
+        Returns: Json
+      }
       abrir_pvp: {
         Args: { p_convidado_id: string; p_poke: Json; p_pokemon_id: string }
         Returns: {
@@ -8836,6 +8874,19 @@ export type Database = {
       }
       fechar_sessoes_inativas: { Args: { p_limite?: string }; Returns: number }
       ginasios_estado: { Args: Record<PropertyKey, never>; Returns: Json }
+      gravar_e_fechar_janela: {
+        Args: {
+          p_abates_ovos: number
+          p_contadores: Json
+          p_hall?: string
+          p_ops: Json
+          p_patch: Json
+          p_sessao: Json
+          p_updated_at_esperado: string
+          p_user: string
+        }
+        Returns: Json
+      }
       gravar_estado_completo: {
         Args: {
           p_ops: Json
@@ -8934,6 +8985,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      minhas_pendencias: { Args: Record<PropertyKey, never>; Returns: Json }
       mover_ovo: {
         Args: { p_ovo: string; p_para_equipe: boolean }
         Returns: Json

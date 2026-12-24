@@ -19,6 +19,8 @@
 // `sequence_*`, e ate PH-241 tambem os 15 `boss_*`, ja migrados pra
 // `sala_protetor`) nao atravessa mais a rede a cada 30s pra ser descartada.
 // 439 B -> 47 B no fio, medido gzipado em producao em 27/08.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import type { Config } from './db.js'
 import type { LinhaSessao } from './progresso.js'
@@ -154,23 +156,31 @@ describe('claim atomico do flush', () => {
     expect(
       PATCHES_MINIMOS.filter((p) => p.caminho.includes('game_sessions')),
       'nenhum PATCH limpou a marca depois do erro',
-    ).toEqual([{ caminho: 'game_sessions?id=eq.sessao-1', patch: { flushing_since: null } }])
+    ).toEqual([{
+      // Filtrado pela propria marca: nunca solta a de outro request.
+      caminho: expect.stringMatching(/^game_sessions\?id=eq\.sessao-1&flushing_since=eq\./),
+      patch: { flushing_since: null },
+    }])
   })
 
-  it('o claim pede SO `id` de volta, e o CAS continua no filtro (PH-219)', () => {
-    // As tres partes do caminho, e cada uma protege uma coisa diferente:
-    //  - `last_flush_at=eq.` e o CAS: sem ele dois flushes creditam a mesma janela;
-    //  - `closed_at=is.null` impede reivindicar sessao ja fechada;
-    //  - `select=id` mantem a representacao no menor tamanho possivel. Sem ele o
-    //    PostgREST devolve a linha inteira, que ninguem le, a cada 30s por jogador.
-    return aplicarFlush(cfg, USER, sessao()).catch(() => {}).then(() => {
-      const caminho = caminhoDoClaim()
-      expect(caminho).toContain(`last_flush_at=eq.${encodeURIComponent(ANCORA)}`)
-      expect(caminho).toContain('closed_at=is.null')
-      expect(
-        caminho,
-        'o claim voltou a trazer a linha inteira de `game_sessions` — ver PH-219',
-      ).toContain('&select=id')
-    })
+  it('o CAS mora no SQL, nos dois schemas, e o claim perdido nao le nada', () => {
+    //  - `last_flush_at = p_ancora_lida` e o CAS: sem ele dois flushes creditam a mesma janela;
+    //  - `closed_at is null` impede reivindicar sessao ja fechada;
+    //  - o `return null` vem ANTES da leitura, que tambem reivindica entregas.
+    for (const [carimbo, schema] of [['20261224200000', 'public'], ['20261224200001', 'dev']]) {
+      const sql = readFileSync(
+        join(__dirname, `../../supabase/migrations/${carimbo}_flush_em_tres_chamadas_${schema}.sql`), 'utf8',
+      )
+      const corpo = sql.slice(sql.indexOf('abrir_janela_do_flush('), sql.indexOf('end $$;'))
+      expect(corpo).toContain('last_flush_at = p_ancora_lida')
+      expect(corpo).toContain('closed_at is null')
+      expect(corpo.indexOf('return null')).toBeGreaterThan(-1)
+      expect(corpo.indexOf('return null')).toBeLessThan(corpo.indexOf('ler_snapshot_do_flush('))
+    }
+  })
+
+  it('o claim manda a ancora lida e recebe o estado na mesma chamada', async () => {
+    await aplicarFlush(cfg, USER, sessao()).catch(() => {})
+    expect(caminhoDoClaim()).toContain(`last_flush_at=eq.${encodeURIComponent(ANCORA)}`)
   })
 })
