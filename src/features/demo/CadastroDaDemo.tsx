@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/stores/authStore'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { TEXTOS, erroNoIdioma, useIdioma } from '@/features/auth/idioma'
+import { AvisoLegal } from '@/features/auth/AvisoLegal'
 import { MAX_NICK, validaNick, validaSenha } from '@/features/auth/validacao'
 import { SPECIES } from '@/data/pokes'
 import { gen5SpriteUrl } from '@/data/gen5Sprites'
@@ -132,6 +133,7 @@ export function CadastroDaDemo({ aoAdiar }: { aoAdiar: () => void }) {
           <button type="submit" className="demo-botao" disabled={ocupado}>
             {estado === 'criando' ? t.enviando : estado === 'salvando' ? t.salvando : t.enviar}
           </button>
+          <AvisoLegal className="demo-legal" />
           {!ocupado && (
             <div className="demo-cadastro-saidas">
               <button type="button" className="demo-link" onClick={aoAdiar}>{t.agoraNao}</button>
