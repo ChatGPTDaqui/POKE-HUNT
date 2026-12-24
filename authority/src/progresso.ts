@@ -743,7 +743,7 @@ export async function comEstadoParaEscrita<T>(
   opcoes: { esperarFlush?: boolean } & OpcoesDeLeitura = {},
 ): Promise<T> {
   if (opcoes.esperarFlush !== false) await aguardarFlushEmAndamento(cfg, userId)
-  const ctx = await carregarEstadoParaEscrita(cfg, userId, { comBag: opcoes.comBag, comDex: opcoes.comDex })
+  const ctx = await carregarEstadoParaEscrita(cfg, userId, { comBag: opcoes.comBag, comDex: opcoes.comDex, comMissoes: opcoes.comMissoes })
   try {
     return await fn(ctx)
   } catch (erro) {

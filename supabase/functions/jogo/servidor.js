@@ -157012,7 +157012,8 @@ async function comEstadoParaEscrita(cfg, userId, fn, opcoes = {}) {
 	if (opcoes.esperarFlush !== false) await aguardarFlushEmAndamento(cfg, userId);
 	const ctx = await carregarEstadoParaEscrita(cfg, userId, {
 		comBag: opcoes.comBag,
-		comDex: opcoes.comDex
+		comDex: opcoes.comDex,
+		comMissoes: opcoes.comMissoes
 	});
 	try {
 		return await fn(ctx);
