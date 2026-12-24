@@ -64,6 +64,9 @@ gerar > database.types.regenerado.ts
 if grep -q 'catalogo_e_ensino_tm' schema-new.txt; then
   sql < "$ROOT/supabase/testes/tms.sql"
 fi
+if grep -q 'flush_em_tres_chamadas' schema-new.txt; then
+  sql < "$ROOT/supabase/testes/onda5.sql"
+fi
 
 # Exercita SQL real que deve falhar; um comando inválido aceito reprova o próprio harness.
 if sql -c 'ALTER TABLE public.__ph_tabela_que_nao_existe ADD COLUMN erro integer;' > "$SANDBOX/invalid.log" 2>&1; then

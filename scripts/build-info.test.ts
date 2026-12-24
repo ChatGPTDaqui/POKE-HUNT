@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { entradaDoCliente } from './build-info.mts'
+import { assinaturaDoBuild, entradaDoCliente } from './build-info.mts'
+
+describe('assinatura do build', () => {
+  it('muda com qualquer JS ou CSS, e não com a ordem nem com outros arquivos', () => {
+    const base = assinaturaDoBuild(['build/a.js', 'build/b.css', 'index.html'])
+    expect(assinaturaDoBuild(['build/b.css', 'importmap.json', 'build/a.js'])).toBe(base)
+    expect(assinaturaDoBuild(['build/a.js', 'build/c.css'])).not.toBe(base)
+  })
+})
 
 describe('metadados identificam o cliente, não a bancada', () => {
   it('seleciona o script do index mesmo quando o lab vem primeiro', () => {

@@ -20,7 +20,7 @@ import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const { decodePng } = require('./lib/png.js');
+const { lerImagem } = require('./lib/imagem.js');
 const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)));
 const SAIDA = join(RAIZ, 'scripts', 'body-block-refs', '_conferencia', 'vfx');
 
@@ -63,7 +63,7 @@ const LINHA = String.fromCharCode(10);
 function tirasCadastradas() {
   const src = readFileSync(join(RAIZ, 'src', 'data', 'vfxTiras.ts'), 'utf8');
   const saida = [];
-  const re = /(\w+):\s*\{\s*url:\s*`\$\{(RAIZ|RAIZ_STATUS)\}\/([\w-]+\.png)`,\s*quadros:\s*(\d+)([^}]*)/g;
+  const re = /(\w+):\s*\{\s*url:\s*`\$\{(RAIZ|RAIZ_STATUS)\}\/([\w-]+\.(?:png|webp))`,\s*quadros:\s*(\d+)([^}]*)/g;
   for (const m of src.matchAll(re)) {
     if (m[2] !== 'RAIZ') continue; // só o lote por tipo; status é outra coisa
     // Tira COMENTARIO antes de procurar o campo: o bloco entre `quadros:` e o
@@ -201,7 +201,7 @@ for (const [idx, tira] of tiras.entries()) {
 
   // Avulso vem com caminho absoluto; cadastrado vem relativo a raiz.
   const caminho = isAbsolute(tira.arquivo) ? tira.arquivo : join(RAIZ, tira.arquivo);
-  const { width, height, rgba } = decodePng(readFileSync(caminho));
+  const { width, height, rgba } = lerImagem(caminho);
   const sw = Math.floor(width / tira.quadros);
   const alturaMundo = IMPACT_BASE_SIZE * ESCALA_VFX_SINGLE * tira.escala;
   const larguraMundo = alturaMundo * (sw / height);

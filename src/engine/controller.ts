@@ -11,7 +11,7 @@ import { evolvePokeInstance } from './systems/progressionSystem'
 import { resetStats } from './systems/farmRates'
 import { isDead, heal, VFX_CURA_DURACAO } from './entity'
 import {
-  buildHospitalWorld, buildMapWorld, shinyPrefix, syncActivePokeToGameState,
+  adotarProtetorDaAutoridade, buildHospitalWorld, buildMapWorld, shinyPrefix, syncActivePokeToGameState,
   STARTER_LEVEL, STARTER_IVS, STARTER_RARITY,
 } from './simulation'
 import { useGameStateStore } from '@/stores/gameStateStore'
@@ -21,11 +21,12 @@ import { useToastStore } from '@/stores/toastStore'
 import { STARTER_HUNT_ID } from '@/data/huntSpawnOverrides'
 import { useCutsceneStore } from '@/stores/cutsceneStore'
 import { useRendererStore } from '@/stores/rendererStore'
-import { preloadEspecies, preloadHunt, preloadArteDeCena, aquecerHuntEmSegundoPlano, pararAquecimento } from '@/data/preload'
+import { baixarArteDaHunt } from './arteDaEntrada'
+import { preloadEspecies, preloadFundoDaSala, preloadEspeciesDaSala, preloadArteDeCena, aquecerHuntEmSegundoPlano, pararAquecimento } from '@/data/preload'
 import { getMap } from '@/data/maps'
 import type { Point } from './types'
 import { apagarTodosOsEstagios, limparEfeitosAoDesmaiar } from './systems/statusSystem'
-import { pedirAcao, abrirSessaoDeHunt, fecharSessaoDeHunt } from '@/data/remote/autoridade'
+import { pedirAcao, abrirSessaoDeHunt, fecharSessaoDeHunt, type SessaoContinuada } from '@/data/remote/autoridade'
 import { servidorAtivo } from '@/data/remote/servidor'
 
 export const controller = {
@@ -60,7 +61,13 @@ export const controller = {
   // reentrada do boot, e nao um clique em "Entrar". Ela viaja ate o servidor,
   // que a usa pra herdar a sala em que a hunt parou em vez de recomecar no
   // ciclo 1, sala 1.
-  async enterMap(mapId: string, opcoes?: { silencioso?: boolean; retomando?: boolean }): Promise<boolean> {
+  //
+  // `sessaoAberta`: o boot ja continuou a sessao que existia, com um flush
+  // (autoridade.ts#continuarSessaoDeHunt). Nao ha o que abrir.
+  async enterMap(
+    mapId: string,
+    opcoes?: { silencioso?: boolean; retomando?: boolean; sessaoAberta?: SessaoContinuada },
+  ): Promise<boolean> {
     const avisar = !opcoes?.silencioso
     // A demo ensina numa rota so: as outras pedem nivel que o visitante nao tem.
     if (demoAtiva() && mapId !== STARTER_HUNT_ID) {
@@ -136,7 +143,7 @@ export const controller = {
       subtitulo: doMapa ? `Lv ${doMapa.levelRange[0]}-${doMapa.levelRange[1]}` : null,
     })
     try {
-      return await this.entrarDeFato(mapId, activePoke, avisar, opcoes?.retomando ?? false)
+      return await this.entrarDeFato(mapId, activePoke, avisar, opcoes?.retomando ?? false, opcoes?.sessaoAberta)
     } finally {
       useCutsceneStore.getState().fechar(idDaCutscene)
     }
@@ -152,22 +159,21 @@ export const controller = {
     activePoke: PokeInstance,
     avisar: boolean,
     retomando: boolean,
+    sessaoAberta?: SessaoContinuada,
   ): Promise<boolean> {
     const gameState = useGameStateStore.getState()
-    const sessao = await abrirSessaoDeHunt(mapId, activePoke.uid, {
-      avisarErro: avisar, retomando,
-    })
-    if (!sessao.ok) return false
     // Arte de TODA especie do pool na memoria antes de a cena aparecer — senao o
     // primeiro encontro com cada uma pisca sem sprite enquanto o PNG baixa (ver
     // data/preload.ts). Tem teto de tempo proprio, entao rede ruim atrasa a
-    // entrada mas nunca a impede. Depois da sessao ja estar aceita de proposito:
-    // se o servidor recusar, nao ha por que gastar banda.
-    const time = useGameStateStore.getState().team
-    await preloadHunt(mapId, { speciesId: activePoke.speciesId, isShiny: activePoke.isShiny }, {
-      especies: time.map((p) => p.speciesId),
-      golpes: time.flatMap((p) => [...(p.golpesDeMaquina ?? []), ...(p.activeAbilities ?? [])]),
+    // entrada mas nunca a impede. Baixa EM PARALELO com a abertura da sessao.
+    const arte = baixarArteDaHunt(mapId)
+    const sessao = sessaoAberta ?? await abrirSessaoDeHunt(mapId, activePoke.uid, {
+      avisarErro: avisar, retomando,
     })
+    if (!sessao.ok) return false
+    await Promise.all([
+      arte, preloadFundoDaSala(mapId, sessao.sala), preloadEspeciesDaSala(mapId, sessao.sala),
+    ])
     // PH-400: o que a hunt precisa DEPOIS do primeiro frame — a arte de fundo das
     // outras salas que ela pode sortear (~2,9 MB cada) e as tiras dos golpes que
     // o time conhece. Nao entra no `preloadHunt` acima porque bioma de 4
@@ -199,6 +205,9 @@ export const controller = {
     // sortear sub-bioma e passa a so contar abate, e a troca chega no flush.
     // Sem servidor (jogo local) o sorteio local continua sendo o unico.
     world.salaSobAutoridade = servidorAtivo()
+    // O chefe em curso so vem quando a sessao foi continuada; numa sessao nova ele
+    // chega no primeiro flush.
+    if (sessaoAberta) adotarProtetorDaAutoridade(world, sessaoAberta.protetor)
     useWorldStore.getState().setWorld(world)
     // Atalho "voltar a ultima hunt" do Hospital: so depois da cena subir.
     useUltimaHuntStore.getState().lembrar(mapId)
@@ -220,7 +229,8 @@ export const controller = {
     // observador de `useSaidaAoEncerrarSessao` so acorda com mudanca no
     // `gameStateStore` — quando esta linha roda, o `mapDef` ja esta no lugar.
     gameState.setCurrentMapId(mapId)
-    resetStats(gameState) // painel de taxa de farm reinicia do zero a cada hunt nova
+    // Painel de taxa de farm reinicia do zero a cada hunt nova; a continuada segue.
+    if (!sessaoAberta) resetStats(gameState)
     return true
   },
 

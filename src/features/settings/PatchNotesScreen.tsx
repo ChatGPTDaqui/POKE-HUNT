@@ -1,8 +1,20 @@
-import { sortedPatchNotes } from '@/data/patchNotes'
+import { useEffect, useState } from 'react'
+import { sortedPatchNotes, type PatchNoteEntry } from '@/data/patchNotes'
 import { GameCard } from '@/components/game/controls'
+import { traduzirNotasAntigas } from '@/features/traducao/traducaoNaTela'
 
 export function PatchNotesScreen() {
-  const notes = sortedPatchNotes()
+  const [notes, setNotes] = useState<PatchNoteEntry[]>(() => sortedPatchNotes())
+
+  // As antigas (e a traducao delas) so baixam com esta tela aberta.
+  useEffect(() => {
+    let vivo = true
+    void Promise.all([import('@/data/patchNotesAntigas'), traduzirNotasAntigas()])
+      .then(([m]) => { if (vivo) setNotes(sortedPatchNotes(m.PATCH_NOTES)) })
+      .catch(() => {})
+    return () => { vivo = false }
+  }, [])
+
   return (
     <div className="flex flex-col gap-[.45em]">
       {notes.map((note) => (

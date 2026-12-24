@@ -4,12 +4,21 @@
 # arquivo nao existe no disco, quem resolve essas rotas e o React Router. O
 # sintoma engana: parece "o servidor caiu", nao "falta uma regra de rota".
 #
-# A regra de /assets/* vem PRIMEIRO e e explicita: a arte do jogo e copiada
-# pra dist/assets no build (scripts/copiar-assets.mjs) e nao pode, em hipotese
-# nenhuma, cair no catch-all e devolver o index.html com status 200 — uma
-# sprite que volta como HTML nao da erro visivel, so nao aparece.
-/assets/*  /assets/:splat  200
-# Mesmo motivo: buscador que recebe HTML no lugar do robots.txt o ignora.
-/robots.txt   /robots.txt   200
-/og-image.png /og-image.png 200
-/*         /index.html     200
+# SO AS ROTAS DO APP, e nunca um catch-all: com `/* /index.html 200`, um chunk
+# ou sprite que nao existe voltava como HTML com status 200 e o cache longo do
+# _headers — a origem da tela branca depois de deploy. O resto cai no 404.html,
+# com status 404 de verdade. Rota nova em src/App.tsx entra aqui (ha teste).
+# O destino e `/`, e nao `/index.html`: numa regra sem curinga o Pages responde
+# 308 pra Home em vez de entregar a pagina na propria URL.
+/jogo           /  200
+/jogo/          /  200
+/login          /  200
+/login/         /  200
+/registro       /  200
+/registro/      /  200
+/demo           /  200
+/demo/          /  200
+/esqueci-senha  /  200
+/esqueci-senha/ /  200
+/admin          /  200
+/admin/         /  200

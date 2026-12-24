@@ -1,38 +1,44 @@
 // Quantas coisas estao esperando uma acao do jogador em cada menu.
 //
-// As duas consultas usam as MESMAS `queryKey` das telas de Social e Mercado.
-// Isso nao e detalhe: com a chave compartilhada, abrir o Social e ler uma
-// mensagem invalida o cache e o contador some sozinho — se cada lado tivesse a
-// propria chave, a bolinha continuaria la ate o proximo intervalo.
+// CUSTO: `ActionDock` esta sempre montado, entao este poll roda a sessao inteira.
+// Eram 7 consultas a cada 5 minutos (as listas completas de Social e Mercado)
+// para mostrar dois numeros. Desde 24/12/2026 e UMA RPC, `minhas_pendencias`,
+// que devolve so as contagens; as telas buscam as listas quando abrem.
 //
-// ---------------------------------------------------------------------------
-// CUSTO: ESTES DOIS POLLS SAO O SEGUNDO MAIOR CONSUMO DE BANCO DO JOGO
-// ---------------------------------------------------------------------------
-// `ActionDock` esta sempre montado, entao os dois intervalos rodam durante a
-// sessao inteira, mesmo que o jogador nunca abra Social ou Mercado. Nos valores
-// antigos (60s e 120s) eram ~90 requisicoes por hora por aba, so pra manter dois
-// contadores — atras somente do flush de sessao no consumo de Egress do plano
-// Free.
-//
-// O que mudou: o Social passou a ser servido por REALTIME (a assinatura vive
-// aqui, ver `useSocialAoVivo`) e o poll dele virou rede de seguranca de 5
-// minutos, nao mais o caminho principal. O do Mercado tambem foi pra 5 minutos:
-// ele nao tem Realtime e e a consulta mais cara das duas (ordens, anuncios e
-// ofertas dos dois lados), mas um lance recebido pode esperar — e o proprio
-// jogador dando lance ja invalida a chave na hora.
+// O contador some na hora porque toda acao de Social e de Mercado invalida
+// tambem `CHAVE_PENDENCIAS`. Acao nova que mexa nesses numeros precisa fazer o
+// mesmo, senao a bolinha fica acesa ate o proximo intervalo.
+// O Social ainda chega por REALTIME; o poll de 5 minutos e rede de seguranca
+// dele e o caminho principal do Mercado, que nao tem Realtime.
 import { useEffect } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { social, assinarSocialAoVivo } from '@/data/remote/socialRealtime'
-import { mercadoMeus } from '@/data/remote/mercadoRpc'
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { assinarSocialAoVivo } from '@/data/remote/socialRealtime'
+import { minhasPendencias, type ContagemDePendencias } from '@/data/remote/pendenciasRpc'
 import { supabase } from '@/lib/supabase'
 import { demoAtiva } from '@/lib/modoDemo'
 
-// Rede de seguranca, nao caminho principal: cobre Realtime cair, websocket
-// bloqueado por rede corporativa, e a janela entre o login e a assinatura subir.
-const INTERVALO_SOCIAL_MS = 300000
-// Sem Realtime (a tabela do Mercado nao esta na publication), entao aqui o poll
-// AINDA e o caminho principal — so mais espacado.
-const INTERVALO_MERCADO_MS = 300000
+export const INTERVALO_PENDENCIAS_MS = 300000
+export const CHAVE_PENDENCIAS = ['pendencias']
+
+/** Lista do Social (se aberta) + contador do sino. */
+export function recarregarSocial(qc: QueryClient): void {
+  void qc.invalidateQueries({ queryKey: ['social'] })
+  void qc.invalidateQueries({ queryKey: CHAVE_PENDENCIAS })
+}
+
+/**
+ * Junta uma rajada de avisos do Social numa recarga so. Ler um fio com 10
+ * mensagens gerava 10 avisos, e cada um refazia as 3 consultas da tela.
+ */
+const ESPERA_DO_LOTE_MS = 400
+let recargaMarcada: ReturnType<typeof setTimeout> | null = null
+export function recarregarSocialEmLote(qc: QueryClient): void {
+  if (recargaMarcada) clearTimeout(recargaMarcada)
+  recargaMarcada = setTimeout(() => {
+    recargaMarcada = null
+    recarregarSocial(qc)
+  }, ESPERA_DO_LOTE_MS)
+}
 
 // ---------------------------------------------------------------------------
 // Assinatura UNICA de Realtime do Social, com contagem de referencia
@@ -61,7 +67,7 @@ function useSocialAoVivo(): void {
         // assinatura subiria depois da limpeza e ficaria orfa.
         if (!uid || assinantes === 0 || cancelarAssinatura) return
         cancelarAssinatura = assinarSocialAoVivo(uid, () => {
-          void qc.invalidateQueries({ queryKey: ['social'] })
+          recarregarSocialEmLote(qc)
         })
       })
     }
@@ -96,62 +102,29 @@ export interface PendenciasDoSocial {
   anexos: number
 }
 
-/**
- * A conta, separada da consulta pra poder ser testada sem React e sem rede.
- *
- * `data` e o retorno de `social()`; o parametro estrutural evita arrastar o
- * tipo inteiro da RPC pra ca so pra somar tres campos.
- */
-export function resumoDoSocial(data: {
-  conversas: { naoLidas: number; anexosPendentes: number }[]
-  avisos: {
-    estado?: string | null
-    anexo_itens?: unknown[] | null
-    anexo_poke?: unknown
-    anexo_coletado_em?: string | null
-  }[]
-} | undefined): PendenciasDoSocial {
-  if (!data) return { total: 0, porLer: 0, anexos: 0 }
+/** `total` e a soma: o sino so tem lugar pra um numero. */
+export function resumoDoSocial(c: ContagemDePendencias | undefined): PendenciasDoSocial {
+  if (!c) return { total: 0, porLer: 0, anexos: 0 }
+  return { total: c.porLer + c.anexos, porLer: c.porLer, anexos: c.anexos }
+}
 
-  // As conversas (PH-81) trazem `naoLidas` e `anexosPendentes` ja contados pela
-  // RPC, por contato — a separacao que esta issue precisa ja existia na origem,
-  // e era jogada fora aqui.
-  let porLer = data.conversas.reduce((t, c) => t + c.naoLidas, 0)
-  let anexos = data.conversas.reduce((t, c) => t + c.anexosPendentes, 0)
-
-  // Aviso de sistema e pedido de amizade ficam fora das conversas, mas nao fora
-  // do contador: pro sino do HUD e tudo "tem coisa esperando voce".
-  for (const m of data.avisos) {
-    // PH-164: o anexo de POKE conta igual. Sem ele, a carta do Eevee marcada
-    // como lida sumia do sino com o presente ainda preso dentro — o mesmo
-    // buraco que a PH-22 fechou pro anexo de item.
-    const temAlgoAnexado = (m.anexo_itens?.length ?? 0) > 0 || Boolean(m.anexo_poke)
-    // `else if`, e nao dois `if`: aqui o aviso e UMA carta, e ela conta uma vez
-    // — era assim que o `filter(...).length` de antes contava, e mudar isso
-    // inflaria o sino sem que nada tivesse chegado. Na CONVERSA o caso e outro:
-    // `naoLidas` e `anexosPendentes` sao contagens de mensagens diferentes, e
-    // por isso somam mesmo.
-    if (temAlgoAnexado && !m.anexo_coletado_em) anexos += 1
-    else if (m.estado === 'pendente') porLer += 1
-  }
-
-  return { total: porLer + anexos, porLer, anexos }
+function usePendencias(): ContagemDePendencias | undefined {
+  return useQuery({
+    queryKey: CHAVE_PENDENCIAS,
+    queryFn: () => minhasPendencias(),
+    enabled: !demoAtiva(),
+    staleTime: INTERVALO_PENDENCIAS_MS / 2,
+    refetchInterval: INTERVALO_PENDENCIAS_MS,
+    // Explicito, apesar de ser o default: aba oculta nao tem contador pra
+    // ninguem ver, e um jogo idle passa horas em segundo plano.
+    refetchIntervalInBackground: false,
+  }).data
 }
 
 /** Mensagem de conversa nao lida + aviso pendente + anexo ainda nao coletado. */
 export function usePendenciasDoSocial(): PendenciasDoSocial {
   useSocialAoVivo()
-  const { data } = useQuery({
-    queryKey: ['social'],
-    queryFn: () => social(),
-    enabled: !demoAtiva(),
-    staleTime: INTERVALO_SOCIAL_MS / 2,
-    refetchInterval: INTERVALO_SOCIAL_MS,
-    // Explicito, apesar de ser o default: aba oculta nao tem contador pra
-    // ninguem ver, e um jogo idle passa horas em segundo plano.
-    refetchIntervalInBackground: false,
-  })
-  return resumoDoSocial(data)
+  return resumoDoSocial(usePendencias())
 }
 
 /**
@@ -176,13 +149,5 @@ export function fraseDasPendencias(p: PendenciasDoSocial): string | null {
 
 /** Lances recebidos que ainda esperam aceitar/recusar. */
 export function usePendenciasDoMercado(): number {
-  const { data } = useQuery({
-    queryKey: ['mercado', 'meus'],
-    queryFn: () => mercadoMeus(),
-    enabled: !demoAtiva(),
-    staleTime: INTERVALO_MERCADO_MS / 2,
-    refetchInterval: INTERVALO_MERCADO_MS,
-    refetchIntervalInBackground: false,
-  })
-  return data?.ofertasRecebidas?.length ?? 0
+  return usePendencias()?.lances ?? 0
 }

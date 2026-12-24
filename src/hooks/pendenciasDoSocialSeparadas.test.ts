@@ -19,97 +19,43 @@
 // provado que o estado zera nas tres fontes (foi o que fechou a PH-213 como nao
 // reproduzida); o que faltava era a tela dizer O QUE falta, e nao so quantos.
 //
-// A separacao ja existia na origem: a RPC devolve `naoLidas` e `anexosPendentes`
-// por conversa. Ela era jogada fora numa soma. Estes casos trancam a separacao
-// sobrevivendo ate a tela.
-import { describe, expect, it } from 'vitest'
-import { resumoDoSocial, fraseDasPendencias } from './usePendencias'
+// Desde 24/12/2026 quem conta e o banco (`minhas_pendencias`); as regras de cada
+// coluna sao conferidas em supabase/testes/onda5.sql. Aqui fica a separacao
+// sobrevivendo ate a tela, e a rajada de avisos virando uma recarga so.
+import { QueryClient } from '@tanstack/react-query'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { resumoDoSocial, fraseDasPendencias, recarregarSocialEmLote } from './usePendencias'
 
 import fonteDaDoca from '@/components/hud/ActionDock.tsx?raw'
 import fonteDoSocial from '@/features/social/SocialMenu.tsx?raw'
-
-function conversa(naoLidas: number, anexosPendentes: number) {
-  return { naoLidas, anexosPendentes }
-}
 
 describe('resumoDoSocial separa as duas naturezas (PH-287)', () => {
   it('sem dado nenhum e zero em tudo — nao um `undefined` que vira "NaN" na tela', () => {
     expect(resumoDoSocial(undefined)).toEqual({ total: 0, porLer: 0, anexos: 0 })
   })
 
-  it('caixa vazia nao acende nada', () => {
-    expect(resumoDoSocial({ conversas: [], avisos: [] })).toEqual({ total: 0, porLer: 0, anexos: 0 })
+  it('o total soma as duas colunas, e os lances do Mercado ficam fora', () => {
+    expect(resumoDoSocial({ porLer: 1, anexos: 1, lances: 4 })).toEqual({ total: 2, porLer: 1, anexos: 1 })
   })
 
-  it('a carta com item conta nas DUAS colunas, e o total continua 2', () => {
-    // E o estado logo depois de a carta chegar. O total tem de continuar o mesmo
-    // de antes desta issue: mudar o numero do sino seria mexer no que a PH-22 e
-    // a PH-164 decidiram, e nao e isso que esta em jogo aqui.
-    const r = resumoDoSocial({ conversas: [conversa(1, 1)], avisos: [] })
-    expect(r).toEqual({ total: 2, porLer: 1, anexos: 1 })
-  })
-
-  it('ler a mensagem deixa o item — e agora a tela sabe disso', () => {
-    // O passo em que o jogador achava que o sino tinha travado.
-    const r = resumoDoSocial({ conversas: [conversa(0, 1)], avisos: [] })
-    expect(r).toEqual({ total: 1, porLer: 0, anexos: 1 })
+  it('ler a mensagem deixa o item — e a tela sabe disso', () => {
+    const r = resumoDoSocial({ porLer: 0, anexos: 1, lances: 0 })
+    expect(r.total).toBe(1)
     expect(fraseDasPendencias(r)).toBe('1 item por coletar')
   })
+})
 
-  it('coletar o item zera', () => {
-    const r = resumoDoSocial({ conversas: [conversa(0, 0)], avisos: [] })
-    expect(r.total).toBe(0)
-    expect(fraseDasPendencias(r)).toBeNull()
-  })
+describe('rajada de avisos do Social', () => {
+  afterEach(() => { vi.useRealTimers() })
 
-  it('aviso com anexo por coletar conta como ITEM, nao como mensagem', () => {
-    const r = resumoDoSocial({
-      conversas: [],
-      avisos: [{ estado: 'lido', anexo_itens: [{}], anexo_coletado_em: null }],
-    })
-    expect(r).toEqual({ total: 1, porLer: 0, anexos: 1 })
-  })
-
-  it('anexo de POKE conta igual ao de item (PH-164)', () => {
-    const r = resumoDoSocial({
-      conversas: [],
-      avisos: [{ estado: 'lido', anexo_poke: { uid: 'eevee-do-lance' }, anexo_coletado_em: null }],
-    })
-    expect(r.anexos).toBe(1)
-  })
-
-  it('anexo ja coletado nao conta mais', () => {
-    const r = resumoDoSocial({
-      conversas: [],
-      avisos: [{ estado: 'lido', anexo_itens: [{}], anexo_coletado_em: '2026-08-30T12:00:00Z' }],
-    })
-    expect(r.total).toBe(0)
-  })
-
-  it('pedido de amizade pendente conta como POR LER', () => {
-    const r = resumoDoSocial({ conversas: [], avisos: [{ estado: 'pendente' }] })
-    expect(r).toEqual({ total: 1, porLer: 1, anexos: 0 })
-  })
-
-  it('aviso pendente COM anexo conta uma vez so, como antes', () => {
-    // A regressao que este caso impede: contar as duas coisas do mesmo aviso
-    // inflaria o sino sem nada ter chegado. O codigo anterior usava
-    // `filter(...).length`, ou seja, uma carta = uma unidade — e continua assim.
-    const r = resumoDoSocial({
-      conversas: [],
-      avisos: [{ estado: 'pendente', anexo_itens: [{}], anexo_coletado_em: null }],
-    })
-    expect(r.total).toBe(1)
-    expect(r.anexos).toBe(1)
-    expect(r.porLer).toBe(0)
-  })
-
-  it('varias conversas somam por coluna', () => {
-    const r = resumoDoSocial({
-      conversas: [conversa(2, 0), conversa(0, 3), conversa(1, 1)],
-      avisos: [{ estado: 'pendente' }],
-    })
-    expect(r).toEqual({ total: 8, porLer: 4, anexos: 4 })
+  it('dez avisos seguidos viram uma recarga da lista e uma do sino', () => {
+    vi.useFakeTimers()
+    const qc = new QueryClient()
+    const invalidar = vi.spyOn(qc, 'invalidateQueries')
+    for (let i = 0; i < 10; i++) recarregarSocialEmLote(qc)
+    expect(invalidar).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1000)
+    expect(invalidar.mock.calls.map(([f]) => f?.queryKey)).toEqual([['social'], ['pendencias']])
   })
 })
 

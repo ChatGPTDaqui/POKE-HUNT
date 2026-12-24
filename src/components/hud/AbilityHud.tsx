@@ -34,6 +34,7 @@ import { cooldownProprio } from '@/engine/entity'
 import { ppDeCuraRestante } from '@/engine/ppDeCura'
 import { cooldownTotalDoGolpe, recargaEfetivaDoGolpe } from '@/engine/systems/combatSystem'
 import { useWorldStore } from '@/stores/worldStore'
+import { useWorldAmostrado } from '@/hooks/useWorldAmostrado'
 import { useDeviceMode } from '@/stores/uiStore'
 import { AbilityTooltip, descricaoDoGolpe } from '@/components/shared/AbilityTooltip'
 import { Explicacao, Palavra } from '@/components/shared/Explicacao'
@@ -137,7 +138,7 @@ const TAMANHO_SLOT = { largo: '2.6em', medio: '2.35em', estreito: '2.75em' } as 
 const TAMANHO_ROTULO = { largo: '.8em', medio: '.75em', estreito: '.68em' } as const
 
 export function AbilityHud() {
-  const player = useWorldStore((s) => s.player)
+  const player = useWorldAmostrado((s) => s.player, (p) => p?.poke.uid)
   // Clima entra na conta da recarga por causa de Chlorophyll/Swift Swim/Sand
   // Rush, que DOBRAM a Velocidade — sem ele a barra do HUD contaria mais devagar
   // que o combate de verdade.
@@ -346,7 +347,7 @@ export function AbilityHud() {
                 perto de sair. */}
             {cdProprio > 0 && !isOff && (
               <span
-                className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] rounded-b-[.32em] bg-black/55"
+                className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] rounded-b-[.32em] bg-black/55 transition-[height] duration-100 ease-linear motion-reduce:transition-none"
                 style={{ height: `${(1 - fracaoPronta) * 100}%` }}
               />
             )}

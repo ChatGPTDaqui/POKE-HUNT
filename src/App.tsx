@@ -13,6 +13,7 @@
 import { AvisoDeAtualizacao } from '@/features/atualizacao/AvisoDeAtualizacao'
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { baixarJogo } from '@/features/game/baixarJogo'
 import { HomePage } from '@/features/auth/HomePage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
@@ -28,7 +29,7 @@ import { useAuthStore } from '@/stores/authStore'
 // em Brotli, medido em 12/10/2026) antes de mostrar um formulario. Agora quem
 // abre a Home baixa so a casca publica, e o jogo vem quando a rota /jogo monta
 // — com a sessao ja recuperada, entao o download corre em paralelo com o boot.
-const GameShell = lazy(() => import('@/features/game/GameShell').then((m) => ({ default: m.GameShell })))
+const GameShell = lazy(baixarJogo)
 // Demo sem conta (24/12/2026): a casca e leve, e o jogo baixa por tras das falas.
 const DemoPage = lazy(() => import('@/features/demo/DemoPage').then((m) => ({ default: m.DemoPage })))
 const AdminErrorsPage = lazy(() => import('@/features/admin/AdminErrorsPage').then((m) => ({ default: m.AdminErrorsPage })))

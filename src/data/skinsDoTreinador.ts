@@ -1,7 +1,7 @@
 // Skins do TREINADOR em campo (o boneco que anda atras do POKE, 08/10).
 //
-// Cada skin e uma pasta em `assets/treinadores/campo/<id>/` com `Walk-Anim.png`
-// e `Idle-Anim.png` com recortes RGBA na resolução original (8 direções).
+// Cada skin e uma pasta em `assets/treinadores/campo/<id>/` com `Walk-Anim.webp`
+// e `Idle-Anim.webp` (sem perda, de scripts/tiras-para-webp.mjs) com recortes RGBA na resolução original (8 direções).
 // Geometria gerada por scripts/arte/importar-treinadores-sem-perda.cjs.
 //
 // Nao confundir com a FOTO de perfil (`avatares.ts`): a foto e social, os
@@ -61,7 +61,7 @@ export function skinValida(id: string | null | undefined): string {
 export function folhaDaSkin(id: string, anim: 'Walk' | 'Idle'): string {
   // `?v=`: a arte troca mantendo o nome, e /assets/* fica em cache por ate 7 dias
   // (public/_headers). Folha e geometria precisam mudar juntas.
-  return `assets/treinadores/campo/${skinValida(id)}/${anim}-Anim.png?v=${quadroDaSkin(id).versao}`
+  return `assets/treinadores/campo/${skinValida(id)}/${anim}-Anim.webp?v=${quadroDaSkin(id).versao}`
 }
 
 export function quadroDaSkin(id: string) {

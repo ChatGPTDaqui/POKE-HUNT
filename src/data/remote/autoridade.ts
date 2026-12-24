@@ -523,6 +523,18 @@ export const INTERVALO_FLUSH_MS = 30000
  */
 export const INTERVALO_FLUSH_MAX_MS = 90000
 
+/**
+ * Piso com a aba OCULTA: ninguem ve o numero andar, entao metade das invocacoes
+ * basta. Abaixo de INTERVALO_FLUSH_MAX_MS pelo mesmo motivo daquele teto; voltar
+ * pra aba ja dispara um commit na hora (useBackgroundCatchUp).
+ */
+export const INTERVALO_FLUSH_OCULTO_MS = 60000
+
+function intervaloDoProximoFlush(): number {
+  const oculta = typeof document !== 'undefined' && document.hidden
+  return oculta ? Math.max(intervaloAtual, INTERVALO_FLUSH_OCULTO_MS) : intervaloAtual
+}
+
 let timerFlush: TemporizadorCancelavel | null = null
 // Cresce a cada `pararFlushPeriodico`: um flush que ja estava em voo quando a
 // sessao fechou nao pode reagendar o proximo (`agendarProximoFlush` compara a
@@ -553,7 +565,7 @@ function agendarProximoFlush(): void {
   // servidor para de tratar a janela como jogo ao vivo, com a aba aberta e o
   // jogador dentro da hunt. Ver o modulo pro que o worker cobre e pro que ele
   // nao tem como cobrir (aba congelada).
-  timerFlush = agendarMesmoEmSegundoPlano(intervaloAtual, () => {
+  timerFlush = agendarMesmoEmSegundoPlano(intervaloDoProximoFlush(), () => {
     void liquidar().finally(() => {
       // `pararFlushPeriodico` durante o request em voo (sessao encerrada pelo
       // servidor, jogador saindo da hunt) bump'a a geracao — e ai nao ha
@@ -561,6 +573,49 @@ function agendarProximoFlush(): void {
       if (geracao === geracaoDoTimer) agendarProximoFlush()
     })
   })
+}
+
+/**
+ * Hunt nova comeca no piso: a primeira janela e quase sempre produtiva, e herdar
+ * o intervalo esticado da hunt anterior faria o jogador entrar e esperar 90s pelo
+ * primeiro credito.
+ */
+function iniciarRitmoDaSessao(): void {
+  pararFlushPeriodico()
+  agendarProximoFlush()
+  observarQuotaDeSala()
+}
+
+/** Sessao que ja existia e segue aberta (ver `continuarSessaoDeHunt`). */
+export interface SessaoContinuada {
+  ok: true
+  sala: SalaAtiva | null
+  clima?: ClimaTipo | null
+  protetor: RespostaFlush['protetor']
+}
+
+/**
+ * Continua, com UM flush, a sessao que ficou aberta. O caminho antigo (fechar e
+ * abrir outra) custa duas chamadas em fila no boot, e so serve de reserva.
+ *
+ * `null` = nao da pra continuar daqui e nada foi perdido: sessao abandonada (quem
+ * cuida do bau e o fechar), outro flush em voo, ou servidor que nao mandou a sala.
+ */
+export async function continuarSessaoDeHunt(): Promise<
+  { resumo: RespostaFlush['resumo']; sessao: SessaoContinuada | null } | null
+> {
+  try {
+    const r = await servidor.continuarSessao()
+    // Ausente, e nao nula: hunt sem salas (a Rota 46) responde `null`.
+    if (!r.sessaoEncerrada && r.sala === undefined) return null
+    aplicarEstadoDoServidor(r.estado, r.estadoParcial === true, r.resumo)
+    useConquistasStore.getState().receberNovas(r.conquistasNovas)
+    if (r.sessaoEncerrada) return { resumo: r.resumo, sessao: null }
+    iniciarRitmoDaSessao()
+    return { resumo: r.resumo, sessao: { ok: true, sala: r.sala ?? null, clima: r.clima, protetor: r.protetor } }
+  } catch {
+    return null
+  }
 }
 
 /**
@@ -582,13 +637,7 @@ export async function abrirSessaoDeHunt(
     // as duas metades da mesma condicao ("o jogador nao pediu isto"). Ver
     // features/game/bootDaSessao.ts.
     const resposta = await servidor.abrirSessao(mapId, pokeUid, opcoes?.retomando ?? false)
-    pararFlushPeriodico()
-    // Hunt nova comeca no piso: a primeira janela e quase sempre produtiva, e
-    // herdar o intervalo esticado da hunt anterior faria o jogador entrar e
-    // esperar 90s pelo primeiro credito.
-    intervaloAtual = INTERVALO_FLUSH_MS
-    agendarProximoFlush()
-    observarQuotaDeSala()
+    iniciarRitmoDaSessao()
     return { ok: true, sala: resposta.sala ?? null, clima: resposta.clima ?? null }
   } catch (erro) {
     // Sempre avisa QUANDO A ENTRADA NASCEU DE UM CLIQUE: recusa do servidor
@@ -656,6 +705,11 @@ async function liquidarAgora(chefe = false): Promise<void> {
   try {
     const enviadoEm = performance.now()
     const r = await servidor.flush(chefe)
+    // Janela abaixo do piso: o servidor represou o tempo e nada mudou la.
+    if (r.curta) {
+      if (r.sala) abatesDoServidorNaUltimaResposta = r.sala.abates
+      return
+    }
     const itensAntes = useGameStateStore.getState().items
     aplicarEstadoDoServidor(r.estado, r.estadoParcial === true, r.resumo)
     if (r.estadoParcial === true) {

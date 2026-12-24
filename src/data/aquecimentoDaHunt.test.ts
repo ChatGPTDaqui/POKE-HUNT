@@ -17,19 +17,20 @@ import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 
 import {
   fundosDasOutrasSalas, tirasDosGolpesDoTime, aquecerHuntEmSegundoPlano, pararAquecimento,
-  preloadHunt, tiposDeGolpe, battleSpriteUrlsFor,
+  preloadHunt, preloadFundoDaSala, preloadEspeciesDaSala, tiposDeGolpe, battleSpriteUrlsFor,
 } from './preload'
 import { SUB_BIOMA_POR_CHAVE } from './biomas'
-import { STARTER_HUNT_ID } from './huntSpawnOverrides'
-import { getMap } from './maps'
+import { POOL_POR_SALA, STARTER_HUNT_ID } from './huntSpawnOverrides'
+import { MAPS, getMap } from './maps'
 import { getEncounter } from './enemies'
 import { todasAsTirasDeVfx, TIRA_POR_ELEMENTO } from './vfxTiras'
 
 vi.mock('@/render/sprites', () => ({
   primeImage: vi.fn(() => Promise.resolve()),
+  primeImageDecodificada: vi.fn(() => Promise.resolve()),
 }))
 
-const { primeImage } = await import('@/render/sprites')
+const { primeImage, primeImageDecodificada } = await import('@/render/sprites')
 const chamadas = () => (primeImage as unknown as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[0])
 
 /** `navigator.connection` nao existe em jsdom — este helper o injeta. */
@@ -197,6 +198,16 @@ describe('o preload da ENTRADA traz so o que a cena usa de cara', () => {
     }
   })
 
+  it('o fundo pedido e o da SALA, nao o do bioma', async () => {
+    // Em 72% das entradas o do bioma nao era o que a cena desenhava.
+    const [mapa, chave, arte] = Object.values(MAPS).flatMap((m) =>
+      Object.entries(SUB_BIOMA_POR_CHAVE).filter(([, e]) => e.sub.bg?.image && e.sub.bg.image !== m.bg.image)
+        .map(([k, e]) => [m, k, e.sub.bg!.image] as const))[0]!
+    await preloadFundoDaSala(mapa.id, { chave })
+    const fundos = vi.mocked(primeImageDecodificada).mock.calls.map((c) => c[0])
+    expect(fundos).toEqual([arte])
+  })
+
   it('o POKE do jogador entra na paleta dele, mesmo shiny', async () => {
     await preloadHunt(STARTER_HUNT_ID, { speciesId: 'squirtle', isShiny: true })
     const pedidas = new Set(chamadas())
@@ -234,5 +245,34 @@ describe('o aquecimento completa o que a entrada deixou de fora', () => {
     for (const url of todasAsTirasDeVfx()) expect(pedidas).toContain(url)
     // Shiny por ultimo: e o unico item que pode nem ser usado na sessao.
     expect(pedidas.indexOf(shiny)).toBeGreaterThan(pedidas.indexOf(todasAsTirasDeVfx()[0]))
+  })
+})
+
+describe('so as especies da PRIMEIRA sala seguram a entrada', () => {
+  const mapId = Object.keys(POOL_POR_SALA).find((id) => {
+    const [a, b] = Object.values(POOL_POR_SALA[id]!)
+    return a && b && b.some((e) => !a.includes(e))
+  })!
+  const [chave, daSala] = Object.entries(POOL_POR_SALA[mapId]!)[0]
+  const sala = { chave } as Parameters<typeof preloadEspeciesDaSala>[1]
+  const folhas = (ids: readonly string[]) => new Set(ids.flatMap((e) => battleSpriteUrlsFor(getEncounter(e)!.speciesId, false)))
+  const daHunt = folhas(getMap(mapId)!.enemyPool)
+
+  it('com salas, `preloadHunt` deixa o pool de fora e a sala traz so o dela', async () => {
+    await preloadHunt(mapId, null, undefined, false)
+    expect(chamadas().filter((u) => daHunt.has(u))).toEqual([])
+    await preloadEspeciesDaSala(mapId, sala)
+    expect(new Set(chamadas().filter((u) => daHunt.has(u)))).toEqual(folhas(daSala))
+  })
+
+  it('o resto do pool vem no aquecimento', async () => {
+    aquecerHuntEmSegundoPlano(sala!, [], mapId)
+    await vi.waitFor(() => expect([...daHunt].filter((u) => !chamadas().includes(u))).toEqual([]))
+  })
+
+  it('sem segundo plano (`saveData`), a hunt inteira segura a entrada', async () => {
+    comConexao({ saveData: true })
+    await preloadEspeciesDaSala(mapId, sala)
+    expect([...daHunt].filter((u) => !chamadas().includes(u))).toEqual([])
   })
 })

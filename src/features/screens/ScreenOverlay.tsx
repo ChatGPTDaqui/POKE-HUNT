@@ -11,55 +11,13 @@ import { usePassoQueTranca } from '@/features/primeirosPassos/useDesbloqueio'
 //    mesmo, e a posicao se mantem sozinha.
 //  - O padrao de "DOM incremental" pra nao quebrar clique: o reconciler do
 //    React ja resolve isso.
+import { useEffect } from 'react'
 import { useUiStore, type ScreenName } from '@/stores/uiStore'
 import { useGameStateStore, MAX_TEAM_SIZE } from '@/stores/gameStateStore'
 import { Painel } from '@/components/game/Painel'
+import { GameButton } from '@/components/game/controls'
+import { baixarTelasAoFundo, useTela } from './telas'
 import { EquipmentArt, RouteDecoration, type ArtKind } from '@/components/game/JourneyArtwork'
-import { TeamMenu } from '@/features/team/TeamMenu'
-import { BagMenu } from '@/features/bag/BagMenu'
-import { ShopMenu } from '@/features/shop/ShopMenu'
-import { HuntMenu } from '@/features/hunt/HuntMenu'
-import { PokedexMenu } from '@/features/pokedex/PokedexMenu'
-import { WikiMenu } from '@/features/wiki/WikiMenu'
-import { SettingsScreen } from '@/features/settings/SettingsScreen'
-import { PatchNotesScreen } from '@/features/settings/PatchNotesScreen'
-import { BestiarioMenu } from '@/features/bestiario/BestiarioMenu'
-import { ContratosMenu } from '@/features/contratos/ContratosMenu'
-import { SocialMenu } from '@/features/social/SocialMenu'
-import { CalculadoraMenu } from '@/features/calc/CalculadoraMenu'
-import { MercadoMenu } from '@/features/mercado/MercadoMenu'
-import { RankingMenu } from '@/features/ranking/RankingMenu'
-import { TutoriaisMenu } from '@/features/tutorial/TutoriaisMenu'
-import { EspecialidadesMenu } from '@/features/especialidades/EspecialidadesMenu'
-import { TrocaMenu } from '@/features/troca/TrocaMenu'
-import { PvpMenu } from '@/features/pvp/PvpMenu'
-import { ConquistasMenu } from '@/features/conquistas/ConquistasMenu'
-import { HerbalistaMenu } from '@/features/herbalista/HerbalistaMenu'
-import { MissoesMenu } from '@/features/missoes/MissoesMenu'
-
-const PANELS: Record<ScreenName, () => React.ReactElement | null> = {
-  equipe: TeamMenu,
-  mochila: BagMenu,
-  loja: ShopMenu,
-  hunts: HuntMenu,
-  pokedex: PokedexMenu,
-  wiki: WikiMenu,
-  config: SettingsScreen,
-  bestiario: BestiarioMenu,
-  tasks: ContratosMenu,
-  social: SocialMenu,
-  calc: CalculadoraMenu,
-  mercado: MercadoMenu,
-  ranking: RankingMenu,
-  tutoriais: TutoriaisMenu,
-  especialidades: EspecialidadesMenu,
-  troca: TrocaMenu,
-  pvp: PvpMenu,
-  conquistas: ConquistasMenu,
-  missoes: MissoesMenu,
-  patch: PatchNotesScreen,
-  herbalista: HerbalistaMenu,
-}
 
 const TITLES: Record<ScreenName, string> = {
   equipe: 'Equipe',
@@ -124,8 +82,18 @@ export function ScreenOverlay() {
   const trancaDaTela = usePassoQueTranca(currentScreen)
   const teamSize = useGameStateStore((s) => s.team.length + s.ovos.filter((ovo) => ovo.naEquipe).length)
 
+  const { Tela, falhou, tentarDeNovo } = useTela(currentScreen)
+  useEffect(baixarTelasAoFundo, [])
+
   if (!currentScreen) return null
-  const Panel = PANELS[currentScreen]
+  const conteudo = Tela ? <Tela /> : falhou
+    ? (
+      <div className="flex flex-col items-center gap-[.6em] p-[1.5em] text-center text-menu-muted">
+        <p>Não foi possível abrir esta tela. Confira sua conexão.</p>
+        <GameButton onClick={tentarDeNovo}>Tentar de novo</GameButton>
+      </div>
+    )
+    : <p role="status" className="p-[1.5em] text-center text-menu-muted">Carregando...</p>
   // A contagem da equipe entra no titulo (e nao no corpo) porque e a informacao
   // que decide se ainda cabe alguem — vale estar visivel mesmo com a lista
   // rolada pra baixo, e a barra de titulo e a unica faixa que nao rola.
@@ -147,7 +115,7 @@ export function ScreenOverlay() {
       onClose={closeScreen}
       title={<span className="journey-title"><RouteDecoration /><EquipmentArt kind={ART[currentScreen] ?? 'guide'} /><span>{title}</span></span>}
     >
-      {trancaDaTela ? <VitrineTrancada passoId={trancaDaTela}><Panel /></VitrineTrancada> : <Panel />}
+      {trancaDaTela ? <VitrineTrancada passoId={trancaDaTela}>{conteudo}</VitrineTrancada> : conteudo}
     </Painel>
   )
 }

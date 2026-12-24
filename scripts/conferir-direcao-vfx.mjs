@@ -41,7 +41,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const { decodePng } = require('./lib/png.js');
+const { lerImagem } = require('./lib/imagem.js');
 const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)));
 
 // Le o cadastro real em vez de repetir a lista aqui: se uma tira entrar ou
@@ -52,7 +52,7 @@ const LINHA = String.fromCharCode(10);
 function tirasPorTipo() {
   const src = readFileSync(join(RAIZ, 'src', 'data', 'vfxTiras.ts'), 'utf8');
   const saida = [];
-  const re = /(\w+):\s*\{\s*url:\s*`\$\{(RAIZ|RAIZ_STATUS)\}\/([\w-]+\.png)`,\s*quadros:\s*(\d+)([^}]*)/g;
+  const re = /(\w+):\s*\{\s*url:\s*`\$\{(RAIZ|RAIZ_STATUS)\}\/([\w-]+\.(?:png|webp))`,\s*quadros:\s*(\d+)([^}]*)/g;
   for (const m of src.matchAll(re)) {
     const pasta = m[2] === 'RAIZ' ? join('assets', 'move-vfx', 'tiras') : join('assets', 'status-vfx');
     // Tira COMENTARIO antes de procurar o campo: o bloco entre `quadros:` e o
@@ -93,7 +93,7 @@ function tirasPorGolpe() {
     const recorte = /recorteX:\s*([\d.]+)/.exec(dentroDaTira);
     saida.push({
       nome: m[1],
-      arquivo: join('assets', 'move-vfx', 'golpes', m[2] + '.png'),
+      arquivo: join('assets', 'move-vfx', 'golpes', m[2] + '.webp'),
       quadros: Number(m[3]),
       escala: escala ? Number(escala[1]) : 1,
       recorteX: recorte ? Number(recorte[1]) : 1,
@@ -281,7 +281,7 @@ console.log('-'.repeat(88));
 const desalinhadas = [];
 
 for (const tira of tirasCadastradas()) {
-  const { width, height, rgba } = decodePng(readFileSync(join(RAIZ, tira.arquivo)));
+  const { width, height, rgba } = lerImagem(join(RAIZ, tira.arquivo));
   if (width % tira.quadros !== 0) {
     desalinhadas.push(`${tira.nome}: ${width}px nao divide por ${tira.quadros} quadros (sobra ${width % tira.quadros}px)`);
   }
@@ -331,7 +331,7 @@ for (const tira of tirasCadastradas()) {
   // metade do jato pra dentro do inimigo.
   if (veredito === 'DIRECIONAL') {
     const cheio = medidas[medidas.findIndex((m) => m.massa === massaPico)];
-    const { width, height, rgba } = decodePng(readFileSync(join(RAIZ, tira.arquivo)));
+    const { width, height, rgba } = lerImagem(join(RAIZ, tira.arquivo));
     const f = medidas.indexOf(cheio);
     const x0 = f * largura;
     const colunas = new Array(largura).fill(0);
@@ -394,7 +394,7 @@ const POKE_DIAMETRO = 29;
 // E o que decide o tamanho aparente: um quadro de 220x119 cujo desenho ocupa
 // 40% da altura aparece com 40% da altura pedida, e nao com ela toda.
 function caixaDoPico(arquivo, quadros) {
-  const { width, height, rgba } = decodePng(readFileSync(join(RAIZ, arquivo)));
+  const { width, height, rgba } = lerImagem(join(RAIZ, arquivo));
   const largura = Math.floor(width / quadros);
   let melhor = null;
   for (let f = 0; f < quadros; f++) {

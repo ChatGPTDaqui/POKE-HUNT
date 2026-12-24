@@ -19,6 +19,7 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { BookmarkSimple } from '@phosphor-icons/react'
 import { GameButton } from '@/components/game/controls'
+import { CHAVE_PENDENCIAS } from '@/hooks/usePendencias'
 import * as mercadoRpc from '@/data/remote/mercadoRpc'
 import { ErroServidor, detalheDeErro, type ContextoAnuncioSocial } from '@/data/remote/servidor'
 import { useToastStore, type ToastErroDetalhe } from '@/stores/toastStore'
@@ -56,6 +57,7 @@ export function AcaoDeReserva({ ctx, paraId, nick }: Props) {
       // A vitrine e a aba de anúncios mudaram: o anúncio saiu da lista pública
       // e ganhou selo na do vendedor.
       void qc.invalidateQueries({ queryKey: ['mercado'] })
+      void qc.invalidateQueries({ queryKey: CHAVE_PENDENCIAS })
     } catch (e) {
       toast(
         e instanceof ErroServidor ? e.message : 'Não foi possível reservar.',

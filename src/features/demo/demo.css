@@ -276,6 +276,8 @@
   border: 3px solid var(--ink); border-radius: 0; user-select: text;
 }
 .demo-cadastro small { font-weight: 400; font-size: .8rem; color: var(--ink-soft); }
+.demo-legal { font-size: .8rem; line-height: 1.35; text-align: center; color: var(--ink-soft); }
+.demo-legal a { color: inherit; }
 .demo-cadastro-saidas { display: flex; justify-content: center; gap: 1em; }
 .demo-senha { position: relative; }
 .demo-senha input { padding-right: 50px; }

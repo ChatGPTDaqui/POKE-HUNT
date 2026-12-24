@@ -20,14 +20,16 @@ import { battleSpriteUrl } from './battleSprites'
 import { POSES_SO_DE_GOLPE, posesDeGolpeDaEspecie } from './poseDoGolpe'
 import type { Ability } from './abilities'
 import { TM_ITEMS, aceitaTm } from './maquinas'
-import { getMap } from './maps'
+import { backgroundParaSala, getMap } from './maps'
 import { getEncounter } from './enemies'
+import { poolAtivo } from '@/engine/systems/salaSystem'
+import type { SalaAtiva } from '@/engine/types'
 import { faceIconUrl, spriteUrl } from './sprites'
 import { todasAsTirasDeVfx, tirasDeVfxDosTipos } from './vfxTiras'
 import { todosOsIconesDeHabilidade } from './abilityIcons'
 import { urlDeCondicaoAplicada } from './estagioVfx'
 import { todasAsTirasDeProps } from '@/render/ambienteProps'
-import { primeImage } from '@/render/sprites'
+import { primeImage, primeImageDecodificada } from '@/render/sprites'
 import { CENA_HOSPITAL } from './hospital'
 import { todasAsTirasDeCaptura } from './captureAnim'
 import { SUB_BIOMA_POR_CHAVE } from './biomas'
@@ -176,12 +178,12 @@ export function tiposDeGolpe(especies: string[], golpesAvulsos: string[] = []): 
   return tipos
 }
 
-/** As especies do pool de encontros da hunt, sem repetir. */
-function especiesDoPool(mapId: string): string[] {
+/** As especies que a sala (ou a hunt inteira, sem sala) pode gerar, sem repetir. */
+function especiesDoPool(mapId: string, sala: SalaAtiva | null = null): string[] {
   const mapDef = getMap(mapId)
   if (!mapDef) return []
   const especies = new Set<string>()
-  for (const encounterId of mapDef.enemyPool) {
+  for (const encounterId of poolAtivo(mapId, sala, mapDef.enemyPool)) {
     const encounter = getEncounter(encounterId)
     if (encounter) especies.add(encounter.speciesId)
   }
@@ -189,8 +191,33 @@ function especiesDoPool(mapId: string): string[] {
 }
 
 /**
- * Tudo que a hunt `mapId` vai desenhar logo de cara: o fundo, o time e TODA
- * especie do pool de encontros na paleta normal.
+ * O fundo com que a cena abre, ja decodificado. E o da SALA, e nao o do bioma:
+ * em 72% das entradas os dois sao diferentes. Separado de `preloadHunt` porque a
+ * sala so se sabe com a resposta do servidor, e o resto da arte nao espera ela.
+ */
+export function preloadFundoDaSala(mapId: string, sala: { chave: string } | null): Promise<void> {
+  const mapDef = getMap(mapId)
+  const arte = mapDef && backgroundParaSala(mapDef, sala)?.image
+  return arte ? comTimeout(primeImageDecodificada(arte), PRELOAD_TIMEOUT_MS) : Promise.resolve()
+}
+
+/**
+ * As especies da PRIMEIRA sala seguram a entrada; as das outras baixam em segundo
+ * plano assim que a cena abre (24/12/2026, autorizado pelo dono). Cada sala usa so
+ * uma parte do pool e dura de 1 a 2 minutos: esperar a hunt inteira era baixar
+ * centenas de arquivos que so apareceriam depois.
+ *
+ * Sem aquecimento de segundo plano (`saveData`, 2g) nada cobriria as outras salas:
+ * ali o pool inteiro continua segurando a entrada, e nenhum POKE nasce sem arte.
+ */
+export function preloadEspeciesDaSala(mapId: string, sala: SalaAtiva | null): Promise<void> {
+  const especies = especiesDoPool(mapId, conexaoPermiteAquecer() ? sala : null)
+  return preloadEspecies(especies.map((speciesId) => ({ speciesId, isShiny: false })))
+}
+
+/**
+ * O que a hunt `mapId` vai desenhar logo de cara, fora o fundo
+ * (`preloadFundoDaSala`): o time e TODA especie do pool na paleta normal.
  *
  * A paleta SHINY do pool nao entra aqui: um shiny e raro, e baixar a versao
  * shiny de todo o pool dobrava os sprites que seguram o botao Entrar (311
@@ -204,15 +231,16 @@ export async function preloadHunt(
   mapId: string,
   jogador: EspeciePreload | null,
   time: TimeParaPreload = { especies: [], golpes: [] },
+  /** `false` numa hunt com salas: as especies vem depois, por `preloadEspeciesDaSala`. */
+  comPool = true,
 ): Promise<void> {
   const mapDef = getMap(mapId)
   if (!mapDef) return
 
   const pool = especiesDoPool(mapId)
   const especies: EspeciePreload[] = jogador ? [jogador] : []
-  for (const speciesId of pool) especies.push({ speciesId, isShiny: false })
+  if (comPool) for (const speciesId of pool) especies.push({ speciesId, isShiny: false })
 
-  const fundo = mapDef.bg?.image ? [primeImage(mapDef.bg.image)] : []
   // Tiras de elemento SO dos tipos que alguem nesta hunt pode usar: o learnset
   // inteiro do time e do pool (e nao so os 4 golpes de agora — subir de nivel
   // troca golpe no meio da hunt), mais maquinas e escolhas gravadas do time.
@@ -260,7 +288,7 @@ export async function preloadHunt(
     // isso e vai pro aquecimento de segundo plano, abaixo.
     ...todasAsTirasDeCaptura(),
   ].map(primeImage)
-  await Promise.all([preloadEspecies(especies), ...fundo, ...efeitos])
+  await Promise.all([preloadEspecies(especies), ...efeitos])
 }
 
 // --- aquecimento de segundo plano (PH-400) ------------------------------------
@@ -284,6 +312,9 @@ export async function preloadHunt(
 // que o download nao dispute com o que a cena precisa AGORA — dai ser sequencial
 // e comecar depois da entrada.
 
+/** Quantas folhas do resto do pool baixam ao mesmo tempo. */
+const GRUPO_DO_POOL = 8
+
 /** Cancela o aquecimento em andamento. Chamado ao sair da hunt ou entrar noutra. */
 let cancelarAquecimento: (() => void) | null = null
 
@@ -299,7 +330,7 @@ let cancelarAquecimento: (() => void) | null = null
  * `navigator.connection` nao existe no Safari nem no Firefox: ausente = aquece,
  * que e o comportamento certo pro caso comum (rede boa e sem pedido de economia).
  */
-function conexaoPermiteAquecer(): boolean {
+export function conexaoPermiteAquecer(): boolean {
   if (typeof navigator === 'undefined') return false
   const conexao = (navigator as Navigator & {
     connection?: { saveData?: boolean; effectiveType?: string }
@@ -377,15 +408,26 @@ export function aquecerHuntEmSegundoPlano(
       ...battleSpriteUrlsFor(speciesId, true), ...iconUrlsFor(speciesId, true),
     ])
     : []
+  // O que falta do pool vem ANTES de tudo: e a unica parte da fila que faz falta
+  // na sala seguinte, e baixa em grupos porque sao centenas de arquivos pequenos.
+  const restoDoPool = mapId
+    ? especiesDoPool(mapId).flatMap((speciesId) => [
+      ...battleSpriteUrlsFor(speciesId, false), ...iconUrlsFor(speciesId, false),
+    ])
+    : []
   const urls = [...new Set([
     ...tirasDosGolpesDoTime(especiesDoTime), ...todasAsTirasDeVfx(),
     ...fundosDasOutrasSalas(sala), ...shinyDoPool,
   ])]
-  if (urls.length === 0) return
+  if (urls.length === 0 && restoDoPool.length === 0) return
 
   let cancelado = false
   cancelarAquecimento = () => { cancelado = true }
   void (async () => {
+    for (let i = 0; i < restoDoPool.length; i += GRUPO_DO_POOL) {
+      if (cancelado) return
+      await Promise.all(restoDoPool.slice(i, i + GRUPO_DO_POOL).map(primeImage))
+    }
     for (const url of urls) {
       if (cancelado) return
       await primeImage(url)

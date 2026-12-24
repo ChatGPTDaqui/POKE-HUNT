@@ -43,7 +43,9 @@
 // `gravarEstado` grava a coluna `current_map_id` em todo flush, entao ela ja
 // chega preenchida pelo `rehydrate`, antes de qualquer request novo.
 import { useGameStateStore } from '@/stores/gameStateStore'
-import { assentarSessaoPendente } from '@/data/remote/autoridade'
+import { assentarSessaoPendente, fecharSessaoDeHunt, continuarSessaoDeHunt } from '@/data/remote/autoridade'
+import { getMap } from '@/data/maps'
+import { baixarArteDaHunt } from '@/engine/arteDaEntrada'
 import { servidorAtivo } from '@/data/remote/servidor'
 import { controller } from '@/engine/controller'
 import type { RespostaFlush } from '@/data/remote/servidor'
@@ -91,6 +93,15 @@ export async function retomarHuntSeHavia(): Promise<boolean> {
     return false
   }
 
+  // A arte nao depende do que o servidor vai responder: baixa enquanto ele responde.
+  void baixarArteDaHunt(mapaAntesDoAssentamento)
+
+  // Continuar a sessao aberta em vez de fechar e abrir outra (24/12/2026). Fica de
+  // fora a sequencia do Campeao Lance: a resposta do flush nao diz em que encontro
+  // ela esta, e o cliente recomecaria do primeiro com o servidor adiante.
+  const continuada = getMap(mapaAntesDoAssentamento)?.sequence ? null : await continuarSessaoDeHunt()
+  if (continuada) promessa = Promise.resolve(continuada.resumo)
+
   const resumo = await assentarUmaVez()
   const estado = useGameStateStore.getState()
   const ativo = estado.team[estado.activeIndex]
@@ -109,6 +120,7 @@ export async function retomarHuntSeHavia(): Promise<boolean> {
     // `currentMapId` preenchido faria o resto do jogo achar que o jogador esta
     // em hunt — `PokeStatDetail` esconde acoes por causa disso.
     if (estado.currentMapId != null) estado.setCurrentMapId(null)
+    if (continuada?.sessao) await fecharSessaoDeHunt()
     return false
   }
 
@@ -117,12 +129,15 @@ export async function retomarHuntSeHavia(): Promise<boolean> {
   // acima fechou a sessao que estava aberta; sem a flag, `/sessao/abrir` cria
   // uma sessao nova em ciclo 1, sala 1 — um F5 no meio da sala 7 devolvia o
   // jogador pra primeira.
-  const entrou = await controller.enterMap(estado.currentMapId!, { silencioso: true, retomando: true })
+  const entrou = await controller.enterMap(estado.currentMapId!, {
+    silencioso: true, retomando: true, ...(continuada?.sessao && { sessaoAberta: continuada.sessao }),
+  })
   if (!entrou) {
     // Recusa do servidor (hunt trancada desde a ultima sessao, POKE que nao e
     // mais da equipe). Cair no Hospital em silencio: o jogador nao pediu essa
     // entrada, e o Hospital e o estado seguro, nao um erro pra ele ler.
     useGameStateStore.getState().setCurrentMapId(null)
+    if (continuada?.sessao) await fecharSessaoDeHunt()
     return false
   }
   return true

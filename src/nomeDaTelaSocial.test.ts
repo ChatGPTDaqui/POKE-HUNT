@@ -28,8 +28,9 @@ const FONTES = import.meta.glob('/src/**/*.{ts,tsx}', {
 const RPCS_DO_BANCO = ['excluir_correio', 'marcar_correio_lido', 'coletar_anexo_correio']
 
 // Os dicionários repetem o texto das patch notes como chave (src/features/traducao).
-const ISENTOS = ['/src/data/patchNotes.ts', '/src/lib/database.types.ts',
-  '/src/features/traducao/dicionarios/en.ts', '/src/features/traducao/dicionarios/es.ts']
+const ISENTOS = ['/src/data/patchNotes.ts', '/src/data/patchNotesAntigas.ts', '/src/lib/database.types.ts',
+  '/src/features/traducao/dicionarios/en.ts', '/src/features/traducao/dicionarios/es.ts',
+  '/src/features/traducao/dicionarios/enNotasAntigas.ts', '/src/features/traducao/dicionarios/esNotasAntigas.ts']
 
 // Este proprio arquivo cita "Correio" o tempo todo pra explicar a regra.
 const ESTE_ARQUIVO = '/src/nomeDaTelaSocial.test.ts'

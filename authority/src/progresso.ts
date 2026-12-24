@@ -11,7 +11,7 @@ import {
   type ClimaTipo, type ProtetorPendente, type ProtetorDaAutoridade,
 } from '#engine'
 import {
-  ErroHttp, selecionarTudo, selecionar, atualizar, atualizarRetornando, inserir, apagar, chamarRpc, type Config,
+  ErroHttp, selecionarTudo, selecionar, atualizar, inserir, apagar, chamarRpc, type Config,
 } from './db.js'
 import { criarEstadoDoJogador } from './estadoDoJogador.js'
 import { aplicarPiso, NENHUM_PISO, type ResultadoPiso } from './farmOffline.js'
@@ -81,7 +81,7 @@ export function contadoresDaJanela(
   return contadores
 }
 
-/** Sessoes cuja janela `fechar_janela_do_flush` ja fechou (e soltou `flushing_since`). */
+/** Sessoes cuja janela `gravar_e_fechar_janela` ja fechou (e soltou `flushing_since`). */
 const janelaFechada = new Set<string>()
 
 
@@ -157,6 +157,15 @@ export const PISO_DE_JANELA_SEGUNDOS = 10
  * então repetir o pedido não acumula.
  */
 export const ADIANTAMENTO_DO_CHEFE_SEGUNDOS = 15
+
+/**
+ * Um flush comum agora so represaria o tempo desta sessao? Intervalo negativo
+ * pequeno e divida de um adiantamento (ver `aplicarFlush`).
+ */
+export function janelaRepresada(sessao: Pick<LinhaSessao, 'last_flush_at'>, agora = Date.now()): boolean {
+  const bruto = (agora - new Date(sessao.last_flush_at).getTime()) / 1000
+  return bruto > -(ADIANTAMENTO_DO_CHEFE_SEGUNDOS + 1) && bruto < PISO_DE_JANELA_SEGUNDOS
+}
 
 /**
  * FARM OFFLINE PAUSADO — chave temporaria, ligada a pedido do usuario.
@@ -650,11 +659,13 @@ async function lerSnapshotNumaChamada(
   userId: string,
   opcoes: OpcoesDeLeitura,
   reivindicar: boolean,
+  // O que `abrir_janela_do_flush` ja leu junto do claim: poupa a chamada.
+  jaLido?: RespostaDoSnapshot,
 ): Promise<{ snapshot: EstadoParaEscrita; entregas: LinhaEntrega[] }> {
   const comBag = opcoes.comBag !== false
   const comDex = opcoes.comDex !== false
   const comMissoes = opcoes.comMissoes === true
-  const r = await chamarRpc<RespostaDoSnapshot>(cfg, 'ler_snapshot_do_flush', {
+  const r = jaLido ?? await chamarRpc<RespostaDoSnapshot>(cfg, 'ler_snapshot_do_flush', {
     p_user: userId, p_com_bag: comBag, p_com_dex: comDex, p_com_missoes: comMissoes, p_reivindicar: reivindicar,
   })
   const player = r?.player ? [r.player] : []
@@ -716,8 +727,9 @@ export async function carregarEstadoParaEscrita(
   cfg: Config,
   userId: string,
   opcoes: OpcoesDeLeitura = {},
+  jaLido?: RespostaDoSnapshot,
 ): Promise<EstadoParaEscrita> {
-  const { snapshot, entregas } = await lerSnapshotNumaChamada(cfg, userId, opcoes, true)
+  const { snapshot, entregas } = await lerSnapshotNumaChamada(cfg, userId, opcoes, true, jaLido)
   if (entregas.length) aplicarEntregasNoEstado(snapshot.estado, entregas)
   snapshot.entregas = entregas
   return snapshot
@@ -740,10 +752,10 @@ export async function comEstadoParaEscrita<T>(
   // So o proprio flush passa `esperarFlush: false`: ele E o dono da marca,
   // entao esperaria por si mesmo ate o teto. E so ele passa `comBag: false` —
   // ver `OpcoesDeLeitura`.
-  opcoes: { esperarFlush?: boolean } & OpcoesDeLeitura = {},
+  opcoes: { esperarFlush?: boolean; jaLido?: RespostaDoSnapshot } & OpcoesDeLeitura = {},
 ): Promise<T> {
   if (opcoes.esperarFlush !== false) await aguardarFlushEmAndamento(cfg, userId)
-  const ctx = await carregarEstadoParaEscrita(cfg, userId, { comBag: opcoes.comBag, comDex: opcoes.comDex, comMissoes: opcoes.comMissoes })
+  const ctx = await carregarEstadoParaEscrita(cfg, userId, { comBag: opcoes.comBag, comDex: opcoes.comDex, comMissoes: opcoes.comMissoes }, opcoes.jaLido)
   try {
     return await fn(ctx)
   } catch (erro) {
@@ -870,10 +882,23 @@ export async function gravarEstado(
   playerUpdatedAtEsperado: string,
   linhasNoLoad?: PlayerSnapshot,
   dexCarregada = true,
-): Promise<void> {
+  /**
+   * So o flush manda: fecha a janela na MESMA transacao da gravacao
+   * (`gravar_e_fechar_janela`, migration 20261224200000), uma ida a menos.
+   * O retorno sao as conquistas que fecharam.
+   */
+  fechamento?: FechamentoDaJanela,
+): Promise<string[]> {
   // Sem baseline nao da pra montar o diff sem ler o banco: caminho antigo.
   if (!linhasNoLoad) {
-    return gravarEstadoLegado(cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAtEsperado, linhasNoLoad, dexCarregada)
+    await gravarEstadoLegado(cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAtEsperado, linhasNoLoad, dexCarregada)
+    if (!fechamento) return []
+    if (fechamento.p_hall) {
+      await inserir(cfg, 'hall_da_fama', { user_id: userId, conquista: fechamento.p_hall }, { upsert: 'user_id,conquista' })
+    }
+    const { p_hall: _hall, ...janela } = fechamento
+    const novas = await chamarRpc<string[] | null>(cfg, 'fechar_janela_do_flush', { p_user: userId, ...janela })
+    return Array.isArray(novas) ? novas : []
   }
   // Auditoria de consumo (14/12/2026): CAS + todas as linhas numa RPC so
   // (`gravar_estado_completo`, migration 20261214140000), numa transacao so.
@@ -927,11 +952,13 @@ export async function gravarEstado(
   const resultado = await chamarRpc<{
     ok: boolean; conflito?: boolean; updatedAt?: string
     dexSomada?: { species_id: string; normal_kills: number; shiny_kills: number }[]
-  }>(cfg, 'gravar_estado_completo', {
+    novas?: string[] | null
+  }>(cfg, fechamento ? 'gravar_e_fechar_janela' : 'gravar_estado_completo', {
     p_user: userId,
     p_patch: gameStateToPlayerRow(userId, estado),
     p_updated_at_esperado: playerUpdatedAtEsperado,
     p_ops: ops,
+    ...fechamento,
   })
   if (!resultado?.ok) throw new ErroHttp(409, CONFLITO_ESCRITA_JOGADOR)
   for (const l of resultado.dexSomada ?? []) {
@@ -943,6 +970,16 @@ export async function gravarEstado(
       p_user_id: userId, p_item_id: item.item_id, p_qtd: delta, p_origem: playerUpdatedAtEsperado,
     })
   }
+  return Array.isArray(resultado.novas) ? resultado.novas : []
+}
+
+/** Argumentos de `gravar_e_fechar_janela` alem dos da gravacao. */
+interface FechamentoDaJanela {
+  p_sessao: Record<string, unknown>
+  p_abates_ovos: number
+  p_contadores: Record<string, unknown>
+  /** Conquista do Hall da Fama ganha nesta janela, ou `null`. */
+  p_hall: string | null
 }
 
 async function gravarEstadoLegado(
@@ -1345,8 +1382,7 @@ export async function aplicarFlush(
   // Intervalo negativo PEQUENO é dívida de um adiantamento: fica represado (a
   // âncora no futuro se mantém) em vez de reancorar, que daria o tempo de graça.
   // Relógio para trás de verdade (mais negativo que isso) segue reancorando.
-  const represado = !opcoes.ignorarPiso && adiantamento === 0
-    && bruto > -(ADIANTAMENTO_DO_CHEFE_SEGUNDOS + 1) && bruto < PISO_DE_JANELA_SEGUNDOS
+  const represado = !opcoes.ignorarPiso && adiantamento === 0 && janelaRepresada(sessao, agora)
 
   // Relogio pra tras (resync de NTP, maquina com hora errada) daria intervalo
   // negativo. Nao creditar e so re-ancorar — creditar seria pagar por tempo que
@@ -1381,31 +1417,35 @@ export async function aplicarFlush(
   // seja quem perde e joga a simulacao fora. `aguardarFlushEmAndamento` (em
   // `comEstadoParaEscrita`) e quem usa esta marca pra esperar em vez de correr.
   //
-  // `&select=id` (PH-219): o `return=representation` de `atualizarRetornando`
-  // continua OBRIGATORIO aqui — e a resposta VAZIA que denuncia a corrida
-  // perdida, e com `return=minimal` isso seria indistinguivel de sucesso. Mas a
-  // linha em si nunca e lida: o unico uso de `reivindicada` e o teste de
-  // verdade logo abaixo. Sem `select`, o PostgREST devolvia as 20+ colunas da
-  // sessao (`rng_state`, `sala_*`, `sequence_*`, e ate PH-241 tambem os 15
-  // `boss_*`, ja migrados pra `sala_protetor`) a cada flush — 439 B no fio
-  // contra 47 B, medido gzipado em producao em 27/08, ~11% do egress do
-  // caminho de flush inteiro. Se um dia algum campo da linha reivindicada for
-  // preciso, o que cresce e o `select`, junto do tipo.
-  const [reivindicada] = await atualizarRetornando<Pick<LinhaSessao, 'id'>>(
-    cfg,
-    `game_sessions?id=eq.${sessao.id}&closed_at=is.null`
-    + `&last_flush_at=eq.${encodeURIComponent(sessao.last_flush_at)}&select=id`,
-    {
-      // PH-278: janela represada nao move a ancora — e o que faz o tempo
-      // acumular em vez de ser descartado. Reescrever o MESMO valor mantem o
-      // filtro `last_flush_at=eq.<lido>` valido pro proximo flush; o claim perde
-      // a exclusividade nesses casos de proposito (com `segundos = 0` nao ha
-      // sorteio nem captura pra duplicar), e `flushing_since` continua entrando.
-      last_flush_at: represado ? sessao.last_flush_at : new Date(agora + adiantamento * 1000).toISOString(),
-      flushing_since: new Date(agora).toISOString(),
-    },
-  )
-  if (!reivindicada) return FLUSH_OCUPADO
+  // O claim e a leitura do estado vao numa RPC so (`abrir_janela_do_flush`,
+  // migration 20261224200000): `null` e a corrida perdida, e nesse caso o banco
+  // nao leu estado nem reivindicou entrega nenhuma.
+  const marca = new Date(agora).toISOString()
+  const comBag = opcoes.comBag === true
+  const janela = await chamarRpc<RespostaDoSnapshot | null>(cfg, 'abrir_janela_do_flush', {
+    p_user: userId,
+    p_session_id: sessao.id,
+    p_ancora_lida: sessao.last_flush_at,
+    // PH-278: janela represada nao move a ancora — e o que faz o tempo
+    // acumular em vez de ser descartado. Reescrever o MESMO valor mantem o CAS
+    // valido pro proximo flush; o claim perde a exclusividade nesses casos de
+    // proposito (com `segundos = 0` nao ha sorteio nem captura pra duplicar), e
+    // a marca continua entrando.
+    p_nova_ancora: represado ? sessao.last_flush_at : new Date(agora + adiantamento * 1000).toISOString(),
+    p_marca: marca,
+    p_com_bag: comBag,
+    p_com_dex: comBag,
+  }).catch(async (erro) => {
+    // Erro de SQL desfaz o claim junto; resposta perdida na rede pode ter
+    // deixado a marca. O filtro por `marca` nunca solta a de outro request.
+    await atualizar(cfg, `game_sessions?id=eq.${sessao.id}&flushing_since=eq.${encodeURIComponent(marca)}`, { flushing_since: null })
+      .catch(() => {})
+    throw erro
+  })
+  if (!janela) return FLUSH_OCUPADO
+  // So a primeira tentativa usa a leitura do claim: a repeticao por colisao
+  // precisa do estado de AGORA.
+  let jaLido: RespostaDoSnapshot | undefined = janela
 
   try {
     // Toda saida daqui pra baixo que NAO grave (POKE sumiu, hunt sumiu, erro de
@@ -1428,11 +1468,13 @@ export async function aplicarFlush(
     // `sessao`/`janela` sao reusados sem mudanca: nada no banco (rng_state,
     // sequence_index) foi escrito na tentativa que falhou, entao reler o
     // jogador e rodar `simularSessao` de novo e seguro e idempotente.
-    return await comRetryDeColisao(() =>
+    return await comRetryDeColisao(() => {
+      const primeiraLeitura = jaLido
+      jaLido = undefined
       // `comBag: false`: a simulacao de hunt so ADICIONA POKE na mochila
       // (`addCapturedPoke`), nunca le nem remove — ver `OpcoesDeLeitura`. Ler a
       // mochila inteira aqui era o que fazia um flush custar megabytes.
-      comEstadoParaEscrita(cfg, userId, async (ctx) => {
+      return comEstadoParaEscrita(cfg, userId, async (ctx) => {
         const resultado = await simularSessao(
           cfg, userId, sessao, ctx.estado, ctx.pokeIdsNoLoad, ctx.playerUpdatedAt, { agora, segundos, truncado },
           ctx.linhasNoLoad, opcoes.forcarAvancoDeSala === true, ctx.dexCarregada,
@@ -1445,12 +1487,13 @@ export async function aplicarFlush(
         // parcial (o corpo `{parcial:true}` do flush) tambem sabe MESCLAR a
         // Pokedex por especie. Cliente antigo, que nao declara, continua no
         // caminho completo — ver PH-186.
-      }, { esperarFlush: false, comBag: opcoes.comBag === true, comDex: opcoes.comBag === true }))
+      }, { esperarFlush: false, comBag, comDex: comBag, jaLido: primeiraLeitura })
+    })
   } finally {
     // No `finally` porque uma marca que sobrevive a um erro (inclusive o 409
     // do proprio CAS de gravarEstado, se AINDA colidir depois da espera) faria
     // todo request seguinte esperar o teto ate ela expirar sozinha. No caminho
-    // feliz `fechar_janela_do_flush` ja soltou a marca: nao repete o request.
+    // feliz `gravar_e_fechar_janela` ja soltou a marca: nao repete o request.
     if (!janelaFechada.delete(sessao.id)) {
       await atualizar(cfg, `game_sessions?id=eq.${sessao.id}`, { flushing_since: null })
     }
@@ -1687,7 +1730,6 @@ async function simularSessao(
   // esta resposta, entao um `currentMapId` sobrevivente o deixaria desenhando
   // uma cacada que o servidor ja encerrou.
   estado.currentMapId = resumo.stoppedEarly ? null : sessao.map_id
-  await gravarEstado(cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAt, linhasNoLoad, dexCarregada)
 
   // Hall da Fama: a unica coisa que libera os grupos do Lance e limpar a
   // sequencia dele (`unlocksContinentOnClear`, ver data/nightmareMaps.ts). O
@@ -1700,13 +1742,6 @@ async function simularSessao(
   const ganhouGrupoDoLance = GRUPOS_DO_LANCE.some(
     (g) => !continentesAntes.has(g) && estado.unlockedContinents.includes(g),
   )
-  if (ganhouGrupoDoLance) {
-    await inserir(cfg, 'hall_da_fama', {
-      user_id: userId,
-      conquista: CONQUISTA_LANCE,
-    }, { upsert: 'user_id,conquista' })
-  }
-
   // `last_flush_at` ja avancou pra AGORA no claim la em cima — e nao pra
   // `desde + segundos`: o tempo descartado pelo teto foi tempo real que passou,
   // e credita-lo depois daria ao jogador o direito de acumular semanas paradas e
@@ -1788,18 +1823,18 @@ async function simularSessao(
   const descontarOvos = resumo.kills > 0 && estado.ovos.some((o) => o.naEquipe && o.abatesRestantes > 0)
   if (descontarOvos) estado.ovos = descontarAbatesDosOvos(estado.ovos, resumo.kills)
 
-  // Auditoria de consumo (14/12/2026): sessao + ovos + conquistas + soltar a
-  // marca `flushing_since` eram 3 a 4 requests; agora e UMA RPC
-  // (`fechar_janela_do_flush`, migration 20261214120000). As conquistas rodam
-  // por ultimo la dentro, depois de tudo gravado, e falha nelas nao derruba o
-  // flush (bloco com excecao propria na funcao).
-  const novas = await chamarRpc<string[] | null>(cfg, 'fechar_janela_do_flush', {
-    p_user: userId,
-    p_sessao: argumentosDaSessao,
-    p_abates_ovos: descontarOvos ? resumo.kills : 0,
-    p_contadores: contadoresDaJanela(resumo, world.player?.poke.speciesId ?? null, world.climaAmbiente?.tipo ?? null, world.feitos ?? {}),
-  })
-  const conquistasNovas = Array.isArray(novas) ? novas : []
+  // Estado + Hall + sessao + ovos + conquistas + soltar `flushing_since` numa
+  // RPC e numa transacao so. As conquistas rodam por ultimo la dentro, depois de
+  // tudo gravado, e falha nelas nao derruba o flush (bloco com excecao propria).
+  const conquistasNovas = await gravarEstado(
+    cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAt, linhasNoLoad, dexCarregada,
+    {
+      p_sessao: argumentosDaSessao,
+      p_abates_ovos: descontarOvos ? resumo.kills : 0,
+      p_contadores: contadoresDaJanela(resumo, world.player?.poke.speciesId ?? null, world.climaAmbiente?.tipo ?? null, world.feitos ?? {}),
+      p_hall: ganhouGrupoDoLance ? CONQUISTA_LANCE : null,
+    },
+  )
   janelaFechada.add(sessao.id)
 
   return {

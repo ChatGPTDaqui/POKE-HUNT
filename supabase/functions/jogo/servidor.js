@@ -69961,7 +69961,7 @@ function reducaoDeDefesa(niveis, tipoDoGolpe) {
 //#region src/data/moveVfx.ts
 var RAIZ$1 = "assets/move-vfx/golpes";
 var tira = (arquivo, quadros, extra) => ({
-	url: `${RAIZ$1}/${arquivo}.png`,
+	url: `${RAIZ$1}/${arquivo}.webp`,
 	quadros,
 	...extra
 });
@@ -156768,9 +156768,17 @@ function contadoresDaJanela(resumo, especieAtiva, clima, feitos = {}) {
 	for (const [chave, n] of Object.entries(feitos)) somar(chave, n);
 	return contadores;
 }
-/** Sessoes cuja janela `fechar_janela_do_flush` ja fechou (e soltou `flushing_since`). */
+/** Sessoes cuja janela `gravar_e_fechar_janela` ja fechou (e soltou `flushing_since`). */
 var janelaFechada = /* @__PURE__ */ new Set();
 var MAX_SEGUNDOS_POR_FLUSH = 21600;
+/**
+* Um flush comum agora so represaria o tempo desta sessao? Intervalo negativo
+* pequeno e divida de um adiantamento (ver `aplicarFlush`).
+*/
+function janelaRepresada(sessao, agora = Date.now()) {
+	const bruto = (agora - new Date(sessao.last_flush_at).getTime()) / 1e3;
+	return bruto > -16 && bruto < 10;
+}
 /**
 * Quanto tempo de um intervalo bruto vira simulação de verdade (PH-495).
 *
@@ -156940,14 +156948,15 @@ async function lerSnapshot(cfg, userId, opcoes = {}) {
 * 20261214120000). `comBag`/`comDex`/`comMissoes` continuam valendo — sao
 * repassados e o banco so monta o que foi pedido.
 */
-async function lerSnapshotNumaChamada(cfg, userId, opcoes, reivindicar) {
+async function lerSnapshotNumaChamada(cfg, userId, opcoes, reivindicar, jaLido) {
 	const comBag = opcoes.comBag !== false;
 	const comDex = opcoes.comDex !== false;
-	const r = await chamarRpc(cfg, "ler_snapshot_do_flush", {
+	const comMissoes = opcoes.comMissoes === true;
+	const r = jaLido ?? await chamarRpc(cfg, "ler_snapshot_do_flush", {
 		p_user: userId,
 		p_com_bag: comBag,
 		p_com_dex: comDex,
-		p_com_missoes: opcoes.comMissoes === true,
+		p_com_missoes: comMissoes,
 		p_reivindicar: reivindicar
 	});
 	const player = r?.player ? [r.player] : [];
@@ -156992,8 +157001,8 @@ async function carregarEstado(cfg, userId, opcoes = {}) {
 * perderia o credito. Por isso `/sessao/abrir` (que so valida a intencao)
 * continua usando `carregarEstado` cru.
 */
-async function carregarEstadoParaEscrita(cfg, userId, opcoes = {}) {
-	const { snapshot, entregas } = await lerSnapshotNumaChamada(cfg, userId, opcoes, true);
+async function carregarEstadoParaEscrita(cfg, userId, opcoes = {}, jaLido) {
+	const { snapshot, entregas } = await lerSnapshotNumaChamada(cfg, userId, opcoes, true, jaLido);
 	if (entregas.length) aplicarEntregasNoEstado(snapshot.estado, entregas);
 	snapshot.entregas = entregas;
 	return snapshot;
@@ -157014,7 +157023,7 @@ async function comEstadoParaEscrita(cfg, userId, fn, opcoes = {}) {
 		comBag: opcoes.comBag,
 		comDex: opcoes.comDex,
 		comMissoes: opcoes.comMissoes
-	});
+	}, opcoes.jaLido);
 	try {
 		return await fn(ctx);
 	} catch (erro) {
@@ -157096,8 +157105,21 @@ function tabelaIntacta(novas, atuais, chaveDe) {
 	if (novas.length !== atuais.length) return false;
 	return linhasQueMudaram(novas, atuais, chaveDe).length === 0;
 }
-async function gravarEstado(cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAtEsperado, linhasNoLoad, dexCarregada = true) {
-	if (!linhasNoLoad) return gravarEstadoLegado(cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAtEsperado, linhasNoLoad, dexCarregada);
+async function gravarEstado(cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAtEsperado, linhasNoLoad, dexCarregada = true, fechamento) {
+	if (!linhasNoLoad) {
+		await gravarEstadoLegado(cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAtEsperado, linhasNoLoad, dexCarregada);
+		if (!fechamento) return [];
+		if (fechamento.p_hall) await inserir(cfg, "hall_da_fama", {
+			user_id: userId,
+			conquista: fechamento.p_hall
+		}, { upsert: "user_id,conquista" });
+		const { p_hall: _hall, ...janela } = fechamento;
+		const novas = await chamarRpc(cfg, "fechar_janela_do_flush", {
+			p_user: userId,
+			...janela
+		});
+		return Array.isArray(novas) ? novas : [];
+	}
 	const ops = {};
 	const linhasPoke = gameStateToPokemonRows(userId, estado);
 	if (!tabelaIntacta(linhasPoke, linhasNoLoad.pokemon, (l) => String(l.id))) {
@@ -157142,11 +157164,12 @@ async function gravarEstado(cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAtE
 			gravar: linhasQueMudaram(linhasAuto, linhasNoLoad.autoCatchRules, (l) => String(l.species_id))
 		};
 	}
-	const resultado = await chamarRpc(cfg, "gravar_estado_completo", {
+	const resultado = await chamarRpc(cfg, fechamento ? "gravar_e_fechar_janela" : "gravar_estado_completo", {
 		p_user: userId,
 		p_patch: gameStateToPlayerRow(userId, estado),
 		p_updated_at_esperado: playerUpdatedAtEsperado,
-		p_ops: ops
+		p_ops: ops,
+		...fechamento
 	});
 	if (!resultado?.ok) throw new ErroHttp(409, CONFLITO_ESCRITA_JOGADOR);
 	for (const l of resultado.dexSomada ?? []) estado.pokedexKills[l.species_id] = {
@@ -157159,6 +157182,7 @@ async function gravarEstado(cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAtE
 		p_qtd: delta,
 		p_origem: playerUpdatedAtEsperado
 	});
+	return Array.isArray(resultado.novas) ? resultado.novas : [];
 }
 async function gravarEstadoLegado(cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAtEsperado, linhasNoLoad, dexCarregada = true) {
 	if (!(await chamarRpc(cfg, "gravar_progresso", {
@@ -157314,28 +157338,44 @@ async function aplicarFlush(cfg, userId, sessao, opcoes = {}) {
 	const agora = Date.now();
 	const bruto = (agora - new Date(sessao.last_flush_at).getTime()) / 1e3;
 	const adiantamento = opcoes.adiantarChefe && !opcoes.ignorarPiso && bruto >= 0 ? 15 : 0;
-	const represado = !opcoes.ignorarPiso && adiantamento === 0 && bruto > -16 && bruto < 10;
+	const represado = !opcoes.ignorarPiso && adiantamento === 0 && janelaRepresada(sessao, agora);
 	const segundos = represado ? 0 : Math.max(0, Math.min(bruto, MAX_SEGUNDOS_POR_FLUSH)) + adiantamento;
 	const truncado = bruto > MAX_SEGUNDOS_POR_FLUSH;
-	const [reivindicada] = await atualizarRetornando(cfg, `game_sessions?id=eq.${sessao.id}&closed_at=is.null&last_flush_at=eq.${encodeURIComponent(sessao.last_flush_at)}&select=id`, {
-		last_flush_at: represado ? sessao.last_flush_at : new Date(agora + adiantamento * 1e3).toISOString(),
-		flushing_since: new Date(agora).toISOString()
+	const marca = new Date(agora).toISOString();
+	const comBag = opcoes.comBag === true;
+	const janela = await chamarRpc(cfg, "abrir_janela_do_flush", {
+		p_user: userId,
+		p_session_id: sessao.id,
+		p_ancora_lida: sessao.last_flush_at,
+		p_nova_ancora: represado ? sessao.last_flush_at : new Date(agora + adiantamento * 1e3).toISOString(),
+		p_marca: marca,
+		p_com_bag: comBag,
+		p_com_dex: comBag
+	}).catch(async (erro) => {
+		await atualizar(cfg, `game_sessions?id=eq.${sessao.id}&flushing_since=eq.${encodeURIComponent(marca)}`, { flushing_since: null }).catch(() => {});
+		throw erro;
 	});
-	if (!reivindicada) return FLUSH_OCUPADO;
+	if (!janela) return FLUSH_OCUPADO;
+	let jaLido = janela;
 	try {
-		return await comRetryDeColisao(() => comEstadoParaEscrita(cfg, userId, async (ctx) => {
-			const resultado = await simularSessao(cfg, userId, sessao, ctx.estado, ctx.pokeIdsNoLoad, ctx.playerUpdatedAt, {
-				agora,
-				segundos,
-				truncado
-			}, ctx.linhasNoLoad, opcoes.forcarAvancoDeSala === true, ctx.dexCarregada);
-			if (!resultado) await devolverEntregas(cfg, ctx.entregas);
-			return resultado;
-		}, {
-			esperarFlush: false,
-			comBag: opcoes.comBag === true,
-			comDex: opcoes.comBag === true
-		}));
+		return await comRetryDeColisao(() => {
+			const primeiraLeitura = jaLido;
+			jaLido = void 0;
+			return comEstadoParaEscrita(cfg, userId, async (ctx) => {
+				const resultado = await simularSessao(cfg, userId, sessao, ctx.estado, ctx.pokeIdsNoLoad, ctx.playerUpdatedAt, {
+					agora,
+					segundos,
+					truncado
+				}, ctx.linhasNoLoad, opcoes.forcarAvancoDeSala === true, ctx.dexCarregada);
+				if (!resultado) await devolverEntregas(cfg, ctx.entregas);
+				return resultado;
+			}, {
+				esperarFlush: false,
+				comBag,
+				comDex: comBag,
+				jaLido: primeiraLeitura
+			});
+		});
 	} finally {
 		if (!janelaFechada.delete(sessao.id)) await atualizar(cfg, `game_sessions?id=eq.${sessao.id}`, { flushing_since: null });
 	}
@@ -157411,11 +157451,7 @@ async function simularSessao(cfg, userId, sessao, dados, pokeIdsNoLoad, playerUp
 		previsao: preverTaxa(estado, sessao.map_id, sessao.poke_uid, 400)
 	});
 	estado.currentMapId = resumo.stoppedEarly ? null : sessao.map_id;
-	await gravarEstado(cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAt, linhasNoLoad, dexCarregada);
-	if (GRUPOS_DO_LANCE.some((g) => !continentesAntes.has(g) && estado.unlockedContinents.includes(g))) await inserir(cfg, "hall_da_fama", {
-		user_id: userId,
-		conquista: CONQUISTA_LANCE
-	}, { upsert: "user_id,conquista" });
+	const ganhouGrupoDoLance = GRUPOS_DO_LANCE.some((g) => !continentesAntes.has(g) && estado.unlockedContinents.includes(g));
 	const tipoDeProtetor = world.protetorPendente ? protetorDaSala(world.sala, world.mapDef?.id ?? "") : null;
 	const argumentosDaSessao = {
 		p_simulated_seconds: Number(sessao.simulated_seconds) + resumo.simulatedSeconds,
@@ -157434,13 +157470,12 @@ async function simularSessao(cfg, userId, sessao, dados, pokeIdsNoLoad, playerUp
 	};
 	const descontarOvos = resumo.kills > 0 && estado.ovos.some((o) => o.naEquipe && o.abatesRestantes > 0);
 	if (descontarOvos) estado.ovos = descontarAbatesDosOvos(estado.ovos, resumo.kills);
-	const novas = await chamarRpc(cfg, "fechar_janela_do_flush", {
-		p_user: userId,
+	const conquistasNovas = await gravarEstado(cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAt, linhasNoLoad, dexCarregada, {
 		p_sessao: argumentosDaSessao,
 		p_abates_ovos: descontarOvos ? resumo.kills : 0,
-		p_contadores: contadoresDaJanela(resumo, world.player?.poke.speciesId ?? null, world.climaAmbiente?.tipo ?? null, world.feitos ?? {})
+		p_contadores: contadoresDaJanela(resumo, world.player?.poke.speciesId ?? null, world.climaAmbiente?.tipo ?? null, world.feitos ?? {}),
+		p_hall: ganhouGrupoDoLance ? CONQUISTA_LANCE : null
 	});
-	const conquistasNovas = Array.isArray(novas) ? novas : [];
 	janelaFechada.add(sessao.id);
 	return {
 		segundosCreditados: segundos,
@@ -157519,7 +157554,8 @@ async function lerCorpoDoFlush(req) {
 	const corpo = await req.json().catch(() => null);
 	return {
 		parcial: corpo?.parcial === true,
-		chefe: corpo?.chefe === true
+		chefe: corpo?.chefe === true,
+		curta: corpo?.curta === true
 	};
 }
 async function aceitaEstadoParcial(req) {
@@ -157534,7 +157570,7 @@ async function rotear(cfg, req, url) {
 	if (url.pathname === "/sessao/abrir" && req.method === "POST") return abrirSessao(cfg, jogador.id, req);
 	if (url.pathname === "/sessao/flush" && req.method === "POST") {
 		const corpo = await lerCorpoDoFlush(req);
-		return flush(cfg, jogador.id, corpo.parcial, corpo.chefe);
+		return flush(cfg, jogador.id, corpo.parcial, corpo.chefe, corpo.curta);
 	}
 	if (url.pathname === "/sessao/fechar" && req.method === "POST") return fechar(cfg, jogador.id, await aceitaEstadoParcial(req));
 	if (url.pathname === "/farm-offline/coletar" && req.method === "POST") return coletarFarmOffline(cfg, jogador.id);
@@ -157712,7 +157748,10 @@ async function abrirSessao(cfg, userId, req) {
 	const retomando = corpo?.retomando === true;
 	if (!mapId || !pokeUid) throw new ErroHttp(400, "mapId e pokeUid sao obrigatorios");
 	if (!MAPS[mapId]) throw new ErroHttp(400, "hunt desconhecida");
-	const estado = await carregarEstado(cfg, userId, { comBag: false });
+	const estado = await carregarEstado(cfg, userId, {
+		comBag: false,
+		comDex: false
+	});
 	const poke = estado.team.find((p) => p.uid === pokeUid);
 	if (!poke) throw new ErroHttp(403, "este POKE nao esta na sua equipe");
 	if (poke.hp <= 0) throw new ErroHttp(409, "Seu POKE esta desmaiado. Cure na Enfermeira antes de cacar.");
@@ -157793,9 +157832,26 @@ async function abrirSessao(cfg, userId, req) {
 		clima: climaInicial
 	});
 }
-async function flush(cfg, userId, parcial, adiantarChefe = false) {
+async function flush(cfg, userId, parcial, adiantarChefe = false, aceitaCurta = false) {
 	const sessao = await sessaoAberta(cfg, userId);
 	if (!sessao) throw new ErroHttp(409, "nenhuma sessao aberta");
+	if (aceitaCurta && !adiantarChefe && janelaRepresada(sessao)) return json({
+		curta: true,
+		segundosCreditados: 0,
+		truncado: false,
+		resumo: createEmptySummary(),
+		piso: {
+			aplicado: false,
+			ouroAdicionado: 0,
+			xpAdicionado: 0
+		},
+		...sessao.sala_chave && { sala: {
+			indice: Number(sessao.sala_indice ?? 0),
+			chave: sessao.sala_chave,
+			abates: Number(sessao.sala_abates ?? 0),
+			ciclos: Number(sessao.ciclos ?? 0)
+		} }
+	});
 	const resultado = await aplicarFlush(cfg, userId, sessao, {
 		comBag: !parcial,
 		adiantarChefe

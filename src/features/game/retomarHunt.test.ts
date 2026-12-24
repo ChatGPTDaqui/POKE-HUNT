@@ -59,10 +59,17 @@ describe('deveRetomarHunt', () => {
 const assentarSessaoPendente = vi.fn()
 const servidorAtivo = vi.fn(() => true)
 const enterMap = vi.fn()
+// Por padrao nao ha sessao pra continuar: vale o caminho de fechar e abrir.
+const continuarSessaoDeHunt = vi.fn(async (): Promise<unknown> => null)
+const fecharSessaoDeHunt = vi.fn(async () => {})
+const baixarArteDaHunt = vi.fn(async () => {})
 
 vi.mock('@/data/remote/autoridade', () => ({
   assentarSessaoPendente: (...args: unknown[]) => assentarSessaoPendente(...args),
+  continuarSessaoDeHunt: () => continuarSessaoDeHunt(),
+  fecharSessaoDeHunt: () => fecharSessaoDeHunt(),
 }))
+vi.mock('@/engine/arteDaEntrada', () => ({ baixarArteDaHunt: () => baixarArteDaHunt() }))
 vi.mock('@/data/remote/servidor', () => ({
   servidorAtivo: () => servidorAtivo(),
 }))
@@ -192,4 +199,59 @@ describe('retomarHuntSeHavia', () => {
     expect(assentarSessaoPendente).not.toHaveBeenCalled()
     expect(enterMap).not.toHaveBeenCalled()
   })
+})
+
+describe('continuar a sessao aberta com um flush', () => {
+  const sessao = { ok: true, sala: { chave: 'grass', indice: 3, abates: 12, ciclos: 1 }, clima: null, protetor: null }
+  const resumo = { stoppedEarly: false, kills: 9 }
+
+  beforeEach(() => {
+    vi.resetModules()
+    assentarSessaoPendente.mockReset().mockResolvedValue({ stoppedEarly: false, kills: 0 })
+    fecharSessaoDeHunt.mockClear()
+    continuarSessaoDeHunt.mockReset().mockResolvedValue({ resumo, sessao })
+    servidorAtivo.mockReset().mockReturnValue(true)
+    enterMap.mockReset().mockResolvedValue(true)
+  })
+
+  it('entra com a sessao que ja existia, sem fechar nem abrir', async () => {
+    await comEstado({ currentMapId: 'route_46' })
+    const { retomarHuntSeHavia, assentarUmaVez } = await import('./bootDaSessao')
+    expect(await retomarHuntSeHavia()).toBe(true)
+    expect(enterMap).toHaveBeenCalledWith('route_46', { silencioso: true, retomando: true, sessaoAberta: sessao })
+    expect(assentarSessaoPendente).not.toHaveBeenCalled()
+    // O relatorio de volta le o MESMO resumo, sem outro request.
+    expect(await assentarUmaVez()).toBe(resumo)
+  })
+
+  it('a arte comeca a baixar antes de o servidor responder', async () => {
+    await comEstado({ currentMapId: 'route_46' })
+    baixarArteDaHunt.mockClear()
+    continuarSessaoDeHunt.mockImplementation(async () => {
+      expect(baixarArteDaHunt).toHaveBeenCalled()
+      return { resumo, sessao }
+    })
+    const { retomarHuntSeHavia } = await import('./bootDaSessao')
+    await retomarHuntSeHavia()
+    expect(continuarSessaoDeHunt).toHaveBeenCalled()
+  })
+
+  it('o Lance usa o caminho antigo: a resposta nao diz em que encontro a sequencia esta', async () => {
+    await comEstado({ currentMapId: 'boss_lance' })
+    const { retomarHuntSeHavia } = await import('./bootDaSessao')
+    await retomarHuntSeHavia()
+    expect(continuarSessaoDeHunt).not.toHaveBeenCalled()
+    expect(assentarSessaoPendente).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([['POKE caido', 0, true], ['entrada recusada', 30, false]])(
+    '%s: a sessao continuada e fechada, senao segue aberta com o jogador no Hospital',
+    async (_n, hp, entrou) => {
+      await comEstado({ currentMapId: 'route_46', hp })
+      enterMap.mockResolvedValue(entrou)
+      const { retomarHuntSeHavia } = await import('./bootDaSessao')
+      expect(await retomarHuntSeHavia()).toBe(false)
+      expect(fecharSessaoDeHunt).toHaveBeenCalledTimes(1)
+    },
+  )
 })

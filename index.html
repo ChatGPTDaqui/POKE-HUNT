@@ -38,6 +38,17 @@
             return r.ok && !/text\/html/.test(r.headers.get('content-type') || '')
           }, function () { return false })
         }
+        // Deploy no meio da carga: os arquivos desta pagina nao voltam mais.
+        // Devolve os da versao nova, ou null se a publicada ainda e esta.
+        function versaoNova() {
+          var meta = document.querySelector('meta[name="poke-build"]')
+          if (!meta) return Promise.resolve(null)
+          return fetch(location.pathname, { cache: 'reload' }).then(function (r) { return r.ok ? r.text() : '' }).then(function (html) {
+            var build = /name="poke-build" content="([^"]+)"/.exec(html)
+            if (!build || build[1] === meta.content) return null
+            return (html.match(/(src|href)="[^"]*\/build\/[^"]+\.(js|css)"/g) || []).map(function (a) { return a.slice(a.indexOf('"') + 1, -1) })
+          }).catch(function () { return null })
+        }
         function recuperar() {
           if (emCurso) return
           emCurso = true
@@ -52,7 +63,9 @@
           performance.getEntriesByType('resource').forEach(function (r) { if (/\/build\/[^?]+\.(js|css)$/.test(r.name)) urls[r.name] = 1 })
           var tentativas = 0
           ;(function tentar() {
-            Promise.all(Object.keys(urls).map(saudavel)).then(function (oks) {
+            versaoNova().then(function (novas) {
+              return Promise.all((novas || Object.keys(urls)).map(saudavel))
+            }).then(function (oks) {
               // O deploy ainda esta chegando: espera antes de recarregar.
               if (oks.every(Boolean) || ++tentativas >= 10) location.reload()
               else setTimeout(tentar, 3000)
@@ -62,10 +75,12 @@
         // `error` de carregamento nao borbulha: so a captura ve.
         addEventListener('error', function (e) {
           var n = e.target
+          if (window.pokeBaixandoAoFundo && n && n.tagName === 'LINK') return
           if (n && (n.tagName === 'SCRIPT' || n.tagName === 'LINK') && /\/build\//.test(n.src || n.href || '')) recuperar()
         }, true)
         // Pedaco carregado depois da abertura (menus, hunt).
-        addEventListener('vite:preloadError', recuperar)
+        // O download de fundo das telas (telas.ts) falha calado: ninguem as pediu.
+        addEventListener('vite:preloadError', function () { if (!window.pokeBaixandoAoFundo) recuperar() })
       })()
     </script>
 
