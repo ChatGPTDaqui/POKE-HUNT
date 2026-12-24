@@ -11,12 +11,14 @@
 // `#engine`.
 import { useToastStore } from '@/stores/toastStore'
 import { supabase } from '@/lib/supabase'
+import { demoAtiva } from '@/lib/modoDemo'
 
 export function iniciarCapturaDeErroDeToast(): void {
   let ultimoLength = useToastStore.getState().toasts.length
   useToastStore.subscribe((state) => {
     const novos = state.toasts.slice(ultimoLength)
     ultimoLength = state.toasts.length
+    if (demoAtiva()) return // aviso de aprendizado, nao erro de jogo
     for (const toast of novos) {
       if (toast.type !== 'error') continue
       // `.catch` mudo de proposito: reportar erro nao pode gerar outro erro.

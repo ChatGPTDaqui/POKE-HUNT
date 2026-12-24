@@ -8,11 +8,12 @@ import { useUiStore } from '@/stores/uiStore'
 import { Carteira } from '@/components/hud/Carteira'
 import { AvatarDoTreinador } from '@/components/shared/AvatarDoTreinador'
 import { useAuthStore } from '@/stores/authStore'
+import { idDoJogador } from '@/lib/modoDemo'
 
 export function CardDoTreinador() {
   const trainer = useGameStateStore((s) => s.trainer)
   const setPerfilOpen = useUiStore((s) => s.setPerfilOpen)
-  const meuId = useAuthStore((s) => s.user?.id ?? null)
+  const meuId = useAuthStore((s) => idDoJogador(s.user?.id))
   const progress = trainerExpProgress(trainer)
   const novidadesDoPerfil = useNovidades().perfil.length
   const expPct = Math.max(0, Math.min(100, (progress.into / progress.needed) * 100))

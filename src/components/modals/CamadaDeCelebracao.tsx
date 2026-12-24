@@ -21,6 +21,9 @@ import { useCelebracaoStore, type Celebracao } from '@/stores/celebracaoStore'
 import { useJanelaSobreOCampo } from '@/stores/janelaSobreOCampo'
 import { TETO_DE_EXTENSAO, duracaoDe, intensidadeDe, type Intensidade } from '@/data/marcoDaCelebracao'
 import { MARCOS_DE_TREINADOR } from '@/data/recompensasDeNivel'
+import { telasQueOCapituloAbre } from '@/data/desbloqueios'
+import { CAPITULOS } from '@/data/primeirosPassos'
+import { MenusQueAbre } from '@/features/primeirosPassos/CapitulosDaJornada'
 import { CATALOGO_DE_CONQUISTAS } from '@/data/generated/conquistas.generated'
 import { COR_DO_NIVEL_DE_CONQUISTA, NOME_DO_NIVEL_DE_CONQUISTA, ordenarPorNivel } from '@/features/conquistas/nivelDeConquista'
 import { cn } from '@/lib/utils'
@@ -47,7 +50,9 @@ const CSS = `
   75%  { opacity: 1; transform: translateY(-16px) scale(1) }
   100% { opacity: 0; transform: translateY(-26px) scale(.97) }
 }
-@keyframes celeb-cartao {
+/* painel, e nao cartao: o corretor de acentos (acentuacaoDaCopy) trocava a
+   palavra no nome da animacao, e o cartao entrava sem animar nenhum quadro. */
+@keyframes celeb-painel {
   0%   { opacity: 0; transform: scale(.72) }
   14%  { opacity: 1; transform: scale(1.05) }
   24%  { transform: scale(1) }
@@ -105,6 +110,7 @@ const CSS = `
 export function CamadaDeCelebracao() {
   const atual = useCelebracaoStore((s) => s.fila[0] ?? null)
   const encerrar = useCelebracaoStore((s) => s.encerrarAtual)
+  const adiar = useCelebracaoStore((s) => s.adiarAtual)
   // PH-398, pedido explicito: com menu, painel, perfil, analyzer ou tutorial
   // aberto o cartao NAO desenha. Mesma fonte de verdade do splash de sala — sao
   // cinco fontes de "janela aberta" em tres stores, e duas listas pra manter em
@@ -116,6 +122,9 @@ export function CamadaDeCelebracao() {
   // cartao de nivel que o POKE ja passou. Celebracao e do momento — perdida, ela
   // nao volta, e o nivel continua no perfil pra quem quiser conferir.
   const janelaAberta = useJanelaSobreOCampo()
+  // O capitulo e a excecao: quem o fecha esta com a janela Missoes aberta. Ele
+  // cede a vez a quem vier atras e espera a janela fechar.
+  const esperaJanela = janelaAberta && atual?.celebracao.tipo === 'capitulo'
   // Quando a atual comecou a aparecer, pro teto de extensao da coalescencia.
   const inicio = useRef(0)
 
@@ -123,6 +132,11 @@ export function CamadaDeCelebracao() {
     if (!atual) {
       inicio.current = 0
       return
+    }
+    if (esperaJanela) {
+      inicio.current = 0
+      const id = setInterval(adiar, 1000)
+      return () => clearInterval(id)
     }
     if (inicio.current === 0) inicio.current = performance.now()
     const base = duracaoDe(atual.celebracao)
@@ -136,7 +150,7 @@ export function CamadaDeCelebracao() {
       encerrar()
     }, restante)
     return () => clearTimeout(t)
-  }, [atual, encerrar])
+  }, [atual, encerrar, adiar, esperaJanela])
 
   return (
     <>
@@ -232,7 +246,7 @@ function Cartao({ c, intensidade }: { c: Celebracao; intensidade: Intensidade })
       <div className="absolute left-1/2 top-[42%] w-max max-w-[calc(100vw-1.5em)] -translate-x-1/2 -translate-y-1/2">
         <div
           className="celeb-anima flex flex-col items-center"
-          style={{ animation: `celeb-cartão ${duracao}ms cubic-bezier(.2,.9,.25,1) forwards` }}
+          style={{ animation: `celeb-painel ${duracao}ms cubic-bezier(.2,.9,.25,1) forwards` }}
         >
           {cheio && <Faiscas cor={cor} />}
           <div
@@ -247,7 +261,10 @@ function Cartao({ c, intensidade }: { c: Celebracao; intensidade: Intensidade })
               backdropFilter: 'blur(4px)',
               WebkitBackdropFilter: 'blur(4px)',
               boxShadow: `0 0 26px ${cor}55, 0 10px 30px rgba(0,0,0,.6)`,
-            }}
+              // O fundo e escuro nos DOIS temas, e as cores de menu nao: no tema claro
+              // o nome da conquista e o do capitulo saiam quase pretos sobre preto.
+              '--journey-ink': '#eceff4', '--journey-muted': '#aab2c0', '--journey-line': '#4b5464', '--journey-primary': '#ffb454',
+            } as React.CSSProperties}
           >
             <Titulo c={c} cor={cor} />
             <Corpo c={c} cheio={cheio} />
@@ -269,13 +286,15 @@ function corDe(c: Celebracao): string {
     return melhor ? COR_DO_NIVEL_DE_CONQUISTA[melhor.nivel] : 'var(--color-gold)'
   }
   if (c.tipo === 'shiny') return 'var(--color-shiny)'
-  if (c.tipo === 'evolucao') return 'var(--color-gold)'
+  if (c.tipo === 'evolucao' || c.tipo === 'capitulo') return 'var(--color-gold)'
   if (c.tipo === 'treinador') return 'var(--color-gold)'
   return 'var(--color-exp)'
 }
 
 function Titulo({ c, cor }: { c: Celebracao; cor: string }) {
-  const texto = c.tipo === 'conquista'
+  const texto = c.tipo === 'capitulo'
+    ? (c.capitulo >= CAPITULOS.length ? 'JORNADA COMPLETA!' : `Capítulo ${c.capitulo} completo!`)
+    : c.tipo === 'conquista'
     ? (c.ids.length > 1 ? `${c.ids.length} CONQUISTAS!` : 'CONQUISTA!')
     : c.tipo === 'evolucao'
     ? 'EVOLUIU!'
@@ -318,6 +337,8 @@ function Corpo({ c, cheio }: { c: Celebracao; cheio: boolean }) {
       </div>
     )
   }
+
+  if (c.tipo === 'capitulo') return <CorpoDoCapitulo capitulo={c.capitulo} />
 
   if (c.tipo === 'shiny') {
     return (
@@ -398,6 +419,26 @@ function Corpo({ c, cheio }: { c: Celebracao; cheio: boolean }) {
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+/** O capitulo que comeca agora e o que ele abre; no ultimo, a despedida do professor. */
+function CorpoDoCapitulo({ capitulo }: { capitulo: number }) {
+  const proximo = CAPITULOS.find((x) => x.numero === capitulo + 1)
+  if (!proximo) {
+    return <p className="max-w-[18em] text-center text-[.85em] text-menu-ink">Você completou a Jornada do Novato. O mundo inteiro é seu agora!</p>
+  }
+  return (
+    <div className="flex max-w-[19em] flex-col items-center gap-[.35em] text-center">
+      <span className="celeb-entra text-[.7em] text-menu-muted" style={{ animation: 'celeb-stat 260ms ease-out 200ms both' }}>
+        {`A seguir: Capítulo ${proximo.numero}`}
+      </span>
+      <span className="celeb-entra text-[1.15em] font-bold text-menu-ink" style={{ animation: 'celeb-stat 260ms ease-out 320ms both' }}>{proximo.titulo}</span>
+      <span className="celeb-entra text-[.75em] text-menu-ink" style={{ animation: 'celeb-stat 260ms ease-out 460ms both' }}>{proximo.fala}</span>
+      <div className="celeb-entra" style={{ animation: 'celeb-stat 260ms ease-out 620ms both' }}>
+        <MenusQueAbre telas={telasQueOCapituloAbre(proximo.numero)} className="justify-center text-[.72em] text-menu-muted" />
+      </div>
     </div>
   )
 }
@@ -487,7 +528,7 @@ function Faiscas({ cor }: { cor: string }): ReactNode {
             // le como falha de desenho.
             '--ang': `${i * 36}deg`,
             '--dist': `${5.5 + (i % 3) * 1.6}em`,
-            animation: `celeb-faísca 1200ms ease-out ${i * 26}ms forwards`,
+            animation: `celeb-faisca 1200ms ease-out ${i * 26}ms forwards`,
           } as React.CSSProperties}
         />
       ))}

@@ -53,6 +53,7 @@ export function TransacaoCompra({
       <AtalhosDeTransacao
         max={Math.floor(gold / item.buyPrice)}
         verbo="Comprar"
+        alvo={item.id}
         ocupado={ocupado}
         onExecutar={onExecutarAtalho}
       />
@@ -75,6 +76,7 @@ export function TransacaoCompra({
           propria quando nao cabe, que e o que o `flex-wrap` do pai ja prometia.
           O `truncate` continua ali pro caso que ele foi escrito pra cobrir. */}
       <GameButton
+        data-alvo={`confirmar-${item.id}`}
         variant={semOuro ? 'secondary' : 'primary'}
         carregando={isPending}
         disabled={ocupado || semOuro}
@@ -143,6 +145,7 @@ export function ItemCompraCard({
     <button
       type="button"
       className="loja-produto"
+      data-alvo={`produto-${item.id}`}
       data-estreito={estreito || undefined}
       data-caro={caro || undefined}
       aria-pressed={estreito ? undefined : selecionado}

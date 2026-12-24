@@ -87,7 +87,7 @@ function Bancada() {
     </div> : <div style={{ position: 'fixed', inset: '44px 0 0', overflow: 'auto' }}><MemoryRouter>
       {view === 'login' || view === 'cadastro' ? <AuthForm
         titulo={view === 'login' ? 'Entrar' : 'Criar conta'} descricao="Bancada isolada — nenhum cadastro ou login é enviado."
-        rotuloAcao={view === 'login' ? 'Entrar' : 'Criar conta'} confirmarSenha={view === 'cadastro'} pedirNomeTreinador={view === 'cadastro'}
+        rotuloAcao={view === 'login' ? 'Entrar' : 'Criar conta'} pedirNomeTreinador={view === 'cadastro'}
         mostrarEsqueciSenha={view === 'login'} rodape={{ texto: 'Sua jornada', linkTexto: 'Voltar', para: '/' }}
         onSubmit={async () => ({ error: 'Estado de erro simulado: sem conexão nesta bancada.' })}
       /> : view === 'recuperar' ? <ForgotPasswordPage /> : view === 'nova senha' ? <ResetPasswordPage />

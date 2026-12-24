@@ -57,7 +57,8 @@ const RE_PROIBIDAS = new RegExp(
 
 // Os dicionarios de traducao tem o texto em portugues como CHAVE (inclusive
 // o legado, sem acento) e o ingles/espanhol como valor: nao sao copy de tela.
-const FONTES = import.meta.glob(['/src/**/*.{ts,tsx}', '!/src/features/traducao/dicionarios/**'], {
+// `*.es.ts` e texto em espanhol, onde "Agua" e a grafia certa.
+const FONTES = import.meta.glob(['/src/**/*.{ts,tsx}', '!/src/features/traducao/dicionarios/**', '!/src/**/*.es.ts'], {
   query: '?raw', import: 'default', eager: true,
 }) as Record<string, string>
 

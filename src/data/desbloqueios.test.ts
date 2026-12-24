@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DESBLOQUEIO_POR_TELA, passoQueLibera, textoDoRequisito } from './desbloqueios'
+import { DESBLOQUEIO_POR_TELA, passoQueLibera, telasQueOCapituloAbre, telasQueOPassoAbre, textoDoRequisito } from './desbloqueios'
 import { PRIMEIROS_PASSOS } from './primeirosPassos'
 
 const indice = (id: string) => PRIMEIROS_PASSOS.findIndex(p => p.id === id)
@@ -22,8 +22,22 @@ describe('cadeados dos menus', () => {
     }
   })
 
-  it('o requisito diz o número e a tarefa do passo', () => {
-    expect(textoDoRequisito('equipe_de_dois')).toBe('Abre ao concluir o Passo 4: Coloque um 2º POKE na Equipe.')
-    expect(textoDoRequisito('equipe_de_dois', true)).toBe('Passo 4')
+  it('o requisito cita o objetivo pelo nome e o capítulo dele', () => {
+    expect(textoDoRequisito('equipe_de_dois')).toBe('Abre ao concluir o objetivo “Coloque um 2º POKE na Equipe” (Capítulo 1).')
+    expect(textoDoRequisito('equipe_de_dois', true)).toBe('Cap. 1')
+    expect(textoDoRequisito('primeiro_lord', false, true)).toContain('“Vença o seu primeiro Lord” (Capítulo 3)')
+  })
+
+  it('Mercado e Troca abrem no primeiro Lord, e não atrás do estágio 2', () => {
+    expect(passoQueLibera('mercado')).toBe('primeiro_lord')
+    expect(passoQueLibera('troca')).toBe('primeiro_lord')
+    expect(telasQueOPassoAbre('estagio_2')).toEqual([])
+  })
+
+  it('o que os capítulos abrem é a lista inteira dos cadeados, sem repetir', () => {
+    const nomes = [1, 2, 3, 4, 5].flatMap(telasQueOCapituloAbre)
+    expect(nomes).toHaveLength(Object.keys(DESBLOQUEIO_POR_TELA).length)
+    expect(new Set(nomes).size).toBe(nomes.length)
+    expect(telasQueOCapituloAbre(1)).toEqual(['Contratos'])
   })
 })

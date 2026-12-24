@@ -23,6 +23,7 @@ import { BEST_POTION_OPTION } from '@/engine/systems/autoSystem'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useWorldStore } from '@/stores/worldStore'
 import { useTutorialStore, TUTORIAL_BOT } from '@/stores/tutorialStore'
+import { demoAtiva } from '@/lib/modoDemo'
 import { GameButton, GameCheck, GameSelect, GameSwitch, SegmentedTabs } from '@/components/game/controls'
 import { estoqueDoItemDeRegra, itensEmUso, LIMIAR_ESTOQUE_BAIXO, FAMILIA_REVIVE } from './estoqueBaixo'
 import { usePrevisaoDeConsumo, formatarTempoRestante, rotuloDoRecurso } from './consumo'
@@ -211,6 +212,7 @@ function AbaDeAutomacoes() {
 
       <BlocoAuto
         titulo="Auto-catch"
+        alvo="auto-catch"
         alerta={opcoesBola.find(o => o.id === autoCatchConfig.ballId)?.alerta || opcoesBolaShiny.find(o => o.id === autoCatchConfig.shinyBallId)?.alerta || autoCatchRules.some(r => opcoesBola.find(o => o.id === r.ballItemId)?.alerta)}
         resumo={`${ITEMS[autoCatchConfig.ballId]?.name ?? autoCatchConfig.ballId} ×${opcoesBola.find(o => o.id === autoCatchConfig.ballId)?.quantidade ?? 0}${autoCatchConfig.catchShinyEnabled ? ` · Shiny: ${ITEMS[autoCatchConfig.shinyBallId]?.name ?? autoCatchConfig.shinyBallId}` : ''}`}
         dica="Lança a bola em todo inimigo derrotado; capturas vão para a mochila."
@@ -495,7 +497,8 @@ export function AutoPanel() {
   // gesto. `abrirSeInedito` cuida do "uma vez so" e de nao empilhar com outro
   // tutorial ja aberto.
   useEffect(() => {
-    useTutorialStore.getState().abrirSeInedito(TUTORIAL_BOT)
+    // Na demo quem ensina o Bot e o Prof. Carvalho.
+    if (!demoAtiva()) useTutorialStore.getState().abrirSeInedito(TUTORIAL_BOT)
   }, [])
 
   return (

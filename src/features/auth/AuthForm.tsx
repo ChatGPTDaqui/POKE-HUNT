@@ -1,6 +1,6 @@
-// Formulario compartilhado por Login e Registro — os dois tem exatamente os
-// mesmos campos e a mesma validacao; so muda o texto e qual funcao da
-// authStore e chamada. Manter um componente evita as duas telas divergirem
+// Formulario compartilhado por Login e Registro — mesmos campos e mesma
+// validacao; o Registro so acrescenta o nome do treinador e a dica de senha, e
+// muda qual funcao da authStore e chamada. Manter um componente evita as duas telas divergirem
 // (mensagem de erro diferente pro mesmo caso, validacao aplicada num e nao no
 // outro).
 import { useState, type FormEvent } from 'react'
@@ -10,32 +10,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { CenaDeEntrada } from './CenaDeEntrada'
-import { TEXTOS, erroNoIdioma, useIdioma, type Textos } from './idioma'
-
-// Espelha o que o servidor exige (supabase/config.toml: minimum_password_length
-// = 8, password_requirements = "letters_digits"). Validar aqui e so UX — poupa
-// um round-trip e da mensagem melhor; quem de fato barra e o Supabase.
-export const MIN_SENHA = 8
-
-export function validaSenha(senha: string, t: Textos = TEXTOS.pt): string | null {
-  if (senha.length < MIN_SENHA) return t.erroSenhaCurta(MIN_SENHA)
-  if (!/[a-zA-Z]/.test(senha) || !/[0-9]/.test(senha)) return t.erroSenhaMista
-  return null
-}
-
-// O nick e identidade publica: aparece no chat, no ranking, no Mercado e e o
-// que o Social usa pra achar alguem. Dai os limites serem mais duros que os de
-// um campo de texto comum — e dai ele ser UNICO no banco (indice unico sobre
-// `lower(trainer_name)`).
-const MIN_NICK = 3
-const MAX_NICK = 16
-const NICK_VALIDO = /^[A-Za-z0-9_]+$/
-
-function validaNick(nick: string, t: Textos): string | null {
-  if (nick.length < MIN_NICK || nick.length > MAX_NICK) return t.erroNickTamanho(MIN_NICK, MAX_NICK)
-  if (!NICK_VALIDO.test(nick)) return t.erroNickInvalido
-  return null
-}
+import { CampoDeSenha } from './CampoDeSenha'
+import { TEXTOS, erroNoIdioma, useIdioma } from './idioma'
+import { MAX_NICK, MIN_NICK, MIN_SENHA, validaNick, validaSenha } from './validacao'
 
 export interface AuthFormProps {
   titulo: string
@@ -43,9 +20,8 @@ export interface AuthFormProps {
   rotuloAcao: string
   onSubmit: (email: string, senha: string, nomeTreinador?: string) => Promise<{ error: string | null }>
   rodape: { texto: string; linkTexto: string; para: string }
-  // Registro pede confirmacao de senha; login nao.
-  confirmarSenha?: boolean
-  // Registro pede o nome do treinador; login nao.
+  // E o que faz deste formulario um CADASTRO: pede o nome do treinador e trata
+  // a senha como nova (dica das regras e autocomplete de senha nova).
   pedirNomeTreinador?: boolean
   // So o Login mostra o link — recuperar senha de uma conta que ainda nao
   // existe (Registro) nao faz sentido.
@@ -55,11 +31,10 @@ export interface AuthFormProps {
 
 export function AuthForm({
   titulo, descricao, rotuloAcao, onSubmit, rodape,
-  confirmarSenha = false, pedirNomeTreinador = false, mostrarEsqueciSenha = false, aoConcluir,
+  pedirNomeTreinador = false, mostrarEsqueciSenha = false, aoConcluir,
 }: AuthFormProps) {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
-  const [senha2, setSenha2] = useState('')
   const [nick, setNick] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -72,13 +47,17 @@ export function AuthForm({
 
     const problemaSenha = validaSenha(senha, t)
     if (problemaSenha) return setErro(problemaSenha)
-    if (confirmarSenha && senha !== senha2) return setErro(t.erroSenhasDiferentes)
 
     const nickLimpo = nick.trim()
     if (pedirNomeTreinador) {
       const problemaNick = validaNick(nickLimpo, t)
       if (problemaNick) return setErro(problemaNick)
+    }
 
+    // Desliga o botao ANTES da consulta do nome: ela tambem vai ao servidor, e um
+    // segundo toque durante a espera mandava dois cadastros.
+    setEnviando(true)
+    if (pedirNomeTreinador) {
       // Checagem de disponibilidade ANTES de criar a conta. E consulta, nao
       // reserva: entre esta resposta e o cadastro alguem pode levar o nome. O
       // trigger `handle_new_user` cobre esse caso desambiguando com sufixo em
@@ -88,11 +67,11 @@ export function AuthForm({
       // aparecendo do nada.
       const { data, error } = await supabase.rpc('nome_de_treinador_disponivel', { nome: nickLimpo })
       if (!error && data === false) {
+        setEnviando(false)
         return setErro(t.erroNickEmUso(nickLimpo))
       }
     }
 
-    setEnviando(true)
     const { error } = await onSubmit(email.trim(), senha, pedirNomeTreinador ? nickLimpo : undefined)
     setEnviando(false)
     if (error) return setErro(erroNoIdioma(error, idioma))
@@ -110,14 +89,6 @@ export function AuthForm({
           <p className="text-sm text-muted-foreground">{descricao}</p>
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="email">{t.email}</Label>
-          <Input
-            id="email" type="email" required autoComplete="email"
-            value={email} onChange={(e) => setEmail(e.target.value)}
-          />
-        </div>
-
         {pedirNomeTreinador && (
           <div className="space-y-2">
             <Label htmlFor="nick">{t.nomeTreinador}</Label>
@@ -133,13 +104,15 @@ export function AuthForm({
         )}
 
         <div className="space-y-2">
-          <Label htmlFor="senha">{t.senha}</Label>
+          <Label htmlFor="email">{t.email}</Label>
           <Input
-            id="senha" type="password" required
-            autoComplete={confirmarSenha ? 'new-password' : 'current-password'}
-            value={senha} onChange={(e) => setSenha(e.target.value)}
+            id="email" type="email" required autoComplete="email"
+            value={email} onChange={(e) => setEmail(e.target.value)}
           />
-          {confirmarSenha && (
+        </div>
+
+        <CampoDeSenha rotulo={t.senha} valor={senha} aoMudar={setSenha} nova={pedirNomeTreinador}>
+          {pedirNomeTreinador && (
             <p className="text-xs text-muted-foreground">{t.dicaSenha(MIN_SENHA)}</p>
           )}
           {mostrarEsqueciSenha && (
@@ -147,17 +120,7 @@ export function AuthForm({
               {t.esqueciSenha}
             </Link>
           )}
-        </div>
-
-        {confirmarSenha && (
-          <div className="space-y-2">
-            <Label htmlFor="senha2">{t.confirmeSenha}</Label>
-            <Input
-              id="senha2" type="password" required autoComplete="new-password"
-              value={senha2} onChange={(e) => setSenha2(e.target.value)}
-            />
-          </div>
-        )}
+        </CampoDeSenha>
 
         {erro && (
           <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive">

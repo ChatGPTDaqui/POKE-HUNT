@@ -22,6 +22,7 @@ import {
   custosDoTipo,
 } from '@/data/especialidades'
 import { SPECIES, SPECIAL_EVOLUTION_LEVEL, SPECIAL_EVOLUTION_STONE_COUNT } from '@/data/pokes'
+import { FIM_DO_IMPULSO, impulsoDoNovato } from '@/data/impulsoDoNovato'
 import { MAX_TEAM_SIZE } from '@/stores/gameStateDefaults'
 import { MAX_ACTIVE_ABILITIES } from '@/data/activeAbilities'
 import { GameSelect } from '@/components/game/controls'
@@ -101,6 +102,9 @@ export function ProgressoTab() {
         <br />
         <br />
         Vencer um selvagem de nível mais baixo rende a EXP cheia, sem redução. Vencer um de nível mais alto rende um bônus.
+        <br />
+        <br />
+        <b>Impulso de Novato</b>{`: enquanto o seu Treinador é novo, a EXP das caçadas vale até ${impulsoDoNovato(1)} vezes o normal, para o POKE e para o Treinador. O impulso diminui conforme o Treinador sobe e acaba depois do Lv ${FIM_DO_IMPULSO}. Ele não vale no baú de farm offline.`}
         <br />
         <br />
         A curva do POKE é mais lenta que a do Treinador de propósito — seu nível de treinador sobe mais rápido

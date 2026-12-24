@@ -6,9 +6,9 @@ import { useAuthStore } from '@/stores/authStore'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { MIN_SENHA, validaSenha } from './AuthForm'
 import { CenaDeEntrada } from './CenaDeEntrada'
 import { erroNoIdioma, useIdioma, useTextos } from './idioma'
+import { MIN_SENHA, validaSenha } from './validacao'
 
 export function ResetPasswordPage() {
   const atualizarSenha = useAuthStore((s) => s.atualizarSenha)

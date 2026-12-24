@@ -4414,6 +4414,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      reivindicar_objetivo: { Args: { p_objetivo: string }; Returns: Json }
       reivindicar_passo: { Args: { p_passo: string }; Returns: Json }
       remover_amizade: { Args: { p_amigo_id: string }; Returns: Json }
       reordenar_equipe: { Args: { p_ordem: string[] }; Returns: Json }
@@ -9089,6 +9090,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      reivindicar_objetivo: { Args: { p_objetivo: string }; Returns: Json }
       reivindicar_passo: { Args: { p_passo: string }; Returns: Json }
       remover_amizade: { Args: { p_amigo_id: string }; Returns: Json }
       reordenar_equipe: { Args: { p_ordem: string[] }; Returns: Json }

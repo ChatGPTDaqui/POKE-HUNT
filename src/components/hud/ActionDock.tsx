@@ -31,6 +31,8 @@ import { useGestaoAberta } from '@/hooks/useGestaoAberta'
 import { TELAS_NA_COLUNA } from '@/components/hud/ColunaDeAtalhos'
 import { TELA_VIROU_ABA } from '@/data/abasDeMissoes'
 import { cn } from '@/lib/utils'
+import { demoAtiva } from '@/lib/modoDemo'
+import { controller } from '@/engine/controller'
 import { MarcaDeCadeado } from '@/features/primeirosPassos/MarcaDeCadeado'
 import { useTrancas } from '@/features/primeirosPassos/useDesbloqueio'
 import { useDestaqueDoPasso } from '@/features/primeirosPassos/useDestaqueDoPasso'
@@ -107,7 +109,9 @@ export const TELAS_NA_BARRA: ReadonlySet<ScreenName> = new Set<ScreenName>(
  * Mercado descem para a grade do Mais.
  */
 const SO_NO_LARGO: ReadonlySet<ScreenName> = new Set<ScreenName>(['pokedex', 'social', 'mercado'])
-const naBarra = (compacto: boolean) => (d: DestinoDeTela) => !compacto || !SO_NO_LARGO.has(d.screen)
+/** Na demo a barra so tem o que ela ensina: menos botao, menos duvida. */
+const NA_DEMO: ReadonlySet<ScreenName> = new Set<ScreenName>(['equipe', 'mochila'])
+const naBarra = (compacto: boolean) => (d: DestinoDeTela) => (demoAtiva() ? NA_DEMO.has(d.screen) : !compacto || !SO_NO_LARGO.has(d.screen))
 
 export function destinosDaGrade(compacto = false): DestinoDeTela[] {
   if (compacto) {
@@ -198,6 +202,8 @@ function BarraNavegacao({ deitado }: { deitado: boolean }) {
     closeScreen()
     setMoreOpen(false)
     if (!emHunt) return
+    // Na demo o POKE ja caiu quando o roteiro manda voltar: a contagem so atrasaria.
+    if (demoAtiva()) { controller.returnToHospital({ x: 0, y: 0 }); return }
     if (viagemMarcada) cancelarViagem()
     else iniciarViagem()
   }
@@ -261,7 +267,7 @@ function BarraNavegacao({ deitado }: { deitado: boolean }) {
         onClick={irAoHospital}
       />
 
-      {!compacto && <SlotNav
+      {!compacto && !demoAtiva() && <SlotNav
         destino={DIREITA[1]}
         ativo={currentScreen === DIREITA[1].screen}
         rotulo
@@ -272,13 +278,13 @@ function BarraNavegacao({ deitado }: { deitado: boolean }) {
         }}
       />}
 
-      <SlotNav
+      {!demoAtiva() && <SlotNav
         destino={{ label: 'Mais', Icon: SquaresFour, art: 'more' }}
         ativo={moreOpen}
         rotulo
         badge={pendenciasEmMais}
         onClick={() => setMoreOpen(!moreOpen)}
-      /></div>
+      />}</div>
     </nav>
   )
 }
@@ -316,6 +322,8 @@ function SlotNav({
     <button
       ref={botaoRef}
       type="button"
+      // Alvo do tutorial. Pelo `aria-label` nao da: o tradutor troca o texto.
+      data-alvo={`doca-${destino.screen ?? destino.art}`}
       aria-label={label}
       aria-pressed={ativo}
       aria-current={local ? 'location' : undefined}

@@ -2,7 +2,7 @@
 // apresentação (site/src/styles.css): papel quente e tinta escura, molduras
 // pixeladas, títulos em Pixelify Sans, texto em Atkinson Hyperlegible, botões
 // cor de brasa com borda de tinta e a floresta vista de cima que abre o site.
-// Quem clica "Jogar grátis" no site cai aqui e não sente troca de produto.
+// Quem vem do site para entrar ou criar conta não sente troca de produto.
 //
 // Cada tela só põe o conteúdo do cartão; o topo (marca, idioma, música), o
 // fundo e os iniciais ficam aqui.

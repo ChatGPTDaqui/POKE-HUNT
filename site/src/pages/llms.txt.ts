@@ -15,9 +15,9 @@ export const GET = () =>
 > Poke Inspiration is a free, fan-made Pokémon idle game that runs in the browser on PC and mobile, with no download. Your team hunts, fights and catches on its own while you choose the biome, the team and the evolutions.
 
 - Status: beta
-- Play: ${GAME_URL}/
+- Play: ${GAME_URL}/demo
 - Price: free. No VIP and no real-money shop.
-- Account: a free account is required
+- Account: not needed to start. A playable demo opens right away; a free account at the end of it saves your progress and opens the rest of the game
 - Languages: English, Portuguese and Spanish
 - Content: ${TOTAL_ESPECIES} species from the first three regions, ${TOTAL_LENDARIOS} of them legendary, ${MUNDO.biomas} biomes and ${MUNDO.totalSubBiomas} sub-biomes
 - Shiny odds: 1 in ${SHINY.umEm}

@@ -1,15 +1,17 @@
-// Aba Objetivos: o passo atual dos Primeiros Passos e a faixa de prêmios no
-// topo (o que era o botão "Objetivos" do campo) e, abaixo, a Rota do Treinador
-// com o jogo inteiro em três fases.
+// Aba Objetivos: o Impulso de Novato, o objetivo em destaque e a faixa de prêmios
+// no topo; a Jornada do Novato por capítulos; e, abaixo, a Rota do Treinador com o
+// jogo inteiro em três fases. Com a jornada concluída sobra só a rota.
 import { useEffect, useMemo } from 'react'
 import { CheckCircle } from '@phosphor-icons/react'
 import { Meter } from '@/components/game/controls'
 import { CartaoDoPasso } from '@/features/primeirosPassos/CartaoDoPasso'
+import { CapitulosDaJornada } from '@/features/primeirosPassos/CapitulosDaJornada'
 import { FaixaDePremios } from '@/features/primeirosPassos/FaixaDePremios'
+import { SeloDoImpulso } from '@/features/primeirosPassos/SeloDoImpulso'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { usePassosStore } from '@/stores/passosStore'
 import { useConquistasStore } from '@/stores/conquistasStore'
-import { passoCumprido, PRIMEIROS_PASSOS } from '@/data/primeirosPassos'
+import { jornadaConcluida, passoCumprido, PRIMEIROS_PASSOS } from '@/data/primeirosPassos'
 import { CATALOGO_DE_CONQUISTAS } from '@/data/generated/conquistas.generated'
 import { concluido, faseAtual, rotaDoTreinador, type Fase, type MarcoDaRota } from '@/data/rotaDoTreinador'
 
@@ -62,12 +64,15 @@ export function AbaObjetivos() {
   const fases = useRota()
   const atual = faseAtual(fases)
   const carregadas = useConquistasStore((c) => c.carregado)
+  const naJornada = usePassosStore((p) => p.carregado && !jornadaConcluida(p.reivindicados))
   useEffect(() => { if (!carregadas) void useConquistasStore.getState().carregar() }, [carregadas])
 
   return (
     <div className="flex flex-col gap-[.6em]">
+      <SeloDoImpulso comTexto />
       <CartaoDoPasso />
       <FaixaDePremios />
+      {naJornada && <CapitulosDaJornada />}
       <h3 className="mt-[.3em] text-[.9em] font-medium text-menu-ink">Rota do Treinador</h3>
       <p className="text-[.75em] text-menu-muted">O que você tem para alcançar no jogo inteiro. São metas, não travas.</p>
       {fases.map((f) => {

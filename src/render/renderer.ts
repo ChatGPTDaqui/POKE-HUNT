@@ -128,6 +128,9 @@ export class Renderer {
     bloqueado: bloqueadoNoHospital,
   })
   private ultimoQuadroDoHospital = 0
+  /** Alguem esperando no saguao (o Prof. Carvalho, na demo): `pe` em fracao da arte. */
+  readonly visitante = new TreinadorEmCampo()
+  visitanteEm: ScreenPoint | null = null
   /** O treinador andando pela hunt sob controle do jogador (22/12/2026). */
   private readonly exploracao = new Exploracao()
   /** Treinador do RIVAL no duelo de PvP (09/10); fora da arena nao aparece. */
@@ -259,6 +262,27 @@ export class Renderer {
     return { x: ox + fx * CENA_HOSPITAL.largura * escala, y: oy + fy * CENA_HOSPITAL.altura * escala }
   }
 
+  /** Um retangulo da arte do Hospital em px da PAGINA: e o que o tutorial consegue apontar. */
+  hospitalNaPagina(a: { x1: number; y1: number; x2: number; y2: number }): { left: number; top: number; width: number; height: number } | null {
+    const caixa = this.canvas.getBoundingClientRect()
+    if (!(caixa.width > 0) || !(this.width > 0)) return null
+    const k = caixa.width / this.width
+    const de = this._hospitalParaTela(a.x1, a.y1), ate = this._hospitalParaTela(a.x2, a.y2)
+    return { left: caixa.left + de.x * k, top: caixa.top + de.y * k, width: (ate.x - de.x) * k, height: (ate.y - de.y) * k }
+  }
+
+  /** Distancia do treinador ate o visitante, em px da arte; `Infinity` sem visitante. */
+  get distanciaDoVisitante(): number {
+    const v = this.visitanteEm
+    if (!v) return Infinity
+    return Math.hypot(v.x * CENA_HOSPITAL.largura - this.passeio.pos.x, v.y * CENA_HOSPITAL.altura - this.passeio.pos.y)
+  }
+
+  /** O jogador esta conduzindo o treinador pela hunt agora? */
+  get explorandoAHunt(): boolean {
+    return this.exploracao.ativa
+  }
+
   get hospitalPlayerPos(): ScreenPoint {
     return this._hospitalParaTela(CENA_HOSPITAL.tapete.x, CENA_HOSPITAL.tapete.y)
   }
@@ -327,7 +351,11 @@ export class Renderer {
     if (fundo) ctx.drawImage(fundo, 0, 0, CENA_HOSPITAL.largura, CENA_HOSPITAL.altura)
     this._drawDestino(ctx, agora, this.passeio.destino, CENA_HOSPITAL.alturaTreinador)
     this._drawHerbalista(ctx, agora)
+    // Quem esta mais embaixo na arte cobre quem esta atras.
+    const visitanteNaFrente = (this.visitanteEm?.y ?? 0) * CENA_HOSPITAL.altura > this.passeio.pos.y
+    if (!visitanteNaFrente) this._drawVisitante(ctx, escala, dt)
     this._drawHospitalTrainer(ctx, escala, andou, dt)
+    if (visitanteNaFrente) this._drawVisitante(ctx, escala, dt)
     this._drawHospitalHeal(ctx, playerEntity)
     this._drawRotuloDoHospital(ctx, 'Curar', CENA_HOSPITAL.rotulo, emFoco === 'enfermeira')
     this._drawRotuloDoHospital(ctx, 'Natureza', CENA_HOSPITAL.herbalista.rotulo, emFoco === 'herbalista')
@@ -371,6 +399,16 @@ export class Renderer {
     const { pos, olhando } = this.passeio
     this.treinador.conduzir(pos, olhando, andou * (ALTURA_DO_BONECO / CENA_HOSPITAL.alturaTreinador), dt)
     this.treinador.desenhar(ctx, CENA_HOSPITAL.alturaTreinador, ESCALA_ROTULO_HOSPITAL / escala)
+  }
+
+  private _drawVisitante(ctx: CanvasRenderingContext2D, escala: number, dt: number): void {
+    const v = this.visitanteEm
+    if (!v) return
+    const pe = { x: v.x * CENA_HOSPITAL.largura, y: v.y * CENA_HOSPITAL.altura }
+    const olhar = { x: this.passeio.pos.x - pe.x, y: this.passeio.pos.y - pe.y }
+    const longe = Math.hypot(olhar.x, olhar.y) || 1
+    this.visitante.conduzir(pe, { x: olhar.x / longe, y: olhar.y / longe }, 0, dt)
+    this.visitante.desenhar(ctx, CENA_HOSPITAL.alturaTreinador, ESCALA_ROTULO_HOSPITAL / escala)
   }
 
   /** Melissa: parada de frente, respira como o treinador e olha pra ele quando chega perto. */

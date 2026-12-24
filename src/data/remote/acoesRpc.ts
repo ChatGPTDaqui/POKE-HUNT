@@ -348,7 +348,7 @@ const DESPACHO: Record<string, Despacho> = {
     aoSucesso: async () => { await Promise.all([refetchGold(), refetchTodosItens()]) },
   },
   reivindicarPasso: {
-    chamar: rpc('reivindicar_passo', (a) => ({ p_passo: a.passoId })),
+    chamar: rpc('reivindicar_objetivo', (a) => ({ p_objetivo: a.passoId })),
     aoSucesso: async () => { await Promise.all([refetchGold(), refetchTodosItens()]) },
   },
   usarItem: {

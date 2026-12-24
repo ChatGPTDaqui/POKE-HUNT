@@ -1,6 +1,9 @@
 // Port de js/ui/panels/WikiMenu.js — guia de referencia in-game, texto
 // autoral + pequenas ferramentas interativas sobre dado real do jogo
 // (TYPE_CHART, RARITIES). Nenhum estado do jogador e lido aqui.
+import { telasQueOCapituloAbre } from '@/data/desbloqueios'
+import { CAPITULOS, PRIMEIROS_PASSOS } from '@/data/primeirosPassos'
+import { MenusQueAbre } from '@/features/primeirosPassos/CapitulosDaJornada'
 import { CHANCE_DA_MENTA, OURO_MINIMO_NA_TROCA, OURO_POR_NIVEL_NA_TROCA } from '@/data/mentaDaNatureza'
 import { useState, type ReactNode } from 'react'
 import {
@@ -111,11 +114,12 @@ function ComecandoTab() {
       </WikiCard>
 
       <WikiCard title="1. Seu inicial, e a primeira caçada">
-        Na primeira vez que você abre o jogo, escolhe um dos 3 iniciais clássicos (Charmander, Squirtle ou
-        Bulbasaur). Ele começa no Nível 1 e já entra direto na primeira caçada.
+        Na primeira vez que você abre o jogo, o Professor Carvalho recebe você em uma demo, sem cadastro, e deixa
+        escolher um dos 3 iniciais clássicos (Charmander, Squirtle ou Bulbasaur). No fim dela, você cria a conta e
+        leva o progresso.
         <br />
         <br />
-        Ela é a <b>Rota 46 (Inicial)</b>, a única feita pro começo — seu primeiro POKE chega no nível 5, e só aparecem POKEs de nível 1 e 2, então não existe risco de cruzar com algo
+        A primeira caçada é na <b>Rota 46 (Inicial)</b>, a única feita pro começo: seu inicial já chega no nível 5, e só aparecem POKEs de nível 1 e 2, então não existe risco de cruzar com algo
         forte logo de cara. Os biomas vêm depois, quando seu POKE tiver nível pra eles.
       </WikiCard>
 
@@ -192,7 +196,7 @@ function ComecandoTab() {
             comprar e vender com outros jogadores: itens por livro de ofertas, POKEs por anúncio ou leilão.
           </LinhaDeMenu>
           <LinhaDeMenu Icon={Flag} nome="Missões">
-            uma janela com abas: <b>Diário</b> (login e metas do dia), <b>Objetivos</b> (o passo atual e a
+            uma janela com abas: <b>Diário</b> (login e metas do dia), <b>Objetivos</b> (a Jornada do Novato e a
             Rota do Treinador, com o que alcançar no início, meio e fim do jogo), <b>Conquistas</b> e{' '}
             <b>Bestiário</b>. O número no atalho soma o que está pronto para
             coletar.
@@ -216,9 +220,20 @@ function ComecandoTab() {
           </LinhaDeMenu>
         </ul>
         <div className="mt-[.5em]">
-          Toda tela abre desde o começo, mas algumas só podem ser <b>usadas</b> depois de um dos Primeiros Passos. A
-          própria tela diz qual passo falta.
+          {'Toda tela abre desde o começo, mas algumas só podem ser usadas depois de um objetivo da Jornada do Novato. A própria tela diz qual objetivo falta.'}
         </div>
+      </WikiCard>
+
+      <WikiCard title="A Jornada do Novato">
+        {`São ${CAPITULOS.length} capítulos e ${PRIMEIROS_PASSOS.length} objetivos, cada um com um prêmio. Você pode coletar qualquer objetivo cumprido, em qualquer ordem, na faixa acima dos botões ou em Missões › Objetivos.`}
+        <ul className="mt-[.5em] flex flex-col gap-[.3em] pl-[1.1em]" style={{ listStyleType: 'disc' }}>
+          {CAPITULOS.map((c) => (
+            <li key={c.numero}>
+              <b>{`Capítulo ${c.numero}`}</b>{' · '}<span>{c.titulo}</span>
+              <MenusQueAbre telas={telasQueOCapituloAbre(c.numero)} className="text-[.9em]" />
+            </li>
+          ))}
+        </ul>
       </WikiCard>
 
       <WikiCard title="5. Ajustando o que você vê">

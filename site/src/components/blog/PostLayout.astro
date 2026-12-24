@@ -60,7 +60,7 @@ const jsonLd = {
     <Fragment set:html={lang === 'pt' ? conteudo : traduzirHtml(conteudo, lang, link)} />
     <aside class="frame post-cta">
       <p><b>{t('Quer testar?')}</b> {t('O Poke Inspiration é grátis, roda no navegador e o seu inicial já está esperando.')}</p>
-      <a class="btn" href={`${GAME_URL}/registro`}><span class="ball" aria-hidden="true"></span>{UI[lang].play}</a>
+      <a class="btn" href={`${GAME_URL}/demo`}><span class="ball" aria-hidden="true"></span>{UI[lang].playNow}</a>
     </aside>
   </article>
   <section class="wrap post-wrap post-mais" aria-labelledby="leia-tambem">

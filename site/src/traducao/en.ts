@@ -1,6 +1,13 @@
 import type { Dicionario } from '@/features/traducao/tradutor'
 
 const X: Dicionario = {
+  "Pontos fracos: ainda está em beta, pede uma conta grátis para salvar o progresso e rende só metade do ritmo com o jogo fechado.": "Weak points: it is still in beta, asks for a free account to save your progress and pays only half the pace with the game closed.",
+  "Dá para experimentar agora: o jogo abre em uma demo, sem cadastro, e a conta grátis vem no fim dela para salvar o seu progresso.": "You can try it right now: the game opens with a demo, no sign-up needed, and the free account comes at the end of it to save your progress.",
+  "O jogo abre em uma <b>demo</b>, sem cadastro: o Professor Carvalho entrega o seu inicial e acompanha a primeira caçada, a primeira captura e a primeira compra na Loja.": "The game opens with a <b>demo</b>, no sign-up needed: Professor Oak hands you your starter and guides you through your first hunt, first catch and first purchase at the Shop.",
+  "No fim da demo você cria a conta grátis e <b>leva o progresso</b> com você.": "At the end of the demo you create a free account and <b>take your progress</b> with you.",
+  "A primeira caçada é na <b>Rota #</b>: lá só aparecem POKEs de nível # e #.": "Your first hunt is on <b>Route #</b>: only level # and # POKEs appear there.",
+  "<b>Impulso de Novato</b>: no começo, toda EXP de caçada vale #×. Veja como ele diminui em <A>Nível, EXP e equipe</A>.": "<b>Rookie Boost</b>: at the start, all hunt EXP is worth #×. See how it fades in <A>Level, EXP and team</A>.",
+  "<b>Impulso de Novato</b>: treinador novo ganha até #× a EXP normal, para o POKE e para o Treinador. O impulso diminui conforme o Treinador sobe e acaba depois do Lv #. Não vale no baú de farm offline.": "<b>Rookie Boost</b>: new trainers earn up to #× the normal EXP, for both the POKE and the Trainer. The boost fades as the Trainer levels up and ends after Lv #. It does not apply to the offline farm chest.",
   "Até # horas, com metade do ritmo": "Up to # hours, at half pace",
   "Até # horas, com o ritmo cheio": "Up to # hours, at full pace",
   "Batalhas automáticas rota por rota, com regiões de Kanto a Paldea. É uma boa opção para quem quer muitas gerações e uma tela simples.": "Automatic battles route by route, with regions from Kanto to Paldea. It is a good choice if you want many generations and a simple screen.",
@@ -28,7 +35,6 @@ const X: Dicionario = {
   "Para o clássico de código aberto: PokéClicker.": "For the open-source classic: PokéClicker.",
   "Para o maior rendimento com o jogo fechado: Idle Poke Moon.": "For the best gains with the game closed: Idle Poke Moon.",
   "Para ver Pokémon de muitas regiões: PokeIdle.": "To see Pokémon from many regions: PokeIdle.",
-  "Pontos fracos: ainda está em beta, exige uma conta grátis e rende só metade do ritmo com o jogo fechado.": "Weak points: it is still in beta, needs a free account and pays only half the pace with the game closed.",
   "PvP # contra # e guildas": "# vs # PvP and guilds",
   "PvP # contra #, clãs e mercado": "# vs # PvP, clans and market",
   "PvP, ginásios e mercado": "PvP, gyms and market",
@@ -93,7 +99,6 @@ const X: Dicionario = {
   "A maioria das espécies evolui por nível. Quando chega a hora, o <b>botão aparece na Equipe</b>.": "Most species evolve by level. When the time comes, the <b>button shows up in Team</b>.",
   "A maioria evolui por nível: o botão aparece na Equipe. Com mais de um destino (Eevee tem cinco), <b>você escolhe</b>.": "Most evolve by level: the button shows up in Team. When there's more than one destination (Eevee has five), <b>you choose</b>.",
   "a partir do estágio #": "from stage #",
-  "A primeira caçada é na <b>Rota #</b>: seu POKE chega ao nível # e lá só aparecem POKEs de nível # e #.": "The first hunt is on <b>Route #</b>: your POKE reaches level # there, and only level # and # POKEs appear.",
   "A recarga depende de quantos usos o golpe tinha nos jogos originais: quanto menos usos, mais devagar ele volta. Velocidade alta corta o tempo extra até pela metade. Por isso aqui <b>não existe prioridade</b>: Quick Attack não age primeiro.": "The cooldown depends on how many uses the move had in the original games: the fewer uses, the slower it comes back. High Speed cuts the extra time by up to half. That's why there is <b>no priority</b> here: Quick Attack doesn't act first.",
   "A regra por espécie (\"Dratini com Ultra Ball\") é ótima, mas se aquela bola acabar o robô <b>não tenta outra</b>. E a bola é gasta mesmo quando a captura falha. Mantenha estoque da bola da regra.": "The per-species rule (\"Dratini with Ultra Ball\") is great, but if that ball runs out the bot <b>won't try another one</b>. And the ball is spent even when the catch fails. Keep the rule's ball in stock.",
   "A Rota #, onde você começa, existe para os primeiros níveis: só tem POKEs de nível # e #. Ir direto para um bioma com o inicial fraquinho é pedir para desmaiar. Suba uns níveis lá primeiro.": "Route #, where you start, exists for the first levels: it only has level # and # POKEs. Going straight to a biome with a weak starter is asking to faint. Gain a few levels there first.",

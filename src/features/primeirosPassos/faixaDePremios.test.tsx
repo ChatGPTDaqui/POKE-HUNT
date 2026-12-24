@@ -4,6 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { useDiarioStore } from '@/stores/diarioStore'
 import { usePassosStore } from '@/stores/passosStore'
 import { useGameStateStore } from '@/stores/gameStateStore'
+import { PRIMEIROS_PASSOS } from '@/data/primeirosPassos'
 import { FaixaDePremios } from './FaixaDePremios'
 
 vi.mock('@/data/remote/servidor', async (orig) => ({ ...(await orig<object>()), servidorAtivo: () => false }))
@@ -22,12 +23,20 @@ beforeEach(() => {
 describe('uma faixa só de prêmios no topo', () => {
   it('dois ou mais prêmios prontos viram UMA linha com Coletar tudo', () => {
     useGameStateStore.setState({ trainer: { name: 'T', level: 12, exp: 0 } })
+    usePassosStore.setState({ reivindicados: new Set(['treinador_5', 'treinador_10']) })
     diario([])
     render(<FaixaDePremios />)
     expect(screen.getByText('3 prêmios para coletar')).toBeTruthy()
     expect(screen.getAllByRole('button', { name: 'Coletar tudo' })).toHaveLength(1)
     expect(screen.queryByText(/Login do mês/)).toBeNull()
     expect(screen.queryByText(/prêmios de treinador/)).toBeNull()
+  })
+
+  it('objetivo pronto entra na conta do Coletar tudo', () => {
+    useGameStateStore.setState({ trainer: { name: 'T', level: 12, exp: 0 } })
+    diario([])
+    render(<FaixaDePremios />)
+    expect(screen.getByText('5 prêmios para coletar')).toBeTruthy()
   })
 
   it('um prêmio só mostra a faixa dele', () => {
@@ -37,15 +46,15 @@ describe('uma faixa só de prêmios no topo', () => {
     expect(screen.queryByText(/prêmios para coletar/)).toBeNull()
   })
 
-  it('sem prêmio pronto e depois dos Primeiros Passos: só a meta do dia, não o marco de treinador', () => {
-    usePassosStore.setState({ reivindicados: new Set(['primeiros_abates', 'nivel_5', 'primeira_captura', 'equipe_de_dois', 'primeiro_lord', 'primeira_missao', 'primeira_especialidade', 'estagio_2', 'primeira_evolucao', 'treinador_10', 'tres_biomas']) })
+  it('sem prêmio pronto e depois da Jornada do Novato: só a meta do dia, não o marco de treinador', () => {
+    usePassosStore.setState({ reivindicados: new Set(PRIMEIROS_PASSOS.map(p => p.id)) })
     diario(['login'])
     render(<FaixaDePremios />)
     expect(screen.getByText('Meta do dia: 100 vitórias')).toBeTruthy()
     expect(screen.queryByText(/Próximo prêmio no Lv/)).toBeNull()
   })
 
-  it('durante os Primeiros Passos, sem prêmio pronto, não mostra faixa nenhuma', () => {
+  it('durante a Jornada do Novato, sem prêmio pronto, não mostra faixa nenhuma', () => {
     diario(['login'])
     const { container } = render(<FaixaDePremios />)
     expect(container.textContent).toBe('')

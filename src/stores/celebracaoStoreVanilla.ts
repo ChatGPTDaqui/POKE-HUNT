@@ -50,6 +50,8 @@ export type Celebracao =
    * 2,6s seria mais tempo de cartao que de jogo.
    */
   | { tipo: 'conquista'; ids: string[] }
+  /** Capitulo da Jornada do Novato que a coleta fechou (features/primeirosPassos). */
+  | { tipo: 'capitulo'; capitulo: number }
 
 /**
  * Uma celebracao na fila, com identidade propria.
@@ -78,6 +80,12 @@ export interface CelebracaoState {
   celebrar: (c: Celebracao) => void
   /** Tira a da frente. Chamado pelo componente quando a animacao termina. */
   encerrarAtual: () => void
+  /**
+   * Manda a da frente pro fim da fila, sem perder. So o capitulo usa: ele fecha
+   * com a janela Missoes ABERTA (e la que se coleta), acontece cinco vezes na
+   * conta inteira e nao pode sumir escondido como um cartao de nivel.
+   */
+  adiarAtual: () => void
   limpar: () => void
 }
 
@@ -115,6 +123,7 @@ function podeJuntar(a: Celebracao | undefined, b: Celebracao): boolean {
   if (!a) return false
   if (a.tipo === 'treinador' && b.tipo === 'treinador') return true
   if (a.tipo === 'conquista' && b.tipo === 'conquista') return true
+  if (a.tipo === 'capitulo' && b.tipo === 'capitulo') return true
   // Evolucao, shiny e nivel de POKE NAO coalescem: cada um e um evento unico.
   return false
 }
@@ -138,6 +147,10 @@ export const TETO_DA_FILA = 3
 function juntar(a: Celebracao, b: Celebracao): Celebracao {
   if (a.tipo === 'conquista' && b.tipo === 'conquista') {
     return { tipo: 'conquista', ids: [...new Set([...a.ids, ...b.ids])] }
+  }
+  // O capitulo mais alto conta a historia dos outros: ele diz o que vem a seguir.
+  if (a.tipo === 'capitulo' && b.tipo === 'capitulo') {
+    return { tipo: 'capitulo', capitulo: Math.max(a.capitulo, b.capitulo) }
   }
   if (a.tipo === 'nivel' && b.tipo === 'nivel') {
     const x = a as CelebNivel
@@ -194,12 +207,16 @@ export const celebracaoStore = createStore<CelebracaoState>()((set) => ({
       // interrompido — quem cai e o mais antigo da ESPERA (indice 1). Ver
       // `TETO_DA_FILA`.
       if (comNova.length > TETO_DA_FILA + 1) {
-        return { fila: [comNova[0], ...comNova.slice(2)] }
+        // O capitulo nunca e o descartado: ver `adiarAtual`.
+        const cai = comNova.findIndex((c, i) => i > 0 && c.celebracao.tipo !== 'capitulo')
+        return { fila: comNova.filter((_, i) => i !== cai) }
       }
       return { fila: comNova }
     }),
 
   encerrarAtual: () => set((estado) => ({ fila: estado.fila.slice(1) })),
+
+  adiarAtual: () => set((estado) => (estado.fila.length < 2 ? estado : { fila: [...estado.fila.slice(1), estado.fila[0]] })),
 
   limpar: () => set({ fila: [] }),
 }))

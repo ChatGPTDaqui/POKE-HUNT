@@ -29,6 +29,8 @@ import { useAuthStore } from '@/stores/authStore'
 // abre a Home baixa so a casca publica, e o jogo vem quando a rota /jogo monta
 // — com a sessao ja recuperada, entao o download corre em paralelo com o boot.
 const GameShell = lazy(() => import('@/features/game/GameShell').then((m) => ({ default: m.GameShell })))
+// Demo sem conta (24/12/2026): a casca e leve, e o jogo baixa por tras das falas.
+const DemoPage = lazy(() => import('@/features/demo/DemoPage').then((m) => ({ default: m.DemoPage })))
 const AdminErrorsPage = lazy(() => import('@/features/admin/AdminErrorsPage').then((m) => ({ default: m.AdminErrorsPage })))
 
 function CarregandoChunk() {
@@ -66,6 +68,7 @@ function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/registro" element={<RegisterPage />} />
+          <Route path="/demo" element={<DemoPage />} />
           <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />
           <Route
             path="/jogo"

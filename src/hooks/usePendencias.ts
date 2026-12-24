@@ -25,6 +25,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { social, assinarSocialAoVivo } from '@/data/remote/socialRealtime'
 import { mercadoMeus } from '@/data/remote/mercadoRpc'
 import { supabase } from '@/lib/supabase'
+import { demoAtiva } from '@/lib/modoDemo'
 
 // Rede de seguranca, nao caminho principal: cobre Realtime cair, websocket
 // bloqueado por rede corporativa, e a janela entre o login e a assinatura subir.
@@ -50,6 +51,7 @@ let cancelarAssinatura: (() => void) | null = null
 function useSocialAoVivo(): void {
   const qc = useQueryClient()
   useEffect(() => {
+    if (demoAtiva()) return // visitante sem conta: nao ha o que assinar
     assinantes += 1
     if (assinantes === 1 && !cancelarAssinatura) {
       void supabase.auth.getSession().then(({ data }) => {
@@ -142,6 +144,7 @@ export function usePendenciasDoSocial(): PendenciasDoSocial {
   const { data } = useQuery({
     queryKey: ['social'],
     queryFn: () => social(),
+    enabled: !demoAtiva(),
     staleTime: INTERVALO_SOCIAL_MS / 2,
     refetchInterval: INTERVALO_SOCIAL_MS,
     // Explicito, apesar de ser o default: aba oculta nao tem contador pra
@@ -176,6 +179,7 @@ export function usePendenciasDoMercado(): number {
   const { data } = useQuery({
     queryKey: ['mercado', 'meus'],
     queryFn: () => mercadoMeus(),
+    enabled: !demoAtiva(),
     staleTime: INTERVALO_MERCADO_MS / 2,
     refetchInterval: INTERVALO_MERCADO_MS,
     refetchIntervalInBackground: false,

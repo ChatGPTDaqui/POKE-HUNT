@@ -56,7 +56,7 @@ export function cruzouMultiplo(de: number, ate: number, passo: number): boolean 
  * `36 % 5` da 1. O marco se perderia exatamente no caso mais impressionante.
  */
 export function ehMarco(c: Celebracao): boolean {
-  if (c.tipo === 'evolucao' || c.tipo === 'shiny' || c.tipo === 'conquista') return true
+  if (c.tipo === 'evolucao' || c.tipo === 'shiny' || c.tipo === 'conquista' || c.tipo === 'capitulo') return true
   if (c.tipo === 'treinador') {
     return cruzouMultiplo(c.nivelInicial, c.nivel, PASSO_DO_MARCO_DO_TREINADOR)
   }
@@ -66,7 +66,7 @@ export function ehMarco(c: Celebracao): boolean {
 }
 
 export function intensidadeDe(c: Celebracao): Intensidade {
-  if (c.tipo === 'evolucao' || c.tipo === 'shiny' || c.tipo === 'conquista') return 'cheio'
+  if (c.tipo === 'evolucao' || c.tipo === 'shiny' || c.tipo === 'conquista' || c.tipo === 'capitulo') return 'cheio'
   return ehMarco(c) ? 'medio' : 'discreto'
 }
 
@@ -94,6 +94,9 @@ export const DURACAO: Record<Intensidade, number> = {
  */
 export const DURACAO_DE_NIVEL_MS = 4000
 
+/** Capitulo da Jornada: tem o proximo capitulo e o que ele abre pra LER, e so acontece cinco vezes. */
+export const DURACAO_DE_CAPITULO_MS = 6000
+
 /**
  * Quanto tempo ESTA celebracao fica na tela.
  *
@@ -104,6 +107,7 @@ export const DURACAO_DE_NIVEL_MS = 4000
  * ficaria parado depois dele.
  */
 export function duracaoDe(c: Celebracao): number {
+  if (c.tipo === 'capitulo') return DURACAO_DE_CAPITULO_MS
   if (c.tipo === 'nivel' || c.tipo === 'treinador') return DURACAO_DE_NIVEL_MS
   return DURACAO[intensidadeDe(c)]
 }
