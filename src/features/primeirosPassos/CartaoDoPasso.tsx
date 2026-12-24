@@ -17,6 +17,7 @@ import { somaDasRecompensas } from '@/data/recompensasDeNivel'
 import { getItem } from '@/data/items'
 import { useCelebracaoStore } from '@/stores/celebracaoStore'
 import { useGameStateStore } from '@/stores/gameStateStore'
+import { useMochilaStore } from '@/stores/mochilaStore'
 import { usePassosStore } from '@/stores/passosStore'
 import { useUiStore } from '@/stores/uiStore'
 import { useWorldStore } from '@/stores/worldStore'
@@ -73,6 +74,17 @@ export function useCarregarPassos(): boolean {
     if (servidorAtivo()) void usePassosStore.getState().carregar()
     else usePassosStore.setState({ carregado: true })
   }, [carregado])
+
+  // A mochila vem sob demanda: sem ela, quem entra com POKEs guardados lia
+  // "Capture um POKE 1/2" tendo cinco. So carrega se o objetivo depende dela.
+  const estado = useEstadoDosPassos()
+  const mochilaCarregada = useMochilaStore(s => s.carregada)
+  const reivindicados = usePassosStore(s => s.reivindicados)
+  const faltaAMochila = carregado && !mochilaCarregada
+    && PRIMEIROS_PASSOS.some(p => p.contaAMochila && !reivindicados.has(p.id) && p.atual(estado) < p.alvo)
+  useEffect(() => {
+    if (faltaAMochila && servidorAtivo()) void useMochilaStore.getState().carregar()
+  }, [faltaAMochila])
   return carregado
 }
 

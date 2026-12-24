@@ -9,13 +9,15 @@ import { MAPS } from '@/data/maps'
 import { PRIMEIROS_PASSOS } from '@/data/primeirosPassos'
 import { celebracaoStore } from '@/stores/celebracaoStoreVanilla'
 import { useGameStateStore } from '@/stores/gameStateStore'
+import { useMochilaStore } from '@/stores/mochilaStore'
 import { usePassosStore } from '@/stores/passosStore'
 import { useUiStore } from '@/stores/uiStore'
 import { useWorldStore } from '@/stores/worldStore'
 import { CapitulosDaJornada } from './CapitulosDaJornada'
 import { FaixaDoPasso } from './FaixaDoPasso'
 
-vi.mock('@/data/remote/servidor', async (orig) => ({ ...(await orig<object>()), servidorAtivo: () => false }))
+const servidor = vi.hoisted(() => ({ ativo: false }))
+vi.mock('@/data/remote/servidor', async (orig) => ({ ...(await orig<object>()), servidorAtivo: () => servidor.ativo }))
 
 const idsDo = (n: number) => PRIMEIROS_PASSOS.filter(p => p.capitulo === n).map(p => p.id)
 const reivindicar = (ids: string[]) => usePassosStore.setState({ carregado: true, reivindicados: new Set(ids), niveisColetados: new Set() })
@@ -62,6 +64,18 @@ describe('faixa do campo', () => {
     expect(screen.getByText(/A Rota 46 ficou pequena/)).toBeTruthy()
     expect(screen.getByRole('button', { name: /^Ir para/ })).toBeTruthy()
   })
+})
+
+it('carrega a mochila enquanto a captura depende dela, e só enquanto depende', () => {
+  servidor.ativo = true
+  const carregar = vi.fn(async () => {})
+  useMochilaStore.setState({ carregada: false, carregar })
+  reivindicar(PRIMEIROS_PASSOS.filter(p => p.contaAMochila).map(p => p.id))
+  render(<FaixaDoPasso />)
+  expect(carregar).not.toHaveBeenCalled()
+  act(() => reivindicar([]))
+  expect(carregar).toHaveBeenCalledTimes(1)
+  servidor.ativo = false
 })
 
 describe('jornada por capítulos', () => {
