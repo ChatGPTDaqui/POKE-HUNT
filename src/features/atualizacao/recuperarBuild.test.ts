@@ -8,18 +8,18 @@ const html = fs.readFileSync(path.resolve(import.meta.dirname, '../../../index.h
 const codigo = /<script id="recuperar-build">([\s\S]*?)<\/script>/.exec(html)![1]
 const ENTRADA = 'https://jogo.test/build/index-abc.js'
 
-function montar(respostas: string[]) {
+function montar(respostas: string[], responder: (url: string) => object | null = () => null) {
   const reload = vi.fn()
   const ouvintes: Record<string, (e: unknown) => void> = {}
-  const pedir = vi.fn((_url: string, _opcoes: RequestInit) => Promise.resolve({ ok: true, headers: new Headers({ 'content-type': respostas.length > 1 ? respostas.shift()! : respostas[0] }) }))
+  const pedir = vi.fn((url: string, _opcoes: RequestInit) => Promise.resolve(responder(url) ?? { ok: true, headers: new Headers({ 'content-type': respostas.length > 1 ? respostas.shift()! : respostas[0] }) }))
   document.body.innerHTML = `<script type="module" src="${ENTRADA}"></script>`
   new Function('fetch', 'location', 'addEventListener', 'performance', codigo)(
-    pedir, { reload }, (tipo: string, f: (e: unknown) => void) => { ouvintes[tipo] = f }, { getEntriesByType: () => [] })
+    pedir, { reload, pathname: '/jogo' }, (tipo: string, f: (e: unknown) => void) => { ouvintes[tipo] = f }, { getEntriesByType: () => [] })
   return { reload, pedir, falhar: (alvo: unknown = document.querySelector('script')) => ouvintes.error({ target: alvo }), ouvintes }
 }
 
 describe('recuperar o build', () => {
-  beforeEach(() => { sessionStorage.clear(); vi.useFakeTimers() })
+  beforeEach(() => { sessionStorage.clear(); document.head.innerHTML = ''; vi.useFakeTimers() })
 
   it('arquivo do jogo que falha e baixado por cima do cache, e a pagina recarrega', async () => {
     const m = montar(['application/javascript'])
@@ -34,6 +34,18 @@ describe('recuperar o build', () => {
     await vi.advanceTimersByTimeAsync(3000)
     expect(m.reload).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(3000)
+    expect(m.reload).toHaveBeenCalledTimes(1)
+  })
+  it('deploy no meio da carga: recarrega sem esperar os arquivos da versao velha', async () => {
+    document.head.innerHTML = '<meta name="poke-build" content="velho" />'
+    const NOVA = '/build/index-novo.js'
+    const m = montar(['text/html'], (url) => (url === '/jogo'
+      ? { ok: true, text: async () => `<meta name="poke-build" content="novo" /><script src="${NOVA}"></script>` }
+      : url === NOVA ? { ok: true, headers: new Headers({ 'content-type': 'application/javascript' }) } : null))
+    m.falhar()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(m.pedir).not.toHaveBeenCalledWith(ENTRADA, expect.anything())
+    expect(m.pedir).toHaveBeenCalledWith(NOVA, { cache: 'reload' })
     expect(m.reload).toHaveBeenCalledTimes(1)
   })
   it('nao entra em laco: 3 recargas em 5 minutos', async () => {
