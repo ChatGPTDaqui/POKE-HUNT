@@ -157721,6 +157721,10 @@ async function rotear(cfg, req, url) {
 	if (url.pathname === "/ginasio/resolver" && req.method === "POST") return resolverGinasio(cfg, jogador.id, req);
 	if (url.pathname === "/estado" && req.method === "GET") {
 		const parcial = url.searchParams.get("parcial") === "1";
+		if (parcial && url.searchParams.get("continuar") === "1") {
+			const juntos = await estadoComContinuacao(cfg, jogador.id);
+			if (juntos) return juntos;
+		}
 		return comEstadoParaEscrita(cfg, jogador.id, async ({ estado, pokeIdsNoLoad, playerUpdatedAt, entregas, linhasNoLoad }) => {
 			if (entregas.length) await gravarEstado(cfg, jogador.id, estado, pokeIdsNoLoad, playerUpdatedAt, linhasNoLoad);
 			return json({
@@ -158017,6 +158021,45 @@ async function flush(cfg, userId, parcial, adiantarChefe = false, aceitaCurta = 
 	}
 	if (resultado.encerrada) await sairDaHunt(cfg, userId, sessao.id);
 	return json({
+		...corpoDoFlush(resultado),
+		estadoParcial: parcial,
+		estado: resultado.estado
+	});
+}
+/**
+* A entrada numa chamada so (24/12/2026): o flush que o boot fazia logo depois do
+* `/estado` roda aqui, e a resposta leva os dois. Separados, cada pedido podia
+* cair numa copia fria da funcao (medido: ate 3,9 s so de partida).
+*
+* `null` = nao ha sessao pra continuar daqui, ou algo falhou: quem chama responde
+* o `/estado` de sempre, e o cliente segue pelo caminho antigo.
+*/
+async function estadoComContinuacao(cfg, userId) {
+	try {
+		const sessao = await sessaoAberta(cfg, userId);
+		if (!sessao || MAPS[sessao.map_id]?.sequence) return null;
+		const resultado = await aplicarFlush(cfg, userId, sessao, { comBag: false });
+		if (!resultado || resultado === "ocupado") return null;
+		if (resultado.encerrada) await sairDaHunt(cfg, userId, sessao.id);
+		return json({
+			estado: await carregarEstado(cfg, userId, {
+				comBag: false,
+				comMissoes: true
+			}),
+			estadoParcial: true,
+			continuacao: {
+				...corpoDoFlush(resultado),
+				bagDaJanela: resultado.estado.bagPokes
+			}
+		});
+	} catch (erro) {
+		console.error("entrada: nao deu pra continuar a sessao junto do estado:", String(erro).slice(0, 200));
+		return null;
+	}
+}
+/** O que o flush conta ao cliente, fora o estado. */
+function corpoDoFlush(resultado) {
+	return {
 		segundosCreditados: resultado.segundosCreditados,
 		truncado: resultado.truncado,
 		resumo: resultado.resumo,
@@ -158025,10 +158068,8 @@ async function flush(cfg, userId, parcial, adiantarChefe = false, aceitaCurta = 
 		sala: resultado.sala,
 		clima: resultado.clima,
 		protetor: resultado.protetor,
-		estadoParcial: parcial,
-		estado: resultado.estado,
 		conquistasNovas: resultado.conquistasNovas
-	});
+	};
 }
 /**
 * PH-178: avanco manual de sala. Mesmo formato de resposta de `flush` —

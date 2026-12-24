@@ -16,7 +16,7 @@
 import { supabase } from '@/lib/supabase'
 import { demoAtiva } from '@/lib/modoDemo'
 import { BASE_DO_SERVIDOR, ROTA_DO_ESTADO, urlDoServidor } from './urlDoServidor'
-import { consumirEstadoAdiantado } from './estadoAdiantado'
+import { consumirContinuacao, consumirEstadoAdiantado } from './estadoAdiantado'
 import { mensagemDeFalhaDeRede } from '@/lib/erroDeRede'
 import type { OfflineSimSummary } from '@/engine/systems/offlineSimSystem'
 import type { PokeInstance } from '@/data/pokes'
@@ -642,8 +642,11 @@ export const servidor = {
     body: chefe ? JSON.stringify({ parcial: true, chefe: true }) : CORPO_DO_FLUSH,
   }),
 
-  /** Flush do boot: precisa do estado, da sala e do chefe mesmo em janela curta. */
-  continuarSessao: () => pedir<RespostaFlush>('/sessao/flush', {
+  /**
+   * Flush do boot: precisa do estado, da sala e do chefe mesmo em janela curta.
+   * Quase sempre ja veio com a leitura adiantada; o pedido proprio e a reserva.
+   */
+  continuarSessao: async () => await consumirContinuacao<RespostaFlush>() ?? pedir<RespostaFlush>('/sessao/flush', {
     method: 'POST', retentavel: true, timeoutMs: TIMEOUT_FLUSH_MS, body: CORPO_PARCIAL,
   }),
 

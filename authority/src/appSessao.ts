@@ -13,7 +13,7 @@ import { criarEstadoDoJogador } from './estadoDoJogador.js'
 import { devolverEntregas } from './entregas.js'
 import {
   aplicarFlush, carregarEstado, comEstadoParaEscrita, gravarEstado, janelaRepresada,
-  FLUSH_OCUPADO, type LinhaSessao, type LinhaSalaProtetor,
+  FLUSH_OCUPADO, type ResultadoFlush, type LinhaSessao, type LinhaSalaProtetor,
 } from './progresso.js'
 import {
   MAPS, randomSeed, createEmptySummary, createRng, novaSala, temSalas, climaDaSala,
@@ -153,6 +153,10 @@ async function rotear(cfg: OpcoesApp, req: Request, url: URL): Promise<Response>
     // aqui. Medido: numa conta de 456 POKEs, 97,8% desta resposta era mochila.
     // Sem o parametro, responde completo — cliente antigo depende disso.
     const parcial = url.searchParams.get('parcial') === '1'
+    if (parcial && url.searchParams.get('continuar') === '1') {
+      const juntos = await estadoComContinuacao(cfg, jogador.id)
+      if (juntos) return juntos
+    }
     return comEstadoParaEscrita(cfg, jogador.id, async ({ estado, pokeIdsNoLoad, playerUpdatedAt, entregas, linhasNoLoad }) => {
       if (entregas.length) await gravarEstado(cfg, jogador.id, estado, pokeIdsNoLoad, playerUpdatedAt, linhasNoLoad)
       return json({ estado, estadoParcial: parcial })
@@ -579,6 +583,48 @@ async function flush(cfg: Config, userId: string, parcial: boolean, adiantarChef
   }
   if (resultado.encerrada) await sairDaHunt(cfg, userId, sessao.id)
   return json({
+    ...corpoDoFlush(resultado),
+    // `estadoParcial` anda SEMPRE junto de `estado`: e ele que diz ao cliente se
+    // `bagPokes` e a mochila inteira ou so as capturas desta janela. Mandar o
+    // estado sem a marca e a unica forma de esta otimizacao virar perda de dado
+    // na tela do jogador.
+    estadoParcial: parcial,
+    estado: resultado.estado,
+  })
+}
+
+/**
+ * A entrada numa chamada so (24/12/2026): o flush que o boot fazia logo depois do
+ * `/estado` roda aqui, e a resposta leva os dois. Separados, cada pedido podia
+ * cair numa copia fria da funcao (medido: ate 3,9 s so de partida).
+ *
+ * `null` = nao ha sessao pra continuar daqui, ou algo falhou: quem chama responde
+ * o `/estado` de sempre, e o cliente segue pelo caminho antigo.
+ */
+async function estadoComContinuacao(cfg: Config, userId: string): Promise<Response | null> {
+  try {
+    const sessao = await sessaoAberta(cfg, userId)
+    // Sequencia (Campeao Lance): a resposta nao diz em que encontro ela esta, e o
+    // cliente fecha e reabre (bootDaSessao.ts).
+    if (!sessao || MAPS[sessao.map_id]?.sequence) return null
+    const resultado = await aplicarFlush(cfg, userId, sessao, { comBag: false })
+    if (!resultado || resultado === FLUSH_OCUPADO) return null
+    if (resultado.encerrada) await sairDaHunt(cfg, userId, sessao.id)
+    // Relido, e nao o do flush: aquele vem sem Pokedex completa nem missoes.
+    const estado = await carregarEstado(cfg, userId, { comBag: false, comMissoes: true })
+    return json({
+      estado, estadoParcial: true,
+      continuacao: { ...corpoDoFlush(resultado), bagDaJanela: resultado.estado.bagPokes },
+    })
+  } catch (erro) {
+    console.error('entrada: nao deu pra continuar a sessao junto do estado:', String(erro).slice(0, 200))
+    return null
+  }
+}
+
+/** O que o flush conta ao cliente, fora o estado. */
+function corpoDoFlush(resultado: ResultadoFlush) {
+  return {
     segundosCreditados: resultado.segundosCreditados,
     truncado: resultado.truncado,
     resumo: resultado.resumo,
@@ -602,15 +648,9 @@ async function flush(cfg: Config, userId: string, parcial: boolean, adiantarChef
     // sortear o proprio chefe depois de 120s, exatamente o bug que a PH-475
     // existe pra fechar.
     protetor: resultado.protetor,
-    // `estadoParcial` anda SEMPRE junto de `estado`: e ele que diz ao cliente se
-    // `bagPokes` e a mochila inteira ou so as capturas desta janela. Mandar o
-    // estado sem a marca e a unica forma de esta otimizacao virar perda de dado
-    // na tela do jogador.
-    estadoParcial: parcial,
-    estado: resultado.estado,
     // Conquistas que fecharam nesta janela — o cliente mostra a celebracao.
     conquistasNovas: resultado.conquistasNovas,
-  })
+  }
 }
 
 /**
