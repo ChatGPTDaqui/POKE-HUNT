@@ -20,6 +20,9 @@ begin
   insert into auth.users(id,raw_user_meta_data) values(eu,'{"trainer_name":"Onda5 A"}'),(outro,'{"trainer_name":"Onda5 B"}');
   foreach s in array array['public','dev'] loop
     execute format('insert into %I.players(user_id,trainer_name,gold) values($1,''Onda5 A'',1000),($2,''Onda5 B'',1000) on conflict(user_id) do update set gold=1000',s) using eu,outro;
+    execute format('insert into %I.spawn_tiers(key,weight,sort_order) values(''raro'',5,4) on conflict do nothing',s);
+    execute format('insert into %I.species(id,dex_number,name,type1,base_hp,base_atk_fis,base_atk_esp,base_def,base_def_esp,base_speed,catch_rate,base_exp,growth_curve,spawn_tier) values(''charizard'',6,''Charizard'',''FIRE'',78,84,109,78,85,100,45,240,''MEDIUM_SLOW'',''raro'') on conflict do nothing',s);
+    execute format('insert into %I.pokemon_instances(id,user_id,species_id,location,level,hp,iv_hp,iv_atk_fis,iv_atk_esp,iv_def,iv_def_esp,iv_speed,stat_hp,stat_atk_fis,stat_atk_esp,stat_def,stat_def_esp,stat_speed) values($1,$2,''charizard'',''bag'',60,100,15,15,15,15,15,15,100,100,100,100,100,100)',s) using poke,eu;
     execute format('insert into %I.game_sessions(id,user_id,map_id,poke_uid,seed,rng_state,last_flush_at) values($1,$2,''route_1'',$3,1,1,$4)',s) using sess,eu,poke,ancora;
     execute format('insert into %I.market_deliveries(user_id,gold,motivo) values($1,50,''fixture'')',s) using eu;
 
