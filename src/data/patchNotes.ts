@@ -23,6 +23,7 @@ export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
       'Travas, marcas e escudos agora ficam parados em ícones ao lado do POKE, com uma barrinha que mostra quanto tempo falta.',
       'Queimadura, veneno, paralisia, gelo, sono e confusão ganharam desenhos novos, e o POKE com muitos efeitos continua visível.',
       'O dano que não vem de um golpe direto agora diz a causa, como Envenenado, Recuo ou Semente. Leech Seed mostra a raiz que liga os dois POKEs.',
+      'Dicas, curiosidades e avisos sobre a sua conta aparecem ao abrir o jogo, ao viajar e depois de uma derrota.',
     ],
   },
   {

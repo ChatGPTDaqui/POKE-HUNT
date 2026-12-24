@@ -93,6 +93,13 @@ cobra. Vitrine: `scripts/harness/efeitos-persistentes.html`. Decisões e fontes 
 [2026-12-22](../planos/2026-12-22-efeitos-persistentes.md) e, valendo hoje,
 [2026-12-24-efeitos-legiveis](../planos/2026-12-24-efeitos-legiveis.md).
 
+## Dicas nas pausas
+
+`DicaDaVez` mostra uma frase onde o jogo já parou: abrir o progresso, viajar (`CenaDeViagem`) e
+derrota. Nunca sobre a luta, e nunca na demo. Textos e ordem em `src/data/dicas.ts`: aviso da
+situação do jogador primeiro (um por visita), depois a menos vista neste aparelho. Número citado
+entra em `dicas.test.ts`; frase nova precisa de EN e ES.
+
 ## Espaço útil
 
 Menu inferior mantém uma única fileira: Equipe, Mochila, Pokédex, Social, Hunt,

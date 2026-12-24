@@ -1,0 +1,13 @@
+/* Fica dentro da placa que a pausa ja mostra: sem moldura propria. */
+.dica-da-vez {
+  display: flex; flex-direction: column; gap: .15em; width: 100%; max-width: 24em; margin: 0;
+  padding-top: .65em; border-top: 2px dotted var(--journey-line, currentColor);
+  font-size: .9em; line-height: 1.35; text-align: center; text-wrap: balance;
+  animation: dica-aparece 240ms ease-out both;
+}
+.dica-da-vez b { font-size: .85em; color: var(--journey-muted, inherit); }
+.dica-da-vez[data-tipo='aviso'] b { color: var(--journey-primary, inherit); }
+@keyframes dica-aparece { from { opacity: 0; } to { opacity: 1; } }
+/* Celular baixo: entre a HUD e o chat so cabe o destino. */
+.viagem-faixa { container-type: size; }
+@container (height < 19em) { .viagem-placa .dica-da-vez { display: none; } }
