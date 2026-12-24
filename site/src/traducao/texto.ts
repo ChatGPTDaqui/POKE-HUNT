@@ -7,13 +7,18 @@
 //
 // Na chave, número vira `#` e as marcações que não são <b>/<i>/<code>
 // viram <A>, <B>... na ordem em que aparecem (links, chips de tipo, imagens).
-import GAME_EN from '@/features/traducao/dicionarios/en'
-import GAME_ES from '@/features/traducao/dicionarios/es'
+import JOGO_EN from '@/features/traducao/dicionarios/en'
+import JOGO_ES from '@/features/traducao/dicionarios/es'
+import NOTAS_EN from '@/features/traducao/dicionarios/enNotasAntigas'
+import NOTAS_ES from '@/features/traducao/dicionarios/esNotasAntigas'
 import { criarTradutor, type Dicionario, type Tradutor } from '@/features/traducao/tradutor'
 import EN from './en'
 import ES from './es'
 
 type Outro = 'en' | 'es'
+
+const GAME_EN = { ...JOGO_EN, ...NOTAS_EN }
+const GAME_ES = { ...JOGO_ES, ...NOTAS_ES }
 
 // Padrão curto do jogo ("{0} de {1}") casaria com qualquer frase da Wiki.
 const doJogo = (dic: Dicionario): Dicionario =>

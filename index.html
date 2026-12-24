@@ -62,10 +62,12 @@
         // `error` de carregamento nao borbulha: so a captura ve.
         addEventListener('error', function (e) {
           var n = e.target
+          if (window.pokeBaixandoAoFundo && n && n.tagName === 'LINK') return
           if (n && (n.tagName === 'SCRIPT' || n.tagName === 'LINK') && /\/build\//.test(n.src || n.href || '')) recuperar()
         }, true)
         // Pedaco carregado depois da abertura (menus, hunt).
-        addEventListener('vite:preloadError', recuperar)
+        // O download de fundo das telas (telas.ts) falha calado: ninguem as pediu.
+        addEventListener('vite:preloadError', function () { if (!window.pokeBaixandoAoFundo) recuperar() })
       })()
     </script>
 

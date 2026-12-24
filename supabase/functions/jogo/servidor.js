@@ -69961,7 +69961,7 @@ function reducaoDeDefesa(niveis, tipoDoGolpe) {
 //#region src/data/moveVfx.ts
 var RAIZ$1 = "assets/move-vfx/golpes";
 var tira = (arquivo, quadros, extra) => ({
-	url: `${RAIZ$1}/${arquivo}.png`,
+	url: `${RAIZ$1}/${arquivo}.webp`,
 	quadros,
 	...extra
 });

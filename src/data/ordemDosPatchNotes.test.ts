@@ -9,7 +9,8 @@
 // Versao aqui e lista de inteiros separados por ponto, nao decimal.
 import { describe, expect, it } from 'vitest'
 
-import { PATCH_NOTES, sortedPatchNotes } from './patchNotes'
+import { sortedPatchNotes } from './patchNotes'
+import { PATCH_NOTES } from './patchNotesAntigas'
 
 describe('ordem dos patch notes (PH-138)', () => {
   // Guarda anti-teste-vacuo: sem entradas, tudo abaixo passa comparando nada.
@@ -18,7 +19,7 @@ describe('ordem dos patch notes (PH-138)', () => {
   })
 
   it('a mais nova vem primeiro, e nao perde o desempate de versao', () => {
-    const ordem = sortedPatchNotes()
+    const ordem = sortedPatchNotes(PATCH_NOTES)
     for (let i = 1; i < ordem.length; i++) {
       const antes = ordem[i - 1]!
       const depois = ordem[i]!
@@ -43,7 +44,7 @@ describe('ordem dos patch notes (PH-138)', () => {
   it('7.10 e mais nova que 7.9 (o caso que quebrava)', () => {
     // Fixa o caso concreto, e nao so a propriedade: `Number('7.10') === 7.1`
     // volta em qualquer refatoracao que "simplifique" o comparador.
-    const versoes = sortedPatchNotes().map((n) => n.version)
+    const versoes = sortedPatchNotes(PATCH_NOTES).map((n) => n.version)
     const i710 = versoes.indexOf('7.10')
     const i79 = versoes.indexOf('7.9')
     expect(i710, 'a entrada 7.10 sumiu do arquivo').toBeGreaterThanOrEqual(0)

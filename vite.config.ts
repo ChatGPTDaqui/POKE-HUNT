@@ -149,6 +149,10 @@ export default defineConfig({
     // `dist/build/` — assim `/assets/*` fica exclusivamente da arte, servida
     // pelo plugin acima (ou pelo servidor estatico em producao).
     assetsDir: 'build',
+    // Os pedacos se chamam por um mapa no index.html, e nao pelo nome com hash
+    // dentro do codigo: mudar um arquivo deixa de renomear (e rebaixar) todos os
+    // que o importam.
+    chunkImportMap: true,
     rolldownOptions: {
       ...(LAB_NO_BUILD
         ? { input: { main: path.resolve(import.meta.dirname, 'index.html'), labVfx: path.resolve(import.meta.dirname, 'lab-vfx.html'), labDuelo: path.resolve(import.meta.dirname, 'lab-duelo.html') } }

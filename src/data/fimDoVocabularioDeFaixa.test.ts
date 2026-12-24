@@ -31,6 +31,7 @@ const PERMITIDOS = [
   '/src/data/generated/types.ts',    // o tipo Continent, pelo mesmo motivo
   '/src/data/biomas.ts',             // a lista de grupos legados a descartar
   '/src/data/patchNotes.ts',         // historico publicado
+  '/src/data/patchNotesAntigas.ts',
 ]
 
 function ehTeste(caminho: string) {

@@ -104,7 +104,15 @@ describe('endereco da folha muda junto com a arte', () => {
       const hash = createHash('sha256')
       for (const anim of ['Walk', 'Idle']) hash.update(PNG.sync.read(readFileSync(join(RAIZ, `assets/treinadores/campo/${skin}/${anim}-Anim.png`))).data)
       expect(g.versao).toBe(hash.digest('hex').slice(0, 10))
-      expect(folhaDaSkin(skin, 'Walk').endsWith(`/${skin}/Walk-Anim.png?v=${g.versao}`)).toBe(true)
+      expect(folhaDaSkin(skin, 'Walk').endsWith(`/${skin}/Walk-Anim.webp?v=${g.versao}`)).toBe(true)
+      // O jogo baixa o WebP: tem que existir, ser SEM PERDA (VP8L) e ter a medida do PNG.
+      for (const anim of ['Walk', 'Idle']) {
+        const base = join(RAIZ, `assets/treinadores/campo/${skin}/${anim}-Anim`)
+        const webp = readFileSync(`${base}.webp`), png = PNG.sync.read(readFileSync(`${base}.png`))
+        expect(webp.toString('latin1', 12, 16)).toBe('VP8L')
+        const bits = webp.readUInt32LE(21)
+        expect([(bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1]).toEqual([png.width, png.height])
+      }
     })
   }
 })

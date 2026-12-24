@@ -17,10 +17,10 @@ import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 
 import {
   fundosDasOutrasSalas, tirasDosGolpesDoTime, aquecerHuntEmSegundoPlano, pararAquecimento,
-  preloadHunt, preloadFundoDaSala, tiposDeGolpe, battleSpriteUrlsFor,
+  preloadHunt, preloadFundoDaSala, preloadEspeciesDaSala, tiposDeGolpe, battleSpriteUrlsFor,
 } from './preload'
 import { SUB_BIOMA_POR_CHAVE } from './biomas'
-import { STARTER_HUNT_ID } from './huntSpawnOverrides'
+import { POOL_POR_SALA, STARTER_HUNT_ID } from './huntSpawnOverrides'
 import { MAPS, getMap } from './maps'
 import { getEncounter } from './enemies'
 import { todasAsTirasDeVfx, TIRA_POR_ELEMENTO } from './vfxTiras'
@@ -245,5 +245,34 @@ describe('o aquecimento completa o que a entrada deixou de fora', () => {
     for (const url of todasAsTirasDeVfx()) expect(pedidas).toContain(url)
     // Shiny por ultimo: e o unico item que pode nem ser usado na sessao.
     expect(pedidas.indexOf(shiny)).toBeGreaterThan(pedidas.indexOf(todasAsTirasDeVfx()[0]))
+  })
+})
+
+describe('so as especies da PRIMEIRA sala seguram a entrada', () => {
+  const mapId = Object.keys(POOL_POR_SALA).find((id) => {
+    const [a, b] = Object.values(POOL_POR_SALA[id]!)
+    return a && b && b.some((e) => !a.includes(e))
+  })!
+  const [chave, daSala] = Object.entries(POOL_POR_SALA[mapId]!)[0]
+  const sala = { chave } as Parameters<typeof preloadEspeciesDaSala>[1]
+  const folhas = (ids: readonly string[]) => new Set(ids.flatMap((e) => battleSpriteUrlsFor(getEncounter(e)!.speciesId, false)))
+  const daHunt = folhas(getMap(mapId)!.enemyPool)
+
+  it('com salas, `preloadHunt` deixa o pool de fora e a sala traz so o dela', async () => {
+    await preloadHunt(mapId, null, undefined, false)
+    expect(chamadas().filter((u) => daHunt.has(u))).toEqual([])
+    await preloadEspeciesDaSala(mapId, sala)
+    expect(new Set(chamadas().filter((u) => daHunt.has(u)))).toEqual(folhas(daSala))
+  })
+
+  it('o resto do pool vem no aquecimento', async () => {
+    aquecerHuntEmSegundoPlano(sala!, [], mapId)
+    await vi.waitFor(() => expect([...daHunt].filter((u) => !chamadas().includes(u))).toEqual([]))
+  })
+
+  it('sem segundo plano (`saveData`), a hunt inteira segura a entrada', async () => {
+    comConexao({ saveData: true })
+    await preloadEspeciesDaSala(mapId, sala)
+    expect([...daHunt].filter((u) => !chamadas().includes(u))).toEqual([])
   })
 })

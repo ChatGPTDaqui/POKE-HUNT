@@ -22,6 +22,13 @@ const carregadores: Record<Exclude<Idioma, 'pt'>, () => Promise<Dicionario>> = {
   es: () => import('./dicionarios/es').then((m) => m.default),
 }
 
+// Notas antigas: 40% do dicionario, usadas por uma tela so.
+const carregadoresDasNotasAntigas: typeof carregadores = {
+  en: () => import('./dicionarios/enNotasAntigas').then((m) => m.default),
+  es: () => import('./dicionarios/esNotasAntigas').then((m) => m.default),
+}
+let comNotasAntigas = false
+
 let tradutor: Tradutor | null = null
 let observador: MutationObserver | null = null
 
@@ -158,7 +165,12 @@ async function aplicar(idioma: Idioma) {
   }
   let dic: Dicionario
   try {
-    dic = await carregadores[idioma]()
+    const [principal, notas] = await Promise.all([
+      carregadores[idioma](),
+      // Sem elas o resto da tela continua traduzido.
+      comNotasAntigas ? carregadoresDasNotasAntigas[idioma]().catch(() => ({})) : null,
+    ])
+    dic = notas ? { ...principal, ...notas } : principal
   } catch {
     return // sem rede para o pedaço do dicionário: segue em português
   }
@@ -173,6 +185,13 @@ async function aplicar(idioma: Idioma) {
     attributes: true, attributeFilter: [...ATRIBUTOS],
   })
   traduzirArvore(document.body)
+}
+
+/** A tela de Patch notes chama antes de mostrar as antigas. */
+export async function traduzirNotasAntigas(): Promise<void> {
+  if (comNotasAntigas) return
+  comNotasAntigas = true
+  if (iniciado) await aplicar(idiomaAtual())
 }
 
 /** Tradução de um texto avulso (ex.: document.title, alert). */

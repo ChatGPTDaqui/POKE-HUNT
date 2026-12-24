@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowClockwise } from '@phosphor-icons/react'
 import { demoAtiva } from '@/lib/modoDemo'
-import { entradaCarregada, entradaPublicada, haVersaoNova } from './versaoPublicada'
+import { versaoCarregada, versaoPublicada, haVersaoNova } from './versaoPublicada'
 
 const INTERVALO_MS = 2 * 60 * 1000
 
@@ -15,12 +15,12 @@ export function AvisoDeAtualizacao() {
   const [recarregando, setRecarregando] = useState(false)
 
   useEffect(() => {
-    const carregada = entradaCarregada()
+    const carregada = versaoCarregada()
     if (!carregada) return
     let vivo = true
     const conferir = async () => {
       if (document.visibilityState !== 'visible') return
-      const publicada = await entradaPublicada()
+      const publicada = await versaoPublicada()
       if (vivo && haVersaoNova(carregada, publicada)) setNova(true)
     }
     const id = window.setInterval(() => { void conferir() }, INTERVALO_MS)
