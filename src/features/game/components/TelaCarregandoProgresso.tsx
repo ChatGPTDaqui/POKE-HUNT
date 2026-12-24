@@ -1,3 +1,4 @@
+import { DicaDaVez } from '@/components/DicaDaVez'
 import { type EstadoProgresso } from '../useProgressoRemoto'
 
 export function TelaCarregandoProgresso({ estado }: { estado: EstadoProgresso }) {
@@ -15,7 +16,11 @@ export function TelaCarregandoProgresso({ estado }: { estado: EstadoProgresso })
           </button>
         </>
       ) : (
-        <p className="text-sm text-muted-foreground">Carregando seu progresso...</p>
+        <div data-appearance="journey" className="flex flex-col items-center gap-3">
+          <img src="assets/item-icons/poke_ball.png" alt="" className="size-8 animate-spin [image-rendering:pixelated] motion-reduce:animate-none" />
+          <p className="text-sm text-muted-foreground">Carregando seu progresso...</p>
+          <DicaDaVez />
+        </div>
       )}
     </div>
   )

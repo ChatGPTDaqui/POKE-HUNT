@@ -15,6 +15,7 @@ import { useWorldStore } from '@/stores/worldStore'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { GameButton } from '@/components/game/controls'
 import { CampoOverlay } from './CampoOverlay'
+import { DicaDaVez } from '@/components/DicaDaVez'
 
 export function DefeatModal() {
   // Na arena (PH-540) quem cai e trocado pelo proximo do time; o fim e o
@@ -47,6 +48,7 @@ export function DefeatModal() {
         <GameButton variant="danger" onClick={() => controller.returnToHospital({ x: 0, y: 0 })}>
           Voltar para o Hospital
         </GameButton>
+        <DicaDaVez onde="derrota" />
       </div>
     </CampoOverlay>
   )
