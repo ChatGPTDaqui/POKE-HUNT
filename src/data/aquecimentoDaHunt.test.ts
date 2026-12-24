@@ -21,15 +21,16 @@ import {
 } from './preload'
 import { SUB_BIOMA_POR_CHAVE } from './biomas'
 import { STARTER_HUNT_ID } from './huntSpawnOverrides'
-import { getMap } from './maps'
+import { MAPS, getMap } from './maps'
 import { getEncounter } from './enemies'
 import { todasAsTirasDeVfx, TIRA_POR_ELEMENTO } from './vfxTiras'
 
 vi.mock('@/render/sprites', () => ({
   primeImage: vi.fn(() => Promise.resolve()),
+  primeImageDecodificada: vi.fn(() => Promise.resolve()),
 }))
 
-const { primeImage } = await import('@/render/sprites')
+const { primeImage, primeImageDecodificada } = await import('@/render/sprites')
 const chamadas = () => (primeImage as unknown as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[0])
 
 /** `navigator.connection` nao existe em jsdom — este helper o injeta. */
@@ -195,6 +196,16 @@ describe('o preload da ENTRADA traz so o que a cena usa de cara', () => {
       for (const url of battleSpriteUrlsFor(speciesId, false)) expect(pedidas.has(url), url).toBe(true)
       for (const url of battleSpriteUrlsFor(speciesId, true)) expect(pedidas.has(url), url).toBe(false)
     }
+  })
+
+  it('o fundo pedido e o da SALA, nao o do bioma', async () => {
+    // Em 72% das entradas o do bioma nao era o que a cena desenhava.
+    const [mapa, chave, arte] = Object.values(MAPS).flatMap((m) =>
+      Object.entries(SUB_BIOMA_POR_CHAVE).filter(([, e]) => e.sub.bg?.image && e.sub.bg.image !== m.bg.image)
+        .map(([k, e]) => [m, k, e.sub.bg!.image] as const))[0]!
+    await preloadHunt(mapa.id, null, undefined, { chave })
+    const fundos = vi.mocked(primeImageDecodificada).mock.calls.map((c) => c[0])
+    expect(fundos).toEqual([arte])
   })
 
   it('o POKE do jogador entra na paleta dele, mesmo shiny', async () => {

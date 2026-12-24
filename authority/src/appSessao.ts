@@ -11,7 +11,7 @@ import { coletarBau, prepararBau } from './bauOffline.js'
 import { criarEstadoDoJogador } from './estadoDoJogador.js'
 import { devolverEntregas } from './entregas.js'
 import {
-  aplicarFlush, carregarEstado, comEstadoParaEscrita, gravarEstado,
+  aplicarFlush, carregarEstado, comEstadoParaEscrita, gravarEstado, janelaRepresada,
   FLUSH_OCUPADO, type LinhaSessao, type LinhaSalaProtetor,
 } from './progresso.js'
 import {
@@ -86,9 +86,9 @@ export function criarApp(cfg: OpcoesApp) {
  * Custo de ler o corpo: nenhum — as duas rotas que usam isto nao tinham corpo.
  * Corpo ausente/invalido cai em `false`, o lado seguro.
  */
-async function lerCorpoDoFlush(req: Request): Promise<{ parcial: boolean; chefe: boolean }> {
-  const corpo = (await req.json().catch(() => null)) as { parcial?: unknown; chefe?: unknown } | null
-  return { parcial: corpo?.parcial === true, chefe: corpo?.chefe === true }
+async function lerCorpoDoFlush(req: Request): Promise<{ parcial: boolean; chefe: boolean; curta: boolean }> {
+  const corpo = (await req.json().catch(() => null)) as { parcial?: unknown; chefe?: unknown; curta?: unknown } | null
+  return { parcial: corpo?.parcial === true, chefe: corpo?.chefe === true, curta: corpo?.curta === true }
 }
 async function aceitaEstadoParcial(req: Request): Promise<boolean> {
   return (await lerCorpoDoFlush(req)).parcial
@@ -109,7 +109,7 @@ async function rotear(cfg: OpcoesApp, req: Request, url: URL): Promise<Response>
   }
   if (url.pathname === '/sessao/flush' && req.method === 'POST') {
     const corpo = await lerCorpoDoFlush(req)
-    return flush(cfg, jogador.id, corpo.parcial, corpo.chefe)
+    return flush(cfg, jogador.id, corpo.parcial, corpo.chefe, corpo.curta)
   }
   if (url.pathname === '/sessao/fechar' && req.method === 'POST') {
     return fechar(cfg, jogador.id, await aceitaEstadoParcial(req))
@@ -385,8 +385,8 @@ async function abrirSessao(cfg: Config, userId: string, req: Request): Promise<R
 
   // `comBag: false`: esta rota so olha `team`, `unlockedMaps` e
   // `unlockedContinents`. Nao devolve estado nenhum pro cliente, entao nao ha
-  // nem a questao de parcial — ler a mochila aqui era desperdicio puro.
-  const estado = await carregarEstado(cfg, userId, { comBag: false })
+  // nem a questao de parcial — ler a mochila (ou a Pokedex) aqui era desperdicio.
+  const estado = await carregarEstado(cfg, userId, { comBag: false, comDex: false })
   const poke = estado.team.find((p) => p.uid === pokeUid)
   if (!poke) throw new ErroHttp(403, 'este POKE nao esta na sua equipe')
   if (poke.hp <= 0) {
@@ -531,9 +531,24 @@ async function abrirSessao(cfg: Config, userId: string, req: Request): Promise<R
   })
 }
 
-async function flush(cfg: Config, userId: string, parcial: boolean, adiantarChefe = false): Promise<Response> {
+async function flush(cfg: Config, userId: string, parcial: boolean, adiantarChefe = false, aceitaCurta = false): Promise<Response> {
   const sessao = await sessaoAberta(cfg, userId)
   if (!sessao) throw new ErroHttp(409, 'nenhuma sessao aberta')
+  // Janela represada nao credita nada: ler e regravar o estado seriam idas ao
+  // banco sem efeito. So pra quem declara `curta` — aba antiga espera `estado`.
+  if (aceitaCurta && !adiantarChefe && janelaRepresada(sessao)) {
+    return json({
+      curta: true, segundosCreditados: 0, truncado: false, resumo: createEmptySummary(),
+      piso: { aplicado: false, ouroAdicionado: 0, xpAdicionado: 0 },
+      // O cliente decide o pedido extra da sala pelos abates do servidor.
+      ...(sessao.sala_chave && {
+        sala: {
+          indice: Number(sessao.sala_indice ?? 0), chave: sessao.sala_chave,
+          abates: Number(sessao.sala_abates ?? 0), ciclos: Number(sessao.ciclos ?? 0),
+        },
+      }),
+    })
+  }
   const resultado = await aplicarFlush(cfg, userId, sessao, { comBag: !parcial, adiantarChefe })
   if (resultado === FLUSH_OCUPADO) {
     return json({

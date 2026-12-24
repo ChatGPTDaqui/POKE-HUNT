@@ -156772,6 +156772,14 @@ function contadoresDaJanela(resumo, especieAtiva, clima, feitos = {}) {
 var janelaFechada = /* @__PURE__ */ new Set();
 var MAX_SEGUNDOS_POR_FLUSH = 21600;
 /**
+* Um flush comum agora so represaria o tempo desta sessao? Intervalo negativo
+* pequeno e divida de um adiantamento (ver `aplicarFlush`).
+*/
+function janelaRepresada(sessao, agora = Date.now()) {
+	const bruto = (agora - new Date(sessao.last_flush_at).getTime()) / 1e3;
+	return bruto > -16 && bruto < 10;
+}
+/**
 * Quanto tempo de um intervalo bruto vira simulação de verdade (PH-495).
 *
 * EXPORTADA E PURA DE PROPÓSITO. Ela nasceu inline dentro de `aplicarFlush`, e
@@ -157314,7 +157322,7 @@ async function aplicarFlush(cfg, userId, sessao, opcoes = {}) {
 	const agora = Date.now();
 	const bruto = (agora - new Date(sessao.last_flush_at).getTime()) / 1e3;
 	const adiantamento = opcoes.adiantarChefe && !opcoes.ignorarPiso && bruto >= 0 ? 15 : 0;
-	const represado = !opcoes.ignorarPiso && adiantamento === 0 && bruto > -16 && bruto < 10;
+	const represado = !opcoes.ignorarPiso && adiantamento === 0 && janelaRepresada(sessao, agora);
 	const segundos = represado ? 0 : Math.max(0, Math.min(bruto, MAX_SEGUNDOS_POR_FLUSH)) + adiantamento;
 	const truncado = bruto > MAX_SEGUNDOS_POR_FLUSH;
 	const [reivindicada] = await atualizarRetornando(cfg, `game_sessions?id=eq.${sessao.id}&closed_at=is.null&last_flush_at=eq.${encodeURIComponent(sessao.last_flush_at)}&select=id`, {
@@ -157519,7 +157527,8 @@ async function lerCorpoDoFlush(req) {
 	const corpo = await req.json().catch(() => null);
 	return {
 		parcial: corpo?.parcial === true,
-		chefe: corpo?.chefe === true
+		chefe: corpo?.chefe === true,
+		curta: corpo?.curta === true
 	};
 }
 async function aceitaEstadoParcial(req) {
@@ -157534,7 +157543,7 @@ async function rotear(cfg, req, url) {
 	if (url.pathname === "/sessao/abrir" && req.method === "POST") return abrirSessao(cfg, jogador.id, req);
 	if (url.pathname === "/sessao/flush" && req.method === "POST") {
 		const corpo = await lerCorpoDoFlush(req);
-		return flush(cfg, jogador.id, corpo.parcial, corpo.chefe);
+		return flush(cfg, jogador.id, corpo.parcial, corpo.chefe, corpo.curta);
 	}
 	if (url.pathname === "/sessao/fechar" && req.method === "POST") return fechar(cfg, jogador.id, await aceitaEstadoParcial(req));
 	if (url.pathname === "/farm-offline/coletar" && req.method === "POST") return coletarFarmOffline(cfg, jogador.id);
@@ -157712,7 +157721,10 @@ async function abrirSessao(cfg, userId, req) {
 	const retomando = corpo?.retomando === true;
 	if (!mapId || !pokeUid) throw new ErroHttp(400, "mapId e pokeUid sao obrigatorios");
 	if (!MAPS[mapId]) throw new ErroHttp(400, "hunt desconhecida");
-	const estado = await carregarEstado(cfg, userId, { comBag: false });
+	const estado = await carregarEstado(cfg, userId, {
+		comBag: false,
+		comDex: false
+	});
 	const poke = estado.team.find((p) => p.uid === pokeUid);
 	if (!poke) throw new ErroHttp(403, "este POKE nao esta na sua equipe");
 	if (poke.hp <= 0) throw new ErroHttp(409, "Seu POKE esta desmaiado. Cure na Enfermeira antes de cacar.");
@@ -157793,9 +157805,26 @@ async function abrirSessao(cfg, userId, req) {
 		clima: climaInicial
 	});
 }
-async function flush(cfg, userId, parcial, adiantarChefe = false) {
+async function flush(cfg, userId, parcial, adiantarChefe = false, aceitaCurta = false) {
 	const sessao = await sessaoAberta(cfg, userId);
 	if (!sessao) throw new ErroHttp(409, "nenhuma sessao aberta");
+	if (aceitaCurta && !adiantarChefe && janelaRepresada(sessao)) return json({
+		curta: true,
+		segundosCreditados: 0,
+		truncado: false,
+		resumo: createEmptySummary(),
+		piso: {
+			aplicado: false,
+			ouroAdicionado: 0,
+			xpAdicionado: 0
+		},
+		...sessao.sala_chave && { sala: {
+			indice: Number(sessao.sala_indice ?? 0),
+			chave: sessao.sala_chave,
+			abates: Number(sessao.sala_abates ?? 0),
+			ciclos: Number(sessao.ciclos ?? 0)
+		} }
+	});
 	const resultado = await aplicarFlush(cfg, userId, sessao, {
 		comBag: !parcial,
 		adiantarChefe

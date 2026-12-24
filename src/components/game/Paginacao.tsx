@@ -118,7 +118,8 @@ export interface Incremental<T> {
  * Revela `itens` em lotes conforme o container rola perto do fim, em vez de
  * cortar em paginas navegadas por seta.
  *
- * Reseta pro lote inicial sempre que a IDENTIDADE de `itens` muda — o que
+ * Reseta pro lote inicial quando `chave` muda. Sem `chave`, quando a IDENTIDADE
+ * de `itens` muda — o que
  * cobre tanto "o filtro mudou" (o array filtrado/ordenado e recalculado, nova
  * identidade) quanto "os dados de origem mudaram" (flush do servidor). Quem
  * chama precisa passar um array ja memoizado (`useMemo`) com as dependencias
@@ -133,12 +134,21 @@ export interface Incremental<T> {
  * completa sozinho, lote atras de lote, ate a caixa realmente ficar cheia (ou
  * acabarem os itens) — ANTES de depender do gesto de rolagem do jogador.
  */
-export function useRevelacaoIncremental<T>(itens: T[], lote = LOTE_INCREMENTAL): Incremental<T> {
+export function useRevelacaoIncremental<T>(
+  itens: T[],
+  /**
+   * O que faz a lista recomecar do primeiro lote (busca, filtro, ordem). Sem
+   * ele vale a identidade de `itens`, que muda a cada flush: quem estava
+   * rolando a Mochila era jogado de volta aos 24 primeiros a cada 30 s.
+   */
+  chave: unknown = itens,
+  lote = LOTE_INCREMENTAL,
+): Incremental<T> {
   const [visivel, setVisivel] = useState(lote)
   const elRef = useRef<HTMLDivElement | null>(null)
   const containerRef = useCallback((node: HTMLDivElement | null) => { elRef.current = node }, [])
 
-  useEffect(() => { setVisivel(lote) }, [itens, lote])
+  useEffect(() => { setVisivel(lote) }, [chave, lote])
 
   // Sem array de dependencias: precisa reler o DOM depois de CADA render (o
   // proprio `setVisivel` daqui inclusive), pra saber se o lote que acabou de

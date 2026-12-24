@@ -159,6 +159,15 @@ export const PISO_DE_JANELA_SEGUNDOS = 10
 export const ADIANTAMENTO_DO_CHEFE_SEGUNDOS = 15
 
 /**
+ * Um flush comum agora so represaria o tempo desta sessao? Intervalo negativo
+ * pequeno e divida de um adiantamento (ver `aplicarFlush`).
+ */
+export function janelaRepresada(sessao: Pick<LinhaSessao, 'last_flush_at'>, agora = Date.now()): boolean {
+  const bruto = (agora - new Date(sessao.last_flush_at).getTime()) / 1000
+  return bruto > -(ADIANTAMENTO_DO_CHEFE_SEGUNDOS + 1) && bruto < PISO_DE_JANELA_SEGUNDOS
+}
+
+/**
  * FARM OFFLINE PAUSADO — chave temporaria, ligada a pedido do usuario.
  *
  * Com `true`, o intervalo que caracteriza AUSENCIA (acima de
@@ -1345,8 +1354,7 @@ export async function aplicarFlush(
   // Intervalo negativo PEQUENO é dívida de um adiantamento: fica represado (a
   // âncora no futuro se mantém) em vez de reancorar, que daria o tempo de graça.
   // Relógio para trás de verdade (mais negativo que isso) segue reancorando.
-  const represado = !opcoes.ignorarPiso && adiantamento === 0
-    && bruto > -(ADIANTAMENTO_DO_CHEFE_SEGUNDOS + 1) && bruto < PISO_DE_JANELA_SEGUNDOS
+  const represado = !opcoes.ignorarPiso && adiantamento === 0 && janelaRepresada(sessao, agora)
 
   // Relogio pra tras (resync de NTP, maquina com hora errada) daria intervalo
   // negativo. Nao creditar e so re-ancorar — creditar seria pagar por tempo que

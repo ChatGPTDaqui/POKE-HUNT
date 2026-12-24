@@ -199,10 +199,14 @@ export interface RespostaComEstado {
  * ate o F5. Corpo ausente = servidor responde do jeito antigo.
  */
 const CORPO_PARCIAL = JSON.stringify({ parcial: true })
+/** `curta`: este cliente aceita a resposta sem `estado` da janela represada. */
+const CORPO_DO_FLUSH = JSON.stringify({ parcial: true, curta: true })
 
 export interface RespostaFlush extends RespostaComEstado {
   segundosCreditados: number
   truncado: boolean
+  /** Janela abaixo do piso: nada foi simulado e a resposta nao traz `estado`. */
+  curta?: boolean
   /**
    * `estado.bagPokes` traz SO as capturas desta janela, nao a mochila inteira.
    * Sempre `true` com um cliente desta versao — o campo existe pra a resposta
@@ -653,7 +657,7 @@ export const servidor = {
   // (ADIANTAMENTO_DO_CHEFE_SEGUNDOS em authority/src/progresso.ts).
   flush: (chefe = false) => pedir<RespostaFlush>('/sessao/flush', {
     method: 'POST', retentavel: true, timeoutMs: TIMEOUT_FLUSH_MS,
-    body: chefe ? JSON.stringify({ parcial: true, chefe: true }) : CORPO_PARCIAL,
+    body: chefe ? JSON.stringify({ parcial: true, chefe: true }) : CORPO_DO_FLUSH,
   }),
 
   fecharSessao: () => pedir<

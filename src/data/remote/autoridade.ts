@@ -523,6 +523,18 @@ export const INTERVALO_FLUSH_MS = 30000
  */
 export const INTERVALO_FLUSH_MAX_MS = 90000
 
+/**
+ * Piso com a aba OCULTA: ninguem ve o numero andar, entao metade das invocacoes
+ * basta. Abaixo de INTERVALO_FLUSH_MAX_MS pelo mesmo motivo daquele teto; voltar
+ * pra aba ja dispara um commit na hora (useBackgroundCatchUp).
+ */
+export const INTERVALO_FLUSH_OCULTO_MS = 60000
+
+function intervaloDoProximoFlush(): number {
+  const oculta = typeof document !== 'undefined' && document.hidden
+  return oculta ? Math.max(intervaloAtual, INTERVALO_FLUSH_OCULTO_MS) : intervaloAtual
+}
+
 let timerFlush: TemporizadorCancelavel | null = null
 // Cresce a cada `pararFlushPeriodico`: um flush que ja estava em voo quando a
 // sessao fechou nao pode reagendar o proximo (`agendarProximoFlush` compara a
@@ -553,7 +565,7 @@ function agendarProximoFlush(): void {
   // servidor para de tratar a janela como jogo ao vivo, com a aba aberta e o
   // jogador dentro da hunt. Ver o modulo pro que o worker cobre e pro que ele
   // nao tem como cobrir (aba congelada).
-  timerFlush = agendarMesmoEmSegundoPlano(intervaloAtual, () => {
+  timerFlush = agendarMesmoEmSegundoPlano(intervaloDoProximoFlush(), () => {
     void liquidar().finally(() => {
       // `pararFlushPeriodico` durante o request em voo (sessao encerrada pelo
       // servidor, jogador saindo da hunt) bump'a a geracao — e ai nao ha
@@ -656,6 +668,11 @@ async function liquidarAgora(chefe = false): Promise<void> {
   try {
     const enviadoEm = performance.now()
     const r = await servidor.flush(chefe)
+    // Janela abaixo do piso: o servidor represou o tempo e nada mudou la.
+    if (r.curta) {
+      if (r.sala) abatesDoServidorNaUltimaResposta = r.sala.abates
+      return
+    }
     const itensAntes = useGameStateStore.getState().items
     aplicarEstadoDoServidor(r.estado, r.estadoParcial === true, r.resumo)
     if (r.estadoParcial === true) {

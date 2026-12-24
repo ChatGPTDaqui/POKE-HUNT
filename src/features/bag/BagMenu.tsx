@@ -162,7 +162,7 @@ export function PokemonsTab() {
 
   // Revela DEPOIS de filtrar/ordenar: a busca continua varrendo a mochila
   // inteira, so a renderizacao e limitada — ver a nota em Paginacao.tsx.
-  const revelacao = useRevelacaoIncremental(visible)
+  const revelacao = useRevelacaoIncremental(visible, `${search}|${sortKey}|${sortDesc}|${shinyOnly}`)
 
   if (!carregada) return <EstadoDaMochila />
   if (bagPokes.length === 0) return <EstadoVazio icone={<Backpack weight="duotone" />} titulo="Nenhum POKE na mochila">Capturas que não cabem na equipe vêm para cá.</EstadoVazio>
@@ -406,7 +406,7 @@ export function ItensTab() {
     () => valorDaMochila(items, lockedItems, (id) => ITEMS[id]?.sellPrice ?? 0),
     [items, lockedItems],
   )
-  const revelacao = useRevelacaoIncremental(filtrados)
+  const revelacao = useRevelacaoIncremental(filtrados, `${busca}|${categoria}`)
 
   if (ids.length === 0) return <><SorteiosDeIvsEsperando /><EstadoVazio icone={<Package weight="duotone" />} titulo="Nenhum item">Itens caem das hunts e podem ser comprados na Loja.</EstadoVazio></>
 
@@ -581,7 +581,7 @@ export function TmsTab() {
         return sortDesc ? -diff : diff
       })
   }, [idsTm, busca, tipoFiltro, sortDesc])
-  const revelacao = useRevelacaoIncremental(filtrados)
+  const revelacao = useRevelacaoIncremental(filtrados, `${busca}|${tipoFiltro}|${sortDesc}`)
   const mostradas = revelacao.mostrados
 
   if (idsTm.length === 0) return <EstadoVazio icone={<Disc weight="duotone" />} titulo="Nenhuma TM na mochila" />
