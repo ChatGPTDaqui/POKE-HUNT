@@ -11,6 +11,7 @@
 import { create } from 'zustand'
 import type { ChatTab } from '@/stores/toastStore'
 import { TELA_VIROU_ABA, type AbaDeMissoes } from '@/data/abasDeMissoes'
+import { demoAtiva } from '@/lib/modoDemo'
 
 /**
  * Anúncio levado do Mercado pra dentro da conversa (PH-435).
@@ -38,6 +39,9 @@ export interface AnuncioParaConversa {
   modo: 'preco_fixo' | 'leilao'
   apenasOferta: boolean
 }
+
+/** Na demo so abre o que o visitante consegue usar sem conta (as outras pedem o servidor). */
+const TELAS_DA_DEMO: ReadonlySet<string> = new Set(['equipe', 'mochila', 'hunts', 'loja'])
 
 // Nomes em portugues porque sao os mesmos rotulos que aparecem no menu — o
 // handoff especifica esta uniao literalmente, e ter um `'team'` interno virando
@@ -403,6 +407,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   // assim o destino de um Primeiro Passo, o card da Jornada e qualquer chamada
   // antiga chegam no lugar certo sem saber da mudanca.
   openScreen: (pedida) => {
+    if (demoAtiva() && !TELAS_DA_DEMO.has(pedida)) return
     const aba = TELA_VIROU_ABA[pedida]
     const currentScreen: ScreenName = aba ? 'missoes' : pedida
     set((s) => ({
@@ -457,8 +462,12 @@ export const useUiStore = create<UiState>((set, get) => ({
 
   perfilOpen: false,
   // Abrir zera a posicao arrastada, mesma regra de `openScreen`.
-  setPerfilOpen: (perfilOpen) =>
-    set((s) => ({ perfilOpen, winPos: perfilOpen ? { ...s.winPos, perfil: undefined } : s.winPos })),
+  // Na demo as duas janelas nem estao montadas: abertas, elas so esconderiam o
+  // botao do Bot e prenderiam o visitante no passo dele.
+  setPerfilOpen: (perfilOpen) => {
+    if (perfilOpen && demoAtiva()) return
+    set((s) => ({ perfilOpen, winPos: perfilOpen ? { ...s.winPos, perfil: undefined } : s.winPos }))
+  },
 
   perfilPublicoAlvo: null,
   // Fecha o perfil PROPRIO ao abrir o de terceiro: os dois usam a mesma chave de
@@ -482,13 +491,15 @@ export const useUiStore = create<UiState>((set, get) => ({
   consumirSocialContatoInicial: () => set({ socialContatoInicial: null }),
 
   analyzerOpen: false,
-  setAnalyzerOpen: (analyzerOpen) =>
+  setAnalyzerOpen: (analyzerOpen) => {
+    if (analyzerOpen && demoAtiva()) return
     set((s) => ({
       analyzerOpen,
       // Simetrico do `openScreen`: so uma janela de painel por vez.
       currentScreen: analyzerOpen ? null : s.currentScreen,
       winPos: analyzerOpen ? { ...s.winPos, analyzer: undefined } : s.winPos,
-    })),
+    }))
+  },
 
   chatTab: lerChatAba(),
   chatOpen: lerChatAberto(),

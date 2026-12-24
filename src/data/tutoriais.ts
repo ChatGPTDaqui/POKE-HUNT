@@ -80,7 +80,7 @@ export const TUTORIAIS: Tutorial[] = [
   {
     id: TUTORIAL_BOAS_VINDAS,
     titulo: 'Bem-vindo ao Poke Inspiration',
-    resumo: 'O essencial: seu POKE luta sozinho, o cartão de Primeiros Passos mostra o que fazer, e errar não custa nada.',
+    resumo: 'O essencial: seu POKE luta sozinho, a Jornada do Novato mostra o que fazer, e errar não custa nada.',
     curto: 'Seu POKE caça e luta sozinho. A faixa acima dos botões mostra o próximo passo; quando ela encher, toque em Coletar.',
     passos: [
       {
@@ -90,10 +90,10 @@ export const TUTORIAIS: Tutorial[] = [
           'luta e escolhe os golpes por conta própria. Você decide onde caçar e cuida da equipe.',
       },
       {
-        titulo: 'Siga os Primeiros Passos',
+        titulo: 'Siga a Jornada do Novato',
         corpo:
-          'A faixa acima dos botões mostra uma tarefa por vez e o que ela paga. Toque nela para ir até onde ela ' +
-          'se cumpre; quando a barra encher, toque em Coletar. O botão que a tarefa pede pisca em verde. Se seu ' +
+          'A faixa acima dos botões mostra um objetivo e o prêmio dele. Toque em Ir para chegar aonde ele ' +
+          'se cumpre; quando a barra encher, toque em Coletar. O botão que o objetivo pede pisca em verde. Se seu ' +
           'POKE desmaiar, a cura no Hospital é grátis, quantas vezes quiser.',
       },
     ],

@@ -13,6 +13,7 @@
 //  - A escrita e DEBOUNCED. O jogo chama `set` varias vezes por kill; sem
 //    debounce isso viraria varias requests por segundo. No localStorage o
 //    custo era desprezivel, na rede nao e.
+import { demoAtiva } from '@/lib/modoDemo'
 import type { PersistStorage, StorageValue } from 'zustand/middleware'
 import type { GameStateData } from '@/stores/gameStateStore'
 import { loadPlayerState, savePlayerState } from './playerRepository'
@@ -165,7 +166,7 @@ export const postgresStorage: PersistStorage<GameStateData> = {
     // autosave do navegador continuaria sobrescrevendo por cima do que o
     // servidor calculou — e o resultado seria pior que nao ter servidor, porque
     // a ultima escrita venceria e ela viria do cliente.
-    if (servidorAtivo()) return
+    if (servidorAtivo() || demoAtiva()) return
     if (!usuarioAtual) return
     pendente = valor.state
     if (timer) clearTimeout(timer)

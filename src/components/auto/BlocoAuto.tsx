@@ -31,8 +31,9 @@ export function InfoIcon({ text }: { text: string }) {
 
 /** Bloco de uma automacao: cabecalho com toggle + corpo com as regras dela. */
 export function BlocoAuto({
-  titulo, dica, ligado, aoLigar, extraCabecalho, children, resumo, alerta,
+  titulo, dica, ligado, aoLigar, extraCabecalho, children, resumo, alerta, alvo,
 }: {
+  alvo?: string
   titulo: string
   dica: string
   ligado: boolean
@@ -62,7 +63,7 @@ export function BlocoAuto({
           <CaretDown aria-hidden className={cn('shrink-0', expandido && 'rotate-180')} />
         </button> : <span className="flex min-h-[44px] flex-1 items-center gap-[.4em] font-medium">{titulo}<InfoIcon text={dica} /></span>}
         {extraCabecalho}
-        <GameSwitch checked={ligado} onChange={aoLigar} label={titulo} />
+        <GameSwitch checked={ligado} onChange={aoLigar} label={titulo} alvo={alvo} />
       </header>
       {/* Recolher é só apresentação; não desliga nem desmonta configurações. */}
       {children && <div id={conteudoId} hidden={recolhivel && !expandido}>

@@ -60,7 +60,7 @@ function traduzirAtributo(el: Element, nome: string) {
   if (atual === null) return
   const escritos = escritoNoAtributo.get(el) ?? new Map<string, string>()
   if (escritos.get(nome) === atual) return
-  if (pular(el) && nome !== 'aria-label') return
+  if (pular(el) && nome !== 'aria-label' && nome !== 'placeholder') return
   const originais = originalDoAtributo.get(el) ?? new Map<string, string>()
   originais.set(nome, atual)
   originalDoAtributo.set(el, originais)

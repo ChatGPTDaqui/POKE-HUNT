@@ -722,6 +722,7 @@ export function HuntMenu() {
             </GameButton>
           ) : (
             <GameButton
+              data-alvo={`entrar-${map.id}`}
               variant={unlocked ? 'primary' : 'ghost'}
               disabled={pending || acao.pendingKey != null}
               onClick={(e) => {

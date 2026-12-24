@@ -5,8 +5,7 @@
 // pedindo o index.html de novo (que aponta para a entrada nova).
 import { useEffect, useState } from 'react'
 import { ArrowClockwise } from '@phosphor-icons/react'
-import { flushAgora } from '@/data/remote/gameStatePersistence'
-import { sincronizarAuto } from '@/data/remote/autoridade'
+import { demoAtiva } from '@/lib/modoDemo'
 import { entradaCarregada, entradaPublicada, haVersaoNova } from './versaoPublicada'
 
 const INTERVALO_MS = 2 * 60 * 1000
@@ -29,11 +28,17 @@ export function AvisoDeAtualizacao() {
     return () => { vivo = false; window.clearInterval(id); document.removeEventListener('visibilitychange', conferir) }
   }, [])
 
-  if (!nova) return null
+  // Recarregar no meio da demo interromperia o visitante por nada.
+  if (!nova || demoAtiva()) return null
 
   const recarregar = async () => {
     setRecarregando(true)
     try {
+      // Sob demanda: importados no topo, traziam o motor inteiro para a Home e o
+      // Login, que nao precisam dele (24/12/2026).
+      const [{ sincronizarAuto }, { flushAgora }] = await Promise.all([
+        import('@/data/remote/autoridade'), import('@/data/remote/gameStatePersistence'),
+      ])
       sincronizarAuto()
       await Promise.race([flushAgora(), new Promise((r) => setTimeout(r, 4000))])
     } finally {

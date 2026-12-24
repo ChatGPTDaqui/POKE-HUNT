@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CaretDown, ChartLineUp, IdentificationCard, UserMinus } from '@phosphor-icons/react'
 import { AvatarDoTreinador } from '@/components/shared/AvatarDoTreinador'
 import { useAuthStore } from '@/stores/authStore'
+import { idDoJogador } from '@/lib/modoDemo'
 import { SPECIES, type PokeInstance } from '@/data/pokes'
 import { spriteUrl } from '@/data/sprites'
 import { faceEmocaoUrl } from '@/data/faceEmotions'
@@ -111,7 +112,7 @@ export function StatusRail() {
 }
 
 function TreinadorNoCabecalho() {
-  const meuId = useAuthStore((s) => s.user?.id ?? null)
+  const meuId = useAuthStore((s) => idDoJogador(s.user?.id))
   const nome = useGameStateStore((s) => s.trainer.name)
   const abrirPerfil = useUiStore((s) => s.setPerfilOpen)
   return (
@@ -472,7 +473,7 @@ export function ContextoDaHunt() {
 // `Shinys` aparece.
 
 function GavetaDetalhes({ comTreinador }: { comTreinador: boolean }) {
-  const meuId = useAuthStore((s) => s.user?.id ?? null)
+  const meuId = useAuthStore((s) => idDoJogador(s.user?.id))
   const stats = useTaxas()
   const abrirAnalyzer = useUiStore((s) => s.setAnalyzerOpen)
   const setPerfilOpen = useUiStore((s) => s.setPerfilOpen)

@@ -166,6 +166,11 @@ let ligada = lerPreferencia()
 const ouvintes = new Set<() => void>()
 const avisar = () => ouvintes.forEach((f) => f())
 
+/** A preferencia agora, fora do React (efeitos sonoros da demo). */
+export function musicaLigada(): boolean {
+  return ligada
+}
+
 export function useMusicaLigada(): boolean {
   return useSyncExternalStore(
     (f) => { ouvintes.add(f); return () => ouvintes.delete(f) },

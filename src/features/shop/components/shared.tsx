@@ -74,8 +74,10 @@ export function QtyInput({
  * explicando o limite.
  */
 export function AtalhosDeTransacao({
-  max, verbo, ocupado, onExecutar,
+  max, verbo, ocupado, onExecutar, alvo,
 }: {
+  /** Item, pro tutorial apontar o botao certo (`data-alvo`). */
+  alvo?: string
   max: number
   verbo: 'Comprar' | 'Vender'
   ocupado: boolean
@@ -86,6 +88,7 @@ export function AtalhosDeTransacao({
       {ATALHOS_QTD.map((n) => (
         <GameButton
           key={n}
+          data-alvo={alvo && `mais-${n}-${alvo}`}
           variant="accent"
           className="min-h-[44px] px-[.45em] text-[.75em]"
           disabled={ocupado || max < n}

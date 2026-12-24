@@ -22,6 +22,7 @@ import { useGameLoop } from '@/engine/useGameLoop'
 import { useWorldStore } from '@/stores/worldStore'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useAuthStore } from '@/stores/authStore'
+import { idDoJogador } from '@/lib/modoDemo'
 import { skinDe, useSkinDoTreinadorStore } from '@/stores/skinDoTreinadorStore'
 import { useArenaStore } from '@/features/arena/arena'
 import { useRendererStore } from '@/stores/rendererStore'
@@ -219,7 +220,7 @@ export function GameCanvas() {
       // Titulo escolhido (21/10/2026), numa linha acima do nome.
       renderer.treinador.titulo = tituloPorId(useConquistasStore.getState().titulo)
       const skins = useSkinDoTreinadorStore.getState()
-      renderer.treinador.skin = skinDe(skins.porUsuario, useAuthStore.getState().user?.id)
+      renderer.treinador.skin = skinDe(skins.porUsuario, idDoJogador(useAuthStore.getState().user?.id))
       // Duelo de PvP (09/10): o treinador do rival, parado do lado dele. Bot
       // sem skin cai na padrao (skinDe). `pedir` e no-op depois da 1a vez.
       if (world.mapDef?.encarada && agora - ultimaMedida > 500) {

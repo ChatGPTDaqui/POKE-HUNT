@@ -21,7 +21,7 @@ import {
   DIAS_DO_CALENDARIO, DIAS_ESPECIAIS, METAS_DO_DIA, diaDeBrasilia, msAteVirarODia, proximoEspecial,
   recompensaDaMeta, recompensaDoLogin, type ItemDoDiario,
 } from '@/data/diario'
-import { PRIMEIROS_PASSOS, type RecompensaDoPasso } from '@/data/primeirosPassos'
+import { jornadaConcluida, type RecompensaDoPasso } from '@/data/primeirosPassos'
 import { useDiarioStore } from '@/stores/diarioStore'
 import { usePassosStore } from '@/stores/passosStore'
 import { useGameStateStore } from '@/stores/gameStateStore'
@@ -134,7 +134,7 @@ export function useCarregarDiario(): void {
 
 export function FaixaDoDiario({ esconder = false }: { esconder?: boolean }) {
   const carregado = useDiarioStore(s => s.carregado)
-  const passosFeitos = usePassosStore(s => s.reivindicados.size >= PRIMEIROS_PASSOS.length)
+  const passosFeitos = usePassosStore(s => jornadaConcluida(s.reivindicados))
   const oferta = useOferta()
   const [coletando, setColetando] = useState(false)
 

@@ -1269,6 +1269,13 @@ export interface WorldState {
    */
   salaSobAutoridade: boolean
   /**
+   * So a demo do visitante (features/demo) escreve: multiplica a chance de
+   * captura. O servidor constroi o proprio mundo e nunca tem este campo.
+   */
+  capturaFacilitada?: number
+  /** So a demo: nestes niveis para a EXP, porque a conta so recebe ate eles. */
+  tetoDeNivel?: { poke: number; treinador: number }
+  /**
    * Segundos de SILENCIO da autoridade com a quota da sala fechada (PH-271).
    * Estourando ESPERA_MAXIMA_PELA_AUTORIDADE, a predicao local volta a valer.
    *

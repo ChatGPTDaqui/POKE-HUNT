@@ -56,6 +56,7 @@ import { climaAmbienteDaSala, climaDeAmbiente, tickClimaDeGolpe } from './system
 import { updateAnimations, tickAttackAnimTimers, tickCuraTimers } from './systems/animationSystem'
 import { updateAutoHeal, maybeAutoCatch, bolaDoAutoCatch, temSubstitutoDeEquipe } from './systems/autoSystem'
 import { bonusDeCaptura } from './systems/captureSystem'
+import { impulsoDoNovato } from '@/data/impulsoDoNovato'
 import { decairCampo, limparEfeitosTemporarios } from './systems/efeitosTemporarios'
 /** Arremesso sem resultado: quadros do comeco da tira (voo + balanco), antes de abrir. */
 import { efeitoDoItem } from './systems/itemSegurado'
@@ -1409,9 +1410,10 @@ export function handleEnemyDefeated(
   }
 
   const efeitoNaMao = efeitoDoItem(player)
-  const expDoTreinador = expRewardForEnemy(enemy.poke, poke.level)
+  const expBase = expRewardForEnemy(enemy.poke, poke.level) * (opts.offline ? 1 : impulsoDoNovato(gameState.trainer.level))
+  const expDoTreinador = gameState.trainer.level >= (world.tetoDeNivel?.treinador ?? Infinity) ? 0 : expBase
   // Lucky Egg: so a EXP do POKE; a do treinador segue a tabela.
-  const expGain = Math.round(expDoTreinador * (efeitoNaMao?.expDoPoke ?? 1))
+  const expGain = poke.level >= (world.tetoDeNivel?.poke ?? Infinity) ? 0 : Math.round(expBase * (efeitoNaMao?.expDoPoke ?? 1))
   // O nivel do TREINADOR antes da concessao. `grantTrainerExp` devolve so o
   // nivel final, e o cartao dele CONTINUA coalescendo (PH-398) — entao o
   // intervalo importa. O do POKE nao esta mais aqui: `grantExp` passou a
@@ -1456,7 +1458,7 @@ export function handleEnemyDefeated(
       traitDoAtivo,
       [SPECIES[enemy.poke.speciesId]?.type ?? null, SPECIES[enemy.poke.speciesId]?.type2 ?? null],
       (enemy.efeitosTemporarios?.sem_fuga ?? 0) > 0,
-    ))
+    ) * (world.capturaFacilitada ?? 1))
   recordPokedexKill(gameState, enemy.poke.speciesId, Boolean(enemy.poke.isShiny))
 
   // Ouro que a auto-venda gerou neste abate. Ja esta na carteira (creditado

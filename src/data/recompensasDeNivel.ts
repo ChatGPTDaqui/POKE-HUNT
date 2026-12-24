@@ -55,13 +55,17 @@ export function situacaoDosMarcos(nivelDoTreinador: number, coletados: ReadonlyS
   }
 }
 
-/** Soma de vários marcos, para o "Coletar tudo" dizer o total. */
-export function somaDasRecompensas(marcos: MarcoDeTreinador[]): RecompensaDoPasso {
+/** Soma de vários prêmios (marco, objetivo, diário), para o "Coletar tudo" dizer o total. */
+export function somaDasRecompensas(marcos: readonly { recompensa: RecompensaDoPasso }[]): RecompensaDoPasso {
   const itens = new Map<string, number>()
   let ouro = 0
+  let diamantes = 0
   for (const m of marcos) {
     ouro += m.recompensa.ouro
+    diamantes += m.recompensa.diamantes ?? 0
     for (const i of m.recompensa.itens) itens.set(i.itemId, (itens.get(i.itemId) ?? 0) + i.quantidade)
   }
-  return { ouro, itens: [...itens].map(([itemId, quantidade]) => ({ itemId, quantidade })) }
+  const soma: RecompensaDoPasso = { ouro, itens: [...itens].map(([itemId, quantidade]) => ({ itemId, quantidade })) }
+  if (diamantes > 0) soma.diamantes = diamantes
+  return soma
 }
