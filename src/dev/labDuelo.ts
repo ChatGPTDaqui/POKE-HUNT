@@ -19,7 +19,7 @@ function time(seed: number, especies: string[], nivel: number): PokeInstance[] {
 }
 
 const DUELOS: Record<string, { meu: string[]; dele: string[]; nivelDele: number; golpes?: [string[], string[]] }> = {
-  // Golpes de apoio dos dois lados: placa de origem, coluna, laco e condicoes (render/persistentes).
+  // Golpes de apoio dos dois lados: simbolos, coluna, laco e condicoes (render/persistentes).
   'Buffs e condições A': { meu: ['venusaur'], dele: ['snorlax'], nivelDele: 80, golpes: [['leech_seed', 'growl', 'swords_dance', 'tackle'], ['screech', 'thunder_wave', 'taunt', 'tackle']] },
   'Buffs e condições B': { meu: ['alakazam'], dele: ['gengar'], nivelDele: 80, golpes: [['reflect', 'light_screen', 'toxic', 'confusion'], ['will_o_wisp', 'confuse_ray', 'curse', 'lick']] },
   'Blaziken × Machamp (contato)': { meu: ['blaziken', 'gengar'], dele: ['machamp', 'scizor'], nivelDele: 74 },

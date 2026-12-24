@@ -35,8 +35,9 @@ export class Prazos {
     const chave = `${dono.id}:${dono.poke.uid}:${efeito.id}`
     const prazo = efeito.prazo ?? 0
     let v = this.vistos.get(chave)
-    // Sumiu e voltou, ou foi renovado: o total recomeca.
-    if (!v || this.quadro - v.quadro > 1) this.vistos.set(chave, v = { total: prazo, desde: agora, quadro: 0 })
+    // Sumiu e voltou, ou foi renovado: o total recomeca. A folga e pra troca de
+    // alvo que vai e volta: sem ela a barra quase vazia aparecia cheia.
+    if (!v || this.quadro - v.quadro > 90) this.vistos.set(chave, v = { total: prazo, desde: agora, quadro: 0 })
     if (prazo > v.total) v.total = prazo
     v.quadro = this.quadro
     return { fracao: efeito.prazo == null || v.total <= 0 ? null : Math.min(1, prazo / v.total), idade: agora - v.desde }
@@ -46,9 +47,10 @@ export class Prazos {
 export function desenharColuna(
   ctx: CanvasRenderingContext2D, e: WorldEntity, corpo: { x: number; pe: number; alt: number; meia: number }, lado: 1 | -1,
   prazos: Prazos, agora: number, reduzido: boolean, contexto?: ContextoDoEfeito,
-): void {
+): { id: string; x: number; y: number; w: number; h: number }[] {
   const lista = efeitosDaColuna(e, contexto)
-  if (lista.length === 0) return
+  const caixas: { id: string; x: number; y: number; w: number; h: number }[] = []
+  if (lista.length === 0) return caixas
   const sobra = lista.length > FICHAS_NA_COLUNA ? lista.length - (FICHAS_NA_COLUNA - 1) : 0
   const mostradas = sobra ? lista.slice(0, FICHAS_NA_COLUNA - 1) : lista
   const L = LADO_DA_FICHA
@@ -66,6 +68,7 @@ export function desenharColuna(
     ficha(ctx, x, yy, L, cor, efeito.polaridade !== 'ruim')
     if (icone) desenharIcone(ctx, icone, x + 5, yy + 5)
     if (fracao !== null) barra(ctx, x, yy + L, L, fracao, cor)
+    caixas.push({ id: efeito.id, x: x - 1, y: y - 1, w: L + 2, h: L + 3 })
     y += L + VAO + 1
   }
   if (sobra) {
@@ -77,6 +80,7 @@ export function desenharColuna(
     ctx.fillText(`+${sobra}`, x + L / 2, y + L / 2 + 0.5)
   }
   ctx.restore()
+  return caixas
 }
 
 /** Placa escura com borda. Bom = cantos cortados; ruim = canto reto: a forma tambem diz. */

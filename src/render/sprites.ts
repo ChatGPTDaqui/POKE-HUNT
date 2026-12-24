@@ -42,6 +42,7 @@ import {
   CAPTURE_ANIM_ANCHOR_Y,
 } from '@/data/captureAnim'
 import { vfxDoGolpe } from '@/data/moveVfx'
+import { desenharIcone, iconeDaCausa } from './persistentes/icones'
 import {
   tiraDoElemento, tiraDeAreaDoElemento, orientacaoDaTira, TIRA_CURA_STATUS,
   FPS_DA_ARTE_DE_EFEITO, PISO_DE_PROLONGAMENTO,
@@ -1963,11 +1964,13 @@ function drawDamageNumber(
     ctx.font = FONTE.efetividade
     ctx.fillStyle = '#ffe9a8'
     let cx = x
-    // Um pedaco por vez: cada nome passa inteiro pelo tradutor da tela.
-    for (const trecho of effect.causas.slice(0, 2).flatMap((c, i) => i ? ['+', c] : [c])) {
-      ctx.strokeText(trecho, cx, y - 12)
-      ctx.fillText(trecho, cx, y - 12)
-      cx += ctx.measureText(trecho).width + 3
+    // Efeito com icone sai em icone; o resto escreve o nome (inteiro, pro tradutor da tela).
+    for (const causa of effect.causas) {
+      const icone = iconeDaCausa(causa)
+      if (icone) { desenharIcone(ctx, icone, cx + 4, y - 14); cx += 12; continue }
+      ctx.strokeText(causa, cx, y - 12)
+      ctx.fillText(causa, cx, y - 12)
+      cx += ctx.measureText(causa).width + 3
     }
   }
 

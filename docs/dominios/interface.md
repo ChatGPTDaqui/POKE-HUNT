@@ -83,8 +83,9 @@ O corpo mostra só contorno, setas (sobe/desce) e condição; o resto tem lugar 
 letras sob a barra de HP (atributo e condição), coluna de ícones no lado de fora da luta
 (`coluna.ts`: travas, marcas e escudos, com o prazo) e laço no chão entre dois POKEs (`lacos.ts`).
 `momentos.ts` compara a lista de efeitos quadro a quadro e anuncia o que ENTROU: sinal que voa
-de quem causou, placa com nome, golpe e autor. Prazo vencido não é anunciado, e origem incerta
-fica em branco. Dano que não é golpe recebido leva `causas` no `damageNumber`.
+de quem causou e símbolo nos pés, sem texto. Prazo vencido não é anunciado, e origem incerta
+fica em branco (`golpes.ts` diz que golpe causa o quê). O texto mora na bolha
+`components/InfoDoCampo.tsx`: seta (ou toque) sobre símbolo ou POKE, achado por `Renderer.apontar`. Dano que não é golpe recebido leva `causas` no `damageNumber`.
 Ícone novo: `icones.ts`. O POKE do jogador e o alvo mostram tudo; os demais, só o principal.
 Golpe, habilidade ou campo volátil novo exige entrada no mapa: `persistentes.test.ts`
 cobra. O nome e a explicação do estado ficam em `src/data/efeitosVisiveis.ts`, e o teste também

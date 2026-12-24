@@ -3668,7 +3668,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
     if (SELF_DESTRUCT_ABILITY_KEYS.has(ability.id) && !isDead(attacker) && !alguemComDamp) {
       const recoil = Math.round(attacker.poke.hp * SELF_DESTRUCT_HP_LOSS_PERCENT)
       takeDamage(attacker, recoil)
-      if (!silent) spawnDamageNumber(world, attacker, { amount: recoil, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+      if (!silent) spawnDamageNumber(world, attacker, { amount: recoil, effectiveness: 'normal', effectivenessLabel: null, isCrit: false, causas: ['Recuo'] })
       if (isDead(attacker)) {
         if (attacker.kind === 'player') {
           if (!attacker.fainted) {
@@ -4543,7 +4543,7 @@ function resolveHit(world: WorldState, hit: PendingHit, defeatedEnemyIds: string
   if (ability.id === 'final_gambit' && danoCausado > 0 && !isDead(attacker)) {
     const custo = Math.max(1, Math.round(attacker.poke.hp * SELF_DESTRUCT_HP_LOSS_PERCENT))
     takeDamage(attacker, custo)
-    if (!silent) spawnDamageNumber(world, attacker, { amount: custo, effectiveness: 'normal', effectivenessLabel: null, isCrit: false })
+    if (!silent) spawnDamageNumber(world, attacker, { amount: custo, effectiveness: 'normal', effectivenessLabel: null, isCrit: false, causas: ['Recuo'] })
     creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted)
   }
 

@@ -127,7 +127,7 @@ export function caixaDoNumeroDeDano(m: Medidor, effect: WorldEffect, ancoraX: nu
     topo = Math.min(topo, baseRotulo - alturaDaFonte(fonteRotulo))
   }
   if (effect.causas?.length) {
-    largura = Math.max(largura, effect.causas.slice(0, 2).reduce((s, c) => s + m.larguraDe(c, FONTE.efetividade) + 8, 0))
+    largura = Math.max(largura, effect.causas.reduce((s, c) => s + m.larguraDe(c, FONTE.efetividade) + 8, 0))
     topo = Math.min(topo, ancoraY - 12 - alturaDaFonte(FONTE.efetividade))
   }
   // +3 embaixo pela descida da fonte (o "-" e digitos nao descem, mas o

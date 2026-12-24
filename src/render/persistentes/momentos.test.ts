@@ -41,66 +41,103 @@ describe('de onde veio', () => {
   it('atributo: golpe e POKE da fonte, com o sinal saindo do mais perto daquela especie', () => {
     const { p, alvo, m, passo } = cena()
     muda(p, 'atkFis', -1, 'growl', 'Rattata'); passo()
-    expect(m.placas).toHaveLength(1)
-    expect(m.placas[0]).toMatchObject({ alvoId: p.id, deId: alvo.id, deQuem: 'Rattata', golpe: 'Growl' })
-    expect(m.placas[0].linhas[0]).toMatchObject({ rotulo: 'Ataque', bom: false, setas: -1 })
-    expect(m.placas[0].chega).toBeGreaterThan(m.placas[0].nasce)
+    expect(m.avisos).toHaveLength(1)
+    expect(m.avisos[0]).toMatchObject({ alvoId: p.id, deId: alvo.id, deQuem: 'Rattata', golpe: 'Growl' })
+    expect(m.avisos[0].simbolos[0]).toMatchObject({ rotulo: 'Ataque', bom: false, setas: -1 })
+    expect(m.avisos[0].chega).toBeGreaterThan(m.avisos[0].nasce)
   })
-  it('golpe em si mesmo: dois atributos numa placa so, sem voo', () => {
+  it('golpe em si mesmo: dois atributos num aviso so, sem voo', () => {
     const { p, m, passo } = cena()
     muda(p, 'atkFis', 1, 'dragon_dance'); muda(p, 'speed', 1, 'dragon_dance'); passo()
-    expect(m.placas).toHaveLength(1)
-    expect(m.placas[0].linhas.map((l) => l.rotulo)).toEqual(['Ataque', 'Velocidade'])
-    expect(m.placas[0]).toMatchObject({ deQuem: null, golpe: 'Dragon Dance' })
-    expect(m.placas[0].chega).toBe(m.placas[0].nasce)
+    expect(m.avisos).toHaveLength(1)
+    expect(m.avisos[0].simbolos.map((l) => l.rotulo)).toEqual(['Ataque', 'Velocidade'])
+    expect(m.avisos[0]).toMatchObject({ deQuem: null, golpe: 'Dragon Dance' })
+    expect(m.avisos[0].chega).toBe(m.avisos[0].nasce)
   })
   it('condicao: o golpe recente que acertou aquele POKE', () => {
     const { p, alvo, m, passo, golpe } = cena()
     golpe('thunder_wave', p, alvo); alvo.poke.status = { tipo: 'paralysis', turnosRestantes: null }; passo()
-    expect(m.placas[0]).toMatchObject({ alvoId: alvo.id, deId: p.id, deQuem: 'Pikachu', golpe: 'Thunder Wave' })
+    expect(m.avisos[0]).toMatchObject({ alvoId: alvo.id, deId: p.id, deQuem: 'Pikachu', golpe: 'Thunder Wave' })
   })
   it('condicao que o golpe de dano nao causa fica sem origem, em vez de culpar o errado', () => {
     const { p, alvo, m, passo, golpe } = cena()
     golpe('tackle', p, alvo); alvo.poke.status = { tipo: 'poison', turnosRestantes: null }; passo()
-    expect(m.placas[0]).toMatchObject({ deId: null, deQuem: null, golpe: null })
+    expect(m.avisos[0]).toMatchObject({ deId: null, deQuem: null, golpe: null })
+  })
+  it('golpe ainda em preparo nao leva a culpa do escudo que entrou agora', () => {
+    const { world, p, alvo, m, passo, golpe } = cena()
+    golpe('reflect', p, p); golpe('tackle', alvo, p); world.effects[1].delay = 0.4
+    p.escudos = { reflect: 15 } as never; passo()
+    expect(m.avisos[0]).toMatchObject({ golpe: 'Reflect', deQuem: null })
+  })
+  it('efeito que golpe nenhum causou (cansaco) fica sem origem', () => {
+    const { p, alvo, m, passo, golpe } = cena()
+    golpe('tackle', alvo, p); p.tempoDeLuta = 9999; passo()
+    expect(m.avisos[0].simbolos[0].id).toBe('cansado')
+    expect(m.avisos[0]).toMatchObject({ deId: null, golpe: null })
+  })
+  it('Static: a habilidade de quem ele acertou, e nao o Growl que veio antes', () => {
+    const { p, alvo, m, passo, golpe } = cena()
+    alvo.poke.trait = 'static'
+    golpe('growl', alvo, p); golpe('tackle', p, alvo); p.poke.status = { tipo: 'paralysis', turnosRestantes: null }; passo()
+    expect(m.avisos[0]).toMatchObject({ alvoId: p.id, deId: alvo.id, deQuem: 'Rattata', golpe: 'Static' })
+  })
+  it('a origem fica guardada enquanto o efeito dura, pra bolha', () => {
+    const { p, alvo, m, passo, golpe } = cena()
+    golpe('taunt', alvo, p); p.silenciadoAte = 9; passo(); passo(5000 / 10)
+    expect(m.origemDe(p.id, 'provocado')).toMatchObject({ golpe: 'Taunt', deQuem: 'Rattata' })
+    p.silenciadoAte = 0; passo()
+    expect(m.origemDe(p.id, 'provocado')).toBeNull()
   })
   it('semente: quem plantou', () => {
     const { p, alvo, m, passo } = cena()
     alvo.seeded = { sourceId: p.id } as never; passo()
-    expect(m.placas[0]).toMatchObject({ deId: p.id, golpe: 'Leech Seed' })
+    expect(m.avisos[0]).toMatchObject({ deId: p.id, golpe: 'Leech Seed' })
   })
 })
 
 describe('o que nao e noticia', () => {
   it('prazo que venceu', () => {
     const { p, m, passo } = cena()
-    muda(p, 'atkFis', 2, 'swords_dance'); passo(); m.placas = []
+    muda(p, 'atkFis', 2, 'swords_dance'); passo(); m.avisos = []
     p.estagios = {} as never; p.estagiosFonte = {} as never; passo()
-    expect(m.placas).toEqual([])
+    expect(m.avisos).toEqual([])
   })
   it('efeito que o POKE ja tinha ao aparecer, e a troca de POKE na mesma entidade', () => {
     const { world, p, m, passo } = cena()
     const outro = new MomentosDoEfeito()
     muda(p, 'def', 1, 'harden')
     outro.atualizar(world, [p], new Set([p.id]), () => ({}), 5)
-    expect(outro.placas).toEqual([])
+    expect(outro.avisos).toEqual([])
     p.poke = { ...p.poke, uid: 'outro' }; passo()
-    expect(m.placas).toEqual([])
+    expect(m.avisos).toEqual([])
+  })
+  it('trocar de POKE descarta o aviso do que saiu', () => {
+    const { p, m, passo } = cena()
+    muda(p, 'atkFis', -1, 'growl', 'Rattata'); passo()
+    expect(m.avisos).toHaveLength(1)
+    p.poke = { ...p.poke, uid: 'outro' }; p.estagios = {} as never; p.estagiosFonte = {} as never; passo()
+    expect(m.avisos).toEqual([])
+  })
+  it('o que entrou com a aba coberta', () => {
+    const { p, m, passo } = cena()
+    muda(p, 'def', 1, 'harden'); passo(20000)
+    expect(m.avisos).toEqual([])
   })
   it('POKE fora de foco', () => {
     const { longe, m, passo } = cena()
     longe.poke.status = { tipo: 'burn', turnosRestantes: null }; passo()
-    expect(m.placas).toEqual([])
+    expect(m.avisos).toEqual([])
   })
 })
 
-it('no maximo duas placas por POKE', () => {
+it('no maximo dois avisos por POKE', () => {
   const { p, m, passo } = cena()
   for (const [s, g] of [['atkFis', 'growl'], ['def', 'leer'], ['speed', 'string_shot']] as const) { muda(p, s, -1, g, 'Rattata'); passo() }
-  expect(m.placas.map((x) => x.golpe)).toEqual(['Leer', 'String Shot'])
+  expect(m.avisos.map((x) => x.golpe)).toEqual(['Leer', 'String Shot'])
 })
 
-it('o texto do motor que repete a placa some', () => {
+it('o texto do motor que repete o simbolo some', () => {
   const { world, p, m, passo } = cena()
   world.effects.push(createWorldEffect(world.counters, { type: 'abilityName', x: 0, y: 0, text: 'Ataque ▼ −33%', owner: p, duration: 1, color: '#fff' } as never))
   muda(p, 'atkFis', -1, 'growl', 'Rattata'); passo()
@@ -127,14 +164,19 @@ describe('icones da coluna', () => {
     const { p } = cena(), z = new Prazos()
     const ler = (prazo: number | null) => { z.novoQuadro(); return z.ler(p, { id: 'reflect', prazo } as never, 0).fracao }
     expect([ler(10), ler(5), ler(12), ler(6), ler(null)]).toEqual([1, 0.5, 1, 0.5, null])
+    // O alvo vai e volta em meio segundo: a barra nao volta cheia.
+    const y = new Prazos()
+    y.novoQuadro(); y.ler(p, { id: 'reflect', prazo: 10 } as never, 0)
+    for (let i = 0; i < 30; i++) y.novoQuadro()
+    expect(y.ler(p, { id: 'reflect', prazo: 2 } as never, 0).fracao).toBeCloseTo(0.2)
   })
 })
 
-it('tudo que a placa e o numero escrevem tem traducao', () => {
+it('tudo que o numero e a bolha escrevem tem traducao', () => {
   const { p, m, passo } = cena()
   for (const s of Object.keys(VISUAL_DO_ESTAGIO) as StatDeEstagio[]) { muda(p, s, 1, 'teste'); passo(); }
   const rotulos = ['Ataque', 'Atq. Esp.', 'Defesa', 'Def. Esp.', 'Velocidade', 'Precisão', 'Evasão']
-  expect(rotulos).toContain(m.placas.at(-1)!.linhas[0].rotulo)
+  expect(rotulos).toContain(m.avisos.at(-1)!.simbolos[0].rotulo)
   const causas = ['Envenenado', 'Queimado', 'Confusão', 'Maldição', 'Recuo', 'Semente', 'Pesadelo', 'Item', 'Tempestade de areia', 'Granizo']
   p.statusVolatil = { tipo: 'confusion', turnosRestantes: 2 }
   const nomes = efeitosVisiveis(p).filter((x) => x.categoria === 'condicao').map((x) => x.nome)

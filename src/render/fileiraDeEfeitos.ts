@@ -140,13 +140,13 @@ export function larguraDaEtiqueta(ctx: CanvasRenderingContext2D, e: Etiqueta): n
 export function drawFileiraDeEfeitos(
   ctx: CanvasRenderingContext2D, entidade: WorldEntity, cx: number, topo: number,
   agora: number = performance.now(), contexto?: ContextoDoEfeito, prazos?: Prazos,
-): { x: number; y: number; w: number; h: number }[] {
+): { id: string; x: number; y: number; w: number; h: number }[] {
   const etiquetas = etiquetasDaFileira(entidade, contexto)
   if (etiquetas.length === 0) { limparVistas(entidade.id, new Set()); return [] }
   const larguras = etiquetas.map((e) => larguraDaEtiqueta(ctx, e))
   const linhas = quebrarEmLinhas(larguras)
   const h = ALTURA_DA_ETIQUETA
-  const caixas: { x: number; y: number; w: number; h: number }[] = []
+  const caixas: { id: string; x: number; y: number; w: number; h: number }[] = []
   const vivas = new Set<string>()
 
   ctx.save()
@@ -196,7 +196,7 @@ export function drawFileiraDeEfeitos(
     ctx.fillText(e.texto, tx, y + h / 2 + 0.5)
     ctx.restore()
 
-    caixas.push({ x, y, w, h })
+    caixas.push({ id: e.id, x, y, w, h })
     x += w + VAO_ENTRE_ETIQUETAS
   })
   ctx.restore()

@@ -40,7 +40,7 @@ import { corpoPreparando, desenharGolpesAtrasados, desenharPreparo } from './pre
 import { EfeitosPersistentes, type Camada } from './persistentes'
 import { desenharColuna, Prazos } from './persistentes/coluna'
 import { desenharLacos } from './persistentes/lacos'
-import { MomentosDoEfeito } from './persistentes/momentos'
+import { MomentosDoEfeito, type CaixaDoEfeito, type Origem } from './persistentes/momentos'
 import { desenharCorrente } from './persistentes/silhueta'
 import { desenharCura, desenharCuraNoCentro, DURACAO_CURA_CENTRO_MS } from './cura'
 import { VFX_CURA_DURACAO } from '@/engine/entity'
@@ -102,9 +102,9 @@ function lugaresDaBolaNoDuelo(mapDef: MapDef, sala: WorldState['sala']): { meu: 
 }
 
 /** A fileira de efeitos encostada embaixo da barra de HP (render/fileiraDeEfeitos.ts). */
-function desenharFileiraSobABarra(ctx: CanvasRenderingContext2D, entidade: WorldEntity, contexto: ContextoDoEfeito, prazos: Prazos): void {
+function desenharFileiraSobABarra(ctx: CanvasRenderingContext2D, entidade: WorldEntity, contexto: ContextoDoEfeito, prazos: Prazos): ReturnType<typeof drawFileiraDeEfeitos> {
   const base = baseDaBarraDeHp(entidade)
-  drawFileiraDeEfeitos(ctx, entidade, entidade.x, base.y + VAO_ABAIXO_DA_BARRA, performance.now(), contexto, prazos)
+  return drawFileiraDeEfeitos(ctx, entidade, entidade.x, base.y + VAO_ABAIXO_DA_BARRA, performance.now(), contexto, prazos)
 }
 
 export class Renderer {
@@ -112,6 +112,10 @@ export class Renderer {
   private persistentes = new EfeitosPersistentes()
   private momentos = new MomentosDoEfeito()
   private prazos = new Prazos()
+  /** Onde cada simbolo e cada corpo foi desenhado no ultimo quadro (mundo), pra seta do mouse. */
+  private simbolos: CaixaDoEfeito[] = []
+  private corposNaTela: CaixaDoEfeito[] = []
+  private cameraDoQuadro: ScreenPoint = { x: 0, y: 0 }
   private curaNoCentro: { inicio: number; equipe: number } | null = null
   canvas: HTMLCanvasElement
   ctx: CanvasRenderingContext2D
@@ -762,7 +766,7 @@ export class Renderer {
     // `render/textoDeCombate.ts`.
     const desviosDeTexto = planejarTextoDeCombate(ctx, world, janela)
     for (const effect of world.effects) {
-      // A placa do instante ja diz isto, com a origem (persistentes/momentos.ts).
+      // O simbolo do instante ja diz isto (persistentes/momentos.ts).
       if (this.momentos.escondidos.has(effect.id)) continue
       if (effect.type !== 'abilityEffect') drawEffect(ctx, effect, world, desviosDeTexto)
     }
@@ -790,12 +794,16 @@ export class Renderer {
     // estiver atras. So o alvo e o meu POKE tem fileira (plano
     // 2026-12-06-buffs-debuffs, 3.1, a mesma regra da porcentagem de HP).
     const alvoComFileira = idDoAlvo ? world.enemies.find((e) => e.id === idDoAlvo && !e.nascendo && e.poke.hp > 0) : undefined
-    if (alvoComFileira) desenharFileiraSobABarra(ctx, alvoComFileira, this.persistentes.contexto(alvoComFileira), this.prazos)
-    if (jogadorVivo) desenharFileiraSobABarra(ctx, jogadorVivo, this.persistentes.contexto(jogadorVivo), this.prazos)
+    this.simbolos = []
+    const guardar = (donoId: string, caixas: { id: string; x: number; y: number; w: number; h: number }[]) => {
+      for (const { id, ...c } of caixas) this.simbolos.push({ donoId, efeitoId: id, ...c })
+    }
+    if (alvoComFileira) guardar(alvoComFileira.id, desenharFileiraSobABarra(ctx, alvoComFileira, this.persistentes.contexto(alvoComFileira), this.prazos))
+    if (jogadorVivo) guardar(jogadorVivo.id, desenharFileiraSobABarra(ctx, jogadorVivo, this.persistentes.contexto(jogadorVivo), this.prazos))
     // Marcas, travas e escudos em coluna, do lado de FORA da luta: entre os dois nao cabe.
     const ladoDeFora = jogadorVivo && alvoComFileira && jogadorVivo.x > alvoComFileira.x ? 1 : -1
-    if (alvoComFileira) desenharColuna(ctx, alvoComFileira, corpoNoQuadro(alvoComFileira), ladoDeFora === 1 ? -1 : 1, this.prazos, agoraDaCena, this.movimentoReduzido, this.persistentes.contexto(alvoComFileira))
-    if (jogadorVivo) desenharColuna(ctx, jogadorVivo, corpoNoQuadro(jogadorVivo), ladoDeFora, this.prazos, agoraDaCena, this.movimentoReduzido, this.persistentes.contexto(jogadorVivo))
+    if (alvoComFileira) guardar(alvoComFileira.id, desenharColuna(ctx, alvoComFileira, corpoNoQuadro(alvoComFileira), ladoDeFora === 1 ? -1 : 1, this.prazos, agoraDaCena, this.movimentoReduzido, this.persistentes.contexto(alvoComFileira)))
+    if (jogadorVivo) guardar(jogadorVivo.id, desenharColuna(ctx, jogadorVivo, corpoNoQuadro(jogadorVivo), ladoDeFora, this.prazos, agoraDaCena, this.movimentoReduzido, this.persistentes.contexto(jogadorVivo)))
     for (const e of jogadorVivo ? [...inimigos, jogadorVivo] : inimigos) desenharPreparo(ctx, e, this.movimentoReduzido)
     if (!this.movimentoReduzido) for (const e of emCena) if (!e.nascendo) desenharEnergia(ctx, e, cena.get(e.id))
     desenharGolpesAtrasados(ctx, world, this.movimentoReduzido)
@@ -818,16 +826,21 @@ export class Renderer {
     }
     if (jogadorVivo) drawCuraDaEntidade(ctx, jogadorVivo, this.movimentoReduzido)
 
-    // De quem veio e o que e: o sinal que voa e a placa nos pes (persistentes/momentos.ts).
+    // De quem veio e o que e: o sinal que voa e o simbolo nos pes (persistentes/momentos.ts).
     const corpoDe = (id: string) => { const e = emCena.find((o) => o.id === id); return e && !e.nascendo && e.poke.hp > 0 ? corpoNoQuadro(e) : null }
     this.momentos.desenharSinais(ctx, corpoDe, agoraDaCena, this.movimentoReduzido)
-    this.momentos.desenharPlacas(ctx, corpoDe, (id) => {
+    this.simbolos.push(...this.momentos.desenharSimbolos(ctx, corpoDe, (id) => {
       let n = 0
       for (const ef of world.effects) {
         if (ef.type === 'abilityName' && !ef.estilo && ef.ownerId === id && ef.age >= ef.delay && !this.momentos.escondidos.has(ef.id)) n = Math.max(n, ef.lane + ef.laneSize)
       }
       return n
-    }, janela, agoraDaCena, this.movimentoReduzido)
+    }, agoraDaCena, this.movimentoReduzido))
+    this.cameraDoQuadro = { ...camera }
+    this.corposNaTela = emCena.filter((e) => !e.nascendo && e.poke.hp > 0 && !this.corpos.saiu(e)).map((e) => {
+      const c = corpoNoQuadro(e), meia = Math.max(c.meia, 9)
+      return { donoId: e.id, efeitoId: '', x: c.x - meia, y: c.pe - c.alt, w: meia * 2, h: c.alt + 3 }
+    })
 
     // A ordem do treinador fica por cima da luta: e texto, e dura pouco.
     this.fala.desenhar(ctx, this.treinador.pe, arena ? this.treinadorRival.pe : null, this.movimentoReduzido)
@@ -847,6 +860,39 @@ export class Renderer {
     const px = foco ? foco.x : mapDef.bounds.width / 2
     const py = foco ? foco.y : mapDef.bounds.height / 2
     return { x: px - this.width / 2 / this.zoom, y: py - (this.height * PLAYER_ANCHOR_Y) / this.zoom }
+  }
+
+  /**
+   * O que esta debaixo deste ponto do canvas: simbolo de efeito primeiro, senao
+   * o POKE. `folga` em px de canvas, pro dedo. Null fora do campo.
+   */
+  apontar(x: number, y: number, folga = 0): { donoId: string; efeitoId: string | null } | null {
+    const mx = this.cameraDoQuadro.x + x / this.zoom, my = this.cameraDoQuadro.y + y / this.zoom, f = folga / this.zoom
+    const perto = (caixas: CaixaDoEfeito[]) => {
+      let melhor: CaixaDoEfeito | null = null, menor = Infinity
+      for (const c of caixas) {
+        if (mx < c.x - f || mx > c.x + c.w + f || my < c.y - f || my > c.y + c.h + f) continue
+        const d = Math.hypot(c.x + c.w / 2 - mx, c.y + c.h / 2 - my)
+        if (d < menor) { menor = d; melhor = c }
+      }
+      return melhor
+    }
+    const simbolo = perto(this.simbolos)
+    // `resto` e o `+N`: a ficha do POKE lista todos.
+    if (simbolo) return { donoId: simbolo.donoId, efeitoId: simbolo.efeitoId === 'resto' ? null : simbolo.efeitoId }
+    const corpo = perto(this.corposNaTela)
+    return corpo ? { donoId: corpo.donoId, efeitoId: null } : null
+  }
+
+  /** Onde o corpo de um POKE esta agora, em px de canvas: a ancora da ficha dele. */
+  caixaDoPoke(donoId: string): { x: number; y: number; w: number; h: number } | null {
+    const c = this.corposNaTela.find((o) => o.donoId === donoId)
+    if (!c) return null
+    return { x: (c.x - this.cameraDoQuadro.x) * this.zoom, y: (c.y - this.cameraDoQuadro.y) * this.zoom, w: c.w * this.zoom, h: c.h * this.zoom }
+  }
+
+  origemDoEfeito(donoId: string, efeitoId: string): Origem | null {
+    return this.momentos.origemDe(donoId, efeitoId)
   }
 
   /**

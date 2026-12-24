@@ -150907,7 +150907,8 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 				amount: recoil,
 				effectiveness: "normal",
 				effectivenessLabel: null,
-				isCrit: false
+				isCrit: false,
+				causas: ["Recuo"]
 			});
 			if (isDead(attacker)) {
 				if (attacker.kind === "player") {
@@ -151511,7 +151512,8 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 			amount: custo,
 			effectiveness: "normal",
 			effectivenessLabel: null,
-			isCrit: false
+			isCrit: false,
+			causas: ["Recuo"]
 		});
 		creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted);
 	}

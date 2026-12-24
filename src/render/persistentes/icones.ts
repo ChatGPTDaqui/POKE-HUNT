@@ -1,6 +1,6 @@
 // Um icone por efeito da lista unica (data/efeitosVisiveis.ts), pra coluna ao
-// lado do POKE e pra placa do instante. O MESMO icone nos dois lugares: a placa
-// diz o nome quando o efeito entra, a coluna lembra dele enquanto dura.
+// lado do POKE, pro simbolo do instante e pro numero de dano. O MESMO icone em
+// todos: quem aprende um le os outros.
 import type { ElementType } from '@/data/generated/types'
 import type { StatDeEstagio } from '@/data/statusEffects'
 import { PELES } from '../vfx/paletas'
@@ -22,6 +22,8 @@ const CHAVE: Record<string, string> = {
   tipoEmBatalha: 'tiposEmBatalha', habilidadeTrocada: 'traitTrocada',
 }
 
+export const chaveDoEfeito = (id: string): string | undefined => CHAVE[id]
+
 /** Quem tem desenho no corpo (parede, domo, vinha) nao usa o nome do desenho como icone. */
 const ICONE_DO_DESENHO: Record<string, string> = {
   parede: 'escudo', parede_externa: 'cristal', veu: 'escudo', nevoa: 'nuvem', arco: 'escudo', domo: 'escudo', chama: 'chama',
@@ -41,6 +43,15 @@ export function iconeDoEfeito(id: string): Icone | null {
   const receita = id.startsWith('temp-') ? VISUAL_DO_TEMPORARIO[id.slice(5)] : VISUAL_DO_CAMPO[CHAVE[id]]
   if (!receita) return null
   return { icone: receita.vaga === 'orbita' ? receita.desenho : ICONE_DO_DESENHO[receita.desenho] ?? 'orbe', cor: receita.cor }
+}
+
+/** Causa do dano (types.ts#WorldEffect.causas) -> o icone do efeito que a gerou. Sem entrada, o numero escreve o nome. */
+const EFEITO_DA_CAUSA: Record<string, string> = {
+  Envenenado: 'status-poison', Queimado: 'status-burn', Confusão: 'status-confusion', Semente: 'semente', Maldição: 'maldicao',
+  Pesadelo: 'pesadelo', 'Perish Song': 'perishSong', 'Destiny Bond': 'destinyBond',
+}
+export function iconeDaCausa(causa: string): Icone | null {
+  return EFEITO_DA_CAUSA[causa] ? iconeDoEfeito(EFEITO_DA_CAUSA[causa]) : null
 }
 
 const prontos = new Map<string, HTMLCanvasElement>()

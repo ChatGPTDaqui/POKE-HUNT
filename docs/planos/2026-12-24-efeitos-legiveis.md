@@ -16,7 +16,7 @@ jogador entender o que acontece no campo e de onde vem. Substitui a direção vi
 ## Decisão: três perguntas, três lugares
 
 1. **O que acabou de acontecer?** Sinal voa de quem usou até quem recebeu (340 ms), setas
-   correm dentro do corpo e uma placa nos pés diz efeito, golpe e autor (2,1 s).
+   correm dentro do corpo e um símbolo nos pés, sem texto nem fundo, mostra o que mudou (1,5 s).
 2. **O que está valendo?** Contorno e setas no corpo, condição desenhada, letras sob a
    barra de HP e coluna fixa de ícones com barra de prazo, no lado de fora da luta.
 3. **O que liga os dois?** Raiz de Leech Seed e linha de mira garantida, no chão.
@@ -28,8 +28,10 @@ Bom e ruim se separam também sem cor: forma da ficha e sentido da seta.
 
 - A simulação não sabe da camada; o motor só passou a informar `causas` no número de dano.
 - Origem que não dá para afirmar fica em branco: não se culpa o POKE errado.
-- Placa só para o POKE do jogador e o alvo dele, no máximo duas por POKE.
-- Movimento reduzido: sem voo, anel, pulso ou setas correndo; a placa aparece parada.
+- Sem placa de texto no campo: o dono achou poluição. Nome, golpe, autor e prazo abrem
+  ao passar a seta no símbolo; no POKE, HP total, tipo e total base. No celular, toque.
+- Símbolo só para o POKE do jogador e o alvo dele, no máximo duas por POKE.
+- Movimento reduzido: sem voo, anel, pulso ou setas correndo; o símbolo aparece parado.
 - Custo medido no Brave: quadro de 1,0 ms sem efeito e 1,6 ms com todos (mediana).
 
 ## Bancadas

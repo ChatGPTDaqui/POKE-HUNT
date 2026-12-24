@@ -18,7 +18,8 @@ export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
     date: '2026-12-24',
     title: 'Entenda cada efeito da batalha',
     highlights: [
-      'Quem fez o quê: quando um golpe muda um atributo ou causa uma condição, um sinal voa de quem usou até quem recebeu, e uma placa diz o que mudou, com que golpe e de quem veio.',
+      'Quem fez o quê: quando um golpe muda um atributo ou causa uma condição, um sinal voa de quem usou até quem recebeu, e um símbolo nos pés mostra o que mudou.',
+      'Passe a seta sobre um símbolo para ver o que ele faz, de onde veio e quanto falta. Sobre qualquer POKE do campo, veja HP total, tipo e total base. No celular, toque.',
       'Travas, marcas e escudos agora ficam parados em ícones ao lado do POKE, com uma barrinha que mostra quanto tempo falta.',
       'Queimadura, veneno, paralisia, gelo, sono e confusão ganharam desenhos novos, e o POKE com muitos efeitos continua visível.',
       'O dano que não vem de um golpe direto agora diz a causa, como Envenenado, Recuo ou Semente. Leech Seed mostra a raiz que liga os dois POKEs.',
