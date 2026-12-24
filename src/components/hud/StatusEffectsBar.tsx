@@ -10,9 +10,7 @@
 // Desde o plano 2026-12-06-buffs-debuffs cobre tambem controle e protecao.
 import { SPECIES } from '@/data/pokes'
 import { faceIconUrl } from '@/data/sprites'
-import { getAbility } from '@/data/abilities'
-import { nomeDaTrait } from '@/data/traits'
-import type { FonteDeEstagio } from '@/data/statusEffects'
+import { descreverFonte, textoDoPrazo } from '@/data/textoDoEfeito'
 import { efeitosDoLugar, efeitosVisiveis, estaAcabando, type EfeitoVisivel } from '@/data/efeitosVisiveis'
 import { formatarPrazoEmSegundos } from '@/data/textoDeEstagioEPrazo'
 import type { WorldEntity } from '@/engine/types'
@@ -41,16 +39,6 @@ import { cn } from '@/lib/utils'
 
 type Badge = EfeitoVisivel & { key: string }
 
-/** "Danca das Espadas (voce)" / "Rosnado (Rattata)" / "Intimidate (Gyarados)". */
-function descreverFonte(fonte: FonteDeEstagio): string {
-  const nome = fonte.tipo === 'golpe'
-    ? getAbility(fonte.id)?.name ?? fonte.id
-    : nomeDaTrait(fonte.id) ?? fonte.id
-  const quem = fonte.proprio ? 'você' : fonte.deQuem
-  const marca = fonte.tipo === 'trait' ? ' · habilidade' : ''
-  return `${nome} (${quem})${marca}`
-}
-
 /**
  * Os selos de UMA entidade (PH-132: jogador e alvo pela mesma regra).
  * `prefixo` entra na `key` do React: o mesmo efeito pode estar nos dois lados.
@@ -62,12 +50,6 @@ function selosDaEntidade(entidade: WorldEntity | null, prefixo: string, cena: Ce
 
 /** Capsula = ajuda voce; canto reto = atrapalha; canto macio = vale pros dois lados. */
 const FORMA: Record<Badge['polaridade'], string> = { bom: 'rounded-full', ruim: 'rounded-[.2em]', neutro: 'rounded-[.55em]' }
-
-/** Texto curto do prazo: `9s`, ou `até curar` quando nao passa sozinho. */
-function textoDoPrazo(badge: Badge): string {
-  if (badge.prazo == null && badge.categoria === 'campo') return 'sem prazo para acabar'
-  return badge.prazo == null ? 'até curar ou fim da luta' : `acaba em ${formatarPrazoEmSegundos(badge.prazo)}`
-}
 
 /**
  * O maior prazo visto de cada efeito, pra barra saber o que e "cheio".

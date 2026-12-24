@@ -162,23 +162,14 @@ export function estagioDoGolpe(
   return { stat: primeiro.stat, direcao: primeiro.estagios > 0 ? 'aumenta' : 'diminui' }
 }
 
-/** Todas as 15 URLs — usado pelo preload e pelo teste de existencia. */
+/**
+ * Todas as 15 URLs — usado pelo teste de existencia. Nenhuma e desenhada: o selo
+ * virou texto (PH-493) e depois a placa com origem (render/persistentes/momentos.ts).
+ * Ficam em disco, fora do preload.
+ */
 export function urlsDeEstagio(): string[] {
   return [
     ...Object.values(TIRA_POR_ESTAGIO).flatMap((par) => [par.aumenta.url, par.diminui.url]),
     TIRA_DE_CONDICAO_APLICADA.url,
   ]
-}
-
-/**
- * A URL da peca de CONDICAO aplicada — a unica que o desenho ainda pede.
- *
- * PH-493: o selo de ATRIBUTO virou texto (`+Atk`, `−Vel`), entao as 14 tiras de
- * `TIPO_POR_ESTAGIO` nao chegam mais na tela e sairam do preload. Elas ficam
- * declaradas e em disco de proposito — desfazer a troca e voltar uma funcao de
- * desenho, nao regerar arte —, mas quem preloada precisa pedir SO o que
- * desenha.
- */
-export function urlDeCondicaoAplicada(): string {
-  return TIRA_DE_CONDICAO_APLICADA.url
 }

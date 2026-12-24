@@ -546,22 +546,19 @@ export const COR_DE_STATUS_NO_CORPO: Record<string, string> = {
   freeze: '#3fe0ff',
 }
 
-/** Quanto do tom entra. Acima disso o POKE vira uma silhueta colorida. */
-export const FORCA_DA_TINTA_DE_STATUS = 0.45
+/**
+ * Quanto do tom entra. Era 0,45, quando a tinta era o unico sinal de longe; com
+ * a condicao desenhada em volta do corpo ela so apoia, e a cor do POKE volta.
+ */
+export const FORCA_DA_TINTA_DE_STATUS = 0.3
 
 /**
- * As tiras que nao dependem do tipo do golpe: cura, sono, confusao e condicao
- * persistente. Aparecem em todo combate, entao entram sempre no preload da
- * entrada.
+ * As tiras que nao dependem do tipo do golpe: as de cura. As de condicao, sono e
+ * confusao sairam do preload: hoje quem desenha condicao e
+ * render/persistentes/condicoes.ts, sem arquivo.
  */
 function tirasForaDeTipo(): string[] {
-  return [
-    TIRA_CURA_HP.url, TIRA_CURA_STATUS.url, TIRA_CONFUSAO.url, TIRA_SONO.url,
-    // Condicao persistente aparece em todo combate, entao ela entra no
-    // preload junto com sono e confusao — e nao fica de fora como a arte por
-    // GOLPE, que o jogador talvez nunca veja.
-    ...Object.values(TIRA_POR_CONDICAO_NO_CORPO).map((t) => t!.url),
-  ]
+  return [TIRA_CURA_HP.url, TIRA_CURA_STATUS.url]
 }
 
 /** Toda URL deste modulo. */

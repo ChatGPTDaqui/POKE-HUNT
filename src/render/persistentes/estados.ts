@@ -1,27 +1,36 @@
 // O que esta entidade mostra AGORA. Puro: estado da batalha entra, lista de
 // desenhos sai. Nenhum relogio, nenhum canvas — os testes leem daqui.
 //
-// Condicao (veneno, queimadura, sono, confusao...) NAO entra: ela ja tem tinta
-// no corpo e simbolo proprio (render/sprites.ts#drawVfxSobreCorpo).
+// Marca e controle (vaga `orbita`) nao tem desenho no corpo: viram icone na
+// coluna fixa ao lado do POKE (coluna.ts).
 import { TURNO_SEGUNDOS } from '@/data/abilities'
 import { PRAZO_ACABANDO_SEGUNDOS, type ContextoDoEfeito } from '@/data/efeitosVisiveis'
 import type { ElementType } from '@/data/generated/types'
 import { SPECIES } from '@/data/pokes'
-import type { StatDeEstagio } from '@/data/statusEffects'
+import type { StatDeEstagio, StatusCondition } from '@/data/statusEffects'
 import { TRAIT_ANULADA, traitDoPoke } from '@/data/traits'
 import type { WorldEntity, WorldState } from '@/engine/types'
 import { SINAL_DA_TRAIT } from './habilidades'
 import type { EstadoVisual, Vaga } from './tipos'
 
-/** Cada atributo tem uma forma pra cima e outra pra baixo. */
-export const VISUAL_DO_ESTAGIO: Record<StatDeEstagio, { cor: ElementType; sobe: [Vaga, string]; desce: [Vaga, string] }> = {
-  atkFis: { cor: 'FIRE', sobe: ['aura', 'chama'], desce: ['corpo', 'cinza'] },
-  atkEsp: { cor: 'PSYCHIC', sobe: ['aura', 'essencia'], desce: ['corpo', 'gotejar'] },
-  def: { cor: 'STEEL', sobe: ['cupula', 'placas'], desce: ['corpo', 'lascas'] },
-  defEsp: { cor: 'ICE', sobe: ['cupula', 'veu'], desce: ['corpo', 'cacos'] },
-  speed: { cor: 'FLYING', sobe: ['chao', 'vento'], desce: ['chao', 'lama'] },
-  accuracy: { cor: 'ELECTRIC', sobe: ['orbita', 'mira'], desce: ['corpo', 'fumaca'] },
-  evasion: { cor: 'FAIRY', sobe: ['cupula', 'miragem'], desce: ['chao', 'alvo'] },
+/** A cor e o icone de cada atributo, na placa do instante. No corpo todos sao seta. */
+export const VISUAL_DO_ESTAGIO: Record<StatDeEstagio, { cor: ElementType; icone: string }> = {
+  atkFis: { cor: 'FIRE', icone: 'espada' },
+  atkEsp: { cor: 'PSYCHIC', icone: 'orbe' },
+  def: { cor: 'STEEL', icone: 'escudo' },
+  defEsp: { cor: 'ICE', icone: 'cristal' },
+  speed: { cor: 'FLYING', icone: 'bota' },
+  accuracy: { cor: 'ELECTRIC', icone: 'mira' },
+  evasion: { cor: 'FAIRY', icone: 'vulto' },
+}
+
+/** Verde sobe, vermelho desce: as mesmas cores das etiquetas (data/efeitosVisiveis.ts). */
+export const COR_DAS_SETAS = { sobe: 'GRASS', desce: 'FIGHTING' } as const satisfies Record<string, ElementType>
+
+/** Condicao -> desenho em condicoes.ts. */
+export const VISUAL_DA_CONDICAO: Record<StatusCondition, { desenho: string; cor: ElementType }> = {
+  burn: { desenho: 'queima', cor: 'FIRE' }, poison: { desenho: 'veneno', cor: 'POISON' }, paralysis: { desenho: 'choque', cor: 'ELECTRIC' },
+  freeze: { desenho: 'gelo', cor: 'ICE' }, sleep: { desenho: 'sono', cor: 'PSYCHIC' }, confusion: { desenho: 'confuso', cor: 'ELECTRIC' },
 }
 
 interface Receita { vaga: Vaga; desenho: string; cor: ElementType; peso: number }
@@ -162,16 +171,20 @@ export function estadosVisuais(e: WorldEntity, cena: Cena): EstadoVisual[] {
     if (receita) lista.push({ id, vaga: receita.vaga, desenho: receita.desenho, cor: receita.cor, peso: receita.peso, forca: 2, acabando: acabando(prazo), ...extra })
   }
 
+  for (const c of [e.poke.status, e.statusVolatil]) {
+    const v = c && VISUAL_DA_CONDICAO[c.tipo]
+    if (v) lista.push({ id: `condicao-${c.tipo}`, vaga: 'condicao', desenho: v.desenho, cor: v.cor, forca: 2, acabando: false, peso: 100 })
+  }
+
   for (const stat of Object.keys(VISUAL_DO_ESTAGIO) as StatDeEstagio[]) {
     const n = e.estagios?.[stat] ?? 0
     if (n === 0) continue
-    const v = VISUAL_DO_ESTAGIO[stat]
-    const [vaga, desenho] = n > 0 ? v.sobe : v.desce
+    const desenho = n > 0 ? 'sobe' : 'desce'
     // O atributo dura ate a fonte que vence por ULTIMO, como no HUD.
     const fontes = e.estagiosFonte?.[stat] ?? []
     let prazo: number | null = fontes.length > 0 ? 0 : null
     for (const f of fontes) prazo = prazo === null || f.expiraEm == null ? null : Math.max(prazo, f.expiraEm)
-    lista.push({ id: `estagio-${stat}`, vaga, desenho, cor: v.cor, forca: forcaDe(n), acabando: acabando(prazo), peso: 70 + Math.abs(n) * 3 })
+    lista.push({ id: `estagio-${stat}`, vaga: 'setas', desenho, cor: COR_DAS_SETAS[desenho], forca: forcaDe(n), acabando: acabando(prazo), peso: 70 + Math.abs(n) * 3 })
   }
 
   const campo = (chave: string, valor: number | null | undefined, extra?: Partial<EstadoVisual>) => {
@@ -204,8 +217,8 @@ export function estadosVisuais(e: WorldEntity, cena: Cena): EstadoVisual[] {
   campo('tormentedUntil', e.tormentedUntil)
   campo('embargoRestante', e.embargoRestante)
   campo('curaBloqueadaAte', e.curaBloqueadaAte)
-  marca('perishCountdown', e.perishCountdown != null, { pontos: Math.max(0, Math.ceil(e.perishCountdown ?? 0)) })
-  marca('yawnTurnos', e.yawnTurnos != null, { pontos: Math.max(0, Math.ceil(e.yawnTurnos ?? 0)) })
+  marca('perishCountdown', e.perishCountdown != null)
+  marca('yawnTurnos', e.yawnTurnos != null)
   marca('destinyBondAtiva', e.destinyBondAtiva)
   marca('revelado', e.revelado)
   marca('mirado', cena.mirados.has(e.id))
@@ -257,8 +270,8 @@ export function estadosVisuais(e: WorldEntity, cena: Cena): EstadoVisual[] {
  * so o mais importante, senao quatro inimigos com buff viram uma fogueira.
  */
 export const LOTACAO: Record<'completo' | 'resumo', Record<Vaga, number>> = {
-  completo: { aura: 2, chao: 2, cupula: 2, corpo: 2, orbita: 4, presenca: 1 },
-  resumo: { aura: 1, chao: 1, cupula: 1, corpo: 1, orbita: 0, presenca: 0 },
+  completo: { aura: 1, chao: 1, cupula: 2, setas: 2, condicao: 2, orbita: 0, presenca: 1 },
+  resumo: { aura: 1, chao: 1, cupula: 1, setas: 1, condicao: 2, orbita: 0, presenca: 0 },
 }
 
 /** Aplica a lotacao: os de maior peso ficam, na ordem de peso. */

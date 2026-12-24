@@ -16,8 +16,9 @@ import { campoNaLotacao, DESENHOS_DO_CAMPO } from './campo'
 import { DESENHOS } from './desenhos'
 import {
   cenaDoMundo, contextoDoEfeito, COR_DO_CAMPO, desejoACaminho, efeitosDoCampo, estadosVisuais, LOTACAO, naLotacao,
-  TEMPORARIO_SEM_VISUAL, VISUAL_DO_CAMPO, VISUAL_DO_ESTAGIO, VISUAL_DO_TEMPORARIO, type Cena,
+  TEMPORARIO_SEM_VISUAL, VISUAL_DA_CONDICAO, VISUAL_DO_CAMPO, VISUAL_DO_ESTAGIO, VISUAL_DO_TEMPORARIO, type Cena,
 } from './estados'
+import { GOLPE_QUE_FICA } from './golpes'
 import { SINAL_DA_TRAIT } from './habilidades'
 import { SIGILOS } from './sigilos'
 import type { EstadoVisual, Vaga } from './tipos'
@@ -46,38 +47,10 @@ function ctxFalso() {
   return { ctx, ruins, chamadas: () => chamadas }
 }
 
-/** Golpe de status que so o motor conhece (sem statChanges/status/cura no dado) -> o que fica na tela. */
-const GOLPE_QUE_FICA: Record<string, string> = {
-  aurora_veil: 'campo:reflect', reflect: 'campo:reflect', light_screen: 'campo:lightScreen', safeguard: 'campo:safeguard',
-  mist: 'campo:mist', lucky_chant: 'campo:luckyChant', wide_guard: 'campo:wideGuard',
-  protect: 'campo:protegida', detect: 'campo:protegida', endure: 'campo:enduraAtiva', substitute: 'campo:substitutoHp',
-  aqua_ring: 'campo:regenPercent', ingrain: 'campo:regenPercent', magnet_rise: 'campo:imuneAoTipoVolatil',
-  focus_energy: 'campo:estagioDeCritico', laser_focus: 'campo:proximoGolpeCriticoGarantido',
-  lock_on: 'campo:mirado', mind_reader: 'campo:mirado', foresight: 'campo:revelado', odor_sleuth: 'campo:revelado', miracle_eye: 'campo:revelado',
-  leech_seed: 'campo:seeded', curse: 'campo:curseDot', nightmare: 'campo:nightmareDot', attract: 'campo:atracaoRestante',
-  taunt: 'campo:silenciadoAte', encore: 'campo:forcedAbilityUntil', disable: 'campo:disabledAbilityUntil', torment: 'campo:tormentedUntil',
-  embargo: 'campo:embargoRestante', heal_block: 'campo:curaBloqueadaAte', perish_song: 'campo:perishCountdown', yawn: 'campo:yawnTurnos',
-  destiny_bond: 'campo:destinyBondAtiva', baton_pass: 'campo:bastao',
-  soak: 'campo:tipoForcado', reflect_type: 'campo:tiposEmBatalha', conversion: 'campo:tiposEmBatalha', conversion_2: 'campo:tiposEmBatalha', camouflage: 'campo:tiposEmBatalha',
-  mimic: 'campo:golpesCopiados', sketch: 'campo:golpesCopiados', power_split: 'campo:razaoDeAtributos', guard_split: 'campo:razaoDeAtributos',
-  gastro_acid: 'campo:traitAnulada', role_play: 'campo:traitTrocada', worry_seed: 'campo:traitTrocada', entrainment: 'campo:traitTrocada',
-  transform: 'temp:transformado', tailwind: 'temp:tailwind', telekinesis: 'temp:telekinesis', helping_hand: 'temp:helping_hand',
-  power_trick: 'temp:power_trick', follow_me: 'temp:follow_me', rage_powder: 'temp:follow_me', spotlight: 'temp:spotlight',
-  imprison: 'temp:imprison', ally_switch: 'temp:ally_switch', spiky_shield: 'temp:spiky_shield', quick_guard: 'temp:quick_guard',
-  magic_coat: 'temp:magic_coat', snatch: 'temp:snatch', grudge: 'temp:grudge',
-  spider_web: 'temp:sem_fuga', block: 'temp:sem_fuga', mean_look: 'temp:sem_fuga',
-  trick_room: 'lugar:trick_room', gravity: 'lugar:gravity', magic_room: 'lugar:magic_room', wonder_room: 'lugar:wonder_room',
-  water_sport: 'lugar:water_sport', mud_sport: 'lugar:mud_sport', ion_deluge: 'lugar:ion_deluge',
-  grassy_terrain: 'lugar:grassy_terrain', electric_terrain: 'lugar:electric_terrain',
-  spikes: 'lugar:spikes', toxic_spikes: 'lugar:toxic_spikes', stealth_rock: 'lugar:stealth_rock', sticky_web: 'lugar:sticky_web',
-  // Mexem em atributos por codigo: caem nos desenhos de estagio.
-  guard_swap: 'estagio', power_swap: 'estagio', psych_up: 'estagio', acupressure: 'estagio', belly_drum: 'estagio', flash: 'estagio',
-  wish: 'desejo',
-}
 const CLIMA = 'o clima ja tem camada propria (render/climaVisual.ts)'
 const UMA_VEZ = 'acontece e acaba: a animacao do golpe basta'
 const COPIA = 'usa outro golpe: vale o desenho do golpe que saiu'
-const CONDICAO = 'mexe em condicao, que ja tem tinta e simbolo no corpo'
+const CONDICAO = 'mexe em condicao, que ja tem tinta e desenho no corpo'
 const GOLPE_INSTANTANEO: Record<string, string> = {
   rain_dance: CLIMA, sunny_day: CLIMA, hail: CLIMA, sandstorm: CLIMA,
   roar: UMA_VEZ, whirlwind: UMA_VEZ, teleport: UMA_VEZ, splash: UMA_VEZ, haze: UMA_VEZ, spite: UMA_VEZ, pain_split: UMA_VEZ,
@@ -141,7 +114,7 @@ describe('mapa dos estados do motor', () => {
 
   it('todo campo que o fim da luta limpa tem desenho ou motivo', () => {
     const SEM_DESENHO: Record<string, string> = {
-      statusVolatil: 'confusao tem simbolo proprio', preparando: 'desenho proprio (preparoDoGolpe.ts)',
+      statusVolatil: 'confusao: VISUAL_DA_CONDICAO', preparando: 'desenho proprio (preparoDoGolpe.ts)',
       escudos: 'desenhado escudo por escudo', estagiosFonte: 'origem dos estagios', traitOriginal: 'vira traitTrocada',
       miraGarantidaAlvoId: 'desenhado no ALVO (mirado)', disabledAbilityId: 'par de disabledAbilityUntil', forcedAbilityId: 'par de forcedAbilityUntil',
       ultimoQuash: 'contabilidade', lastUsedAbilityId: 'contabilidade', perdeVez: 'contabilidade', danoDoBide: 'contabilidade',
@@ -154,7 +127,7 @@ describe('mapa dos estados do motor', () => {
   })
 
   it.each([
-    [{ estagios: { atkFis: 2 } }, 'estagio-atkFis'], [{ escudos: { reflect: 9 } }, 'reflect'], [{ protegida: true }, 'protegida'],
+    [{ estagios: { atkFis: 2 } }, 'estagio-atkFis'], [{ statusVolatil: { tipo: 'confusion' } }, 'condicao-confusion'], [{ escudos: { reflect: 9 } }, 'reflect'], [{ protegida: true }, 'protegida'],
     [{ substitutoHp: 5 }, 'substitutoHp'], [{ presoAte: 5 }, 'presoAte'], [{ yawnTurnos: 1 }, 'yawnTurnos'],
     [{ perishCountdown: 0 }, 'perishCountdown'], [{ tipoForcado: 'WATER' }, 'tipoForcado'], [{ efeitosTemporarios: { tailwind: 3 } }, 'temp-tailwind'],
   ])('%j acende %s, e some com o estado', (estado, id) => {
@@ -260,13 +233,16 @@ describe('lotacao', () => {
       for (const s of naLotacao(muitos, completo)) conta[s.vaga] = (conta[s.vaga] ?? 0) + 1
       for (const [vaga, n] of Object.entries(conta)) expect(n).toBeLessThanOrEqual(LOTACAO[completo ? 'completo' : 'resumo'][vaga as Vaga])
     }
-    expect(naLotacao(muitos, true).map((s) => s.id)).toContain('perishCountdown')
+    // Icone solto nao ocupa vaga no corpo: vai pra coluna (coluna.test.ts).
+    expect(naLotacao(muitos, true).filter((s) => s.vaga === 'orbita')).toEqual([])
   })
 })
 
 describe('desenhos', () => {
   const receitas: Pick<EstadoVisual, 'vaga' | 'desenho'>[] = [
-    ...Object.values(VISUAL_DO_ESTAGIO).flatMap((v) => [v.sobe, v.desce]).map(([vaga, desenho]) => ({ vaga, desenho })),
+    ...Object.values(VISUAL_DO_ESTAGIO).map((v) => ({ vaga: 'orbita' as const, desenho: v.icone })),
+    ...(['sobe', 'desce'] as const).map((desenho) => ({ vaga: 'setas' as const, desenho })),
+    ...Object.values(VISUAL_DA_CONDICAO).map((v) => ({ vaga: 'condicao' as const, desenho: v!.desenho })),
     ...Object.values(VISUAL_DO_CAMPO), ...Object.values(VISUAL_DO_TEMPORARIO),
     ...Object.values(SINAL_DA_TRAIT).flatMap((s) => [
       ...(s.ativa ? [s.ativa] : []), ...(s.presenca ? [{ vaga: 'presenca' as const, desenho: s.presenca[0] }] : []),

@@ -126,6 +126,10 @@ export function caixaDoNumeroDeDano(m: Medidor, effect: WorldEffect, ancoraX: nu
     const baseRotulo = ancoraY - (isSuper ? 14 : 12) - (crit ? 5 : 0)
     topo = Math.min(topo, baseRotulo - alturaDaFonte(fonteRotulo))
   }
+  if (effect.causas?.length) {
+    largura = Math.max(largura, effect.causas.reduce((s, c) => s + m.larguraDe(c, FONTE.efetividade) + 8, 0))
+    topo = Math.min(topo, ancoraY - 12 - alturaDaFonte(FONTE.efetividade))
+  }
   // +3 embaixo pela descida da fonte (o "-" e digitos nao descem, mas o
   // contorno de 3-4px do `strokeText` sim).
   return { x: ancoraX - FOLGA, y: topo - FOLGA, w: largura + FOLGA * 2, h: ancoraY + 3 - topo + FOLGA * 2 }

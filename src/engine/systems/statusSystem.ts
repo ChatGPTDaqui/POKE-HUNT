@@ -17,13 +17,14 @@ import { TURNO_SEGUNDOS } from '@/data/abilities'
 import {
   podeReceberStatus, sortearDuracao, danoPorTurno, ehVolatil, perdeOTurno,
   chanceDeDescongelar, descongelaCom, chanceDeSeAtacar, poderDoAutoDano, imobiliza,
-  SEGUNDOS_DE_IMUNIDADE_APOS_CURA,
+  SEGUNDOS_DE_IMUNIDADE_APOS_CURA, nomeDoStatus,
   DURACAO_DE_ESTAGIO_SEGUNDOS, totalDeEstagio, envelhecerFontes,
   GOLPES_DO_BUFF_DE_ATAQUE, DURACAO_DO_BUFF_PROPRIO_SEGUNDOS,
   type StatusAtivo, type StatusCondition, type StatDeEstagio, type FonteDeEstagio,
 } from '@/data/statusEffects'
 import type { StatChange } from '@/data/generated/types'
 import type { Ability } from '@/data/abilities'
+import { APARENCIA } from '@/data/clima'
 import type { WorldEntity, Escudos, ClimaTipo } from '../types'
 import { efeitoDoItem } from './itemSegurado'
 import { curarNaLuta, VFX_CURA_DURACAO } from '../entity'
@@ -668,6 +669,8 @@ function danoDeClimaPorTurno(clima: ClimaTipo | null, hpMax: number, tipo1: stri
 export interface TickDeStatus {
   /** Dano de veneno/queimadura aplicado neste turno (0 se nenhum). */
   dano: number
+  /** Nome de cada coisa que somou em `dano` ('Veneno', 'Semente'). So a tela le. */
+  causas?: string[]
   /** Status que o proprio item colocou no portador neste turno. */
   entrou?: StatusCondition
   /** Status que sairam sozinhos neste turno (sono acabou, descongelou, ...). */
@@ -780,6 +783,13 @@ export function tickStatus(rng: Rng, entity: WorldEntity, dt: number, clima: Cli
 
   const expirados: StatusCondition[] = []
   let dano = 0
+  // De onde veio cada parte: a tela escreve ao lado do numero.
+  const causas: string[] = []
+  const ferir = (quanto: number, causa: string) => {
+    if (quanto <= 0) return
+    dano += quanto
+    causas.push(causa)
+  }
 
   const nv = statusNaoVolatil(entity)
   if (nv) {
@@ -791,7 +801,7 @@ export function tickStatus(rng: Rng, entity: WorldEntity, dt: number, clima: Cli
       const cura = danoPorTurno(nv.tipo, entity.poke.stats.hp)
       curarNaLuta(entity, cura)
     } else {
-      dano += danoPorTurno(nv.tipo, entity.poke.stats.hp)
+      ferir(danoPorTurno(nv.tipo, entity.poke.stats.hp), nomeDoStatus(nv.tipo))
     }
 
     // Congelamento nao tem contador: e um sorteio por turno. Sono tem.
@@ -829,7 +839,7 @@ export function tickStatus(rng: Rng, entity: WorldEntity, dt: number, clima: Cli
     const imuneAoClima = Boolean(traitDaEntidade && TRAIT_IMUNE_A_DANO_DE_CLIMA.has(traitDaEntidade))
       || Boolean(efeitoDoItem(entity)?.imuneAClimaEPo)
     if (!imuneAoClima) {
-      dano += danoDeClimaPorTurno(clima, entity.poke.stats.hp, especie.type, especie.type2)
+      ferir(danoDeClimaPorTurno(clima, entity.poke.stats.hp, especie.type, especie.type2), APARENCIA[clima].nome)
     }
 
     // CURA POR CLIMA (Rain Dish, Ice Body, Dry Skin na chuva) e CUSTO POR CLIMA
@@ -843,7 +853,7 @@ export function tickStatus(rng: Rng, entity: WorldEntity, dt: number, clima: Cli
     }
     const custo = traitDaEntidade ? DANO_POR_CLIMA[traitDaEntidade] : undefined
     if (custo && clima && custo.climas.includes(clima)) {
-      dano += Math.max(1, Math.round(entity.poke.stats.hp * custo.fracao))
+      ferir(Math.max(1, Math.round(entity.poke.stats.hp * custo.fracao)), APARENCIA[clima].nome)
     }
   }
 
@@ -910,17 +920,17 @@ export function tickStatus(rng: Rng, entity: WorldEntity, dt: number, clima: Cli
   let drenoParaOrigem: { sourceId: string; amount: number } | undefined
   if (entity.seeded) {
     const quanto = Math.max(1, Math.round(entity.poke.stats.hp * LEECH_SEED_DRAIN_PERCENT))
-    dano += quanto
+    ferir(quanto, 'Semente')
     drenoParaOrigem = { sourceId: entity.seeded.sourceId, amount: quanto }
   }
   if (entity.curseDot) {
-    dano += Math.max(1, Math.round(entity.poke.stats.hp * CURSE_DOT_PERCENT))
+    ferir(Math.max(1, Math.round(entity.poke.stats.hp * CURSE_DOT_PERCENT)), 'Maldição')
   }
   // Nightmare so causa dano ENQUANTO o alvo estiver dormindo — se ele acordar
   // a flag fica ligada (nao precisa limpar), mas simplesmente para de fazer
   // nada, exatamente como pedido.
   if (entity.nightmareDot && entity.poke.status?.tipo === 'sleep') {
-    dano += Math.max(1, Math.round(entity.poke.stats.hp * NIGHTMARE_DOT_PERCENT))
+    ferir(Math.max(1, Math.round(entity.poke.stats.hp * NIGHTMARE_DOT_PERCENT)), 'Pesadelo')
   }
   // Ingrain/Aqua Ring (mesmo campo `regenPercent` pros dois): HoT puro, sem
   // dreno de ninguem, cura sempre a propria entidade.
@@ -950,7 +960,7 @@ export function tickStatus(rng: Rng, entity: WorldEntity, dt: number, clima: Cli
     const { fracao, soTipo, danoNosOutros } = item.curaPorTurno
     const especie = SPECIES[entity.poke.speciesId]
     const aproveita = !soTipo || especie.type === soTipo || especie.type2 === soTipo
-    if (!aproveita) dano += Math.max(1, Math.round(entity.poke.stats.hp * (danoNosOutros ?? 0)))
+    if (!aproveita) ferir(Math.max(1, Math.round(entity.poke.stats.hp * (danoNosOutros ?? 0))), 'Item')
     else if (!((entity.curaBloqueadaAte ?? 0) > 0)) curarNaLuta(entity, Math.max(1, Math.round(entity.poke.stats.hp * fracao)))
   }
 
@@ -1000,7 +1010,7 @@ export function tickStatus(rng: Rng, entity: WorldEntity, dt: number, clima: Cli
     ? aplicarStatus(rng, entity, item.statusNoPortador, 100, undefined, clima)?.tipo
     : undefined
 
-  return { dano, expirados, drenoParaOrigem, pereceu, entrou }
+  return { dano, causas, expirados, drenoParaOrigem, pereceu, entrou }
 }
 
 export type ResultadoDaAcao =

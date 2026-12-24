@@ -79,12 +79,19 @@ reais para contraste/escala; não equivale a uma captura de gameplay.
 travas, marcas, habilidade) e, no chão, salas, terrenos e armadilhas. Só lê o estado:
 não escreve na simulação nem sorteia. `estados.ts` e `habilidades.ts` são o mapa
 estado → desenho; `desenhos.ts` e `campo.ts`, a arte; `index.ts`, entrada, saída e cache.
-Aumento sobe ou gira, redução cai; a forma diz qual atributo e a cor confirma. O POKE do
-jogador e o alvo mostram tudo dentro da lotação; os demais, só o principal.
+O corpo mostra só contorno, setas (sobe/desce) e condição; o resto tem lugar fixo:
+letras sob a barra de HP (atributo e condição), coluna de ícones no lado de fora da luta
+(`coluna.ts`: travas, marcas e escudos, com o prazo) e laço no chão entre dois POKEs (`lacos.ts`).
+`momentos.ts` compara a lista de efeitos quadro a quadro e anuncia o que ENTROU: sinal que voa
+de quem causou e símbolo nos pés, sem texto. Prazo vencido não é anunciado, e origem incerta
+fica em branco (`golpes.ts` diz que golpe causa o quê). O texto mora na bolha
+`components/InfoDoCampo.tsx`: seta (ou toque) sobre símbolo ou POKE, achado por `Renderer.apontar`. Dano que não é golpe recebido leva `causas` no `damageNumber`.
+Ícone novo: `icones.ts`. O POKE do jogador e o alvo mostram tudo; os demais, só o principal.
 Golpe, habilidade ou campo volátil novo exige entrada no mapa: `persistentes.test.ts`
 cobra. O nome e a explicação do estado ficam em `src/data/efeitosVisiveis.ts`, e o teste também
 cobra. Vitrine: `scripts/harness/efeitos-persistentes.html`. Decisões e fontes em
-[2026-12-22-efeitos-persistentes](../planos/2026-12-22-efeitos-persistentes.md).
+[2026-12-22](../planos/2026-12-22-efeitos-persistentes.md) e, valendo hoje,
+[2026-12-24-efeitos-legiveis](../planos/2026-12-24-efeitos-legiveis.md).
 
 ## Espaço útil
 
