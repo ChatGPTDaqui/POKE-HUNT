@@ -5,9 +5,9 @@ let usuario: string | null = 'a'
 vi.mock('@/lib/supabase', () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: usuario ? { access_token: `t-${usuario}`, user: { id: usuario } } : null } }) } },
 }))
-vi.mock('./urlDoServidor', () => ({ BASE_DO_SERVIDOR: 'http://s', ROTA_DO_ESTADO: '/estado', urlDoServidor: (c: string) => `http://s${c}` }))
+vi.mock('./urlDoServidor', () => ({ BASE_DO_SERVIDOR: 'http://s', ROTA_DA_ENTRADA: '/estado?entrada', urlDoServidor: (c: string) => `http://s${c}` }))
 
-const { adiantarEstado, consumirEstadoAdiantado } = await import('./estadoAdiantado')
+const { adiantarEstado, consumirContinuacao, consumirEstadoAdiantado } = await import('./estadoAdiantado')
 const buscar = vi.fn()
 
 beforeEach(() => {
@@ -24,6 +24,39 @@ describe('estado adiantado', () => {
     await adiantarEstado()
     expect(await consumirEstadoAdiantado()).toEqual({ estado: { gold: 7 } })
     expect(await consumirEstadoAdiantado()).toBeNull()
+  })
+
+  describe('com o flush junto', () => {
+    const comFlush = { estado: { gold: 7, bagPokes: [] }, estadoParcial: true, continuacao: { sala: { indice: 2 }, resumo: { kills: 1 }, bagDaJanela: [{ uid: 'n' }] } }
+    beforeEach(() => { buscar.mockResolvedValue({ ok: true, json: async () => structuredClone(comFlush) }) })
+
+    it('a leitura sai limpa e a continuacao no formato do flush, uma vez so', async () => {
+      await adiantarEstado()
+      const leitura = await consumirEstadoAdiantado()
+      expect(leitura).toEqual({ estado: { gold: 7, bagPokes: [] }, estadoParcial: true })
+      const flush = await consumirContinuacao<{ estado: object }>()
+      expect(flush).toEqual({ sala: { indice: 2 }, resumo: { kills: 1 }, estado: { gold: 7, bagPokes: [{ uid: 'n' }] }, estadoParcial: true })
+      expect(flush!.estado).not.toBe(leitura!.estado)
+      expect(await consumirContinuacao()).toBeNull()
+    })
+
+    it('nao serve pra outra conta nem depois de velha', async () => {
+      await adiantarEstado()
+      await consumirEstadoAdiantado()
+      usuario = 'b'
+      expect(await consumirContinuacao()).toBeNull()
+      usuario = 'a'
+      await adiantarEstado()
+      await consumirEstadoAdiantado()
+      vi.useFakeTimers({ now: Date.now() + 11000 })
+      expect(await consumirContinuacao()).toBeNull()
+    })
+  })
+
+  it('servidor antigo, sem continuacao, segue pelo flush proprio', async () => {
+    await adiantarEstado()
+    await consumirEstadoAdiantado()
+    expect(await consumirContinuacao()).toBeNull()
   })
 
   it('nao serve pra outra conta', async () => {

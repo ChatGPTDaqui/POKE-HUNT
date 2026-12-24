@@ -48,7 +48,15 @@ function respostaDaRota(nome: string): string {
   // porque este arquivo indenta com dois espacos — nenhum `}` interno comeca
   // coluna zero.
   const fim = FONTE.indexOf('\n}', doJson)
-  return FONTE.slice(doJson, fim)
+  const corpo = FONTE.slice(doJson, fim)
+  // O flush e a entrada numa chamada so dividem o mesmo corpo de resposta.
+  return corpo.includes('...corpoDoFlush(resultado)') ? corpo + corpoDoFlush() : corpo
+}
+
+function corpoDoFlush(): string {
+  const inicio = FONTE.indexOf('function corpoDoFlush(')
+  expect(inicio).toBeGreaterThan(-1)
+  return FONTE.slice(inicio, FONTE.indexOf('\n}', inicio))
 }
 
 describe('a rota de sessao repassa o que aplicarFlush resolveu (PH-475)', () => {
@@ -60,7 +68,7 @@ describe('a rota de sessao repassa o que aplicarFlush resolveu (PH-475)', () => 
     expect(FONTE).toContain('async function flush(')
   })
 
-  for (const rota of ['flush', 'avancarSala'] as const) {
+  for (const rota of ['flush', 'estadoComContinuacao', 'avancarSala'] as const) {
     for (const [campo, custo] of OBRIGATORIOS) {
       it(`${rota} devolve \`${campo}\``, () => {
         expect(respostaDaRota(rota), `sem \`${campo}\`: ${custo}`)

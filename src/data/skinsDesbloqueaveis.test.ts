@@ -4,7 +4,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { CONQUISTAS } from './conquistas'
-import { SKINS_DO_TREINADOR, skinDesbloqueada } from './skinsDoTreinador'
+import { AVATARES } from './avatares'
+import quadros from './quadrosDoTreinador.json'
+import { SKINS_DO_TREINADOR, SKINS_PLANEJADAS, skinDesbloqueada } from './skinsDoTreinador'
 
 const MIGRATIONS = import.meta.glob('/supabase/migrations/*.sql', {
   query: '?raw', import: 'default', eager: true,
@@ -33,7 +35,7 @@ describe('skins desbloqueaveis', () => {
   })
 
   it.each(['public', 'dev'] as const)('em %s, a RPC tranca exatamente as skins de merito, com a mesma conquista', (schema) => {
-    const doCatalogo = Object.fromEntries(SKINS_DO_TREINADOR
+    const doCatalogo = Object.fromEntries(SKINS_PLANEJADAS
       .filter((s) => s.desbloqueio.t === 'conquista')
       .map((s) => [s.id, s.desbloqueio.t === 'conquista' ? s.desbloqueio.id : '']))
     expect(regrasDoSql(maisRecente(schema))).toEqual(doCatalogo)
@@ -41,9 +43,21 @@ describe('skins desbloqueaveis', () => {
 
   it('toda conquista usada existe no catalogo de conquistas', () => {
     const ids = new Set(CONQUISTAS.map((c) => c.id))
-    for (const s of SKINS_DO_TREINADOR) {
+    for (const s of SKINS_PLANEJADAS) {
       if (s.desbloqueio.t === 'conquista') expect(ids.has(s.desbloqueio.id), `${s.id}: ${s.desbloqueio.id}`).toBe(true)
     }
+  })
+
+  it('o jogo so oferece skin com arte importada, e toda arte importada tem regra', () => {
+    expect(SKINS_DO_TREINADOR.map((s) => s.id).sort()).toEqual(Object.keys(quadros).sort())
+  })
+
+  it('toda foto de perfil tem uma skin planejada', () => {
+    const ids = new Set(SKINS_PLANEJADAS.map((s) => s.id))
+    expect(ids.size).toBe(SKINS_PLANEJADAS.length)
+    // Mesma pessoa com outro id: a foto do Carvalho e `oak`, e a skin da Misty e a classica.
+    const outroId: Record<string, string> = { oak: 'carvalho', 'misty-classica': 'misty' }
+    expect(AVATARES.map((a) => outroId[a.id] ?? a.id).filter((id) => !ids.has(id))).toEqual([])
   })
 
   it('gratis sempre livre; de merito so com a conquista', () => {
