@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { criarInimigoDeTeste } from '@/engine/testes/inimigoDeTeste'
 import { darEstagio } from '@/engine/testes/estagioDeTeste'
-import { drawFileiraDeEfeitos, etiquetasDaFileira, PULSO_MS, VAO_ABAIXO_DA_BARRA } from './fileiraDeEfeitos'
+import { drawFileiraDeEfeitos, etiquetasDaFileira, LARGURA_DA_LINHA, PULSO_MS, VAO_ABAIXO_DA_BARRA } from './fileiraDeEfeitos'
 
 function poke() {
   const p = criarInimigoDeTeste({ counters: { entity: 1, effect: 1, pendingHit: 1 } }, 'pikachu', 20, { x: 100, y: 100 })
@@ -31,13 +31,13 @@ describe('etiquetasDaFileira', () => {
     expect(etiquetasDaFileira(poke())).toEqual([])
   })
 
-  it('condicao, atributos e o resto contado, na ordem', () => {
+  it('condicao e atributos, na ordem; o escudo fica na coluna de icones', () => {
     const p = poke()
     p.poke.status = { tipo: 'paralysis', turnosRestantes: null }
     darEstagio(p, 'atkFis', 2, { proprio: true })
     darEstagio(p, 'speed', -1)
     p.escudos = { reflect: 10 }
-    expect(etiquetasDaFileira(p).map((e) => e.texto)).toEqual(['PAR', 'AtkF▲▲', 'Vel▼', '+1'])
+    expect(etiquetasDaFileira(p).map((e) => e.texto)).toEqual(['PAR', 'AtkF▲▲', 'Vel▼'])
   })
 
   it('a polaridade le sem cor: forma e seta', () => {
@@ -63,6 +63,14 @@ describe('drawFileiraDeEfeitos', () => {
     const caixas = drawFileiraDeEfeitos(ctxEspiao().ctx, p, p.x, baseDaBarra + VAO_ABAIXO_DA_BARRA, 0)
     expect(caixas).toHaveLength(1)
     for (const c of caixas) expect(c.y).toBeGreaterThan(baseDaBarra)
+  })
+
+  it('o que nao cabe entre os dois POKES desce pra segunda linha', () => {
+    const p = poke()
+    for (const s of ['atkFis', 'atkEsp', 'def', 'speed'] as const) darEstagio(p, s, 3, { proprio: true })
+    const caixas = drawFileiraDeEfeitos(ctxEspiao().ctx, p, 100, 0, 0)
+    expect(new Set(caixas.map((c) => c.y)).size).toBeGreaterThan(1)
+    for (const c of caixas) { expect(c.x).toBeGreaterThanOrEqual(100 - LARGURA_DA_LINHA / 2 - 1); expect(c.x + c.w).toBeLessThanOrEqual(100 + LARGURA_DA_LINHA / 2 + 1) }
   })
 
   it('centrada no POKE', () => {

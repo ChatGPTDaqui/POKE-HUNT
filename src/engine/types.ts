@@ -699,6 +699,8 @@ export interface WorldEffect {
    * e marca escrita.
    */
   isCrit?: boolean
+  /** De onde veio o numero quando nao foi golpe recebido: 'Veneno', 'Recuo'. So o desenho le. */
+  causas?: string[]
   text?: string
   unit?: string
   /** `rewardText` de item (`unit: 'item'`): qual item caiu. Ver render/itemNoChao.ts. */

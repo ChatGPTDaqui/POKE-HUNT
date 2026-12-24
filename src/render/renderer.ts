@@ -38,6 +38,10 @@ import { CorposDoDuelo } from './corposDoDuelo'
 import { FalaDoTreinador } from './falaDoTreinador'
 import { corpoPreparando, desenharGolpesAtrasados, desenharPreparo } from './preparoDoGolpe'
 import { EfeitosPersistentes, type Camada } from './persistentes'
+import { desenharColuna, Prazos } from './persistentes/coluna'
+import { desenharLacos } from './persistentes/lacos'
+import { MomentosDoEfeito } from './persistentes/momentos'
+import { desenharCorrente } from './persistentes/silhueta'
 import { desenharCura, desenharCuraNoCentro, DURACAO_CURA_CENTRO_MS } from './cura'
 import { VFX_CURA_DURACAO } from '@/engine/entity'
 
@@ -98,14 +102,16 @@ function lugaresDaBolaNoDuelo(mapDef: MapDef, sala: WorldState['sala']): { meu: 
 }
 
 /** A fileira de efeitos encostada embaixo da barra de HP (render/fileiraDeEfeitos.ts). */
-function desenharFileiraSobABarra(ctx: CanvasRenderingContext2D, entidade: WorldEntity, contexto: ContextoDoEfeito): void {
+function desenharFileiraSobABarra(ctx: CanvasRenderingContext2D, entidade: WorldEntity, contexto: ContextoDoEfeito, prazos: Prazos): void {
   const base = baseDaBarraDeHp(entidade)
-  drawFileiraDeEfeitos(ctx, entidade, entidade.x, base.y + VAO_ABAIXO_DA_BARRA, performance.now(), contexto)
+  drawFileiraDeEfeitos(ctx, entidade, entidade.x, base.y + VAO_ABAIXO_DA_BARRA, performance.now(), contexto, prazos)
 }
 
 export class Renderer {
   movimentoReduzido = false
   private persistentes = new EfeitosPersistentes()
+  private momentos = new MomentosDoEfeito()
+  private prazos = new Prazos()
   private curaNoCentro: { inicio: number; equipe: number } | null = null
   canvas: HTMLCanvasElement
   ctx: CanvasRenderingContext2D
@@ -589,10 +595,13 @@ export class Renderer {
     }
     // Buffs, escudos, marcas e habilidades enquanto valem (render/persistentes).
     this.persistentes.iniciarQuadro(world, [jogadorVivo?.id, idDoAlvo], agoraDaCena, this.movimentoReduzido)
+    this.momentos.atualizar(world, emCena, this.persistentes.emFoco, (e) => this.persistentes.contexto(e), agoraDaCena)
+    this.prazos.novoQuadro()
     if (jogadorVivo) {
       const c = corpoNoQuadro(jogadorVivo)
       this.persistentes.desenharCampo(ctx, world, { x: c.x, y: c.pe })
     }
+    desenharLacos(ctx, world, corpoNoQuadro, agoraDaCena, this.movimentoReduzido)
     for (const e of emCena) if (!e.nascendo && !this.corpos.saiu(e)) desenharChaoDaBatalha(ctx, e, this.movimentoReduzido)
     // Ouro e XP do abate caidos no chao (08/10): tambem sao CHAO, e quem anda
     // por cima deles os cobre. Sobem pra carteira 2 s depois, na camada de VFX.
@@ -678,7 +687,12 @@ export class Renderer {
       desenho()
       ctx.restore()
     }
-    const vestir = (e: WorldEntity, camada: Camada) => this.persistentes.desenhar(ctx, e, corpoNoQuadro(e), camada)
+    const vestir = (e: WorldEntity, camada: Camada) => {
+      // Setas por dentro do corpo no instante em que um atributo muda.
+      const corrente = camada === 'frente' && !this.movimentoReduzido ? this.momentos.corrente(e.id, agoraDaCena) : null
+      if (corrente) desenharCorrente(ctx, e, corrente.sobe ? '#22c55e' : '#e11d48', corrente.sobe ? '#d9ffe4' : '#ffd5dc', corrente.t, corrente.sobe)
+      this.persistentes.desenhar(ctx, e, corpoNoQuadro(e), camada)
+    }
     for (const enemy of inimigos) {
       if (enemy.nascendo) continue
       this.luzDeSurgimento.desenhar(ctx, enemy, agoraDaLuz, this.movimentoReduzido)
@@ -748,6 +762,8 @@ export class Renderer {
     // `render/textoDeCombate.ts`.
     const desviosDeTexto = planejarTextoDeCombate(ctx, world, janela)
     for (const effect of world.effects) {
+      // A placa do instante ja diz isto, com a origem (persistentes/momentos.ts).
+      if (this.momentos.escondidos.has(effect.id)) continue
       if (effect.type !== 'abilityEffect') drawEffect(ctx, effect, world, desviosDeTexto)
     }
     // "Vai X!!" (PH-552) por cima da bola que esta se abrindo.
@@ -774,8 +790,12 @@ export class Renderer {
     // estiver atras. So o alvo e o meu POKE tem fileira (plano
     // 2026-12-06-buffs-debuffs, 3.1, a mesma regra da porcentagem de HP).
     const alvoComFileira = idDoAlvo ? world.enemies.find((e) => e.id === idDoAlvo && !e.nascendo && e.poke.hp > 0) : undefined
-    if (alvoComFileira) desenharFileiraSobABarra(ctx, alvoComFileira, this.persistentes.contexto(alvoComFileira))
-    if (jogadorVivo) desenharFileiraSobABarra(ctx, jogadorVivo, this.persistentes.contexto(jogadorVivo))
+    if (alvoComFileira) desenharFileiraSobABarra(ctx, alvoComFileira, this.persistentes.contexto(alvoComFileira), this.prazos)
+    if (jogadorVivo) desenharFileiraSobABarra(ctx, jogadorVivo, this.persistentes.contexto(jogadorVivo), this.prazos)
+    // Marcas, travas e escudos em coluna, do lado de FORA da luta: entre os dois nao cabe.
+    const ladoDeFora = jogadorVivo && alvoComFileira && jogadorVivo.x > alvoComFileira.x ? 1 : -1
+    if (alvoComFileira) desenharColuna(ctx, alvoComFileira, corpoNoQuadro(alvoComFileira), ladoDeFora === 1 ? -1 : 1, this.prazos, agoraDaCena, this.movimentoReduzido, this.persistentes.contexto(alvoComFileira))
+    if (jogadorVivo) desenharColuna(ctx, jogadorVivo, corpoNoQuadro(jogadorVivo), ladoDeFora, this.prazos, agoraDaCena, this.movimentoReduzido, this.persistentes.contexto(jogadorVivo))
     for (const e of jogadorVivo ? [...inimigos, jogadorVivo] : inimigos) desenharPreparo(ctx, e, this.movimentoReduzido)
     if (!this.movimentoReduzido) for (const e of emCena) if (!e.nascendo) desenharEnergia(ctx, e, cena.get(e.id))
     desenharGolpesAtrasados(ctx, world, this.movimentoReduzido)
@@ -797,6 +817,17 @@ export class Renderer {
       if (!enemy.nascendo) drawCuraDaEntidade(ctx, enemy, this.movimentoReduzido)
     }
     if (jogadorVivo) drawCuraDaEntidade(ctx, jogadorVivo, this.movimentoReduzido)
+
+    // De quem veio e o que e: o sinal que voa e a placa nos pes (persistentes/momentos.ts).
+    const corpoDe = (id: string) => { const e = emCena.find((o) => o.id === id); return e && !e.nascendo && e.poke.hp > 0 ? corpoNoQuadro(e) : null }
+    this.momentos.desenharSinais(ctx, corpoDe, agoraDaCena, this.movimentoReduzido)
+    this.momentos.desenharPlacas(ctx, corpoDe, (id) => {
+      let n = 0
+      for (const ef of world.effects) {
+        if (ef.type === 'abilityName' && !ef.estilo && ef.ownerId === id && ef.age >= ef.delay && !this.momentos.escondidos.has(ef.id)) n = Math.max(n, ef.lane + ef.laneSize)
+      }
+      return n
+    }, janela, agoraDaCena, this.movimentoReduzido)
 
     // A ordem do treinador fica por cima da luta: e texto, e dura pouco.
     this.fala.desenhar(ctx, this.treinador.pe, arena ? this.treinadorRival.pe : null, this.movimentoReduzido)

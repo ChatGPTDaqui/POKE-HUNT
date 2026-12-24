@@ -17,6 +17,8 @@
 
   `cinza=1` desenha em escala de cinza: o teste de acessibilidade do plano
   (bom/ruim tem que se separar sem cor — pela forma e pela seta).
+  Os botoes de MOMENTO aplicam um golpe de um no outro: o sinal, as setas e a placa
+  com a origem (src/render/persistentes/momentos.ts). `window.__golpe('growl')`.
   `window.__aplicar('cheio' | 'atributos' | 'controle' | 'limpo')` troca o cenario.
 -->
 <style>
@@ -32,6 +34,7 @@
   <button data-c="cheio">cheio</button><button data-c="atributos">atributos</button>
   <button data-c="controle">controle e proteção</button><button data-c="limpo">limpo</button>
   <label><input type="checkbox" id="cinza" /> escala de cinza</label>
+  <br /><span id="golpes"></span>
 </p>
 <canvas id="tela" width="960" height="540"></canvas>
 <script type="module">
@@ -39,6 +42,10 @@ import { createRng } from '/src/core/rng.ts'
 import { createPokeInstance } from '/src/data/pokes.ts'
 import { buildMapWorld, stepWorld } from '/src/engine/simulation.ts'
 import { aplicarEstagioUnico } from '/src/engine/systems/statusSystem.ts'
+import { createWorldEffect } from '/src/engine/effect.ts'
+import { getAbility } from '/src/data/abilities.ts'
+import { updateAnimations } from '/src/engine/systems/animationSystem.ts'
+import { SPECIES } from '/src/data/pokes.ts'
 import { useGameStateStore } from '/src/stores/gameStateStore.ts'
 import { Renderer } from '/src/render/renderer.ts'
 
@@ -63,7 +70,8 @@ const p = world.player
 const alvo = world.enemies.find((e) => e.id === p.targetId) ?? world.enemies[0]
 p.targetId = alvo.id
 for (const e of world.enemies) if (e !== alvo) e.x = -9999
-alvo.x = p.x; alvo.y = p.y + 70
+if (params.get('lado') === '1') { alvo.x = p.x + 62; alvo.y = p.y } else { alvo.x = p.x; alvo.y = p.y + 70 }
+p.facing = { x: Math.sign(alvo.x - p.x), y: Math.sign(alvo.y - p.y) }; alvo.facing = { x: -p.facing.x, y: -p.facing.y }
 world.effects.length = 0
 
 function limpar(e) {
@@ -95,8 +103,41 @@ const CENARIOS = {
 }
 
 window.__aplicar = (nome) => { limpar(p); limpar(alvo); CENARIOS[nome](); }
-window.__aplicar('cheio')
-function quadro() { renderer.renderMap(world.mapDef, world); requestAnimationFrame(quadro) }
+window.__aplicar(params.get('cenario') || 'cheio')
+
+// MOMENTOS: [quem usa, quem recebe, o que muda]. O efeito do golpe nasce como no motor.
+const status = (e, tipo) => { if (tipo === 'confusion') e.statusVolatil = { tipo, turnosRestantes: 3 }; else e.poke.status = { tipo, turnosRestantes: null } }
+const muda = (e, de, golpe, lista) => { for (const [s, n] of lista) aplicarEstagioUnico(e, s, n, { id: golpe, tipo: 'golpe', proprio: e === de, deQuem: SPECIES[de.poke.speciesId].name }) }
+const GOLPES = {
+  growl: [alvo, p, (e, de) => muda(e, de, 'growl', [['atkFis', -1]])],
+  swords_dance: [p, p, (e, de) => muda(e, de, 'swords_dance', [['atkFis', 2]])],
+  dragon_dance: [p, p, (e, de) => muda(e, de, 'dragon_dance', [['atkFis', 1], ['speed', 1]])],
+  screech: [p, alvo, (e, de) => muda(e, de, 'screech', [['def', -2]])],
+  thunder_wave: [p, alvo, (e) => status(e, 'paralysis')],
+  toxic: [alvo, p, (e) => status(e, 'poison')],
+  will_o_wisp: [p, alvo, (e) => status(e, 'burn')],
+  hypnosis: [alvo, p, (e) => status(e, 'sleep')],
+  confuse_ray: [p, alvo, (e) => status(e, 'confusion')],
+  leech_seed: [p, alvo, (e, de) => { e.seeded = { sourceId: de.id } }],
+  taunt: [alvo, p, (e) => { e.silenciadoAte = 9 }],
+  reflect: [p, p, (e) => { e.escudos = { ...e.escudos, reflect: 15 } }],
+  attract: [alvo, p, (e) => { e.atracaoRestante = 15 }],
+}
+window.__golpe = (id) => {
+  const [de, em, aplicar] = GOLPES[id], a = getAbility(id)
+  world.effects.push(createWorldEffect(world.counters, { type: 'abilityEffect', x: em.x, y: em.y, targetX: em.x, targetY: em.y - em.radius * 0.6, origemX: de.x, origemY: de.y - de.radius * 0.6,
+    duration: 1.1, elementType: a.type, abilityId: id, statusDirection: 'diminui', seguir: em, color: '#fff', isAoe: a.target === 'aoe', worldSize: (a.radius ?? 0) * 2 }))
+  aplicar(em, de)
+}
+document.getElementById('golpes').append(...Object.keys(GOLPES).map((id) => Object.assign(document.createElement('button'), { textContent: id, onclick: () => window.__golpe(id) })))
+let ultimo = performance.now()
+function quadro() {
+  const dt = Math.min(0.1, (performance.now() - ultimo) / 1000); ultimo = performance.now()
+  updateAnimations(world, dt)
+  for (const e of world.effects) e.age += dt
+  world.effects = world.effects.filter((e) => e.age < e.delay + e.duration)
+  renderer.renderMap(world.mapDef, world); requestAnimationFrame(quadro)
+}
 requestAnimationFrame(quadro)
 
 for (const b of document.querySelectorAll('button[data-c]')) b.onclick = () => window.__aplicar(b.dataset.c)

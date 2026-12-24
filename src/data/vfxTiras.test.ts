@@ -58,7 +58,7 @@ const TODAS: [string, TiraDeVfx][] = [
 
 describe('tiras de VFX', () => {
   it('todo arquivo referenciado existe', () => {
-    const faltando = todasAsTirasDeVfx().filter((url) => !(`/${url}` in ARQUIVOS))
+    const faltando = [...todasAsTirasDeVfx(), ...TODAS.map(([, t]) => t.url)].filter((url) => !(`/${url}` in ARQUIVOS))
     expect(faltando).toEqual([])
   })
 
@@ -147,15 +147,9 @@ describe('tiras de VFX', () => {
     expect(new Set(deStatus.map((t) => t.quadros))).toEqual(new Set([QUADROS_DE_STATUS]))
   })
 
-  it('as artes de condicao entram no preload', () => {
-    // Status persistente aparece em todo combate. Fora do preload, o PRIMEIRO
-    // POKE paralisado de cada sessao ficaria sem faisca por alguns frames — e
-    // como o desenho degrada em silencio, ninguem notaria que o preload
-    // esqueceu.
+  it('as artes antigas de condicao ficam FORA do preload: ninguem as desenha', () => {
     const preload = new Set(todasAsTirasDeVfx())
-    for (const [status, tira] of Object.entries(TIRA_POR_CONDICAO_NO_CORPO)) {
-      expect(preload.has(tira!.url), status).toBe(true)
-    }
+    for (const tira of [TIRA_SONO, TIRA_CONFUSAO, ...Object.values(TIRA_POR_CONDICAO_NO_CORPO)]) expect(preload.has(tira!.url), tira!.url).toBe(false)
   })
 })
 

@@ -17,6 +17,7 @@
 //
 // A LISTA vem de `data/efeitosVisiveis.ts`, a mesma do HUD.
 import type { WorldEntity } from '@/engine/types'
+import { barra, type Prazos } from './persistentes/coluna'
 import { COR_DESCE, COR_PROTECAO, efeitosVisiveis, estaAcabando, fileiraNoCampo, type ContextoDoEfeito, type EfeitoVisivel } from '@/data/efeitosVisiveis'
 
 /** Corpo da fonte das etiquetas, em pixel de MUNDO (o zoom da hunt multiplica). */
@@ -41,6 +42,7 @@ interface Etiqueta {
   /** Faixa lateral na cor: so condicao, pra ela nao ler como atributo. */
   faixa: boolean
   acabando: boolean
+  efeito?: EfeitoVisivel
 }
 
 /** As etiquetas que a fileira desenha, na ordem. Puro — o teste le daqui. */
@@ -53,6 +55,7 @@ export function etiquetasDaFileira(entidade: WorldEntity, contexto?: ContextoDoE
     bom: e.polaridade === 'bom',
     faixa: e.categoria === 'condicao',
     acabando: estaAcabando(e),
+    efeito: e,
   }))
   if (resto) {
     lista.push({
@@ -111,6 +114,19 @@ function caminhoDaEtiqueta(
   ctx.closePath()
 }
 
+/** Largura de uma linha: a distancia entre os dois POKES na luta (60 u), pra as fileiras nao se cruzarem. */
+export const LARGURA_DA_LINHA = 62
+
+/** Indices das etiquetas em cada linha: a que nao cabe desce. */
+export function quebrarEmLinhas(larguras: readonly number[]): number[][] {
+  const linhas: number[][] = []
+  let usado = Infinity
+  larguras.forEach((w, i) => {
+    if (usado + VAO_ENTRE_ETIQUETAS + w > LARGURA_DA_LINHA) { linhas.push([i]); usado = w } else { linhas.at(-1)!.push(i); usado += VAO_ENTRE_ETIQUETAS + w }
+  })
+  return linhas
+}
+
 /** Largura de cada etiqueta, medida com a fonte de desenho. */
 export function larguraDaEtiqueta(ctx: CanvasRenderingContext2D, e: Etiqueta): number {
   ctx.font = FONTE_DA_ETIQUETA
@@ -123,14 +139,12 @@ export function larguraDaEtiqueta(ctx: CanvasRenderingContext2D, e: Etiqueta): n
  */
 export function drawFileiraDeEfeitos(
   ctx: CanvasRenderingContext2D, entidade: WorldEntity, cx: number, topo: number,
-  agora: number = performance.now(), contexto?: ContextoDoEfeito,
+  agora: number = performance.now(), contexto?: ContextoDoEfeito, prazos?: Prazos,
 ): { x: number; y: number; w: number; h: number }[] {
   const etiquetas = etiquetasDaFileira(entidade, contexto)
   if (etiquetas.length === 0) { limparVistas(entidade.id, new Set()); return [] }
   const larguras = etiquetas.map((e) => larguraDaEtiqueta(ctx, e))
-  const total = larguras.reduce((a, b) => a + b, 0) + VAO_ENTRE_ETIQUETAS * (etiquetas.length - 1)
-  let x = Math.round(cx - total / 2)
-  const y = Math.round(topo)
+  const linhas = quebrarEmLinhas(larguras)
   const h = ALTURA_DA_ETIQUETA
   const caixas: { x: number; y: number; w: number; h: number }[] = []
   const vivas = new Set<string>()
@@ -139,7 +153,14 @@ export function drawFileiraDeEfeitos(
   ctx.font = FONTE_DA_ETIQUETA
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'left'
+  let x = 0
   etiquetas.forEach((e, i) => {
+    const linha = linhas.findIndex((l) => l.includes(i))
+    if (linhas[linha][0] === i) {
+      const total = linhas[linha].reduce((s, j) => s + larguras[j], 0) + VAO_ENTRE_ETIQUETAS * (linhas[linha].length - 1)
+      x = Math.round(cx - total / 2)
+    }
+    const y = Math.round(topo) + linha * (ALTURA_DA_ETIQUETA + 2)
     const w = larguras[i]
     const chave = `${entidade.id}:${e.id}`
     vivas.add(chave)
@@ -160,6 +181,9 @@ export function drawFileiraDeEfeitos(
     ctx.lineWidth = 1
     ctx.strokeStyle = e.cor
     ctx.stroke()
+    // Quanto falta: a mesma barrinha da coluna de icones.
+    const fracao = e.efeito && prazos ? prazos.ler(entidade, e.efeito, agora).fracao : null
+    if (fracao !== null) barra(ctx, x + 1, y + h - 1, w - 2, fracao, e.cor)
     let tx = x + RESPIRO_LATERAL
     if (e.faixa) {
       ctx.fillStyle = e.cor

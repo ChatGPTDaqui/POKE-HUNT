@@ -8,8 +8,9 @@
 // Contorno escuro em toda forma cheia: sem ele o efeito some na grama (a mesma
 // licao do fogo, render/vfx/campoDeFogo.ts).
 import type { Pele } from '../vfx/tipos'
+import { DESENHOS_DA_CONDICAO } from './condicoes'
 import { carimbarSigilo } from './sigilos'
-import type { Corpo, EstadoVisual, Vaga } from './tipos'
+import type { Corpo, Vaga } from './tipos'
 
 type Ctx = CanvasRenderingContext2D
 export interface Traco {
@@ -71,18 +72,6 @@ function lingua(ctx: Ctx, x: number, y: number, w: number, h: number, pende: num
   ctx.fill()
 }
 
-/** As linguas saem da silhueta em leque: baixas nos lados, altas no topo. */
-function leque(tr: Traco, n: number, cada: (x: number, y: number, h: number, pende: number, i: number) => void): void {
-  const { c, t, f, k } = tr
-  for (let i = 0; i < n; i++) {
-    const u = n === 1 ? 0 : (i / (n - 1)) * 2 - 1
-    const topo = Math.sqrt(1 - u * u * 0.92)
-    const viva = 0.72 + 0.28 * Math.sin(t * 9 + i * 2.3)
-    const h = (c.alt * 0.2 + 5 + 3.5 * f) * viva * (0.55 + 0.45 * topo) * k
-    cada(u * (c.meia + 2), -c.alt * 0.78 * topo * (0.55 + 0.45 * k) - 1, h, u * 4 + Math.sin(t * 7 + i) * 2, i)
-  }
-}
-
 /** Pontos que sobem em volta do corpo e somem. */
 function subir(tr: Traco, n: number, cada: (x: number, y: number, vida: number, i: number) => void, ritmo = 0.8): void {
   const { c, t, k } = tr
@@ -141,43 +130,14 @@ type Desenho = (ctx: Ctx, tr: Traco) => void
 export const DESENHOS: Record<Exclude<Vaga, 'orbita'>, Record<string, Desenho>> = {
   // ATRAS DO CORPO ----------------------------------------------------------------
   aura: {
-    // Ataque: fogo angular em leque, com brasas na frente.
-    chama(ctx, tr) {
-      const { pele, f, frente } = tr
-      if (frente) return subir(tr, 1 + f * 2, (x, y, v, i) => pixel(ctx, x, y, v < 0.6 ? 2 : 1, i % 2 ? pele.nucleo : pele.meio, pele.contorno))
-      const w = 3.4 + f * 0.7
-      for (const [cor, dw, dh] of [[pele.contorno, 1.6, 2.4], [pele.base, 0, 0], [pele.meio, -1.4, -3.5]] as const) {
-        leque(tr, 5 + f * 2, (x, y, h, pende) => { if (h + dh > 1) lingua(ctx, x, y, w + dw, h + dh, pende, cor) })
-      }
-    },
-    // Ataque Especial: fitas que ondulam e losangos que piscam. Curvo onde a chama e pontudo.
-    essencia(ctx, tr) {
-      const { c, t, f, k, pele, frente } = tr
-      if (frente) {
-        return subir(tr, 1 + f * 2, (x, y, v, i) => {
-          const r = 1 + 2.4 * Math.sin(v * Math.PI)
-          poligono(ctx, [[x, y - r * 1.4], [x + r, y], [x, y + r * 1.4], [x - r, y]], i % 2 ? pele.nucleo : pele.meio, pele.contorno)
-        }, 0.55)
-      }
-      // Fitas que afinam ate a ponta: largas no pe, um gancho no alto.
-      const n = 3 + f
-      for (const [cor, dw] of [[pele.contorno, 1.6], [pele.base, 0], [pele.meio, -1.7]] as const) {
-        ctx.fillStyle = cor
-        for (let i = 0; i < n; i++) {
-          const u = (i / (n - 1)) * 2 - 1
-          const h = (c.alt * (1.12 - 0.4 * Math.abs(u)) + 4 + f * 3 + Math.sin(t * 3 + i * 2) * 2) * k
-          const borda: [number, number][] = []
-          for (const lado of [-1, 1]) {
-            for (let j = 0; j <= 10; j++) {
-              const v = (lado < 0 ? j : 10 - j) / 10
-              const largura = Math.max(0, (3.6 + f * 0.5) * (1 - v) ** 0.7 + dw)
-              borda.push([u * (c.meia + 5) * (1 - 0.2 * v * v) + Math.sin(t * 4 - v * 5 + i * 1.9) * 3.5 * v + lado * largura, -h * v + (dw > 0 && v === 1 ? -1.5 : 0)])
-            }
-          }
-          poligono(ctx, borda, cor)
-        }
-      }
-    },
+    // Blaze, Guts, Endure: brasas que sobem rente ao corpo.
+    chama: (ctx, tr) => subir(tr, 5, (x, y, v, i) => { if ((i % 2 === 0) === tr.frente) pixel(ctx, x, y, v < 0.6 ? 2 : 1, i % 2 ? tr.pele.nucleo : tr.pele.meio, tr.pele.contorno) }),
+    // Solar Power: losangos de energia que piscam.
+    essencia: (ctx, tr) => subir(tr, 5, (x, y, v, i) => {
+      if ((i % 2 === 0) !== tr.frente) return
+      const r = 1 + 2.4 * Math.sin(v * Math.PI)
+      poligono(ctx, [[x, y - r * 1.4], [x + r, y], [x, y + r * 1.4], [x - r, y]], i % 2 ? tr.pele.nucleo : tr.pele.meio, tr.pele.contorno)
+    }, 0.55),
     // Torrent: ondas que incham em volta.
     mare(ctx, tr) {
       const { c, t, k, pele, frente } = tr
@@ -215,21 +175,20 @@ export const DESENHOS: Record<Exclude<Vaga, 'orbita'>, Record<string, Desenho>> 
         arco(ctx, 0, -c.alt * v * 0.9 - 2, r, r * 0.26, a0 + Math.max(0, g - 0.9), a0 + g, i % 2 ? pele.meio : pele.base, 1.8, pele.contorno)
       }
     },
-    // Destiny Bond, Grudge: chamas invertidas, escuras, que se arrastam pra cima devagar.
+    // Destiny Bond, Grudge: fogo-fatuo escuro, lento, um de cada lado.
     sombras(ctx, tr) {
-      const { pele, frente } = tr
       const lento = { ...tr, t: tr.t * 0.45 }
-      if (frente) return subir(lento, 3, (x, y) => pixel(ctx, x, y, 2, pele.meio, pele.contorno))
-      for (const [cor, dw, dh] of [[pele.contorno, 1.8, 3], [pele.base, -0.6, -1]] as const) {
-        leque(lento, 6, (x, y, h, pende) => lingua(ctx, x, y, 4.4 + dw, h + dh, pende * 1.6, cor))
-      }
-      leque(lento, 6, (x, y, h, pende, i) => { if (i % 2) pixel(ctx, x + pende * 0.5, y - h * 0.45, 1, pele.nucleo) })
+      subir(lento, 4, (x, y, v, i) => {
+        if ((i % 2 === 0) !== tr.frente || v > 0.9) return
+        lingua(ctx, x, y, 3.4, 8 * Math.sin(v * Math.PI) + 2, 1.5, tr.pele.contorno)
+        lingua(ctx, x, y - 1, 1.9, 5 * Math.sin(v * Math.PI) + 1, 1, tr.pele.meio)
+      })
     },
   },
 
   // NOS PES -----------------------------------------------------------------------
   chao: {
-    // Velocidade: rajadas que correm em volta dos pes e riscos que sobem.
+    // Tailwind, Swift Swim: rajadas que correm em volta dos pes e riscos que sobem.
     vento(ctx, tr) {
       const { c, t, f, k, pele, frente } = tr
       const [a0] = meiaVolta(frente)
@@ -237,24 +196,6 @@ export const DESENHOS: Record<Exclude<Vaga, 'orbita'>, Record<string, Desenho>> 
         const r = (c.meia + 4 + i * 3) * k
         const g = fr(t * (1.3 + f * 0.2) + i * 0.37) * (Math.PI + 1.7)
         arco(ctx, 0, -1 - i * 5, r, r * 0.34, a0 + Math.max(0, g - 1.7), a0 + Math.min(Math.PI, g), i % 2 ? pele.nucleo : pele.meio, 2.6, pele.contorno)
-      }
-    },
-    // Velocidade reduzida: lama grudada e gotas pesadas.
-    lama(ctx, tr) {
-      const { c, t, f, k, pele, frente } = tr
-      const r = (c.meia + 1 + f * 1.5) * k
-      if (!frente) {
-        ctx.fillStyle = pele.contorno; ctx.beginPath(); ctx.ellipse(0, 0, r + 1, r * 0.34 + 1, 0, 0, TAU); ctx.fill()
-        ctx.fillStyle = '#4b5a78'; ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.34, 0, 0, TAU); ctx.fill()
-        return
-      }
-      for (let i = 0; i < 2 + f; i++) {
-        const u = (i + 0.5) / (2 + f) * 2 - 1
-        const x = u * r * 0.85, y = r * 0.3 * Math.sqrt(1 - u * u * 0.7)
-        const h = 3 + 1.6 * Math.sin(t * 1.6 + i * 1.7)
-        ctx.fillStyle = pele.contorno; ctx.beginPath(); ctx.ellipse(x, y - h * 0.2, 4.6, h * 0.6 + 1, 0, 0, TAU); ctx.fill()
-        ctx.fillStyle = '#6d7fa3'; ctx.beginPath(); ctx.ellipse(x, y - h * 0.2, 3.6, h * 0.6, 0, 0, TAU); ctx.fill()
-        ctx.fillStyle = pele.nucleo; ctx.fillRect(Math.round(x) - 2, Math.round(y - h * 0.5), 2, 1)
       }
     },
     // Preso: elos fechados em volta das pernas, com um puxao de vez em quando.
@@ -315,7 +256,7 @@ export const DESENHOS: Record<Exclude<Vaga, 'orbita'>, Record<string, Desenho>> 
         ctx.fillStyle = pele.nucleo; ctx.beginPath(); ctx.ellipse(x, y - 0.5, r, r * 0.7, 0, 0, TAU); ctx.fill()
       })
     },
-    // Evasao reduzida, Follow Me: alvo pintado no chao, fechando.
+    // Follow Me: alvo pintado no chao, fechando.
     alvo(ctx, tr) {
       const { c, t, f, k, pele, frente } = tr
       const r = (c.meia + 6) * k
@@ -358,7 +299,7 @@ export const DESENHOS: Record<Exclude<Vaga, 'orbita'>, Record<string, Desenho>> 
 
   // EM VOLTA ----------------------------------------------------------------------
   cupula: {
-    // Defesa: placas de aco que giram devagar em volta do peito.
+    // Sturdy: placas que giram devagar em volta do peito.
     placas(ctx, tr) {
       const { c, f, k, pele } = tr
       orbitar(tr, 1 + f, (c.meia + 7) * k, -c.alt * 0.38, 0.9, (x, y, a) => {
@@ -370,7 +311,7 @@ export const DESENHOS: Record<Exclude<Vaga, 'orbita'>, Record<string, Desenho>> 
         poligono(ctx, [h[3], h[4], [x, y - r * 0.35], [h[3][0], y - r * 0.1]], pele.nucleo)
       }, 0.5)
     },
-    // Defesa Especial, Safeguard: veu fino com um brilho que corre.
+    // Safeguard: veu fino com um brilho que corre.
     veu(ctx, tr) {
       const { c, t, f, k, pele, frente } = tr
       domo(ctx, tr, 0.8 + f * 0.4)
@@ -416,7 +357,7 @@ export const DESENHOS: Record<Exclude<Vaga, 'orbita'>, Record<string, Desenho>> 
       const a = (0.15 + 0.7 * fr(t * 0.8)) * Math.PI
       pixel(ctx, Math.cos(a) * r, -c.alt * 0.18 + Math.sin(a) * r * 0.3, 2, '#ffffff')
     },
-    // Evasao, Transform, Ally Switch: contornos fantasma que saem pros lados.
+    // Transform, Ally Switch: contornos fantasma que saem pros lados.
     miragem(ctx, tr) {
       const { c, t, f, k, pele, frente } = tr
       if (frente) return
@@ -448,56 +389,15 @@ export const DESENHOS: Record<Exclude<Vaga, 'orbita'>, Record<string, Desenho>> 
     },
   },
 
-  // CAINDO PELA FRENTE --------------------------------------------------------------
-  corpo: {
-    // Ataque reduzido: a brasa apaga e vira cinza.
-    cinza(ctx, tr) {
-      const { f, pele, frente } = tr
-      if (!frente) return
-      cair(tr, 2 + f * 2, (x, y, v) => pixel(ctx, x + Math.sin(v * 6) * 2, y, v < 0.5 ? 3 : 2, v < 0.3 ? pele.base : v < 0.6 ? '#7d6a66' : '#b0a6a2', '#2a2224'), 0.5)
-    },
-    // Ataque Especial reduzido: energia que escorre em gotas.
-    gotejar(ctx, tr) {
-      const { f, pele, frente } = tr
-      if (!frente) return
-      cair(tr, 2 + f * 2, (x, y, v) => {
-        const h = 4 + 3 * v
-        poligono(ctx, [[x, y - h], [x + 2, y - 1], [x + 1, y + 1], [x - 1, y + 1], [x - 2, y - 1]], pele.meio, pele.contorno)
-      })
-    },
-    // Defesa reduzida: lascas de placa que se soltam.
-    lascas(ctx, tr) {
-      const { f, t, pele, frente } = tr
-      if (!frente) return
-      cair(tr, 1 + f * 2, (x, y, v, i) => {
-        const a = t * 4 + i * 2, r = 3.4
-        const pt = (g: number, e: number): [number, number] => [x + (x > 0 ? 1 : -1) * v * 5 + Math.cos(a + g) * e, y + Math.sin(a + g) * e]
-        poligono(ctx, [pt(0, r), pt(2.2, r * 0.8), pt(4, r)], v < 0.4 ? pele.nucleo : pele.base, pele.contorno)
-      })
-    },
-    // Defesa Especial reduzida: cacos de vidro, finos e compridos.
-    cacos(ctx, tr) {
-      const { f, pele, frente } = tr
-      if (!frente) return
-      cair(tr, 1 + f * 2, (x, y, v, i) => {
-        const d = (i % 2 ? 1 : -1) * 1.8
-        poligono(ctx, [[x + d, y - 4], [x + 1.6, y], [x - d, y + 4], [x - 1.6, y]], v < 0.4 ? pele.nucleo : pele.meio, pele.contorno)
-      }, 0.9)
-    },
-    // Precisao reduzida: fumaca na altura dos olhos.
-    fumaca(ctx, tr) {
-      const { c, t, f, k, frente } = tr
-      if (!frente) return
-      for (const [cor, d] of [['#1e1a22', 1.2], ['#5e5766', 0], ['#8b8494', -1.6]] as const) {
-        ctx.fillStyle = cor
-        for (let i = 0; i < 3 + f; i++) {
-          const x = Math.sin(t * 0.9 + i * 2.1) * c.meia * 0.95
-          const y = -c.alt * 0.72 + Math.cos(t * 1.1 + i * 1.4) * 3
-          ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, (3.4 + d) * k), Math.max(0.1, (2.6 + d) * k), 0, 0, TAU); ctx.fill()
-        }
-      }
-    },
+  // ATRIBUTOS: setas rente ao corpo, pra cima ou pra baixo. O QUE mudou esta na
+  // etiqueta e na placa do instante; o corpo so diz "mais forte" ou "mais fraco".
+  setas: {
+    sobe: (ctx, tr) => setas(ctx, tr, 1, 3),
+    desce: (ctx, tr) => setas(ctx, tr, -1, 7),
   },
+
+  // CONDICOES (condicoes.ts)
+  condicao: DESENHOS_DA_CONDICAO,
 
   // A HABILIDADE PASSIVA: um sinal curto. `t` aqui vai de 0 a 1 ---------------------
   presenca: {
@@ -582,6 +482,32 @@ export const DESENHOS: Record<Exclude<Vaga, 'orbita'>, Record<string, Desenho>> 
   },
 }
 
+/** `f` setas de cada lado, em fila. `folga` separa a fila que sobe da que desce. */
+function setas(ctx: Ctx, tr: Traco, rumo: 1 | -1, folga: number): void {
+  if (!tr.frente) return
+  const { c, t, f, k, pele } = tr
+  for (const lado of [-1, 1]) {
+    for (let i = 0; i < f; i++) {
+      // Meio ciclo entre os lados: nunca some tudo de uma vez.
+      const v = fr(t * 0.62 - i * 0.2 + (lado > 0 ? 0.5 : 0))
+      if (v > 0.8) continue
+      const x = Math.round(lado * (c.meia + folga)), y = Math.round(-c.alt * (rumo > 0 ? 0.08 + 0.95 * v : 0.95 - 0.9 * v))
+      seta(ctx, x, y, rumo, k * Math.min(1, v * 8, (0.8 - v) * 8), pele)
+    }
+  }
+}
+
+/** Divisa de 7x5 px com contorno: a mesma forma na placa do instante e no corpo. */
+export function seta(ctx: Ctx, x: number, y: number, rumo: 1 | -1, k: number, pele: Pele): void {
+  if (k < 0.3) return
+  for (const [cor, d] of [[pele.contorno, 1], [pele.meio, 0]] as const) {
+    ctx.fillStyle = cor
+    for (let i = -2; i <= 2; i++) ctx.fillRect(x + i - d, y + rumo * Math.abs(i) - d, 1 + d * 2, 2 + d * 2)
+  }
+  ctx.fillStyle = pele.nucleo
+  ctx.fillRect(x, y, 1, 1)
+}
+
 /** Quatro particulas espalhadas que sobem (`rumo` > 0) ou descem uma vez so. */
 function particulas(cada: (ctx: Ctx, x: number, y: number, r: number, pele: Pele, i: number) => void, rumo = 1): Desenho {
   return (ctx, { c, t, pele, frente }) => {
@@ -602,16 +528,4 @@ function sigiloQueSurge(nome: string): Desenho {
     const sobe = Math.min(1, t * 5)
     carimbarSigilo(ctx, nome, -(c.meia + 3), -c.alt * (0.4 + 0.25 * sobe * (2 - sobe)), [pele.contorno, pele.base, pele.meio, pele.nucleo])
   }
-}
-
-/** Os sigilos dividem uma orbita so, igualmente espacados. */
-export function desenharOrbita(ctx: Ctx, tr: Omit<Traco, 'pele' | 'f' | 'k'>, itens: readonly { s: EstadoVisual; pele: Pele; k: number }[]): void {
-  const raio = tr.c.meia + 8
-  itens.forEach(({ s, pele, k }, i) => {
-    const a = tr.t * 0.8 + (i / itens.length) * TAU
-    if (Math.sin(a) >= 0 !== tr.frente || k < 0.15) return
-    const x = Math.cos(a) * raio * (0.4 + 0.6 * k), y = -tr.c.alt * 0.5 + Math.sin(a) * raio * 0.26 + Math.sin(tr.t * 2.4 + i * 2)
-    carimbarSigilo(ctx, s.desenho, x, y, [pele.contorno, pele.base, pele.meio, pele.nucleo])
-    for (let p = 0; p < (s.pontos ?? 0); p++) pixel(ctx, x + (p - ((s.pontos ?? 0) - 1) / 2) * 4, y + 8, 2, pele.nucleo, pele.contorno)
-  })
 }

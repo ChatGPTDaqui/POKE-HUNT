@@ -18,7 +18,10 @@ function time(seed: number, especies: string[], nivel: number): PokeInstance[] {
   return especies.map((id) => createPokeInstance(rng, id, nivel, { ivs: { ...IV }, rarity: 'legendary' }))
 }
 
-const DUELOS: Record<string, { meu: string[]; dele: string[]; nivelDele: number }> = {
+const DUELOS: Record<string, { meu: string[]; dele: string[]; nivelDele: number; golpes?: [string[], string[]] }> = {
+  // Golpes de apoio dos dois lados: placa de origem, coluna, laco e condicoes (render/persistentes).
+  'Buffs e condições A': { meu: ['venusaur'], dele: ['snorlax'], nivelDele: 80, golpes: [['leech_seed', 'growl', 'swords_dance', 'tackle'], ['screech', 'thunder_wave', 'taunt', 'tackle']] },
+  'Buffs e condições B': { meu: ['alakazam'], dele: ['gengar'], nivelDele: 80, golpes: [['reflect', 'light_screen', 'toxic', 'confusion'], ['will_o_wisp', 'confuse_ray', 'curse', 'lick']] },
   'Blaziken × Machamp (contato)': { meu: ['blaziken', 'gengar'], dele: ['machamp', 'scizor'], nivelDele: 74 },
   'Dragonite × Tyranitar': { meu: ['dragonite'], dele: ['tyranitar', 'salamence'], nivelDele: 76 },
   'Seis contra seis': {
@@ -59,7 +62,9 @@ function reiniciar(): void {
   const d = DUELOS[selDuelo.value]
   // `?arena=FIRE` mostra a arena de um tipo; sem, a sorteada pela semente.
   const arena = new URLSearchParams(location.search).get('arena')?.toUpperCase() as ElementType | undefined
-  world = criarMundoArena({ semente: 7, meuTime: time(1, d.meu, 80), rivalTime: time(2, d.dele, d.nivelDele), nomeDoRival: 'Bot', cenario: arena ?? null })
+  const [meuTime, rivalTime] = [time(1, d.meu, 80), time(2, d.dele, d.nivelDele)]
+  d.golpes?.forEach((g, i) => { for (const p of i ? rivalTime : meuTime) { p.unlockedAbilities = [...g]; p.activeAbilities = [...g] } })
+  world = criarMundoArena({ semente: 7, meuTime, rivalTime, nomeDoRival: 'Bot', cenario: arena ?? null })
   renderer.treinadorRival.nome = 'Bot'
 }
 reiniciar()

@@ -10,9 +10,10 @@ import { NEUTROS, PELES } from '../vfx/paletas'
 import { desenharPixelizado } from '../vfx/pixelizador'
 import type { Pele } from '../vfx/tipos'
 import { campoNaLotacao, DESENHOS_DO_CAMPO, RAIO_DO_CAMPO } from './campo'
-import { DESENHOS, desenharOrbita } from './desenhos'
+import { DESENHOS } from './desenhos'
 import { cenaDoMundo, contextoDoEfeito, desejoACaminho, efeitosDoCampo, estadosVisuais, naLotacao, type Cena } from './estados'
 import { carimbarSigilo } from './sigilos'
+import { desenharContorno } from './silhueta'
 import type { Corpo, EstadoVisual } from './tipos'
 
 type Ctx = CanvasRenderingContext2D
@@ -75,6 +76,9 @@ export class EfeitosPersistentes {
     if (this.memorias.size > 24) for (const [id, m] of this.memorias) if (agora - m.visto > SUMIU_MS) this.memorias.delete(id)
   }
 
+  /** O POKE do jogador e o alvo dele: os dois que ganham etiqueta, coluna e placa. */
+  get emFoco(): ReadonlySet<string> { return this.completos }
+
   /** Pra fileira de etiquetas contar os mesmos efeitos que o corpo mostra. */
   contexto(e: WorldEntity) { return contextoDoEfeito(e, this.cena) }
 
@@ -129,16 +133,16 @@ export class EfeitosPersistentes {
 
     const c = corpoEmDegraus(onde.alt, onde.meia)
     const frente = camada === 'frente'
+    if (!frente) this.contornar(ctx, e, itens, passo)
     const t = (passo * PASSO_MS) / 1000
-    const versao = `${passo}|${c.alt}|${c.meia}|${itens.map((a) => `${a.s.id}${a.s.desenho}${a.s.cor}${a.s.forca}${a.s.acabando ? '!' : ''}${a.s.pontos ?? ''}`).join()}`
+    const versao = `${passo}|${c.alt}|${c.meia}|${itens.map((a) => `${a.s.id}${a.s.desenho}${a.s.cor}${a.s.forca}${a.s.acabando ? '!' : ''}`).join()}`
     const w = c.meia + FOLGA, x = Math.round(onde.x), pe = Math.round(onde.pe)
     desenharPixelizado(ctx, { x: x - w, y: pe - c.alt - FOLGA, w: w * 2, h: c.alt + FOLGA * 2 }, PALETA, (p) => {
       p.translate(x, pe)
-      const orbita: { s: EstadoVisual; pele: Pele; k: number }[] = []
       for (const a of itens) {
         const { s } = a
         const { k, alfa } = this.presente(a, passo)
-        if (s.vaga === 'orbita') { if (alfa > 0.5 || !s.acabando) orbita.push({ s, pele: pele(s.cor), k }); continue }
+        if (s.vaga === 'orbita') continue
         const desenho = DESENHOS[s.vaga][s.desenho]
         if (!desenho) continue
         p.save()
@@ -146,8 +150,15 @@ export class EfeitosPersistentes {
         desenho(p, { c, t: s.vaga === 'presenca' ? naPresenca / DURA_A_PRESENCA_MS : t, f: s.forca, k, pele: pele(s.cor), frente })
         p.restore()
       }
-      if (orbita.length > 0) desenharOrbita(p, { c, t, frente }, orbita)
     }, { id: `persistente:${e.id}:${camada}`, versao })
+  }
+
+  /** Linha fina em volta de quem esta fortalecido: cor da habilidade, ou verde de atributo. */
+  private contornar(ctx: Ctx, e: WorldEntity, itens: readonly Aceso[], passo: number): void {
+    const forte = itens.find((a) => a.s.vaga === 'aura') ?? itens.find((a) => a.s.vaga === 'setas' && a.s.desenho === 'sobe')
+    if (!forte) return
+    const pulso = this.reduzido ? 0.8 : 0.72 + 0.28 * Math.sin(passo * 0.42)
+    desenharContorno(ctx, e, pele(forte.s.cor).meio, this.presente(forte, passo).alfa * pulso, forte.s.vaga === 'aura' || forte.s.forca >= 2)
   }
 
   /** O lugar: salas, terrenos e armadilhas, no chao em volta do POKE do jogador. */

@@ -42,11 +42,9 @@ import {
   CAPTURE_ANIM_ANCHOR_Y,
 } from '@/data/captureAnim'
 import { vfxDoGolpe } from '@/data/moveVfx'
-import { tiraDeEstagio, SELO_LARGURA, SELO_ALTURA } from '@/data/estagioVfx'
-import { textoDoSelo } from '@/data/statLabels'
 import {
-  tiraDoElemento, tiraDeAreaDoElemento, orientacaoDaTira, TIRA_CURA_STATUS, TIRA_CONFUSAO, TIRA_SONO,
-  TIRA_POR_CONDICAO_NO_CORPO, FPS_DA_ARTE_DE_EFEITO, PISO_DE_PROLONGAMENTO,
+  tiraDoElemento, tiraDeAreaDoElemento, orientacaoDaTira, TIRA_CURA_STATUS,
+  FPS_DA_ARTE_DE_EFEITO, PISO_DE_PROLONGAMENTO,
   COR_DE_STATUS_NO_CORPO, FORCA_DA_TINTA_DE_STATUS, type TiraDeVfx,
 } from '@/data/vfxTiras'
 import { VFX_CURA_DURACAO } from '@/engine/entity'
@@ -314,6 +312,13 @@ interface FrameSource {
   sy: number
   sw: number
   sh: number
+}
+
+/** O quadro da folha e a caixa em que ele aparece agora: pra quem pinta no recorte do corpo (persistentes/silhueta.ts). */
+export function quadroDoCorpo(entity: WorldEntity): { frame: FrameSource; caixa: SpriteBounds } | null {
+  const frame = currentFrameSource(entity)
+  const caixa = frame && caixaEmCena(entity)
+  return frame && caixa ? { frame, caixa } : null
 }
 
 function currentFrameSource(entity: WorldEntity): FrameSource | null {
@@ -798,83 +803,14 @@ export function drawMarcaDoAlvo(ctx: CanvasRenderingContext2D, entity: WorldEnti
   ctx.restore()
 }
 
-// Altura do simbolo constante de sono/confusao, em pixel de mundo. Fixa e nao
-// proporcional a sprite: um Caterpie e um Steelix precisam do MESMO simbolo
-// legivel, e escalar por especie deixaria o do Caterpie ilegivel.
-const ALTURA_SIMBOLO_DE_STATUS = 26
-// Volta completa do simbolo constante. Vem do relogio de parede, e nao do
-// mundo simulado, porque nao ha estado nenhum por tras: e uma animacao de
-// enfeite que roda igual mesmo com o jogo pausado atras de um menu.
-const CICLO_SIMBOLO_MS = 1400
-
 /**
- * Camada que fica SOBRE o corpo do POKE: faisca de cura (HP e status) e o
- * simbolo constante de sono/confusao.
- *
- * Ordem importa — a faisca de cura vem por ultimo, porque ela e o evento e o
- * simbolo e o estado de fundo (curar um POKE dormindo tem que mostrar a
- * faisca por cima do "Zzz", nao atras dele).
+ * Faisca de cura de status, sobre o corpo. A condicao em si (veneno, sono...) e
+ * desenhada por render/persistentes/condicoes.ts.
  */
 function drawVfxSobreCorpo(ctx: CanvasRenderingContext2D, entity: WorldEntity): void {
   const topo = entity.y - visualTopOffset(entity)
   const meioDoCorpo = (topo + entity.y + groundOffset(entity)) / 2
   const alturaDoCorpo = entity.y + groundOffset(entity) - topo
-
-  // --- estado constante: so um simbolo por vez -----------------------------
-  // Sono e nao-volatil e confusao e volatil, entao os dois podem coexistir.
-  // Sono ganha: um POKE dormindo nao age, e essa e a informacao que muda o
-  // que o jogador entende da cena.
-  const simbolo = entity.poke.status?.tipo === 'sleep'
-    ? TIRA_SONO
-    : entity.statusVolatil?.tipo === 'confusion' ? TIRA_CONFUSAO : null
-  if (simbolo) {
-    const fase = (Date.now() % CICLO_SIMBOLO_MS) / CICLO_SIMBOLO_MS
-    // ABAIXO do topo da cabeca, no flanco direito (plano 2026-12-06, P0). O
-    // centro ficava em `topo - 0,4 x altura`, e o simbolo de 26px cobria a
-    // barra de HP e a porcentagem de POKE pequeno (Pidgey confuso). Acima da
-    // cabeca e a placa; ao lado, o corpo — que e o lugar livre.
-    drawQuadroDeTira(
-      ctx, simbolo, fase,
-      entity.x + entity.radius * 0.9 + 4,
-      topo + ALTURA_SIMBOLO_DE_STATUS * 0.5 + 2,
-      ALTURA_SIMBOLO_DE_STATUS, 1,
-    )
-  }
-
-  // --- condicao constante: faisca de paralisia, brasa de queimadura --------
-  // Canal SEPARADO do simbolo acima, e nao mais um caso naquele `if`. Os dois
-  // motivos:
-  //
-  // 1. Nao ha disputa a resolver. `poke.status` guarda UM status nao-volatil,
-  //    entao sono e paralisia/queimadura nunca coexistem; o unico encontro
-  //    possivel e com a confusao, que e volatil — e a confusao continua ficando
-  //    com o badge de canto, que e o unico sinal que ela tem. Paralisia e
-  //    queimadura tem a tinta no corpo alem disto.
-  // 2. O tamanho e outro. O badge tem 26px de altura fixa; estas duas artes vem
-  //    do banco em 214x181 e 51x59, feitas pra cobrir um corpo, e nos 26px do
-  //    badge viram um risco e uma mancha.
-  //
-  // Vem ANTES da faisca de cura pelo mesmo motivo que o simbolo vem: cura e
-  // evento e condicao e estado de fundo, entao a faisca fica por cima.
-  const condicao = entity.poke.status?.tipo
-  const arteDaCondicao = condicao ? TIRA_POR_CONDICAO_NO_CORPO[condicao] : undefined
-  if (arteDaCondicao) {
-    const fase = (Date.now() % CICLO_CONDICAO_MS) / CICLO_CONDICAO_MS
-    // SOMBRA DURA de 1px (plano 2026-12-06-buffs-debuffs, P3). A faisca da
-    // paralisia e amarela, e sobre Pikachu/Psyduck — corpo amarelo ja tingido
-    // de amarelo — ela sumia. O contorno escuro e o que separa a arte do corpo
-    // em qualquer cor de POKE, o mesmo papel do `strokeText` no texto.
-    ctx.save()
-    ctx.shadowColor = 'rgba(12,14,20,0.85)'
-    ctx.shadowBlur = 0
-    ctx.shadowOffsetX = 1
-    ctx.shadowOffsetY = 1
-    drawQuadroDeTira(
-      ctx, arteDaCondicao, fase, entity.x, meioDoCorpo,
-      Math.max(24, alturaDoCorpo * 0.9), OPACIDADE_DA_CONDICAO,
-    )
-    ctx.restore()
-  }
 
   // Cura de status preserva sua arte. Cura de HP usa drawCuraDaEntidade após
   // as passadas de corpo do Renderer, para não ser apagada por elas.
@@ -901,20 +837,6 @@ export function drawCuraDaEntidade(ctx: CanvasRenderingContext2D, entity: WorldE
 // Pedido explicito: a faisca de cura fica "com 90% de transparencia sobre o
 // corpo" — ou seja, quase solida, deixando ver o POKE por baixo.
 const VFX_CURA_OPACIDADE = 0.9
-
-// Volta completa da arte de condicao. Mais lenta que o ciclo do badge (1400ms)
-// de proposito: ela cobre o corpo inteiro e fica no ar o tempo todo em que o
-// status durar, entao piscar no mesmo ritmo do "Zzz" viraria tremor.
-const CICLO_CONDICAO_MS = 2000
-// 0.75, e o numero saiu de OLHAR, nao de estimar: a primeira versao poe 0.5
-// raciocinando que "condicao e estado de fundo", e
-// scripts/harness/condicao-sobre-o-corpo.mjs — que compoe a arte sobre o corpo
-// REAL do POKE com a tinta de status ja aplicada, no tamanho de jogo — mostrou
-// que em 0.5 a faisca de paralisia sobre um Pikachu fica um risco esverdeado
-// quase invisivel, exatamente o caso que esta feature existe pra resolver.
-// Em 0.9 as brasas cobrem metade da sprite. 0.75 le nos dois e deixa o POKE
-// visivel.
-const OPACIDADE_DA_CONDICAO = 0.75
 
 const HP_BAR_WIDTH = 32
 const HP_BAR_HEIGHT = 5
@@ -1701,258 +1623,13 @@ function drawAoeRing(
 // de graca. Usado so por golpe de STATUS (data/statusVfx.ts, altura fixa):
 // o impacto de DANO migrou pros dois lotes de tira (data/vfxTiras.ts).
 
-/**
- * O selo mora no FLANCO do corpo, e nao acima da cabeca (PH-485).
- *
- * A PH-480 o colocou acima da cabeca com folga de 10, e QA ao vivo mostrou que
- * essa faixa ja e da PLACA DE NOME. As medidas, a partir do topo da cabeca:
- *
- *   barra de HP   -13 a -8   (`drawHpBar`: y = topo - 8 - height, height 5)
- *   nivel         -15
- *   nome          -26
- *   selo (era)    -23 a -10  <- em cima dos dois primeiros
- *
- * E NAO DAVA PRA CORRIGIR SO SUBINDO O SELO: entre o nome (-26) e a coluna de
- * numeros de dano (entao a -44; hoje ela nasce no corpo, `NUMERO_NO_CORPO`) sobravam 14px, e o selo precisa de 19
- * com o deslocamento. A vertical acima da cabeca esta cheia.
- *
- * O flanco esta vazio, e os tres vizinhos provam: a coluna de numeros fica a
- * esquerda mas de -44 pra cima, a porcentagem de HP fica a direita da barra, e
- * o nome do golpe fica ABAIXO do corpo (`y + groundOffset + 14`).
- */
-const SELO_VAO_LATERAL = 2
-/**
- * Quanto abaixo do topo da cabeca o selo comeca.
- *
- * 4, e o numero e o que sobra: subindo 6 no `aumenta`, o topo do selo chega a
- * -2 do topo da cabeca, e a barra de HP comeca em -8. Com 0 ele encostaria.
- */
-const SELO_DESCIDA_NO_CORPO = 4
-/** Quanto o selo anda ao longo da vida — pra cima se subiu, pra baixo se caiu. */
-const SELO_DESLOCAMENTO = 6
-
-/**
- * A meia-largura VISUAL do corpo — a mesma conta que a sombra usa
- * (`drawShadow#baseWidth`), porque as duas respondem a mesma pergunta: onde o
- * POKE acaba na horizontal.
- */
-function visualHalfWidth(entity: WorldEntity): number {
-  if (!entity.battleAnim) return entity.radius
-  return (entity.battleAnim.frameWidth * effectiveScale(entity)) / 2
-}
-
-/**
- * A cor do selo, pela DIRECAO. As mesmas duas do texto flutuante de estagio
- * (`combatSystem#anunciarEstagios`), e isso e proposital: o selo e o flutuante
- * dizem a mesma coisa no mesmo instante, e cores diferentes leriam como dois
- * eventos.
- */
-const SELO_COR_SOBE = '#4ade80'
-const SELO_COR_DESCE = '#fb7185'
-
-/**
- * Canvas fora da tela pra TINGIR a peca de CONDICAO com a cor da direcao.
- *
- * Separado do `canvasDeTinta` da tinta de status de propósito: aquele guarda o
- * recorte da sprite do POKE e e redimensionado pelo tamanho dela, e os dois
- * seriam reescritos no mesmo frame (POKE envenenado levando Rosnado).
- */
-const canvasDeEstagio: HTMLCanvasElement | null =
-  typeof document !== 'undefined' ? document.createElement('canvas') : null
-
-/**
- * A peca de 21x13 da CONDICAO aplicada — o ramo que sobrou de arte depois que a
- * PH-493 trocou o selo de ATRIBUTO por texto (ver `drawSeloDeEstagio`).
- *
- * POR QUE `multiply` E NAO `source-atop`: a arte e gerada quase branca com
- * contorno quase preto, e o contorno e o que faz ela existir sobre um POKE
- * claro. `source-atop` pinta a cor sobre TODO pixel opaco e apagaria o contorno
- * junto. Com `multiply`, branco x cor = cor e contorno x cor = contorno.
- *
- * SAO TRES PASSADAS, e a terceira nao e enfeite: `multiply` no canvas 2D compoe
- * com `source-over` por baixo, entao onde o fundo e transparente o resultado e a
- * COR CRUA — o retangulo inteiro sairia pintado. O `destination-in` no fim
- * recorta de volta pelo alpha da propria arte.
- */
-function drawSeloDeCondicao(
-  ctx: CanvasRenderingContext2D, effect: WorldEffect, world: WorldState,
-): boolean {
-  const tira = tiraDeEstagio(null, effect.statusDirection)
-  if (!tira) return false
-
-  // `getOrLoadImage` ANTES de qualquer outra checagem, e a ordem e a licao da
-  // PH-82 escrita em `drawQuadroDeTira`: e ele quem DISPARA o download. A
-  // primeira versao desta funcao checava o canvas primeiro, e ai a primeira
-  // chamada saia no `return false` sem nunca pedir a imagem — a seguinte fazia o
-  // mesmo, pra sempre. Foi o teste da PH-367 que pegou.
-  const img = getOrLoadImage(tira.url)
-  if (!img.complete || img.naturalWidth === 0) return false
-  // Sem canvas (ambiente sem `document`) nao ha como tingir. A imagem ja foi
-  // pedida acima, entao o proximo frame num ambiente real acha ela no cache.
-  if (!canvasDeEstagio) return false
-
-  const progresso = effectProgress(effect)
-  const fade = progresso < HOLD_PORTION ? 1 : 1 - (progresso - HOLD_PORTION) / (1 - HOLD_PORTION)
-
-  if (canvasDeEstagio.width < SELO_LARGURA) canvasDeEstagio.width = SELO_LARGURA
-  if (canvasDeEstagio.height < SELO_ALTURA) canvasDeEstagio.height = SELO_ALTURA
-  const off = canvasDeEstagio.getContext('2d')
-  if (!off) return false
-
-  off.globalCompositeOperation = 'source-over'
-  off.clearRect(0, 0, canvasDeEstagio.width, canvasDeEstagio.height)
-  off.imageSmoothingEnabled = false
-  off.drawImage(img, 0, 0, SELO_LARGURA, SELO_ALTURA, 0, 0, SELO_LARGURA, SELO_ALTURA)
-
-  off.globalCompositeOperation = 'multiply'
-  off.fillStyle = effect.statusDirection === 'aumenta' ? SELO_COR_SOBE : SELO_COR_DESCE
-  off.fillRect(0, 0, SELO_LARGURA, SELO_ALTURA)
-
-  off.globalCompositeOperation = 'destination-in'
-  off.drawImage(img, 0, 0, SELO_LARGURA, SELO_ALTURA, 0, 0, SELO_LARGURA, SELO_ALTURA)
-
-  const dono = entidadeSeguida(effect, world)
-  const centroX = dono?.x ?? effect.targetX!
-  const topo = dono ? dono.y - visualTopOffset(dono) : effect.targetY!
-  const meiaLargura = dono ? visualHalfWidth(dono) : 0
-  const anda = SELO_DESLOCAMENTO * progresso * (effect.statusDirection === 'aumenta' ? -1 : 1)
-
-  ctx.save()
-  // Opaca pelo mesmo motivo do selo de atributo (ver `drawSeloDeEstagio`).
-  ctx.globalAlpha = Math.max(0, Math.min(1, fade))
-  ctx.imageSmoothingEnabled = false
-  ctx.drawImage(
-    canvasDeEstagio, 0, 0, SELO_LARGURA, SELO_ALTURA,
-    Math.round(centroX - meiaLargura - SELO_VAO_LATERAL - SELO_LARGURA),
-    Math.round(topo + SELO_DESCIDA_NO_CORPO + anda),
-    SELO_LARGURA, SELO_ALTURA,
-  )
-  ctx.restore()
-  return true
-}
-
-/**
- * A altura da caixa do selo em unidade de MUNDO — o corpo da fonte, e o que
- * as medidas de vizinhanca de `SELO_DESCIDA_NO_CORPO` continuam usando.
- *
- * 11 e nao os 13 da arte antiga: o texto tem contorno de 3px de largura total
- * (`SELO_CONTORNO`), e sem encolher o corpo a caixa cresceria e voltaria a
- * encostar na barra de HP — o defeito da PH-485.
- */
-export const SELO_ALTURA_DO_TEXTO = 11
-const SELO_FONTE = `bold ${SELO_ALTURA_DO_TEXTO}px system-ui, -apple-system, "Segoe UI", sans-serif`
-/**
- * O contorno escuro por baixo da letra.
- *
- * Nao e enfeite: o selo cai em cima do cenario da hunt, e ele varia de grama
- * clara a lava. A arte anterior resolvia isso com o contorno DESENHADO no PNG
- * (ver a nota de `multiply` que estava aqui) — em texto, o contorno e o
- * `strokeText`. Sem ele, `+Vel` verde sobre Route 46 some, que e a licao do
- * PH-141 e do rotulo do alvo na `StatusEffectsBar`.
- */
-const SELO_CONTORNO = 3
-const SELO_COR_DO_CONTORNO = 'rgba(12,14,20,0.85)'
-
-/**
- * O SELO de mudanca de atributo: `+Atk` / `−Vel`, no FLANCO ESQUERDO do alvo
- * (PH-416, refeito na PH-480, reposicionado na PH-485, virou TEXTO na PH-493).
- *
- * POR QUE TEXTO, E NAO MAIS UM DESENHO. Esta peca ja trocou de arte duas vezes
- * pela mesma queixa — a de tipo elemental nao dizia QUAL atributo mudou
- * (PH-416), e o glifo de 21x13 que a substituiu continuava exigindo que o
- * jogador aprendesse um vocabulario novo pra ler "Ataque especial caiu". O dono
- * do projeto cortou o problema pela raiz: "retirar os simbolos... substituir
- * pelas abreviacoes de letras". `+Atk` nao precisa de legenda.
- *
- * ONDE ELE FICA E METADE DA CORRECAO, E JA ERROU DUAS VEZES — a geometria
- * abaixo e a mesma da PH-485 e continua trancada por
- * `seloDeEstagioForaDaPlaca.test.ts`. Ate a PH-480 a peca tinha 48x48 e era
- * desenhada em `effect.targetY`, o meio do corpo: mesmo lugar e mesmo tamanho da
- * arte de impacto de um golpe de dano, e por isso ela LIA como um ataque. A
- * PH-480 a mudou pra acima da cabeca, e QA ao vivo mostrou que ali mora a placa
- * de nome. A PH-485 a levou pro flanco — ver a nota de `SELO_VAO_LATERAL`, que
- * traz as medidas dos vizinhos.
- *
- * `textAlign = 'right'`: a largura do texto varia (`+Vel` e `−AtkE` nao medem
- * igual) e o que precisa ficar fixo e a BORDA que encosta no corpo. Ancorar pela
- * esquerda faria a sigla mais longa avancar por cima do POKE.
- */
-function drawSeloDeEstagio(
-  ctx: CanvasRenderingContext2D, effect: WorldEffect, world: WorldState,
-): boolean {
-  const stat = effect.statusStat
-  const direcao = effect.statusDirection
-  if (!direcao) return false
-  // SEM ATRIBUTO A PECA CONTINUA SENDO ARTE, e isto nao e meia-migracao. Um
-  // golpe de status que aplica CONDICAO (Toxic, Sing, Thunder Wave) nao tem
-  // atributo nenhum pra abreviar — nao existe "+Atk" pra veneno. Esse caso cai
-  // na peca generica de condicao (`TIRA_DE_CONDICAO_APLICADA`), que e o que ele
-  // sempre desenhou, e o pedido da PH-493 e sobre "alteracao de status" no
-  // sentido de ATRIBUTO. Trocar ele junto apagaria o unico aviso visual de que
-  // uma condicao pegou.
-  if (!stat) return drawSeloDeCondicao(ctx, effect, world)
-
-  const progresso = effectProgress(effect)
-  const fade = progresso < HOLD_PORTION ? 1 : 1 - (progresso - HOLD_PORTION) / (1 - HOLD_PORTION)
-
-  // O corpo sai da ENTIDADE quando ela ainda esta em campo; quando nao esta (o
-  // alvo morreu no mesmo frame), o ponto do efeito e o piso. Sem o fallback o
-  // selo sumiria justo no golpe que derruba.
-  const dono = entidadeSeguida(effect, world)
-  const centroX = dono?.x ?? effect.targetX!
-  const topo = dono ? dono.y - visualTopOffset(dono) : effect.targetY!
-  const meiaLargura = dono ? visualHalfWidth(dono) : 0
-  const anda = SELO_DESLOCAMENTO * progresso * (direcao === 'aumenta' ? -1 : 1)
-
-  // FLANCO ESQUERDO (PH-485). Esquerdo e nao direito porque a direita da placa
-  // de nome e onde a porcentagem de HP escreve (`drawHpBar`, "a DIREITA da
-  // barra... a lateral e o unico lugar livre").
-  const x = Math.round(centroX - meiaLargura - SELO_VAO_LATERAL)
-  const y = Math.round(topo + SELO_DESCIDA_NO_CORPO + anda)
-
-  // OPACO, e nao `SOLID_OPACITY` (plano 2026-12-06-buffs-debuffs, P0). Aquela
-  // constante e o teto da ARTE DE ATAQUE (PH-560: "nenhuma sprite de ataque deve
-  // sobressair o corpo"), e o selo herdou ela por estar no mesmo arquivo: saia a
-  // 20%, o unico aviso de atributo no campo ficava invisivel sobre a grama.
-  // O selo nao cobre o corpo — mora no flanco —, entao a regra nao se aplica.
-  //
-  // UMA LINHA POR MUDANCA (Dragon Dance: `AtkF▲` e `Vel▲`), empilhadas pra baixo
-  // a partir da mesma borda. Sem `statusMudancas` (efeito antigo) vale o par
-  // atributo/direcao, com uma seta.
-  const linhas = effect.statusMudancas?.length
-    ? effect.statusMudancas
-    : [{ stat, estagios: direcao === 'aumenta' ? 1 : -1 }]
-  ctx.save()
-  ctx.globalAlpha = Math.max(0, Math.min(1, fade))
-  ctx.font = SELO_FONTE
-  ctx.textAlign = 'right'
-  ctx.textBaseline = 'top'
-  ctx.lineJoin = 'round'
-  ctx.lineWidth = SELO_CONTORNO
-  ctx.strokeStyle = SELO_COR_DO_CONTORNO
-  linhas.forEach((linha, i) => {
-    const texto = textoDoSelo(linha.stat, linha.estagios)
-    const yi = y + i * SELO_ENTRELINHA
-    ctx.fillStyle = linha.estagios > 0 ? SELO_COR_SOBE : SELO_COR_DESCE
-    ctx.strokeText(texto, x, yi)
-    ctx.fillText(texto, x, yi)
-  })
-  ctx.restore()
-  return true
-}
-
-/** Distancia entre as linhas de um selo de varios atributos: o corpo da fonte e o contorno. */
-const SELO_ENTRELINHA = SELO_ALTURA_DO_TEXTO + 2
-
 /** O VFX congela no contato junto com os corpos: a idade que ele desenha para nas pausas. */
 function comPausas(effect: WorldEffect): WorldEffect {
   if (!effect.pausas?.length) return effect
   return { ...effect, age: effect.delay + relogioDaFrase({ pausas: effect.pausas }, effect.age - effect.delay).t }
 }
 
-function drawAbilityEffect(
-  ctx: CanvasRenderingContext2D, effect: WorldEffect, world: WorldState,
-): void {
+function drawAbilityEffect(ctx: CanvasRenderingContext2D, effect: WorldEffect): void {
   // O ganho real já dispara o pulso na entidade. Não empilhar a tira antiga
   // de cruzes, nem anunciar recuperação no cast de Wish antes da hora.
   if (usaPulsoDeCura(effect.abilityId, getAbility(effect.abilityId ?? '')?.healPercent)) return
@@ -1970,33 +1647,14 @@ function drawAbilityEffect(
   const arteDoGolpe = vfxDoGolpe(effect.abilityId)
   const temArtePropria = effect.isAoe ? !!arteDoGolpe?.aoe : !!arteDoGolpe?.single
 
-  // GOLPE DE STATUS SAI POR AQUI, SEMPRE — e este `return` e a metade da PH-480
-  // que nao e arte.
-  //
-  // O que acontecia antes: quando o selo nao desenhava (imagem ainda baixando,
-  // ou golpe com arte propria), a execucao caia em `drawImpactBurst`/
-  // `drawAoeRing`, e essas duas tentam a TIRA DE TIPO — que e literalmente a
-  // arte de impacto de ataque. Um Rosnado desenhava a explosao de NORMAL no
-  // peito do alvo. Era isso que o dono estava vendo quando disse que os efeitos
-  // de status "estao sendo aplicados como se fossem sprites de ataque".
-  //
-  // Entao: o selo sempre; a arte do PROPRIO golpe tambem, quando existe (ela e
-  // do golpe, nao emprestada de tipo nenhum, e agora nao disputa espaco com o
-  // selo — um fica no corpo, o outro acima da cabeca); e o burst procedural de
-  // tipo, nunca.
+  // GOLPE DE STATUS SAI POR AQUI, SEMPRE. Ele nunca cai na tira de TIPO, que e
+  // arte de impacto de ataque (PH-480: um Rosnado explodia no peito do alvo).
+  // Efeito proprio do golpe quando existe; o QUE mudou e DE QUEM veio e a placa
+  // de render/persistentes/momentos.ts que diz.
   if (effect.statusDirection) {
-    // Efeito PROPRIO de status (render/vfx, REGISTRO_DE_STATUS — barreiras):
-    // ele e o aviso. O selo so acompanha quando ha atributo pra abreviar; a
-    // peca generica de condicao nao — Protect nao e condicao aplicada.
-    if (desenharVfxDeGolpe(ctx, effect)) {
-      if (effect.statusStat) drawSeloDeEstagio(ctx, effect, world)
-      return
-    }
-    drawSeloDeEstagio(ctx, effect, world)
-    if (temArtePropria) {
-      if (effect.isAoe) drawAoeRing(ctx, effect, false)
-      else drawImpactBurst(ctx, effect, false)
-    }
+    if (desenharVfxDeGolpe(ctx, effect) || !temArtePropria) return
+    if (effect.isAoe) drawAoeRing(ctx, effect, false)
+    else drawImpactBurst(ctx, effect, false)
     return
   }
 
@@ -2058,25 +1716,6 @@ function drawCaptureAnim(ctx: CanvasRenderingContext2D, effect: WorldEffect): vo
     largura, altura,
   )
   ctx.restore()
-}
-
-/**
- * A entidade que o efeito ACOMPANHA (`seguir` em `createWorldEffect`), quando
- * ela ainda esta em campo.
- *
- * Irma de `resolveEffectOwner`, e as duas nao dao no mesmo: `ownerId` e quem
- * LANCOU, `seguirId` e em quem a arte pousou. Pro selo de estagio o que importa
- * e o segundo — ele mora acima da cabeca de QUEM RECEBEU a mudanca, que num
- * golpe em si mesmo (Danca das Espadas) e o proprio atacante e num Rosnado e o
- * alvo.
- *
- * `null` quando o alvo saiu de campo no mesmo frame; quem chama cai no ponto
- * gravado no efeito.
- */
-function entidadeSeguida(effect: WorldEffect, world: WorldState): WorldEntity | null {
-  if (!effect.seguirId) return null
-  if (world.player && world.player.id === effect.seguirId) return world.player
-  return world.enemies.find((e) => e.id === effect.seguirId) || null
 }
 
 function resolveEffectOwner(effect: WorldEffect, world: WorldState): WorldEntity | null {
@@ -2319,6 +1958,19 @@ function drawDamageNumber(
     ctx.fillText(ROTULO_DE_CRITICO, x + largura + 3, y)
   }
 
+  // De onde veio o que nao foi golpe: "Veneno", "Recuo", "Semente".
+  if (effect.causas?.length) {
+    ctx.font = FONTE.efetividade
+    ctx.fillStyle = '#ffe9a8'
+    let cx = x
+    // Um pedaco por vez: cada nome passa inteiro pelo tradutor da tela.
+    for (const trecho of effect.causas.slice(0, 2).flatMap((c, i) => i ? ['+', c] : [c])) {
+      ctx.strokeText(trecho, cx, y - 12)
+      ctx.fillText(trecho, cx, y - 12)
+      cx += ctx.measureText(trecho).width + 3
+    }
+  }
+
   if (effect.effectiveness && !cura) {
     const isSuper = effect.effectiveness === 'super'
     ctx.font = isSuper ? FONTE.efetividadeSuper : FONTE.efetividade
@@ -2478,7 +2130,7 @@ export function drawEffect(
     return drawDamageNumber(ctx, effect, world, desvio)
   }
   if (effect.type === 'abilityName') return drawAbilityName(ctx, effect, world, desvio)
-  if (effect.type === 'abilityEffect') return drawAbilityEffect(ctx, comPausas(effect), world)
+  if (effect.type === 'abilityEffect') return drawAbilityEffect(ctx, comPausas(effect))
   if (effect.type === 'captureAnim') return drawCaptureAnim(ctx, effect)
 }
 

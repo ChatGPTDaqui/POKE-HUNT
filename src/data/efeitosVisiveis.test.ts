@@ -91,10 +91,10 @@ describe('fileiraNoCampo', () => {
   const ef = (id: string, categoria: EfeitoVisivel['categoria'], polaridade: EfeitoVisivel['polaridade'] = 'ruim') =>
     ({ id, categoria, polaridade }) as EfeitoVisivel
 
-  it('so condicao e atributo ganham texto; o resto vira +N', () => {
+  it('so condicao e atributo entram: controle e protecao moram na coluna de icones', () => {
     const f = fileiraNoCampo([ef('par', 'condicao'), ef('atk', 'atributo', 'bom'), ef('semente', 'controle'), ef('reflect', 'protecao', 'bom')])
     expect(f.etiquetas.map((e) => e.id)).toEqual(['par', 'atk'])
-    expect(f.resto).toEqual({ quantos: 2, polaridade: 'ruim' })
+    expect(f.resto).toBeNull()
   })
 
   it('nunca passa de quatro, contando o +N', () => {
@@ -103,10 +103,6 @@ describe('fileiraNoCampo', () => {
     expect(f.etiquetas).toHaveLength(3)
     expect(f.resto).toEqual({ quantos: 2, polaridade: 'bom' })
     expect(fileiraNoCampo(lista.slice(0, 4)).resto).toBeNull()
-  })
-
-  it('so protecao: o +N e bom', () => {
-    expect(fileiraNoCampo([ef('reflect', 'protecao', 'bom')]).resto).toEqual({ quantos: 1, polaridade: 'bom' })
   })
 })
 

@@ -31,6 +31,8 @@ import { updateAnimations } from '/src/engine/systems/animationSystem.ts'
 import { useGameStateStore } from '/src/stores/gameStateStore.ts'
 import { corpoNoQuadro, drawEntity } from '/src/render/sprites.ts'
 import { EfeitosPersistentes } from '/src/render/persistentes/index.ts'
+import { desenharColuna, Prazos } from '/src/render/persistentes/coluna.ts'
+import { drawFileiraDeEfeitos } from '/src/render/fileiraDeEfeitos.ts'
 import { VISUAL_DO_TEMPORARIO, VISUAL_DO_ESTAGIO, COR_DO_CAMPO } from '/src/render/persistentes/estados.ts'
 import { SINAL_DA_TRAIT } from '/src/render/persistentes/habilidades.ts'
 import { novoQuadroDoPixelizador } from '/src/render/vfx/pixelizador.ts'
@@ -39,7 +41,7 @@ const q = new URLSearchParams(location.search)
 const aba = q.get('aba') || 'atributos'
 const zoom = Number(q.get('zoom') || 2.5)
 const ESPECIES = (q.get('especie') || 'charizard,pikachu,snorlax,gengar').split(',')
-document.getElementById('nav').innerHTML = ['atributos', 'escudos', 'marcas', 'habilidades', 'presencas', 'campo', 'cheio']
+document.getElementById('nav').innerHTML = ['atributos', 'escudos', 'marcas', 'habilidades', 'presencas', 'campo', 'condicoes', 'cheio']
   .map((a) => `<a href="${location.pathname}?aba=${a}">${a}</a>`).join('')
 
 const gs = useGameStateStore.getState()
@@ -92,6 +94,9 @@ const CASOS = {
     else if (['spikes', 'toxic_spikes', 'stealth_rock', 'sticky_web'].includes(c)) w.enemyHazards = { spikes: c === 'spikes' ? 2 : 0, toxicSpikes: c === 'toxic_spikes' ? 2 : 0, stealthRock: c === 'stealth_rock', stickyWeb: c === 'sticky_web' }
     else w.campo = { [c]: 15 }
   }]),
+  condicoes: ['burn', 'poison', 'paralysis', 'freeze', 'sleep', 'confusion'].flatMap((t) => [0, 1, 2, 3].map(() => [t, (e) => {
+    if (t === 'confusion') e.statusVolatil = { tipo: t, turnosRestantes: 3 }; else e.poke.status = { tipo: t, turnosRestantes: null }
+  }])),
   cheio: [
     ['sweeper', (e) => { e.estagios = { atkFis: 2, speed: 2 } }],
     ['mago', (e) => { e.estagios = { atkEsp: 3, defEsp: 1 }; e.estagioDeCritico = 1 }],
@@ -112,7 +117,7 @@ const casos = CASOS[aba].flatMap((c) => (aba === 'cheio' ? base.map((w) => [c, w
     else if (aba !== 'habilidades') w.player.poke.trait = 'swarm'
     w.player.id = `bancada-${aba === 'presencas' ? 0 : i}-${i}`
     if (!trait) aplicar(w.player, w)
-    return { nome, w, fx: new EfeitosPersistentes() }
+    return { nome, w, fx: new EfeitosPersistentes(), prazos: new Prazos() }
   })
 const tela = document.getElementById('tela')
 const colunas = Math.max(1, Math.floor((window.innerWidth || 1200) / (CW * zoom)))
@@ -126,7 +131,7 @@ function quadro() {
   novoQuadroDoPixelizador()
   ctx.setTransform(zoom, 0, 0, zoom, 0, 0)
   ctx.imageSmoothingEnabled = false
-  casos.forEach(({ nome, w, fx }, i) => {
+  casos.forEach(({ nome, w, fx, prazos }, i) => {
     const e = w.player
     updateAnimations(w, 1 / 60)
     ctx.save()
@@ -140,6 +145,9 @@ function quadro() {
     fx.iniciarQuadro(w, [e.id], agora, q.get('reduzido') === '1')
     fx.desenharCampo(ctx, w, { x: c.x, y: c.pe })
     fx.desenhar(ctx, e, c, 'tras'); drawEntity(ctx, e); fx.desenhar(ctx, e, c, 'frente')
+    prazos.novoQuadro()
+    desenharColuna(ctx, e, c, 1, prazos, agora, q.get('reduzido') === '1', fx.contexto(e))
+    if (aba === 'cheio') drawFileiraDeEfeitos(ctx, e, c.x, c.pe - c.alt - 10, agora, fx.contexto(e), prazos)
     ctx.restore()
   })
   custo = custo * 0.95 + (performance.now() - agora) * 0.05

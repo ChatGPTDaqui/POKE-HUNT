@@ -68373,7 +68373,7 @@ function findEntityById(player, enemies, id) {
 //#endregion
 //#region src/engine/effect.ts
 function createWorldEffect(counters, params) {
-	const { type, x, y, targetX, targetY, radius = 10, color = "#fff", duration = .25, delay = 0, value, effectiveness, effectivenessLabel, isCrit, text, unit, isAoe, owner = null, laneSize = 1, worldSize, elementType, abilityId, acertosVisuais, anguloDeAtaque, origemX, origemY, ballItemId, success, statusDirection, statusStat, statusMudancas, itemId, estilo, seguir = null, apontarPara = null, lado } = params;
+	const { type, x, y, targetX, targetY, radius = 10, color = "#fff", duration = .25, delay = 0, value, effectiveness, effectivenessLabel, isCrit, causas, text, unit, isAoe, owner = null, laneSize = 1, worldSize, elementType, abilityId, acertosVisuais, anguloDeAtaque, origemX, origemY, ballItemId, success, statusDirection, statusStat, statusMudancas, itemId, estilo, seguir = null, apontarPara = null, lado } = params;
 	const id = `effect-${counters.effect++}`;
 	const lane = owner ? claimEffectLane(owner, id, laneSize) : 0;
 	return {
@@ -68392,6 +68392,7 @@ function createWorldEffect(counters, params) {
 		effectiveness,
 		effectivenessLabel: effectivenessLabel ?? void 0,
 		isCrit,
+		causas,
 		text,
 		unit,
 		isAoe,
@@ -68790,7 +68791,14 @@ function formatarVariacao(mult) {
 	const pct = Math.round((mult - 1) * 100);
 	return pct >= 0 ? `+${pct}%` : `−${Math.abs(pct)}%`;
 }
-`${TURNO_SEGUNDOS}`;
+/**
+* A frase de dano contínuo — veneno, queimadura, granizo, areia.
+*
+* E OUTRA FRASE, e nao a de duracao: "Tira 1/16 do HP por turno" fala de RITMO,
+* e "Faltam 9s" fala de PRAZO. Trocar as duas por um formatador so produziria
+* "Tira 1/16 do HP a cada 9s", que e falso.
+*/
+var TEXTO_DE_RITMO_CONTINUO = `a cada ${TURNO_SEGUNDOS}s`;
 //#endregion
 //#region src/data/statLabels.ts
 var STAT_LABEL = {
@@ -68835,6 +68843,64 @@ function setasDeEstagio(estagios) {
 	const n = Math.min(3, Math.abs(Math.trunc(estagios)) || 1);
 	return (estagios > 0 ? "▲" : "▼").repeat(n);
 }
+//#endregion
+//#region src/data/clima.ts
+var APARENCIA = {
+	chuva: {
+		nome: "Chuva",
+		simbolo: "🌧️",
+		cor: "text-[#8fc4e8]",
+		efeitos: [
+			"Golpes de Água causam +50% de dano.",
+			"Golpes de Fogo causam −50%.",
+			"Thunder e Hurricane nunca erram.",
+			"Solar Beam cai pela metade."
+		]
+	},
+	sol: {
+		nome: "Sol forte",
+		simbolo: "☀️",
+		cor: "text-[#ffc861]",
+		efeitos: [
+			"Golpes de Fogo causam +50% de dano.",
+			"Golpes de Água causam −50%.",
+			"Thunder e Hurricane caem para 50% de precisão."
+		]
+	},
+	granizo: {
+		nome: "Granizo",
+		simbolo: "🧊",
+		cor: "text-[#a8e4f2]",
+		efeitos: [
+			`Tira 1/16 do HP ${TEXTO_DE_RITMO_CONTINUO} de quem não é do tipo Gelo.`,
+			"Blizzard nunca erra.",
+			"Solar Beam cai pela metade."
+		]
+	},
+	neve: {
+		nome: "Neve",
+		simbolo: "❄️",
+		cor: "text-[#d7ecff]",
+		efeitos: [
+			"Não tira HP de ninguém — quem faz isso é o granizo.",
+			"POKE do tipo Gelo recebe +50% de Defesa contra golpe físico.",
+			"Blizzard nunca erra.",
+			"Solar Beam cai pela metade."
+		]
+	},
+	areia: {
+		nome: "Tempestade de areia",
+		simbolo: "🌪️",
+		cor: "text-[#e0c286]",
+		efeitos: [`Tira 1/16 do HP ${TEXTO_DE_RITMO_CONTINUO} de quem não é Pedra, Terra ou Aço.`, "Solar Beam cai pela metade."]
+	},
+	nevoa: {
+		nome: "Neblina",
+		simbolo: "🌫️",
+		cor: "text-[#c3ccd4]",
+		efeitos: ["A precisão de todos os golpes cai para 60% do normal.", "Solar Beam cai pela metade."]
+	}
+};
 //#endregion
 //#region src/data/abilityCategory.ts
 /** O bloco de atributos que este POKE tem (ou tera) exatamente no nivel 50. */
@@ -69696,10 +69762,16 @@ function tickStatus(rng, entity, dt, clima = null) {
 	entity.proximoTurnoDeStatus += TURNO_SEGUNDOS;
 	const expirados = [];
 	let dano = 0;
+	const causas = [];
+	const ferir = (quanto, causa) => {
+		if (quanto <= 0) return;
+		dano += quanto;
+		causas.push(causa);
+	};
 	const nv = statusNaoVolatil(entity);
 	if (nv) {
 		if (nv.tipo === "poison" && traitDoPoke(entity.poke) === "poison_heal") curarNaLuta(entity, danoPorTurno$1(nv.tipo, entity.poke.stats.hp));
-		else dano += danoPorTurno$1(nv.tipo, entity.poke.stats.hp);
+		else ferir(danoPorTurno$1(nv.tipo, entity.poke.stats.hp), nomeDoStatus(nv.tipo));
 		const chanceDeSair = chanceDeDescongelar(nv.tipo);
 		if (chanceDeSair > 0) {
 			if (nextFloat(rng) < chanceDeSair) {
@@ -69718,11 +69790,11 @@ function tickStatus(rng, entity, dt, clima = null) {
 	const traitDaEntidade = traitDoPoke(entity.poke);
 	if (clima) {
 		const especie = SPECIES[entity.poke.speciesId];
-		if (!(Boolean(traitDaEntidade && TRAIT_IMUNE_A_DANO_DE_CLIMA.has(traitDaEntidade)) || Boolean(efeitoDoItem(entity)?.imuneAClimaEPo))) dano += danoDeClimaPorTurno(clima, entity.poke.stats.hp, especie.type, especie.type2);
+		if (!(Boolean(traitDaEntidade && TRAIT_IMUNE_A_DANO_DE_CLIMA.has(traitDaEntidade)) || Boolean(efeitoDoItem(entity)?.imuneAClimaEPo))) ferir(danoDeClimaPorTurno(clima, entity.poke.stats.hp, especie.type, especie.type2), APARENCIA[clima].nome);
 		const cura = traitDaEntidade ? CURA_POR_CLIMA[traitDaEntidade] : void 0;
 		if (cura && clima && cura.climas.includes(clima)) curarNaLuta(entity, Math.max(1, Math.round(entity.poke.stats.hp * cura.fracao)));
 		const custo = traitDaEntidade ? DANO_POR_CLIMA[traitDaEntidade] : void 0;
-		if (custo && clima && custo.climas.includes(clima)) dano += Math.max(1, Math.round(entity.poke.stats.hp * custo.fracao));
+		if (custo && clima && custo.climas.includes(clima)) ferir(Math.max(1, Math.round(entity.poke.stats.hp * custo.fracao)), APARENCIA[clima].nome);
 	}
 	if (traitDaEntidade && entity.poke.status) {
 		const curaPorHydration = traitDaEntidade === "hydration" && clima === "chuva";
@@ -69768,14 +69840,14 @@ function tickStatus(rng, entity, dt, clima = null) {
 	let drenoParaOrigem;
 	if (entity.seeded) {
 		const quanto = Math.max(1, Math.round(entity.poke.stats.hp * LEECH_SEED_DRAIN_PERCENT));
-		dano += quanto;
+		ferir(quanto, "Semente");
 		drenoParaOrigem = {
 			sourceId: entity.seeded.sourceId,
 			amount: quanto
 		};
 	}
-	if (entity.curseDot) dano += Math.max(1, Math.round(entity.poke.stats.hp * CURSE_DOT_PERCENT));
-	if (entity.nightmareDot && entity.poke.status?.tipo === "sleep") dano += Math.max(1, Math.round(entity.poke.stats.hp * NIGHTMARE_DOT_PERCENT));
+	if (entity.curseDot) ferir(Math.max(1, Math.round(entity.poke.stats.hp * CURSE_DOT_PERCENT)), "Maldição");
+	if (entity.nightmareDot && entity.poke.status?.tipo === "sleep") ferir(Math.max(1, Math.round(entity.poke.stats.hp * NIGHTMARE_DOT_PERCENT)), "Pesadelo");
 	if (entity.regenPercent) curarNaLuta(entity, Math.max(1, Math.round(entity.poke.stats.hp * entity.regenPercent)));
 	if (campoAtivo("grassy_terrain") && !((entity.curaBloqueadaAte ?? 0) > 0) && entity.poke.hp > 0) curarNaLuta(entity, Math.max(1, Math.round(entity.poke.stats.hp / 16)));
 	if (entity.kind === "player" && entity.poke.status && bancoTem("healer") && nextFloat(rng) < .3) curarStatus(entity);
@@ -69784,7 +69856,7 @@ function tickStatus(rng, entity, dt, clima = null) {
 	if (item?.curaPorTurno) {
 		const { fracao, soTipo, danoNosOutros } = item.curaPorTurno;
 		const especie = SPECIES[entity.poke.speciesId];
-		if (!(!soTipo || especie.type === soTipo || especie.type2 === soTipo)) dano += Math.max(1, Math.round(entity.poke.stats.hp * (danoNosOutros ?? 0)));
+		if (!(!soTipo || especie.type === soTipo || especie.type2 === soTipo)) ferir(Math.max(1, Math.round(entity.poke.stats.hp * (danoNosOutros ?? 0))), "Item");
 		else if (!((entity.curaBloqueadaAte ?? 0) > 0)) curarNaLuta(entity, Math.max(1, Math.round(entity.poke.stats.hp * fracao)));
 	}
 	if (entity.yawnTurnos != null) {
@@ -69809,6 +69881,7 @@ function tickStatus(rng, entity, dt, clima = null) {
 	const entrou = item?.statusNoPortador && !entity.poke.status ? aplicarStatus(rng, entity, item.statusNoPortador, 100, void 0, clima)?.tipo : void 0;
 	return {
 		dano,
+		causas,
 		expirados,
 		drenoParaOrigem,
 		pereceu,
@@ -149551,8 +149624,9 @@ function spawnDamageNumber(world, target, result, abilityId, atraso = 0, lado) {
 		effectiveness: result.effectiveness !== "normal" ? result.effectiveness : void 0,
 		effectivenessLabel: result.effectivenessLabel,
 		isCrit: result.isCrit || void 0,
+		causas: result.causas,
 		owner: target,
-		laneSize: result.effectivenessLabel ? 2 : 1,
+		laneSize: result.effectivenessLabel || result.causas?.length ? 2 : 1,
 		abilityId,
 		lado
 	}));
@@ -150062,7 +150136,8 @@ function statusImpedeAcao(world, entity, silent) {
 			amount: r.autoDano,
 			effectiveness: "normal",
 			effectivenessLabel: null,
-			isCrit: false
+			isCrit: false,
+			causas: ["Confusão"]
 		});
 	}
 	if (!silent) anunciarStatus(world, entity, r.motivo);
@@ -150882,7 +150957,8 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 					amount: recoil,
 					effectiveness: "normal",
 					effectivenessLabel: null,
-					isCrit: false
+					isCrit: false,
+					causas: ["Spiky Shield"]
 				});
 				creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted);
 			}
@@ -151047,7 +151123,8 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 				amount: contraAtaque,
 				effectiveness: "normal",
 				effectivenessLabel: null,
-				isCrit: false
+				isCrit: false,
+				causas: ["Destiny Bond"]
 			});
 			creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted);
 		}
@@ -151084,7 +151161,8 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 				amount: recoil,
 				effectiveness: "normal",
 				effectivenessLabel: null,
-				isCrit: false
+				isCrit: false,
+				causas: ["Item"]
 			});
 			creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted);
 		}
@@ -151122,7 +151200,8 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 					amount: recoil,
 					effectiveness: "normal",
 					effectivenessLabel: null,
-					isCrit: false
+					isCrit: false,
+					causas: [nomeDaTrait(traitDoPoke(target.poke)) ?? "Recuo"]
 				});
 				creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted);
 				break;
@@ -151140,7 +151219,8 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 					amount: recoil,
 					effectiveness: "normal",
 					effectivenessLabel: null,
-					isCrit: false
+					isCrit: false,
+					causas: ["Aftermath"]
 				});
 				creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted);
 			}
@@ -151294,7 +151374,8 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 				amount: custo,
 				effectiveness: "normal",
 				effectivenessLabel: null,
-				isCrit: false
+				isCrit: false,
+				causas: ["Maldição"]
 			});
 			if (!isDead(target)) {
 				target.curseDot = true;
@@ -151354,7 +151435,8 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 					amount: quanto,
 					effectiveness: "normal",
 					effectivenessLabel: null,
-					isCrit: false
+					isCrit: false,
+					causas: ["Liquid Ooze"]
 				});
 				creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted);
 			} else if (!curaBloqueada(attacker)) {
@@ -151372,7 +151454,8 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 				amount: quanto,
 				effectiveness: "normal",
 				effectivenessLabel: null,
-				isCrit: false
+				isCrit: false,
+				causas: ["Recuo"]
 			});
 			creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted);
 		}
@@ -151398,7 +151481,8 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 				amount: custo,
 				effectiveness: "normal",
 				effectivenessLabel: null,
-				isCrit: false
+				isCrit: false,
+				causas: ["Item"]
 			});
 			creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted);
 		}
@@ -151410,7 +151494,8 @@ function resolveHit(world, hit, defeatedEnemyIds, onPlayerFainted, silent) {
 			amount: recuo,
 			effectiveness: "normal",
 			effectivenessLabel: null,
-			isCrit: false
+			isCrit: false,
+			causas: ["Recuo"]
 		});
 		creditarMorteSeNecessario(attacker, defeatedEnemyIds, onPlayerFainted);
 	}
@@ -151944,7 +152029,7 @@ function updateCombat(world, dt, opts = {}) {
 	tickRodadaDeDuelo(world, dt);
 	for (const entity of [player, ...enemies]) {
 		if (isDead(entity)) continue;
-		const { dano, expirados, drenoParaOrigem, pereceu, entrou } = tickStatus(world.rng, entity, dt, world.clima?.tipo ?? null);
+		const { dano, causas, expirados, drenoParaOrigem, pereceu, entrou } = tickStatus(world.rng, entity, dt, world.clima?.tipo ?? null);
 		if (!silent) {
 			for (const tipo of expirados) anunciarStatus(world, entity, tipo, "saiu");
 			if (entrou) anunciarStatus(world, entity, entrou);
@@ -151957,7 +152042,8 @@ function updateCombat(world, dt, opts = {}) {
 			amount: danoDoTurno,
 			effectiveness: "normal",
 			effectivenessLabel: null,
-			isCrit: false
+			isCrit: false,
+			causas: pereceu ? ["Perish Song"] : causas
 		});
 		if (drenoParaOrigem) {
 			const origem = findEntityById(player, enemies, drenoParaOrigem.sourceId);
@@ -151967,7 +152053,8 @@ function updateCombat(world, dt, opts = {}) {
 					amount: -curou,
 					effectiveness: "normal",
 					effectivenessLabel: null,
-					isCrit: false
+					isCrit: false,
+					causas: ["Semente"]
 				});
 			}
 		}
@@ -152006,7 +152093,8 @@ function updateCombat(world, dt, opts = {}) {
 				amount: -curou,
 				effectiveness: "normal",
 				effectivenessLabel: null,
-				isCrit: false
+				isCrit: false,
+				causas: ["Wish"]
 			});
 		}
 	}
