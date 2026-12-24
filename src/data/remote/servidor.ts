@@ -15,38 +15,18 @@
 // servico e literalmente o unico passo que falta.
 import { supabase } from '@/lib/supabase'
 import { demoAtiva } from '@/lib/modoDemo'
+import { BASE_DO_SERVIDOR, ROTA_DO_ESTADO, urlDoServidor } from './urlDoServidor'
+import { consumirEstadoAdiantado } from './estadoAdiantado'
 import { mensagemDeFalhaDeRede } from '@/lib/erroDeRede'
 import type { OfflineSimSummary } from '@/engine/systems/offlineSimSystem'
 import type { PokeInstance } from '@/data/pokes'
 import type { ClimaTipo, ProtetorDaAutoridade, SalaAtiva } from '@/engine/types'
 
-const BASE = (import.meta.env.VITE_SERVIDOR_URL || '').replace(/\/$/, '')
-
-// A Edge Function roda na regiao MAIS PERTO DO JOGADOR (sa-east-1 pra quem joga
-// do Brasil), mas o banco fica em us-east-1. Cada ida da funcao ao PostgREST
-// atravessava o continente: ~160-250 ms no gateway contra ~25 ms dentro do
-// banco, e o flush faz ~13 idas em serie — 3 s de mediana medidos em producao em
-// 12/10/2026. Fixar a funcao na regiao do banco troca essas 13 travessias por
-// uma so, a do jogador ate a funcao.
-//
-// Query string (`forceFunctionRegion`) e nao o header `x-region`: header novo
-// exigiria liberar no CORS da funcao (origens.ts) antes de o cliente mandar, e um
-// cliente publicado antes da funcao quebraria todo request no preflight.
-//
-// So pra funcao hospedada no Supabase: o servidor local de desenvolvimento
-// (localhost:8787) nao conhece o parametro.
-const REGIAO_DO_BANCO = import.meta.env.VITE_SERVIDOR_REGIAO || 'us-east-1'
-
-/** URL completa de uma rota do servico, ja fixada na regiao do banco. */
-export function urlDoServidor(caminho: string, base = BASE, regiao = REGIAO_DO_BANCO): string {
-  const url = `${base}${caminho}`
-  if (!regiao || !/\.supabase\.co\//.test(url)) return url
-  return `${url}${url.includes('?') ? '&' : '?'}forceFunctionRegion=${encodeURIComponent(regiao)}`
-}
+export { urlDoServidor }
 
 /** Se o jogo esta rodando sob autoridade do servidor. Na demo do visitante, nunca. */
 export function servidorAtivo(): boolean {
-  return BASE.length > 0 && !demoAtiva()
+  return BASE_DO_SERVIDOR.length > 0 && !demoAtiva()
 }
 
 export class ErroServidor extends Error {
@@ -633,7 +613,9 @@ export const servidor = {
   // `?parcial=1`: sem a mochila. O cliente a busca sozinho, direto no
   // PostgREST, quando abre uma tela que a usa (ver mochilaRemota.ts). Medido
   // numa conta de 456 POKEs: tirou 97,8% desta resposta.
-  estado: () => pedir<RespostaComEstado>('/estado?parcial=1', { retentavel: true }),
+  // `adiantado`: a mesma leitura, pedida no inicio da pagina (estadoAdiantado.ts).
+  estado: async (): Promise<RespostaComEstado> =>
+    await consumirEstadoAdiantado() ?? pedir<RespostaComEstado>(ROTA_DO_ESTADO, { retentavel: true }),
 
   // Abrir sessao fecha a anterior e gera semente nova. Repetir depois de um
   // erro de rede geraria uma segunda sessao — sem duplicar ouro (so a mais
@@ -658,6 +640,11 @@ export const servidor = {
   flush: (chefe = false) => pedir<RespostaFlush>('/sessao/flush', {
     method: 'POST', retentavel: true, timeoutMs: TIMEOUT_FLUSH_MS,
     body: chefe ? JSON.stringify({ parcial: true, chefe: true }) : CORPO_DO_FLUSH,
+  }),
+
+  /** Flush do boot: precisa do estado, da sala e do chefe mesmo em janela curta. */
+  continuarSessao: () => pedir<RespostaFlush>('/sessao/flush', {
+    method: 'POST', retentavel: true, timeoutMs: TIMEOUT_FLUSH_MS, body: CORPO_PARCIAL,
   }),
 
   fecharSessao: () => pedir<

@@ -6,6 +6,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import { adiantarJogo } from '@/features/game/baixarJogo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -80,7 +81,9 @@ export function AuthForm({
 
   return (
     <CenaDeEntrada>
-      <form onSubmit={handleSubmit} className="space-y-3">
+      <form
+        // O jogo baixa enquanto a pessoa digita, e nao depois do login.
+        onFocus={adiantarJogo} onSubmit={handleSubmit} className="space-y-3">
         <Link to="/" className="entrada-voltar">
           {t.inicio}
         </Link>

@@ -189,8 +189,19 @@ function especiesDoPool(mapId: string): string[] {
 }
 
 /**
- * Tudo que a hunt `mapId` vai desenhar logo de cara: o fundo, o time e TODA
- * especie do pool de encontros na paleta normal.
+ * O fundo com que a cena abre, ja decodificado. E o da SALA, e nao o do bioma:
+ * em 72% das entradas os dois sao diferentes. Separado de `preloadHunt` porque a
+ * sala so se sabe com a resposta do servidor, e o resto da arte nao espera ela.
+ */
+export function preloadFundoDaSala(mapId: string, sala: { chave: string } | null): Promise<void> {
+  const mapDef = getMap(mapId)
+  const arte = mapDef && backgroundParaSala(mapDef, sala)?.image
+  return arte ? comTimeout(primeImageDecodificada(arte), PRELOAD_TIMEOUT_MS) : Promise.resolve()
+}
+
+/**
+ * O que a hunt `mapId` vai desenhar logo de cara, fora o fundo
+ * (`preloadFundoDaSala`): o time e TODA especie do pool na paleta normal.
  *
  * A paleta SHINY do pool nao entra aqui: um shiny e raro, e baixar a versao
  * shiny de todo o pool dobrava os sprites que seguram o botao Entrar (311
@@ -204,8 +215,6 @@ export async function preloadHunt(
   mapId: string,
   jogador: EspeciePreload | null,
   time: TimeParaPreload = { especies: [], golpes: [] },
-  /** Sala em que a hunt abre: e a arte DELA que a cena desenha, nao a do bioma. */
-  sala: { chave: string } | null = null,
 ): Promise<void> {
   const mapDef = getMap(mapId)
   if (!mapDef) return
@@ -214,10 +223,6 @@ export async function preloadHunt(
   const especies: EspeciePreload[] = jogador ? [jogador] : []
   for (const speciesId of pool) especies.push({ speciesId, isShiny: false })
 
-  const arteDoFundo = backgroundParaSala(mapDef, sala)?.image
-  const fundo = arteDoFundo
-    ? [comTimeout(primeImageDecodificada(arteDoFundo), PRELOAD_TIMEOUT_MS)]
-    : []
   // Tiras de elemento SO dos tipos que alguem nesta hunt pode usar: o learnset
   // inteiro do time e do pool (e nao so os 4 golpes de agora — subir de nivel
   // troca golpe no meio da hunt), mais maquinas e escolhas gravadas do time.
@@ -265,7 +270,7 @@ export async function preloadHunt(
     // isso e vai pro aquecimento de segundo plano, abaixo.
     ...todasAsTirasDeCaptura(),
   ].map(primeImage)
-  await Promise.all([preloadEspecies(especies), ...fundo, ...efeitos])
+  await Promise.all([preloadEspecies(especies), ...efeitos])
 }
 
 // --- aquecimento de segundo plano (PH-400) ------------------------------------

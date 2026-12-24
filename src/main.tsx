@@ -17,6 +17,8 @@ import App from './App.tsx'
 import { ThemeProvider } from '@/components/game/ThemeProvider'
 import { iniciarTraducao } from '@/features/traducao/traducaoNaTela'
 import { verificarResetGlobal } from '@/lib/resetGlobal'
+import { adiantarJogo } from '@/features/game/baixarJogo'
+import { adiantarEstado } from '@/data/remote/estadoAdiantado'
 
 /**
  * DUAS condicoes, e cada uma responde por uma coisa diferente (PH-127):
@@ -42,6 +44,7 @@ registrarErrosGlobais()
 iniciarCapturaDeErroDeToast()
 iniciarTraducao()
 void verificarResetGlobal()
+void adiantarEstado().then((temSessao) => { if (temSessao) adiantarJogo() }).catch(() => {})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
