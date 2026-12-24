@@ -1,0 +1,87 @@
+---
+import Legal from '../../components/Legal.astro'
+import { CONTACT_EMAIL, GAME_URL } from '../../config.mjs'
+---
+
+<Legal
+  lang="en"
+  page="privacy"
+  title="Privacy policy — Poke Inspiration"
+  description="What data Poke Inspiration collects on the website and in the game, what it is for, who it is shared with, and how to request access or deletion."
+  heading="Privacy policy"
+  intro="What we collect, why, and how you control your data. In plain language."
+  updated="2026-12-24"
+>
+  <section>
+    <h2>Who we are</h2>
+    <p>Poke Inspiration is a free fan game, made up of this website and the game at <a href={GAME_URL}>{GAME_URL.replace('https://', '')}</a>. For anything about your data, write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
+  </section>
+
+  <section>
+    <h2>On the website (this page, Wiki, Tips)</h2>
+    <ul>
+      <li><b>No sign-up.</b> The website does not ask for your name, email or password.</li>
+      <li><b>Visit statistics (Cloudflare Web Analytics):</b> counts visits, pages viewed, country and device type. It does not use cookies and does not identify you.</li>
+      <li><b>Microsoft Clarity, only if you accept:</b> records clicks, scrolling and movements on the page, so we can learn what is confusing. Text you type is masked. It uses its own cookies and is only loaded after you choose “Accept” in the notice. You can change your mind at any time through the <b>Cookies</b> link in the footer. See also the <a href="https://privacy.microsoft.com/en-us/privacystatement" rel="noopener">Microsoft privacy statement</a>.</li>
+      <li><b>Your choice in the notice</b> is kept in your own browser (local storage), not on our server.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>In the demo (playing without an account)</h2>
+    <ul>
+      <li><b>No sign-up.</b> You play without giving a name, email or password. The game runs in your browser.</li>
+      <li><b>Demo progress:</b> it is kept in your own browser (local storage), so you can continue if you reload the page. After 24 hours it is no longer valid, and it is deleted the next time you open the demo.</li>
+      <li><b>If you create an account:</b> we send the server what goes into your saved game: starter Pokémon, level, catches, wins, appearance and trainer level. If that does not finish, the data waits in your browser and is valid for up to 7 days.</li>
+      <li><b>Anonymous step counter:</b> we add up how many times each step of the demo was reached per day, to learn where it is confusing. We store only the day, the step name and the total, with nothing that identifies you. Your browser notes which steps were already counted, so they are not counted twice.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>In the game</h2>
+    <ul>
+      <li><b>Account:</b> email and password to log in. The password is stored encrypted by the login service; we do not see it.</li>
+      <li><b>Profile and progress:</b> trainer name, Pokémon, items, achievements and the rest of your saved game.</li>
+      <li><b>Social:</b> messages sent in chat and your friends list, so they reach the people you wrote to.</li>
+      <li><b>Preferences</b> such as volume and display stay in your browser.</li>
+      <li>The game has no ads, and it does not sell your data or pass it on for advertising.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What we use it for</h2>
+    <p>To keep your account and progress, make chat and friends work, protect the game against abuse, and understand how to improve the website and the game. The legal basis is the performance of the service you asked for when opening the demo or creating the account and, for Clarity, your consent (Brazil's General Data Protection Law, LGPD, Law 13.709/2018).</p>
+  </section>
+
+  <section>
+    <h2>Who holds the data</h2>
+    <ul>
+      <li><b>Supabase:</b> the game's database and login.</li>
+      <li><b>Cloudflare:</b> hosting for the website and the game, and visit statistics.</li>
+      <li><b>Microsoft:</b> Clarity, only with your consent.</li>
+    </ul>
+    <p>These services may store data outside Brazil, with the protections in their own contracts. We do not share data with anyone else, except where the law requires it.</p>
+  </section>
+
+  <section>
+    <h2>For how long</h2>
+    <p>Account data is kept for as long as the account exists. When you request deletion, we delete the account and its progress; backup copies are replaced over time.</p>
+  </section>
+
+  <section>
+    <h2>Your rights</h2>
+    <p>You can ask to see, correct, take with you or delete your data, and withdraw your consent for Clarity. Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> from the email address registered in the game, so we can confirm the account is yours.</p>
+  </section>
+
+  <section>
+    <h2>Children</h2>
+    <p>Anyone under 18 should play with the knowledge of a parent or guardian. If you are a parent or guardian and want to delete a child's account, write to the email address above.</p>
+  </section>
+
+  <section>
+    <h2>Changes</h2>
+    <p>When this policy changes, the date at the top of the page changes with it. Important changes also appear in <a href="/novidades/">Updates (in Portuguese)</a>.</p>
+  </section>
+
+  <p>This is a translation. If it differs from the Portuguese version, the Portuguese version applies.</p>
+</Legal>

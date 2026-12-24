@@ -10,8 +10,8 @@ export const ROUTES = {
   // Fora do menu do topo: só no rodapé (ver LEGAL).
   idle: { pt: '/jogo-idle-pokemon-navegador/', en: '/en/pokemon-idle-browser-game/', es: '/es/juego-idle-pokemon-navegador/' },
   contact: { pt: '/contato/', en: null, es: null },
-  privacy: { pt: '/privacidade/', en: null, es: null },
-  terms: { pt: '/termos/', en: null, es: null },
+  privacy: { pt: '/privacidade/', en: '/en/privacy/', es: '/es/privacidad/' },
+  terms: { pt: '/termos/', en: '/en/terms/', es: '/es/terminos/' },
 }
 
 // Páginas que aparecem só no rodapé, nesta ordem.
@@ -38,7 +38,7 @@ export const UI = {
   },
   en: {
     lang: 'en',
-    nav: { home: 'Home', howto: 'How to play', faq: 'FAQ', wiki: 'Wiki', updates: 'Updates (PT)', blog: 'Tips', idle: 'Pokémon idle game', contact: 'Contact (PT)', privacy: 'Privacy (PT)', terms: 'Terms (PT)' },
+    nav: { home: 'Home', howto: 'How to play', faq: 'FAQ', wiki: 'Wiki', updates: 'Updates (PT)', blog: 'Tips', idle: 'Pokémon idle game', contact: 'Contact (PT)', privacy: 'Privacy', terms: 'Terms of use' },
     skip: 'Skip to content',
     play: 'Play now',
     playNow: 'Play now, no sign-up',
@@ -53,7 +53,7 @@ export const UI = {
   },
   es: {
     lang: 'es',
-    nav: { home: 'Inicio', howto: 'Cómo jugar', faq: 'Preguntas', wiki: 'Wiki', updates: 'Novedades (PT)', blog: 'Consejos', idle: 'Juego idle de Pokémon', contact: 'Contacto (PT)', privacy: 'Privacidad (PT)', terms: 'Términos (PT)' },
+    nav: { home: 'Inicio', howto: 'Cómo jugar', faq: 'Preguntas', wiki: 'Wiki', updates: 'Novedades (PT)', blog: 'Consejos', idle: 'Juego idle de Pokémon', contact: 'Contacto (PT)', privacy: 'Privacidad', terms: 'Términos de uso' },
     skip: 'Saltar al contenido',
     play: 'Jugar ahora',
     playNow: 'Jugar ahora, sin registro',
