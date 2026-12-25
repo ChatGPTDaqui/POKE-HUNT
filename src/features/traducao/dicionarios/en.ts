@@ -5281,6 +5281,14 @@ const EN: Dicionario = {
   "Ligas de ginásio: # insígnias valem um ovo Raro, e as # da Regional e da Campeã dão um contrato e um desafio a mais por dia. Há molduras novas para a Elite, a Lendária, o Pesadelo e o Domínio.": "Gym leagues: # badges are worth a Rare egg, and all # from the Regional and Champion leagues give an extra contract and an extra challenge a day. There are new frames for Elite, Legendary, Nightmare and Mastery.",
   "A Jornada não termina mais: metas de longo prazo mostram sempre o que está mais perto de você alcançar.": "The Journey no longer ends: long-term goals always show what's closest for you to reach.",
   "Doze espécies, como Breloom, Makuhita e Wailmer, pediam EXP demais acima do nível #. A curva delas foi corrigida, e ninguém perdeu nível.": "Twelve species, such as Breloom, Makuhita and Wailmer, needed too much EXP above level #. Their curve was fixed, and no one lost levels.",
+  "Diário (#)": "Journal (#)",
+  "Objetivos (#)": "Goals (#)",
+  "Coletar # de uma vez": "Collect # at once",
+  "# / # completos": "# / # complete",
+  "Selo: {0}": "Seal: {0}",
+  "pontos": "points",
+  "# de # · # secretas por descobrir": "# of # · # secrets to discover",
+  "# de # · # secreta por descobrir": "# of # · # secret to discover",
 }
 
 export default EN

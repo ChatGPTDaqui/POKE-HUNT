@@ -100,7 +100,7 @@ export function BestiarioMenu() {
           {pctCompleto}%
         </div>
         <div>
-          <div className="font-medium">{resumo.completos} / {resumo.total} completos</div>
+          <div className="font-medium">{`${resumo.completos} / ${resumo.total} completos`}</div>
           <div className="text-[.78em] text-menu-muted">
             {resumo.emProgresso} em progresso · {fmt.format(resumo.abates)} abates no total
           </div>

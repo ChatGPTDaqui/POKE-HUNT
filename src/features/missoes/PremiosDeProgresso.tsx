@@ -25,24 +25,30 @@ export function useAtualizarPremios(): void {
   useEffect(() => { if (servidorAtivo()) void usePremiosStore.getState().carregar() }, [])
 }
 
+/** Coleta um premio e avisa; `false` quando o servidor recusa. */
+async function coletarUm(p: PremioDeProgresso, escolha: string | null): Promise<boolean> {
+  const toast = useToastStore.getState().pushToast
+  try {
+    const r = await executarAcaoRpc({ tipo: 'coletarPremioDeProgresso', chave: p.chave, escolha })
+    usePremiosStore.getState().marcar(p.chave)
+    toast(r.mensagem ?? 'Prêmio coletado!', 'success', 'world')
+    return true
+  } catch (e) {
+    toast(e instanceof Error ? e.message : String(e), 'error', 'world')
+    void usePremiosStore.getState().carregar()
+    return false
+  }
+}
+
 function Cartao({ p }: { p: PremioDeProgresso }) {
   const [escolha, setEscolha] = useState('')
   const [ocupado, setOcupado] = useState(false)
   async function coletar() {
     setOcupado(true)
-    const toast = useToastStore.getState().pushToast
-    try {
-      // A RPC le o save GRAVADO: liquida a cacada antes.
-      await liquidar().catch(() => {})
-      const r = await executarAcaoRpc({ tipo: 'coletarPremioDeProgresso', chave: p.chave, escolha: escolha || null })
-      usePremiosStore.getState().marcar(p.chave)
-      toast(r.mensagem ?? 'Prêmio coletado!', 'success', 'world')
-    } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error', 'world')
-      void usePremiosStore.getState().carregar()
-    } finally {
-      setOcupado(false)
-    }
+    // A RPC le o save GRAVADO: liquida a cacada antes.
+    await liquidar().catch(() => {})
+    await coletarUm(p, escolha || null)
+    setOcupado(false)
   }
   return (
     <li className="flex flex-wrap items-center gap-[.5em] rounded-[.5em] border border-ok/60 bg-menu-card p-[.5em] text-[.8em]">
@@ -67,10 +73,25 @@ function Cartao({ p }: { p: PremioDeProgresso }) {
 
 export function PremiosDeProgresso() {
   const premios = usePremiosAColetar()
+  const [ocupado, setOcupado] = useState(false)
   if (premios.length === 0) return null
+  const semEscolha = premios.filter((p) => !p.escolha)
+  // Um por vez, de proposito: cada premio e uma transacao no servidor. Para na
+  // primeira recusa em vez de repetir o mesmo erro na tela.
+  async function coletarTodos() {
+    setOcupado(true)
+    await liquidar().catch(() => {})
+    for (const p of semEscolha) if (!(await coletarUm(p, null))) break
+    setOcupado(false)
+  }
   return (
     <section aria-label="Prêmios de progresso" className="flex flex-col gap-[.4em]">
-      <h3 className="mt-[.3em] text-[.9em] font-medium text-menu-ink">{`Prêmios de progresso (${premios.length})`}</h3>
+      <div className="mt-[.3em] flex flex-wrap items-center justify-between gap-[.5em]">
+        <h3 className="text-[.9em] font-medium text-menu-ink">{`Prêmios de progresso (${premios.length})`}</h3>
+        {semEscolha.length > 1 && (
+          <GameButton disabled={ocupado} carregando={ocupado} onClick={coletarTodos}>{`Coletar ${semEscolha.length} de uma vez`}</GameButton>
+        )}
+      </div>
       <ul className="flex flex-col gap-[.4em]">
         {premios.slice(0, POR_VEZ).map((p) => <Cartao key={p.chave} p={p} />)}
       </ul>
