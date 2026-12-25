@@ -43,9 +43,9 @@ function pintar(f: Coreografia, e: EntradaDeCoreografia, ms: number, duracao: nu
 }
 
 describe('golpes magnificos', () => {
-  it('sao os 35 da lista, cada um com ficha na vitrine', () => {
+  it('sao os 39 das duas levas, cada um com ficha na vitrine', () => {
     expect(TODOS.map((t) => t.id).sort()).toEqual(Object.keys(FICHAS).sort())
-    expect(TODOS).toHaveLength(35)
+    expect(TODOS).toHaveLength(39)
   })
 
   it.each(TODOS)('$id: resolve para ele, bate na mesma hora de antes e cabe na vida do efeito', ({ id, e, raio }) => {
