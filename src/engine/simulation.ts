@@ -60,7 +60,8 @@ import { impulsoDoNovato } from '@/data/impulsoDoNovato'
 import { decairCampo, limparEfeitosTemporarios } from './systems/efeitosTemporarios'
 /** Arremesso sem resultado: quadros do comeco da tira (voo + balanco), antes de abrir. */
 import { efeitoDoItem } from './systems/itemSegurado'
-import { comForcaDeChefe } from './systems/forcaDoChefe'
+import { comForca, forcaDoInimigo } from './systems/forcaDoChefe'
+import { profundoDoMapa, RARIDADE_DO_PROFUNDO, regraCumprida } from '@/data/pesadeloProfundo'
 import { grantExp, expRewardForEnemy, grantTrainerExp } from './systems/progressionSystem'
 import { awardKillLoot } from './systems/economySystem'
 import { recordKill } from './systems/farmRates'
@@ -80,6 +81,8 @@ import { toastStore } from '@/stores/toastStoreVanilla'
 import { celebracaoStore } from '@/stores/celebracaoStoreVanilla'
 import { splashDeSalaStore } from '@/stores/splashDeSalaVanilla'
 import { anuncioDoChefeStore } from '@/stores/anuncioDoChefeVanilla'
+import { ehLendaria, familiaDaEspecie } from '@/data/familias'
+import { contaParaODominio } from '@/data/premiosDeProgresso'
 import { contarFeito, contarParaOsTipos, HP_CRITICO, temVantagemDeTipo, tiposDaEspecie } from './feitos'
 import type {
   ClimaTipo, EnemyEntity, EnemyHazards, Point, PlayerEntity, SalaAtiva, WorldState, ProtetorPendente,
@@ -506,10 +509,10 @@ function criarEntidadeDoProtetor(
   const point = entrada ?? randomSpawnPoint(rng, mapDef, player ?? null, [])
 
   if (protetorSalvo) {
-    const poke = comForcaDeChefe(createPokeInstance(rng, protetorSalvo.speciesId, protetorSalvo.level, {
+    const poke = comForca(createPokeInstance(rng, protetorSalvo.speciesId, protetorSalvo.level, {
       ivs: protetorSalvo.ivs, rarity: protetorSalvo.rarity, nature: protetorSalvo.nature,
       isShiny: protetorSalvo.isShiny, trait: protetorSalvo.trait, uid: protetorSalvo.uid,
-    }))
+    }), forcaDoInimigo(mapDef.id, true))
     poke.hp = protetorSalvo.hpAtual
     // PROTETOR RETOMADO NASCE EM ALCANCE DE COMBATE (PH-423), e nao no cone de
     // 250-550px em que um protetor NOVO aparece.
@@ -592,7 +595,10 @@ function criarEntidadeDoProtetor(
     const level = tipo === 'lord' ? mapDef.levelRange[1] : (ctx.janela?.[1] ?? encounter.maxLevel)
     const ivs = rollIvsDoProtetor(rngDoChefe)
     const multiplicadorDeShiny = ctx.multiplicadorDeShiny?.(encounter.speciesId)
-    const poke = comForcaDeChefe(createPokeInstance(rngDoChefe, encounter.speciesId, level, { ivs, uid: uidDoChefe(semente, encounterId), ...(multiplicadorDeShiny ? { multiplicadorDeShiny } : {}) }))
+    const poke = comForca(createPokeInstance(rngDoChefe, encounter.speciesId, level, {
+      ivs, uid: uidDoChefe(semente, encounterId), ...(multiplicadorDeShiny ? { multiplicadorDeShiny } : {}),
+      ...(profundoDoMapa(mapDef.id) ? { multiplicadorDeRaridade: RARIDADE_DO_PROFUNDO } : {}),
+    }), forcaDoInimigo(mapDef.id, true))
     escolhido = { encounterId, level, ivs, poke }
     if (!atacante) break
     const candidato = createEnemyEntity({ ...counters }, { poke, x: point.x, y: point.y, encounterId })
@@ -832,7 +838,7 @@ function anunciarChefe(world: WorldState): void {
  * Chamado de dentro de `handleEnemyDefeated`, entao roda IGUAL nos dois lados
  * que rodam esse motor — resim do servidor e predicao do cliente.
  */
-function avancarBiomaProgressSeForOProximo(world: WorldState, gameState: GameStateStore): void {
+function avancarBiomaProgressSeForOProximo(world: WorldState, gameState: GameStateStore, silent: boolean): void {
   const bioma = SUB_BIOMA_POR_CHAVE[world.sala?.chave ?? '']?.bioma.chave
   if (!bioma) return
   // O estagio sai do mapId, e nao do `continent`: o `continent` e o grupo de
@@ -842,6 +848,13 @@ function avancarBiomaProgressSeForOProximo(world: WorldState, gameState: GameSta
   // (na trilha PROPRIA dele, `pesadelo: true`), e nao so o Mundo.
   const doMapa = parseEstagioIdOuEspelho(world.mapDef?.id ?? '')
   if (!doMapa || doMapa.bioma !== bioma) return
+  // Pesadelo Profundo: o Lord so vale o grau se a equipe cumpre a regra dele. A
+  // caca segue normal; quem nao cumpre so nao avanca.
+  const profundo = profundoDoMapa(world.mapDef!.id)
+  if (profundo && !regraCumprida(profundo, gameState.team, gameState.activeIndex)) {
+    if (!silent) toastStore.getState().pushToast('O Lord caiu, mas a equipe não cumpre a regra do grau: ele não conta como vencido.', 'error', 'world')
+    return
+  }
   gameState.setBiomaProgress(bioma, doMapa.estagio, doMapa.pesadelo)
 }
 
@@ -908,8 +921,11 @@ function spawnEnemyAt(
     ? weightedPick(rng, encounter.levelWeights, (entry) => entry.weight).level
     : randInt(rng, Math.min(lo, hi), Math.max(lo, hi))
   const multiplicadorDeShiny = ctx.multiplicadorDeShiny?.(encounter.speciesId)
-  const sorteado = createPokeInstance(rng, encounter.speciesId, level, multiplicadorDeShiny ? { multiplicadorDeShiny } : {})
-  const poke = encounter.chefe ? comForcaDeChefe(sorteado) : sorteado
+  const sorteado = createPokeInstance(rng, encounter.speciesId, level, {
+    ...(multiplicadorDeShiny ? { multiplicadorDeShiny } : {}),
+    ...(profundoDoMapa(mapDef.id) ? { multiplicadorDeRaridade: RARIDADE_DO_PROFUNDO } : {}),
+  })
+  const poke = comForca(sorteado, forcaDoInimigo(mapDef.id, Boolean(encounter.chefe)))
   return createEnemyEntity(counters, { poke, x: point.x, y: point.y, encounterId })
 }
 
@@ -1410,7 +1426,7 @@ export function handleEnemyDefeated(
   }
 
   const efeitoNaMao = efeitoDoItem(player)
-  const expBase = expRewardForEnemy(enemy.poke, poke.level) * (opts.offline ? 1 : impulsoDoNovato(gameState.trainer.level))
+  const expBase = Math.round(expRewardForEnemy(enemy.poke, poke.level) * (opts.offline ? 1 : impulsoDoNovato(gameState.trainer.level)) * (profundoDoMapa(world.mapDef!.id)?.exp ?? 1))
   const expDoTreinador = gameState.trainer.level >= (world.tetoDeNivel?.treinador ?? Infinity) ? 0 : expBase
   // Lucky Egg: so a EXP do POKE; a do treinador segue a tabela.
   const expGain = poke.level >= (world.tetoDeNivel?.poke ?? Infinity) ? 0 : Math.round(expBase * (efeitoNaMao?.expDoPoke ?? 1))
@@ -1436,7 +1452,7 @@ export function handleEnemyDefeated(
   if (traitDoAtivo === 'natural_cure' && player.poke.status) curarStatus(player)
   const loot = awardKillLoot(world.rng, gameState, enemy, world.mapDef!, lootAtivo(world.sala, world.mapDef!.itemDrops), pedraTematicaDaSala(world.sala), Boolean(world.salaSobAutoridade),
     // Item seguravel so cai jogando: o bau offline nao sorteia.
-    { sala: opts.offline ? null : world.sala?.chave, ouro: efeitoNaMao?.ouro, evento: !opts.offline, trait: traitDoPoke(player.poke) })
+    { sala: opts.offline ? null : world.sala?.chave, ouro: efeitoNaMao?.ouro, profundo: profundoDoMapa(world.mapDef!.id) != null, evento: !opts.offline, trait: traitDoPoke(player.poke) })
   // Champion Lance (data/nightmareMaps.ts) proibe captura explicitamente —
   // seu `noCatch` e o unico lugar que isso e setado.
   //
@@ -1664,6 +1680,11 @@ export function handleEnemyDefeated(
   if (enemy.isProtetor) contarParaOsTipos(world, 'protetor_tipo', poke.speciesId)
   if (temVantagemDeTipo(enemy.poke.speciesId, poke.speciesId)) contarParaOsTipos(world, 'vantagem_tipo', poke.speciesId)
   if (poke.hp > 0 && poke.hp < poke.stats.hp * HP_CRITICO) contarParaOsTipos(world, 'critico_tipo', poke.speciesId)
+  // Dominio de Especie: vitorias da FAMILIA em campo contra quem tem ao menos
+  // metade do nivel dela (senao um Lv 250 dominaria tudo no estagio 1).
+  if (!ehLendaria(poke.speciesId) && contaParaODominio(poke.level, enemy.poke.level)) {
+    contarFeito(world, `dominio:${familiaDaEspecie(poke.speciesId)}`)
+  }
   // Totais sem tipo (conquistas, dez/2026): o `*_tipo` conta os DOIS tipos de
   // um POKE duplo, e "derrote 100 Guardioes" nao pode andar de dois em dois.
   if (enemy.isProtetor) contarFeito(world, 'protetor_total')
@@ -1679,11 +1700,13 @@ export function handleEnemyDefeated(
     // escrito.
     const ultimaDoEstagio = quantidadeDeSalas(world.mapDef?.id ?? '') - 1
     if (world.sala?.indice === ultimaDoEstagio) {
-      avancarBiomaProgressSeForOProximo(world, gameState)
+      avancarBiomaProgressSeForOProximo(world, gameState, silent)
       // Estagio limpo com a equipe TODA de um tipo (feito de Dominio).
       const equipe = gameState.team.map((p) => tiposDaEspecie(p.speciesId))
       const comuns = equipe.length ? equipe.reduce((acc, tipos) => acc.filter((t) => tipos.includes(t))) : []
       for (const t of comuns) contarFeito(world, `estagio_equipe:${t}`)
+      // Contrato de uso: estagio limpo com 6 especies diferentes.
+      if (new Set(gameState.team.map((p) => p.speciesId)).size >= 6) contarFeito(world, 'estagio_variado')
     }
     resolverProtetorDaSala(world, world.mapDef!.id, { manualAdvance: opts.manualAdvance ?? false })
   }

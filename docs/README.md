@@ -20,6 +20,7 @@ Comportamento: confira código/símbolo. Intenção: decisão vigente. Processo:
 | Quais checks/testes executar | [Verificação](operacao/verificacao.md) |
 | Instalação, ambientes e contas de teste | [Ambiente](operacao/ambiente-local.md) |
 | Programa externo de arte, animação ou vídeo | [Ferramentas de arte](operacao/ferramentas-de-arte.md) |
+| Animação de golpe no padrão magnífico | [Golpes magníficos](operacao/golpes-magnificos.md) |
 | Motivo de uma decisão | [Decisões](decisoes/README.md) |
 | Auditoria, plano ou estado antigo | [Arquivo](arquivo/README.md) |
 

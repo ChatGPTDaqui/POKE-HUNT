@@ -166,8 +166,13 @@ const GROWTH_FORMULA_BY_CURVE: Record<GrowthCurve, string> = {
 // aqui o nivel nao tem teto. Passar do pico fazia o `while` do `grantExp` subir
 // de nivel pra sempre (15/12/2026: o bau da Altaria derrubava a Edge). Segue
 // como 0,6*n^3, que emenda nos mesmos 600.000 do nivel 100.
+//
+// FLUCTUATING acima do 100 (25/12/2026): o ultimo ramo, n^3*(n/2+32)/50, cresce
+// na QUARTA potencia. Breloom e as outras onze pediam 1,6x a EXP das irmas no
+// Lv 200 e quase 2x no 250. Segue em cubo com o valor do proprio nivel 100.
 export function totalExpForLevel(level: number, growthCurve: GrowthCurve): number {
   if (growthCurve === 'ERRATIC' && level > 100) return Math.round(0.6 * level ** 3)
+  if (growthCurve === 'FLUCTUATING' && level > 100) return Math.round(1.64 * level ** 3)
   const formulaKey = GROWTH_FORMULA_BY_CURVE[growthCurve] || GROWTH_FORMULA_BY_CURVE.MEDIUM_SLOW
   return Math.max(0, Math.round(formulaEngine.eval(formulaKey, { n: level })))
 }
@@ -193,6 +198,22 @@ const POKE_EXP_REQUIREMENT_MULTIPLIER = formulaEngine.evalOrDefault('POKE_EXP_RE
 
 export function pokeExpForLevel(level: number, growthCurve: GrowthCurve): number {
   return Math.round(totalExpForLevel(level, growthCurve) * POKE_EXP_REQUIREMENT_MULTIPLIER)
+}
+
+/**
+ * EXP salva na curva FLUCTUATING antiga, convertida para a nova.
+ *
+ * O nivel so sobe em `grantExp`, que para antes do proximo requisito: EXP
+ * guardada que ja passa dele so existe em quem foi salvo com a curva antiga.
+ * Convertida aqui o POKE mantem o nivel e a fracao da barra; sem isto o primeiro
+ * abate daria varios niveis de uma vez (Lv 200 viraria 234).
+ */
+export function expNaCurvaAtual(level: number, exp: number, growthCurve: GrowthCurve): number {
+  if (growthCurve !== 'FLUCTUATING' || level <= 100 || exp < pokeExpForLevel(level + 1, growthCurve)) return exp
+  const antiga = (n: number) => Math.round(Math.round((n ** 3 * (Math.floor(n / 2) + 32)) / 50) * POKE_EXP_REQUIREMENT_MULTIPLIER)
+  const base = pokeExpForLevel(level, growthCurve)
+  const fracao = Math.min(1, Math.max(0, (exp - antiga(level)) / (antiga(level + 1) - antiga(level))))
+  return base + Math.floor(fracao * (pokeExpForLevel(level + 1, growthCurve) - 1 - base))
 }
 
 function hashString(s: string): number {
@@ -458,17 +479,19 @@ export interface CreatePokeInstanceOptions {
    * `biomas.ts#MULTIPLICADOR_DE_SHINY_MAXIMO`.
    */
   multiplicadorDeShiny?: number
+  /** Multiplica a chance de tudo acima de Comum (Pesadelo Profundo). */
+  multiplicadorDeRaridade?: number
 }
 
 // `rng` e o primeiro parametro (e obrigatorio) de proposito: os tres sorteios
 // aqui — IV, raridade e shiny — sao exatamente os que o servidor precisa poder
 // reconferir na Fase D. Um default pra `Math.random()` deixaria um caminho
 // silencioso de volta pro nao-verificavel.
-export function createPokeInstance(rng: Rng, speciesId: string, level = 1, { ivs: fixedIvs, rarity: fixedRarity, nature: fixedNature, isShiny: fixedIsShiny, trait: fixedTrait, uid: fixedUid, multiplicadorDeShiny = 1 }: CreatePokeInstanceOptions = {}): PokeInstance {
+export function createPokeInstance(rng: Rng, speciesId: string, level = 1, { ivs: fixedIvs, rarity: fixedRarity, nature: fixedNature, isShiny: fixedIsShiny, trait: fixedTrait, uid: fixedUid, multiplicadorDeShiny = 1, multiplicadorDeRaridade = 1 }: CreatePokeInstanceOptions = {}): PokeInstance {
   const species = SPECIES[speciesId]
   if (!species) throw new Error(`Espécie desconhecida: ${speciesId}`)
   const ivs = fixedIvs || rollIvs(rng, speciesId)
-  const rarity = fixedRarity || rollRarity(rng)
+  const rarity = fixedRarity || rollRarity(rng, multiplicadorDeRaridade)
   const shinyChance = Math.min(1, SHINY_CHANCE_BASE * multiplicadorDeShiny)
   const isShiny = fixedIsShiny ?? rollChance(rng, shinyChance)
   // Os TRES tracos individuais dos jogos, sorteados aqui e so aqui:

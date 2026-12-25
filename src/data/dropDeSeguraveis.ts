@@ -61,12 +61,12 @@ export const SEGURAVEIS_POR_SALA: Record<string, DropDeSeguravel[]> = (() => {
  * Sorteia o seguravel de um abate. Sequencia PROPRIA, derivada do estado do RNG
  * do mundo (como `sortearTm`): nao desloca captura, IV, shiny nem combate.
  */
-export function sortearSeguravel(sala: string | null | undefined, protetor: boolean, estadoRng: number): string | null {
+export function sortearSeguravel(sala: string | null | undefined, protetor: boolean, estadoRng: number, multiplicador = 1): string | null {
   const drops = sala ? SEGURAVEIS_POR_SALA[sala] : undefined
   if (!drops) return null
   let resto = nextFloat(createRng(estadoRng ^ 0x5e6a7a11))
   for (const { itemId, chance } of drops) {
-    resto -= chance * (protetor ? MULTIPLICADOR_DO_PROTETOR : 1)
+    resto -= chance * multiplicador * (protetor ? MULTIPLICADOR_DO_PROTETOR : 1)
     if (resto < 0) return itemId
   }
   return null

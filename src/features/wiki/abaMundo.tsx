@@ -35,8 +35,9 @@ import {
   BIOMAS, ABATES_POR_SALA, ABATES_COMUNS_POR_SALA, ESTAGIOS_PARA_O_LANCE,
   CHANCE_DE_SALA_ESPECIAL, CHANCE_DA_PEDRA_TEMATICA,
 } from '@/data/biomas'
+import { EXP_DO_PROFUNDO, FORCA_DO_PROFUNDO, RARIDADE_DO_PROFUNDO, SEGURAVEL_DO_PROFUNDO } from '@/data/pesadeloProfundo'
 import {
-  ESTAGIOS_POR_BIOMA, NIVEIS_POR_ESTAGIO, TETO_DO_MODO_NORMAL,
+  GRAUS_DO_PROFUNDO, NIVEIS_DO_PROFUNDO, SALAS_DO_PROFUNDO, ESTAGIOS_POR_BIOMA, NIVEIS_POR_ESTAGIO, TETO_DO_MODO_NORMAL,
   SALAS_POR_ESTAGIO, SALAS_POR_BIOMA, niveisDoEstagio,
 } from '@/data/estagios'
 import { BOSS_LEVEL, LEVEL_OFFSET } from '@/data/nightmareMaps'
@@ -300,6 +301,17 @@ export function MundoTab() {
         lendários</b> não aparecem em nenhuma caçada normal. Cada um é um confronto único de{' '}
         <b>Lv {BOSS_LEVEL}</b>, sem respawn e sem captura. Morrer numa hunt BOSS é definitivo — você volta pro Hospital — e{' '}
         <b>as automações de poção e revive não agem lá</b>, qualquer que seja sua configuração.
+      </WikiCard>
+
+      <WikiCard title="Pesadelo Profundo">
+        {`Vencer o Lord do estágio ${ESTAGIOS_POR_BIOMA} de um bioma no Pesadelo abre ${GRAUS_DO_PROFUNDO} graus mais fundos nele, nos níveis ${NIVEIS_DO_PROFUNDO.join(', ')}. Cada um tem ${SALAS_DO_PROFUNDO} salas.`}
+        <ul className="mt-[.4em] flex flex-col gap-[.3em] pl-[1.1em]" style={{ listStyleType: 'disc' }}>
+          <li>{`Os inimigos têm de ${Math.round((FORCA_DO_PROFUNDO[0] - 1) * 100)}% a ${Math.round((FORCA_DO_PROFUNDO[GRAUS_DO_PROFUNDO - 1] - 1) * 100)}% a mais de atributos, e dão de ${fmt.format(EXP_DO_PROFUNDO[0])} a ${fmt.format(EXP_DO_PROFUNDO[GRAUS_DO_PROFUNDO - 1])} vezes a EXP.`}</li>
+          <li>{`Raridades altas aparecem ${RARIDADE_DO_PROFUNDO} vezes mais, e itens seguráveis caem ${SEGURAVEL_DO_PROFUNDO} vezes mais.`}</li>
+          <li>Cada grau tem uma regra de equipe. O Lord só conta como vencido se você cumprir a regra quando ele cair.</li>
+          <li>O primeiro Lord de cada grau vale um ovo Ultra, na aba Objetivos.</li>
+          <li>O baú offline não rende no Profundo, e o jogo nunca entra nele sozinho.</li>
+        </ul>
       </WikiCard>
 
     </div>

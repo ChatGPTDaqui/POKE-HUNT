@@ -73,6 +73,8 @@ export type Metrica =
   | 'trocas' | 'vendas_mercado' | 'especialidades_max' | 'especialidade_niveis' | 'tms'
   | 'diario_logins' | 'dias_jogados' | 'lance' | 'biomas_estagio' | 'pesadelo_estagio'
   | 'estagio_do_bioma' | 'conquistas'
+  /** Graus do Dominio de Especie somados em todas as familias. */
+  | 'dominio_graus'
   /** Quantas conquistas do NIVEL `arg` o jogador tem (meta da Lenda Viva). */
   | 'conquistas_do_nivel'
 
@@ -247,6 +249,10 @@ export const CONQUISTAS: ConquistaAutoral[] = [
   { id: 'pokedex_nacional', nome: 'Pokédex Nacional', descricao: 'Registre todas as espécies do jogo (menos lendárias).', categoria: 'colecao', nivel: 'ouro', regra: { t: 'colecao', de: 'registradas', especies: '@nacional', alvo: 'todas' } },
   { id: 'colecionador', nome: 'Colecionador', descricao: 'Tenha 150 espécies diferentes capturadas por você.', categoria: 'colecao', nivel: 'ouro', regra: { t: 'colecao', de: 'possuidas', alvo: 150 } },
   { id: 'colecionador_de_tipos', nome: 'Colecionador de Tipos', descricao: 'Tenha POKEs dos 18 tipos.', categoria: 'colecao', nivel: 'prata', regra: { t: 'colecao', de: 'tipos', alvo: 18 } },
+  { id: 'dominio_dez', nome: 'Naturalista em Formação', descricao: 'Complete 10% do Domínio de Espécie.', categoria: 'colecao', nivel: 'prata', regra: metrica('dominio_graus', 71) },
+  { id: 'dominio_vinte_e_cinco', nome: 'Mestre de Campo', descricao: 'Complete 25% do Domínio de Espécie.', categoria: 'colecao', nivel: 'ouro', regra: metrica('dominio_graus', 177) },
+  { id: 'dominio_da_metade', nome: 'Naturalista', descricao: 'Complete 50% do Domínio de Espécie.', categoria: 'colecao', nivel: 'impossivel', regra: metrica('dominio_graus', 354) },
+  { id: 'dominio_total', nome: 'Soberano das Espécies', descricao: 'Complete 100% do Domínio de Espécie.', categoria: 'colecao', nivel: 'impossivel', regra: metrica('dominio_graus', 708) },
   { id: 'familia_pidgey', nome: 'Família Completa', descricao: 'Tenha Pidgey, Pidgeotto e Pidgeot ao mesmo tempo.', categoria: 'colecao', nivel: 'bronze', regra: conjunto(['pidgey', 'pidgeotto', 'pidgeot']) },
   { id: 'eeveelucao', nome: 'Eeveelução', descricao: 'Tenha Vaporeon, Jolteon, Flareon, Espeon e Umbreon ao mesmo tempo.', categoria: 'colecao', nivel: 'ouro', regra: conjunto(['vaporeon', 'jolteon', 'flareon', 'espeon', 'umbreon']) },
   { id: 'spinda_unico', nome: 'Spinda Único', descricao: 'Tenha 10 Spinda.', categoria: 'colecao', nivel: 'prata', regra: ter({ especies: ['spinda'] }, 10), ref: 'Ruby/Sapphire' },
@@ -357,6 +363,8 @@ export const CONQUISTAS: ConquistaAutoral[] = [
   { id: 'primeira_insignia', nome: 'Primeira Insígnia', descricao: 'Conquiste uma insígnia de ginásio.', categoria: 'social', nivel: 'bronze', regra: { t: 'contador', chave: 'insignia_total', alvo: 1 }, ref: 'EP005' },
   { id: 'liga_regional_completa', nome: 'Liga Regional Completa', descricao: 'Conquiste as 18 insígnias da Liga Regional.', categoria: 'social', nivel: 'prata', regra: { t: 'contador', chave: 'insignia_liga:100', alvo: 18 } },
   { id: 'liga_elite_completa', nome: 'Liga Elite Completa', descricao: 'Conquiste as 18 insígnias da Liga Elite.', categoria: 'social', nivel: 'ouro', regra: { t: 'contador', chave: 'insignia_liga:200', alvo: 18 } },
+  { id: 'liga_campea_completa', nome: 'Liga Campeã Completa', descricao: 'Conquiste as 18 insígnias da Liga Campeã.', categoria: 'social', nivel: 'ouro', regra: { t: 'contador', chave: 'insignia_liga:300', alvo: 18 } },
+  { id: 'liga_lendaria_completa', nome: 'Liga Lendária Completa', descricao: 'Conquiste as 18 insígnias da Liga Lendária.', categoria: 'social', nivel: 'impossivel', regra: { t: 'contador', chave: 'insignia_liga:400', alvo: 18 } },
   { id: 'liga_mestra_completa', nome: 'Liga Mestra Completa', descricao: 'Conquiste as 18 insígnias da Liga Mestra.', categoria: 'social', nivel: 'impossivel', regra: { t: 'contador', chave: 'insignia_liga:500', alvo: 18 } },
   { id: 'todas_as_insignias', nome: 'Estojo Completo', descricao: 'Conquiste as 90 insígnias de ginásio.', categoria: 'social', nivel: 'impossivel', regra: { t: 'contador', chave: 'insignia_total', alvo: 90 } },
   { id: 'lider_de_ginasio', nome: 'Líder de Ginásio', descricao: 'Assuma a liderança de um ginásio.', categoria: 'social', nivel: 'prata', regra: { t: 'contador', chave: 'ginasio_mandatos', alvo: 1 } },

@@ -212,6 +212,7 @@ describe('formulas da Geracao VII', () => {
     // escolhidos nas fronteiras certas.
     expect(totalExpForLevel(100, 'ERRATIC')).toBe(600000)
     expect(totalExpForLevel(100, 'FLUCTUATING')).toBe(1640000)
+    expect(totalExpForLevel(250, 'FLUCTUATING')).toBe(25_625_000)
     expect(totalExpForLevel(100, 'MEDIUM_FAST')).toBe(1000000)
     expect(totalExpForLevel(100, 'FAST')).toBe(800000)
     expect(totalExpForLevel(100, 'SLOW')).toBe(1250000)

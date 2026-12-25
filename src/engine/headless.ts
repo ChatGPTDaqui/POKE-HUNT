@@ -83,6 +83,8 @@ export {
 } from '@/data/estagios'
 export type { EstagioDef, EstagioDoMapId } from '@/data/estagios'
 export { LANCE_MAP_ID } from '@/data/nightmareMaps'
+export { FORCA_DO_PROFUNDO, profundoDoMapa, regraCumprida, conferirRegra } from '@/data/pesadeloProfundo'
+export { grauDoProfundo } from '@/data/estagios'
 export { getEncounter } from '@/data/enemies'
 export { ITEMS, getItem } from '@/data/items'
 export {

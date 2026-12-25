@@ -5,6 +5,7 @@ import { SPECIES } from '@/data/pokes'
 import { stoneItemId } from '@/data/stones'
 import { sortearTm } from '@/data/maquinas'
 import { sortearSeguravel } from '@/data/dropDeSeguraveis'
+import { SEGURAVEL_DO_PROFUNDO } from '@/data/pesadeloProfundo'
 import { sortearEstrela } from '@/data/eventoDeNatal'
 import { sortearMenta } from '@/data/mentaDaNatureza'
 import { rollChance } from '@/core/random'
@@ -104,7 +105,7 @@ export function awardKillLoot(
   // Seguraveis: a sala decide o que pode cair (`null` = nao cai nada, caso do
   // bau offline) e o Amulet Coin de quem lutou multiplica o ouro.
   // `evento`: falso no bau offline, que nao sorteia a Estrela nem a Menta.
-  seguraveis: { sala?: string | null; ouro?: number; evento?: boolean; trait?: string | null } = {},
+  seguraveis: { sala?: string | null; ouro?: number; evento?: boolean; trait?: string | null; profundo?: boolean } = {},
 ): KillLoot {
   const species = SPECIES[enemy.poke.speciesId]
   // Valor BRUTO de proposito (ver pokemonBaseValue): o piso de venda nao vale
@@ -154,7 +155,7 @@ export function awardKillLoot(
   const tm = sortearTm(enemy.poke.speciesId, rng.state)
   if (tm) creditar(tm.id)
 
-  const seguravel = sortearSeguravel(seguraveis.sala, Boolean(enemy.isProtetor), rng.state)
+  const seguravel = sortearSeguravel(seguraveis.sala, Boolean(enemy.isProtetor), rng.state, seguraveis.profundo ? SEGURAVEL_DO_PROFUNDO : 1)
   if (seguravel) creditar(seguravel)
 
   const estrela = seguraveis.evento ? sortearEstrela(Boolean(enemy.isProtetor), rng.state) : null

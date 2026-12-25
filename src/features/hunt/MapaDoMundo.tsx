@@ -127,7 +127,7 @@ export function MapaDoMundo({
             const bioma = BIOMA_POR_CHAVE[r.bioma]
             if (!bioma) return null
             const caixa = caixaDoContorno(r.contorno)
-            const limpo = maiorEstagioLimpo(progresso, r.bioma, pesadelo)
+            const limpo = Math.min(maiorEstagioLimpo(progresso, r.bioma, pesadelo), ESTAGIOS_POR_BIOMA)
             const bate = regiaoBate(r.bioma)
             const abrir = () => onBioma(r.bioma)
             return (

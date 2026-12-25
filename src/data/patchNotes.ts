@@ -14,6 +14,38 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. As anteriores a 9.51 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.64',
+    date: '2026-12-25',
+    title: 'Mais trinta golpes ganharam cena própria',
+    highlights: [
+      'Flare Blitz, Brave Bird, Thunderbolt, Ice Beam, Shadow Ball, Earth Power, Play Rough, Dream Eater e mais vinte e dois golpes fortes têm animação nova, cada uma com a sua ideia.',
+      'Só a animação mudou: dano, tempo e efeitos de cada golpe continuam iguais.',
+    ],
+  },
+  {
+    version: '9.63',
+    date: '2026-12-25',
+    title: 'Pesadelo Profundo, Domínio de Espécie e novos prêmios',
+    highlights: [
+      'Pesadelo Profundo: vença o estágio 10 de um bioma no Pesadelo e abra 5 graus novos, do nível 250 ao 390. Cada Lord pede uma regra de equipe e vale um ovo Ultra.',
+      'Domínio de Espécie: cada família evolutiva ganhou 4 graus de vitórias em campo, com Ultra Balls, Pedras e um ovo Raro dela. Veja no Bestiário.',
+      'Contratos de Uso: com 6 POKEs ou mais, 2 contratos do dia pedem para lutar com um tipo ou uma família que você já tem.',
+      'Prêmios por bioma: o estágio 10 de cada bioma, no Mundo e no Pesadelo, agora dá ovo, Pedras ou um item segurável à sua escolha. O que você já venceu também vale: colete em Missões, na aba Objetivos.',
+      'Ligas de ginásio: 9 insígnias valem um ovo Raro, e as 18 da Regional e da Campeã dão um contrato e um desafio a mais por dia. Há molduras novas para a Elite, a Lendária, o Pesadelo e o Domínio.',
+      'A Jornada não termina mais: metas de longo prazo mostram sempre o que está mais perto de você alcançar.',
+      'Doze espécies, como Breloom, Makuhita e Wailmer, pediam EXP demais acima do nível 100. A curva delas foi corrigida, e ninguém perdeu nível.',
+    ],
+  },
+  {
+    version: '9.62',
+    date: '2026-12-25',
+    title: 'Quatro golpes ganharam cena própria',
+    highlights: [
+      'Fire Blast abre uma rosa de fogo em volta do alvo, Crunch morde o próprio ar, Wood Hammer derruba uma árvore inteira e Psystrike crava oito cristais ao mesmo tempo.',
+      'Só a animação mudou: dano, tempo e efeitos de cada golpe continuam iguais.',
+    ],
+  },
+  {
     version: '9.61',
     date: '2026-12-25',
     title: 'Especialidade de Normal destravada',

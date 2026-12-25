@@ -720,13 +720,15 @@ describe('hunt inicial', () => {
 // nada no jogo apontando isso.
 describe('espelho do Modo Pesadelo', () => {
   const espelhos = Object.keys(MAPS).filter((id) => id.startsWith('nightmare_'))
+  // Os graus do Pesadelo Profundo (estagios 11 a 15) saem do estagio 10.
+  const origemDe = (id: string) => id.slice('nightmare_'.length).replace(/_e1[1-5]$/, '_e10')
 
   it('existe um espelho por hunt espelhavel (senao o teste passa de vazio)', () => {
     expect(espelhos.length).toBeGreaterThan(30)
   })
 
   it.each(espelhos)('%s tem as mesmas salas da hunt de origem', (id) => {
-    const origem = id.slice('nightmare_'.length)
+    const origem = origemDe(id)
     const salasDaOrigem = POOL_POR_SALA[origem]
     const salasDoEspelho = POOL_POR_SALA[id]
 
@@ -762,7 +764,7 @@ describe('espelho do Modo Pesadelo', () => {
 
   it('o nivel do espelho continua deslocado (o espelho nao virou copia crua)', () => {
     for (const id of espelhos) {
-      const origem = MAPS[id.slice('nightmare_'.length)]
+      const origem = MAPS[origemDe(id)]
       const espelho = MAPS[id]
       expect(espelho.levelRange[0], id).toBeGreaterThan(origem.levelRange[0])
       for (const encId of espelho.enemyPool) {

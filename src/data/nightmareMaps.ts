@@ -14,6 +14,7 @@ import { SPECIES } from './pokes'
 import { arenaDoTipo } from './arenasDeDuelo'
 import { GEOMETRIA, GRUPOS_DO_LANCE, GRUPOS_INICIAIS } from './biomas'
 import { LEGENDARY_SPECIES_IDS } from './legendaries'
+import { ESTAGIOS_POR_BIOMA, NIVEIS_DO_PROFUNDO, parseEstagioIdOuEspelho } from './estagios'
 import type { ElementType, SpeciesDataEntry } from './generated/types'
 import { ESPERA_DE_TROCA_SEGUNDOS, type HuntMapDef, type HuntEncounter, type StatBlock } from './huntTypes'
 import type { RarityKey } from './rarity'
@@ -183,6 +184,38 @@ export function buildNightmareMirror(
   }
 
   return { maps, encounters, porSala }
+}
+
+/**
+ * Pesadelo Profundo: os 5 graus de cada bioma, tirados do estagio 10 do ESPELHO
+ * (mesmo elenco e mesmas salas; so o nivel sobe). Forca, raridade e premio ficam
+ * em data/pesadeloProfundo.ts.
+ */
+export function buildPesadeloProfundo(espelho: ReturnType<typeof buildNightmareMirror>): ReturnType<typeof buildNightmareMirror> {
+  const saida: ReturnType<typeof buildNightmareMirror> = { maps: {}, encounters: {}, porSala: {} }
+  for (const origem of Object.values(espelho.maps)) {
+    if (parseEstagioIdOuEspelho(origem.id)?.estagio !== ESTAGIOS_POR_BIOMA) continue
+    NIVEIS_DO_PROFUNDO.forEach((piso, i) => {
+      const id = origem.id.replace(/_e\d+$/, `_e${ESTAGIOS_POR_BIOMA + i + 1}`)
+      const sobe = piso - origem.levelRange[0]
+      const copiar = (encId: string) => {
+        const novo = `profundo${i + 1}_${encId}`
+        const enc = espelho.encounters[encId]
+        saida.encounters[novo] ??= { ...enc, id: novo, minLevel: enc.minLevel + sobe, maxLevel: enc.maxLevel + sobe }
+        return novo
+      }
+      saida.maps[id] = {
+        ...origem, id,
+        name: origem.name.replace(/\(Pesadelo\)$/, `(Profundo ${i + 1})`),
+        levelRange: [origem.levelRange[0] + sobe, origem.levelRange[1] + sobe],
+        enemyPool: origem.enemyPool.map(copiar),
+      }
+      saida.porSala[id] = Object.fromEntries(
+        Object.entries(espelho.porSala[origem.id] ?? {}).map(([sala, ids]) => [sala, ids.map(copiar)]),
+      )
+    })
+  }
+  return saida
 }
 
 function buildBossHunts(): { maps: Record<string, HuntMapDef>; encounters: Record<string, HuntEncounter> } {

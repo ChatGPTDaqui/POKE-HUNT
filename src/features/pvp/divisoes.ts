@@ -2,6 +2,8 @@
 // 100 PDL sobe uma divisão, abaixo de 0 desce), aqui só o que a tela precisa
 // para desenhar emblema, moldura e barra de progresso.
 
+import { molduraDeMerito } from '@/data/molduras'
+
 export const DIVISOES = [
   'bronze_1', 'bronze_2', 'bronze_3',
   'prata_1', 'prata_2', 'prata_3',
@@ -16,7 +18,7 @@ export const PDL_POR_DIVISAO = 100
 export type Liga = 'bronze' | 'prata' | 'ouro' | 'platina' | 'diamante' | 'mestre'
 
 export interface LigaDef {
-  id: Liga
+  id: Liga | (string & {})
   nome: string
   /** Tom do metal (sombra do emblema, moldura). */
   cor: string
@@ -90,7 +92,7 @@ export function aproveitamento(vitorias: number, derrotas: number): number | nul
 export const MOLDURAS: readonly Liga[] = ['prata', 'ouro', 'platina', 'diamante', 'mestre']
 
 export function ligaPorId(id: string | null | undefined): LigaDef | null {
-  return LIGAS.find((l) => l.id === id) ?? null
+  return LIGAS.find((l) => l.id === id) ?? molduraDeMerito(id)
 }
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']

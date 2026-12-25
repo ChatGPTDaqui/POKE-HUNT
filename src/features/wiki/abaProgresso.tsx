@@ -29,7 +29,8 @@ import { GameSelect } from '@/components/game/controls'
 import { TypeChip as SharedTypeChip } from '@/components/shared/TypeChip'
 import type { ElementType } from '@/data/generated/types'
 import { WikiCard } from './WikiCard'
-import { ABATES_PARA_CHOCAR, CONTRATOS_POR_DIA, IV_MINIMO_DO_OVO, RARIDADE_AO_CHOCAR, RARIDADES_DO_OVO } from '@/data/ovos'
+import { GRAUS_DO_DOMINIO, INSIGNIAS_DA_LIGA, INSIGNIAS_DA_METADE, PEDRAS_DO_PREMIO, ULTRA_BALLS_DO_DOMINIO } from '@/data/premiosDeProgresso'
+import { ABATES_PARA_CHOCAR, CONTRATOS_POR_DIA, IV_MINIMO_DO_OVO, POKES_PARA_CONTRATO_DE_USO, RARIDADE_AO_CHOCAR, RARIDADES_DO_OVO } from '@/data/ovos'
 import { RARITIES } from '@/data/rarity'
 import { METAS_DO_DIA } from '@/data/diario'
 import { NIVEL_MAXIMO_DOS_MARCOS } from '@/data/recompensasDeNivel'
@@ -234,6 +235,9 @@ export function ProgressoTab() {
         ainda não entregues por diamantes; o preço dobra a cada troca no mesmo dia.
         <br />
         <br />
+        {`Com ${POKES_PARA_CONTRATO_DE_USO} POKEs ou mais, 2 contratos do dia são de uso: vencer com um tipo ou uma família que você tem, ou limpar estágios com ${POKES_PARA_CONTRATO_DE_USO} espécies diferentes. Uma vez por dia você troca um deles por um contrato de abates, de graça.`}
+        <br />
+        <br />
         A raridade do contrato é a do ovo, e ovo mais raro tem mais chance de chocar um POKE de raridade
         alta, até Lendário e Mítico. O ovo só choca <b>na equipe</b> (ocupa uma das {MAX_TEAM_SIZE} vagas),
         com as vitórias da caçada; na Mochila ele espera. O POKE nasce no nível 1 com IVs de pelo menos
@@ -245,6 +249,26 @@ export function ProgressoTab() {
               {' '}{RARIDADE_AO_CHOCAR[r].legendary}% Lendário · {RARIDADE_AO_CHOCAR[r].mythic}% Mítico
             </li>
           ))}
+        </ul>
+      </WikiCard>
+
+      <WikiCard title="Domínio de Espécie">
+        {`Cada família evolutiva tem ${GRAUS_DO_DOMINIO.length} graus, com ${GRAUS_DO_DOMINIO.map((g) => fmt.format(g)).join(', ')} vitórias dela em campo. O inimigo precisa ter pelo menos metade do nível do seu POKE, e o baú offline não conta.`}
+        <ul className="mt-[.4em] flex flex-col gap-[.3em] pl-[1.1em]" style={{ listStyleType: 'disc' }}>
+          <li>{`Prêmios: ${ULTRA_BALLS_DO_DOMINIO} Ultra Balls, ${PEDRAS_DO_PREMIO} Pedras do tipo da família, um ovo Raro dela e, no último grau, o selo de família dominada.`}</li>
+          <li>Os graus de todas as famílias somam numa barra da conta, que dá conquistas, títulos e molduras.</li>
+          <li>POKEs lendários não têm Domínio. Acompanhe tudo no Bestiário.</li>
+        </ul>
+      </WikiCard>
+
+      <WikiCard title="Prêmios de progresso">
+        Na aba Objetivos da janela Missões você coleta, uma vez cada, os prêmios do que já venceu. O que você fez antes de eles existirem também vale.
+        <ul className="mt-[.4em] flex flex-col gap-[.3em] pl-[1.1em]" style={{ listStyleType: 'disc' }}>
+          <li>{`Estágio 10 de um bioma: um ovo Raro de lá e ${PEDRAS_DO_PREMIO} Pedras do tipo dele.`}</li>
+          <li>Estágio 10 no Pesadelo: um ovo Ultra do bioma e um item segurável à sua escolha, até o degrau Raro.</li>
+          <li>{`${INSIGNIAS_DA_METADE} insígnias de uma liga: um ovo Raro.`}</li>
+          <li>{`Com as ${INSIGNIAS_DA_LIGA} insígnias, a Liga Regional dá 1 contrato a mais por dia e a Campeã, 1 desafio de ginásio a mais por dia. A Elite e a Lendária dão molduras, e a Mestra, um título.`}</li>
+          <li>O POKE que nasce de um ovo de prêmio não pode ser vendido nem trocado.</li>
         </ul>
       </WikiCard>
 

@@ -53,7 +53,7 @@ function poke(especie: string, nivel: number, golpe: string): PokeInstance {
 function robusto(p: PokeInstance): PokeInstance { p.stats = { ...p.stats, hp: p.stats.hp * 4 }; p.hp = p.stats.hp; return p }
 
 /** Normal e imune a Fantasma: sem trocar o alvo, o golpe passa e nao machuca. */
-const ALVO: Record<string, string> = { phantom_force: 'machamp' }
+const ALVO: Record<string, string> = { phantom_force: 'machamp', shadow_ball: 'machamp' }
 const MAPAS_DO_CAMPO = 'mata_e5'
 function montar(id: string, cena: Cena, semente: number): WorldState {
   const quem = FICHAS[id]?.quem ?? 'eevee'

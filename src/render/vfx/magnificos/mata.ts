@@ -17,7 +17,7 @@ const VERDE_FUNDO: Tons = ['#0a2614', '#13502a', '#22793a', '#3fa84a']
 const VERSO: Tons = ['#0c3318', '#4a9a48', '#8fd46a', '#e6f7a8']
 
 /** Folha-lamina com nervura. `vira` -1..1 e o giro em volta do proprio eixo: afina, passa de perfil e mostra o verso. */
-function folha(ctx: Ctx, p: Ponto, ang: number, comp: number, vira: number, tons: Tons = VERDE, verso: Tons = VERSO, gorda = 0.42): void {
+export function folha(ctx: Ctx, p: Ponto, ang: number, comp: number, vira: number, tons: Tons = VERDE, verso: Tons = VERSO, gorda = 0.42): void {
   if (comp < 2.5) return
   const w = comp * gorda * Math.max(0.26, Math.abs(vira)), t = vira < 0 ? verso : tons, L = comp / 2
   ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(ang)

@@ -7,6 +7,7 @@ import { objetivosProntos } from '@/data/primeirosPassos'
 import { progressoDoContrato, type Contrato, type Ovo } from '@/data/ovos'
 import { useMuralStore } from '@/data/remote/muralRpc'
 import { usePremiosProntosDoDiario } from '@/features/primeirosPassos/Diario'
+import { usePremiosAColetar } from './PremiosDeProgresso'
 import type { PendenciasDeMissoes } from '@/data/abasDeMissoes'
 
 type Kills = Record<string, { normal?: number; shiny?: number } | undefined>
@@ -26,7 +27,8 @@ export function usePendenciasDeMissoes(): PendenciasDeMissoes {
   const carregado = usePassosStore((s) => s.carregado)
   const reivindicados = usePassosStore((s) => s.reivindicados)
   const objetivos = useGameStateStore((s) => (carregado ? objetivosProntos(s, reivindicados).length : 0))
-  return { diario, objetivos }
+  const premios = usePremiosAColetar().length
+  return { diario, objetivos: objetivos + premios }
 }
 
 /** Selos dos atalhos que têm tela própria: Contratos e Especialidades. */
