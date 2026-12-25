@@ -1473,37 +1473,6 @@ export type Database = {
           },
         ]
       }
-      player_conquista_avaliacao: {
-        Row: {
-          avaliado_em: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          avaliado_em?: string
-          user_id: string
-        }
-        Update: {
-          avaliado_em?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "player_conquista_avaliacao_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "players"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "player_conquista_avaliacao_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "treinadores_publico"
-            referencedColumns: ["user_id"]
-          },
-        ]
-      }
       player_conquistas: {
         Row: {
           conquista_id: string
@@ -6260,37 +6229,6 @@ export type Database = {
             foreignKeyName: "player_auto_catch_rules_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "treinadores_publico"
-            referencedColumns: ["user_id"]
-          },
-        ]
-      }
-      player_conquista_avaliacao: {
-        Row: {
-          avaliado_em: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          avaliado_em?: string
-          user_id: string
-        }
-        Update: {
-          avaliado_em?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "player_conquista_avaliacao_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "players"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "player_conquista_avaliacao_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
             referencedRelation: "treinadores_publico"
             referencedColumns: ["user_id"]
           },
