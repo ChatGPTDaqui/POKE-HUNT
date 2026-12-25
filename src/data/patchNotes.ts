@@ -20,7 +20,7 @@ export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
     highlights: [
       'Os golpes mais poderosos do jogo, como Explosion, Hyper Beam, Eruption, Thunder e Blizzard, ganharam animações novas, cada uma com a sua ideia.',
       'Agora eles se anunciam antes de sair, escurecem o campo, batem com peso e deixam marcas no chão. O dano e o tempo de cada golpe continuam iguais.',
-      'Se o seu aparelho pede menos movimento, os tremores e clarões ficam desligados.',
+      'Se o seu aparelho pede menos movimento, os tremores somem e os clarões ficam bem mais fracos.',
     ],
   },
   {

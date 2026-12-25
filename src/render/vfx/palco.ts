@@ -102,7 +102,7 @@ export function desenharChaoDosGolpes(ctx: CanvasRenderingContext2D, effects: re
       margem: cena.palco.margemDoChao ?? { cima: 30, baixo: 44, lados: 60 }, alcance: 0,
       corpo: cena.palco.chao,
       // No celular a brasa do chao sai: a luz do golpe ja cobre o mesmo pedaco da tela.
-      luz: estreita && cena.palco.chao ? undefined : cena.palco.chaoLuz,
+      luz: (estreita || movimentoReduzidoNoVfx()) && cena.palco.chao ? undefined : cena.palco.chaoLuz,
     })
   }
   for (const id of presos.keys()) if (!vivos.has(id)) presos.delete(id)
@@ -111,7 +111,7 @@ export function desenharChaoDosGolpes(ctx: CanvasRenderingContext2D, effects: re
 /** Na cacada a cena pertence ao jogador: quem luta longe dele nao escurece nem treme a tela. */
 const FORCA_NO_CAMPO = 0.6
 const ESCURO_MAXIMO = { duelo: 0.72, campo: 0.42 }
-const TREMOR_MAXIMO = 5
+export const TREMOR_MAXIMO = 5
 
 export interface CenaDosGolpes { escuro: number; tinta: string; clarao: number; corDoClarao: string; dx: number; dy: number }
 

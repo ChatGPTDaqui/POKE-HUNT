@@ -23,7 +23,7 @@ import { desenharChaoDaBatalha, desenharEnergia, Encenacao, escuroDoNocaute, tra
 import type { MapDef } from '@/data/maps'
 import { iniciarQuadroDeVfx } from './vfx/orcamento'
 import { novoQuadroDoPixelizador } from './vfx/pixelizador'
-import { cenaDosGolpes, desenharAntecipacao, desenharChaoDosGolpes, desenharEscuroDosGolpes, temAntecipacao } from './vfx/palco'
+import { cenaDosGolpes, desenharAntecipacao, desenharChaoDosGolpes, desenharEscuroDosGolpes, temAntecipacao, TREMOR_MAXIMO } from './vfx/palco'
 import { definirJanelaDoVfx } from './vfx/janelaVisivel'
 import { definirMovimentoReduzidoNoVfx } from './vfx/movimentoReduzido'
 import { desenharMoedasNoChao } from './vooDeRecompensa'
@@ -127,6 +127,8 @@ export class Renderer {
   zoom: number
   /** Relogio do quadro anterior (ms), pra animacao do treinador em campo. */
   private ultimoQuadro = 0
+  /** Golpes ja aceitos como do jogador: a cena deles apaga aos poucos mesmo com o alvo caido. */
+  private golpesDoJogador = new Set<string>()
   /** Efeitos de captura cujo arremesso ja foi feito pelo treinador (29/10/2026). */
   private arremessosFeitos = new Set<string>()
   private readonly luzDeSurgimento = new LuzDeSurgimento()
@@ -546,14 +548,24 @@ export class Renderer {
     // Golpe magnifico (vfx/palco.ts): escuro atras dos corpos e tremor. Na cacada,
     // so os golpes que o jogador deu ou levou.
     const eu = world.player
-    const cenaDoGolpe = cenaDosGolpes(world.effects, emDuelo, (e) => emDuelo || (!!eu && (e.seguirId === eu.id || e.id === eu.frase?.efeitoId || e.seguirId === eu.targetId)))
+    const cenaDoGolpe = cenaDosGolpes(world.effects, emDuelo, (e) => {
+      if (emDuelo || this.golpesDoJogador.has(e.id)) return true
+      const meu = !!eu && (e.seguirId === eu.id || e.id === eu.frase?.efeitoId || e.seguirId === eu.targetId)
+      if (meu) this.golpesDoJogador.add(e.id)
+      return meu
+    })
+    if (this.golpesDoJogador.size) {
+      const vivos = new Set(world.effects.map((e) => e.id))
+      for (const id of this.golpesDoJogador) if (!vivos.has(id)) this.golpesDoJogador.delete(id)
+    }
+    // O recorte ignora o tremor (com folga dele): senao o golpe repinta a cada sacudida.
+    definirJanelaDoVfx({ x: camera.x - TREMOR_MAXIMO, y: camera.y - TREMOR_MAXIMO, w: this.width / this.zoom + 2 * TREMOR_MAXIMO, h: this.height / this.zoom + 2 * TREMOR_MAXIMO }, this.width)
     if (cenaDoGolpe) { camera.x += cenaDoGolpe.dx; camera.y += cenaDoGolpe.dy }
     ctx.save()
     ctx.scale(this.zoom, this.zoom)
     ctx.translate(-camera.x, -camera.y)
 
     const janela = { x: camera.x, y: camera.y, w: this.width / this.zoom, h: this.height / this.zoom }
-    definirJanelaDoVfx(janela, this.width)
 
     drawMapBackground(
       ctx,

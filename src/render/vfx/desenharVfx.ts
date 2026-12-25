@@ -143,7 +143,8 @@ export function desenharVfxDeGolpe(
     }
   }, { id: effect.id, versao: versaoEm(ms) })
   // Luz aditiva (Effekseer) por cima do corpo pixelizado — ver luz.ts.
-  const luz = r.entrada.luz
+  // Movimento reduzido: o golpe com palco fica so no corpo, sem os claroes da luz.
+  const luz = r.entrada.palco && movimentoReduzidoNoVfx() ? undefined : r.entrada.luz
   if (luz) {
     // No celular a luz de um golpe com palco repinta no quadro em que o corpo descansa.
     const msDaLuz = r.entrada.palco && telaEstreita() ? passoDaCoreografia(msReal, effect.id, true) : ms

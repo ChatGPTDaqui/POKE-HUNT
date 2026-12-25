@@ -8,6 +8,7 @@ import { colisaoDaArenaDeDuelo, escolherArenaDeDuelo } from '@/data/arenasDeDuel
 import { isDead } from './entity'
 import { velocidadeEfetiva } from './systems/combatSystem'
 import { LIVE_SIM_STEP_SECONDS, stepWorld } from './simulation'
+import { cenaDosGolpes } from '@/render/vfx/palco'
 import type { WorldState } from './types'
 
 const IV_FULL = { hp: 31, atkFis: 31, atkEsp: 31, def: 31, defEsp: 31, speed: 31 }
@@ -32,6 +33,19 @@ function assinatura(world: WorldState): string {
 }
 
 describe('arena (PH-540)', () => {
+  it.each(['hyper_beam', 'thunder', 'explosion'])('%s no nocaute final: a cena do golpe acaba depois do resultado', (golpe) => {
+    const meu = time(1, ['dragonite'], 90)
+    meu[0].unlockedAbilities = [golpe]
+    meu[0].activeAbilities = [golpe]
+    const world = criarMundoArena({ semente: 3, meuTime: meu, rivalTime: time(2, ['rattata'], 5), nomeDoRival: 'Rival' })
+    for (let i = 0; i < 60 * 120 && world.arena!.resultado === 'lutando'; i++) stepArena(world, LIVE_SIM_STEP_SECONDS)
+    expect(world.arena!.resultado).not.toBe('lutando')
+    expect(world.effects.some((e) => e.abilityId === golpe)).toBe(true)
+    expect(cenaDosGolpes(world.effects, true, () => true)).not.toBeNull()
+    for (let i = 0; i < 60 * 4; i++) stepArena(world, LIVE_SIM_STEP_SECONDS)
+    expect(cenaDosGolpes(world.effects, true, () => true)).toBeNull()
+  })
+
   it('mesma semente e mesmos times: silencioso e ao vivo terminam identicos', () => {
     const opcoes = { semente: 7, meuTime: time(1, TIME_A), rivalTime: time(2, TIME_B), nomeDoRival: 'Rival' }
     const silencioso = rodarArena(opcoes, LIVE_SIM_STEP_SECONDS)
