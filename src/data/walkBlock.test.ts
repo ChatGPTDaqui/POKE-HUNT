@@ -94,7 +94,7 @@ describe('walk-block segue a arte, nao a chave da sala', () => {
 
     for (const id of pesadelos) {
       const espelho = mapDefParaSala(id, null)
-      const original = mapDefParaSala(id.replace(/^nightmare_/, ''), null)
+      const original = mapDefParaSala(id.replace(/^nightmare_/, '').replace(/_e1[1-5]$/, '_e10'), null)
       expect(espelho, id).not.toBeNull()
       // O que o bug fazia: `collisionGrid` null aqui e grade cheia no
       // original, com as duas hunts mostrando exatamente a mesma imagem.

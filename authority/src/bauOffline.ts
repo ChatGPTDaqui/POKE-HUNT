@@ -22,7 +22,7 @@
 //     nela sem ter como levantar o bau para ali.
 import {
   ITEMS, grantExp, buildMapWorld, stepWorld, simulateWorldSeconds, createRng, randomSeed,
-  createEmptySummary, MAPS, OFFLINE_SIM_STEP_SECONDS,
+  createEmptySummary, MAPS, grauDoProfundo, OFFLINE_SIM_STEP_SECONDS,
   type GameStateData, type GameStateStore, type PerfStats, type OfflineSimSummary,
   type TaxaDoFarm, type BauPendente,
 } from '#engine'
@@ -213,6 +213,8 @@ export function somarAoBau(params: {
   previsao: Previsao | null
 }): number {
   const { perf, itens, mapId, pokeUid, fimDaAmostraMs, ausenciaSegundos, previsao } = params
+  // Pesadelo Profundo e conteudo de quem esta jogando: nao entra no bau.
+  if (grauDoProfundo(mapId)) return 0
   const escolha = taxaDoFarm(perf, fimDaAmostraMs, mapId, pokeUid, previsao)
   if (typeof escolha === 'string') return 0
   const bau = perf.bauPendente

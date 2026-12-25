@@ -37,7 +37,7 @@ import {
   type SalaEspecialDef, type SubBiomaDef,
 } from '@/data/biomas'
 import {
-  estagioId, parseEstagioIdOuEspelho, pesosDoEstagio, quantidadeDeSalas,
+  estagioDoElenco, estagioId, ESTAGIOS_POR_BIOMA, parseEstagioIdOuEspelho, pesosDoEstagio, quantidadeDeSalas,
   PREFIXO_DO_PESADELO,
 } from '@/data/estagios'
 import { estagioLiberado, maiorEstagioLimpo, type ProgressoPorBioma } from '@/data/progressoDeBioma'
@@ -546,7 +546,7 @@ export function contextoDeSpawn(
   // `nightmare_marinho_e7` — o que muda e a forca do bicho, nao quem ele e.
   const doMapa = parseEstagioIdOuEspelho(mapId)
   const pesos = pesosDaSala(
-    `${mapId}|${sala.chave}|${sala.indice}`, sala.chave, doMapa?.estagio ?? null, ativo,
+    `${mapId}|${sala.chave}|${sala.indice}`, sala.chave, doMapa ? estagioDoElenco(doMapa.estagio) : null, ativo,
     noRecuo ? null : janela,
   )
   const especial = SALA_ESPECIAL_POR_CHAVE[sala.chave]
@@ -1479,6 +1479,9 @@ export function proximoEstagioLiberado(
   const doMapa = parseEstagioIdOuEspelho(mapId)
   if (!doMapa) return null
   const proximo = doMapa.estagio + 1
+  // Ninguem entra no Pesadelo Profundo nem troca de grau sozinho: os inimigos sao
+  // de outra forca e cada grau tem regra de equipe. E escolha na trilha.
+  if (proximo > ESTAGIOS_POR_BIOMA) return null
   if (!estagioLiberado(progresso, doMapa.bioma, proximo, doMapa.pesadelo)) return null
   const id = estagioId(doMapa.bioma, proximo)
   return doMapa.pesadelo ? `${PREFIXO_DO_PESADELO}${id}` : id

@@ -17,7 +17,7 @@
 // vai pro banco, precisa sobreviver a save antigo e nao pode mudar sem
 // migration. Misturar os dois faria a regua parecer versionada.
 import { BIOMAS, BIOMA_POR_CHAVE, ESTAGIOS_PARA_O_LANCE } from './biomas'
-import { ESTAGIOS_POR_BIOMA, estagioValido, parseEstagioId, PREFIXO_DO_PESADELO } from './estagios'
+import { ESTAGIOS_POR_BIOMA, estagioValido, parseEstagioId, PREFIXO_DO_PESADELO, ultimoEstagio } from './estagios'
 
 /**
  * Maior estagio JA LIMPO de cada bioma, de 0 (nenhum) a 10 (bioma fechado).
@@ -74,7 +74,7 @@ export function maiorEstagioLimpo(
 ): number {
   const bruto = progresso[chaveDoProgresso(bioma, pesadelo)]
   if (typeof bruto !== 'number' || !Number.isFinite(bruto)) return 0
-  return Math.min(Math.max(Math.trunc(bruto), 0), ESTAGIOS_POR_BIOMA)
+  return Math.min(Math.max(Math.trunc(bruto), 0), ultimoEstagio(pesadelo))
 }
 
 /**
@@ -88,7 +88,7 @@ export function maiorEstagioLimpo(
 export function comEstagioLimpo(
   progresso: ProgressoPorBioma, bioma: string, estagio: number, pesadelo = false,
 ): ProgressoPorBioma {
-  if (!estagioValido(estagio)) return progresso
+  if (!estagioValido(estagio, pesadelo)) return progresso
   const atual = maiorEstagioLimpo(progresso, bioma, pesadelo)
   if (estagio <= atual) return progresso
   return { ...progresso, [chaveDoProgresso(bioma, pesadelo)]: estagio }
@@ -109,7 +109,7 @@ export function comEstagioLimpo(
 export function estagioLiberado(
   progresso: ProgressoPorBioma, bioma: string, estagio: number, pesadelo = false,
 ): boolean {
-  if (!estagioValido(estagio)) return false
+  if (!estagioValido(estagio, pesadelo)) return false
   if (estagio === 1) return true
   return maiorEstagioLimpo(progresso, bioma, pesadelo) >= estagio - 1
 }
@@ -126,6 +126,9 @@ export function bloqueioDoEstagio(
   progresso: ProgressoPorBioma, bioma: string, estagio: number, pesadelo = false,
 ): string | null {
   if (estagioLiberado(progresso, bioma, estagio, pesadelo)) return null
+  // Os graus do Pesadelo Profundo sao os estagios 11 a 15 por dentro.
+  const grau = estagio - ESTAGIOS_POR_BIOMA
+  if (grau > 1) return `Vença o Lord do grau ${grau - 1} para liberar este.`
   return `Vença o Lord do estágio ${estagio - 1} para liberar este.`
 }
 
@@ -240,7 +243,7 @@ export function lerProgressoPorBioma(bruto: unknown): ProgressoPorBioma {
   for (const chave of Object.keys(base)) {
     const valor = objeto[chave]
     if (typeof valor !== 'number' || !Number.isFinite(valor)) continue
-    lido[chave] = Math.min(Math.max(Math.trunc(valor), 0), ESTAGIOS_POR_BIOMA)
+    lido[chave] = Math.min(Math.max(Math.trunc(valor), 0), ultimoEstagio(chave.startsWith(PREFIXO_DO_PESADELO)))
   }
 
   // PASSO 2 — o que vem das faixas antigas, aplicado POR CIMA e pelo MAXIMO.
