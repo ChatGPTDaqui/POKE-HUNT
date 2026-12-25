@@ -152524,6 +152524,7 @@ function stepArena(world, dt, opts = {}) {
 		if (!silent) {
 			tickAttackAnimTimers(world, dt);
 			voltarTodosPraCasa(world, dt);
+			tickEffects(world, dt);
 		}
 		tickVitoriaDoDuelo(world);
 		if (!silent) updateAnimations(world, dt);
@@ -155273,7 +155274,10 @@ function stepWorld(world, dt, gameState, opts = {}) {
 				if (!silent && world.sala) splashDeSalaStore.getState().anunciarSala(world.sala, fechouEstagio);
 			}
 		}
-		if (!silent) updateAnimations(world, dt);
+		if (!silent) {
+			tickEffects(world, dt);
+			updateAnimations(world, dt);
+		}
 		return [];
 	}
 	atualizarLure(world, gameState, dt);

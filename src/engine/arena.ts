@@ -213,6 +213,8 @@ export function stepArena(world: WorldState, dt: number, opts: { silent?: boolea
     if (!silent) {
       tickAttackAnimTimers(world, dt)
       voltarTodosPraCasa(world, dt)
+      // O golpe final termina: parado, o escuro e o clarao dele ficavam na tela.
+      tickEffects(world, dt)
     }
     tickVitoriaDoDuelo(world)
     if (!silent) updateAnimations(world, dt)

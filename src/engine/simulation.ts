@@ -1938,7 +1938,11 @@ export function stepWorld(world: WorldState, dt: number, gameState: GameStateSto
         }
       }
     }
-    if (!silent) updateAnimations(world, dt)
+    if (!silent) {
+      // O golpe que fechou a sala termina durante a contagem.
+      tickEffects(world, dt)
+      updateAnimations(world, dt)
+    }
     return []
   }
 
