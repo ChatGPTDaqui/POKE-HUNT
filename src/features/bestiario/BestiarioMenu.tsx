@@ -22,6 +22,7 @@ import { GameCheck, GameInput, GameSelect, Meter, SectionLabel } from '@/compone
 import { cn } from '@/lib/utils'
 
 import { MARCOS_BESTIARIO } from '@/data/jornada'
+import { DominioDaEspecie, DominioDeEspecie } from './DominioDeEspecie'
 const STAGE_THRESHOLDS = MARCOS_BESTIARIO
 const fmt = new Intl.NumberFormat('pt-BR')
 
@@ -93,6 +94,7 @@ export function BestiarioMenu() {
 
   return (
     <div className="flex flex-col gap-[.55em]">
+      <DominioDeEspecie />
       <div className="flex flex-wrap items-center gap-[.65em]">
         <div className="flex h-[2.1em] min-w-[2.6em] shrink-0 items-center justify-center rounded-[.5em] border border-menu-line bg-menu-wash px-[.3em] font-mono text-menu-ink">
           {pctCompleto}%
@@ -210,6 +212,8 @@ function DetalheEspecie({
         <Caixa label="Estágio" valor={`${p.stage}/${STAGE_THRESHOLDS.length}`} />
       </div>
 
+      <DominioDaEspecie speciesId={species.id} />
+
       {proximoLimiar != null ? (
         <div className="text-[.78em] text-menu-muted">
           Próximo: faltam{' '}
@@ -252,13 +256,8 @@ function DetalheEspecie({
         )
       })}
 
-      {/* Honestidade sobre o que ainda nao existe: o handoff desenhava tokens e
-          Runas como recompensa de estagio, mas nao ha economia de token no jogo
-          — nenhum sistema concede nem consome. Mostrar um saldo aqui seria um
-          numero que nao faz nada. */}
       <p className="text-[.75em] text-menu-muted">
-        As recompensas de estágio (tokens e Runas) ainda não existem no jogo — por enquanto o Bestiário só
-        acompanha o progresso real de vitórias.
+        Os estágios contam vitórias contra a espécie. Os prêmios são do Domínio, que conta vitórias com a família em campo.
       </p>
     </div>
   )

@@ -347,6 +347,10 @@ const DESPACHO: Record<string, Despacho> = {
     chamar: rpc('reivindicar_niveis_de_treinador', () => ({})),
     aoSucesso: async () => { await Promise.all([refetchGold(), refetchTodosItens()]) },
   },
+  coletarPremioDeProgresso: {
+    chamar: rpc('coletar_premio_de_progresso', (a) => ({ p_chave: a.chave, p_escolha: a.escolha })),
+    aoSucesso: async () => { await Promise.all([refetchTodosItens(), import('./muralRpc').then((m) => m.refetchOvos())]) },
+  },
   reivindicarPasso: {
     chamar: rpc('reivindicar_objetivo', (a) => ({ p_objetivo: a.passoId })),
     aoSucesso: async () => { await Promise.all([refetchGold(), refetchTodosItens()]) },

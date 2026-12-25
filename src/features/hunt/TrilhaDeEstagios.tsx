@@ -21,7 +21,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { BIOMAS, BIOMA_POR_CHAVE, SUB_BIOMA_POR_CHAVE, type BiomaDef } from '@/data/biomas'
 import {
   ESTAGIOS_POR_BIOMA, estagioId, niveisDoEstagio, parseEstagioIdOuEspelho, pesosDoEstagio,
-  quantidadeDeSalas, PREFIXO_DO_PESADELO,
+  quantidadeDeSalas, PREFIXO_DO_PESADELO, ultimoEstagio,
 } from '@/data/estagios'
 import {
   bloqueioDoEstagio, estagioLiberado, maiorEstagioLimpo, type ProgressoPorBioma,
@@ -38,6 +38,7 @@ import { useGameStateStore } from '@/stores/gameStateStore'
 import { useTutorialStore, TUTORIAL_ESTAGIOS } from '@/stores/tutorialStore'
 import { elencoDoEstagio, resumoDasSalas, subBiomasDoEstagio } from './elencoDoEstagio'
 import { CorredorDeSalas, FaceDoPoke, GradeDeEspecies } from './SalasDoEstagio'
+import { ExigenciasDoGrau, GrausDoProfundo } from './PesadeloProfundo'
 import './trilha.css'
 import { estagiosDoLugar, estagiosPorEspecie } from '@/data/atlasDosBiomas'
 import { PokeSwatch } from '@/components/shared/PokeSwatch'
@@ -221,7 +222,7 @@ function CartaoDeBioma({
   pesadelo?: boolean
   semRecomendacao?: boolean
 }) {
-  const limpo = maiorEstagioLimpo(progresso, bioma.chave, pesadelo)
+  const limpo = Math.min(maiorEstagioLimpo(progresso, bioma.chave, pesadelo), ESTAGIOS_POR_BIOMA)
   const cor = colorForType(bioma.tipo)
   // PH-523: "COMECE AQUI" e orientacao de novato — so faz sentido no Mundo.
   // Primeiros Passos (10/10): enquanto o jogador ainda está na Rota 46, o selo
@@ -754,7 +755,9 @@ function PainelDoEstagio({
   return (
     <div className="hunt-painel flex flex-col gap-[.5em] rounded-[.6em] border border-menu-line bg-menu-card p-[.55em]">
       <div className="flex flex-wrap items-center gap-[.4em]">
-        <span className="font-semibold text-menu-ink">Estágio {estagio}</span>
+        <span className="font-semibold text-menu-ink">
+          {estagio > ESTAGIOS_POR_BIOMA ? `Pesadelo Profundo · grau ${estagio - ESTAGIOS_POR_BIOMA}` : `Estágio ${estagio}`}
+        </span>
         <span className="text-[.8em] text-menu-muted">Lv {lo}-{hi}</span>
         <span className="text-[.72em] text-menu-muted">{quantidadeDeSalas(mapId)} salas</span>
         {ROTULO_DO_ESTADO[estado] && (
@@ -786,6 +789,7 @@ function PainelDoEstagio({
       </div>
 
       {bloqueado && bloqueio && <div className="text-[.78em] text-warn">{bloqueio}</div>}
+      <ExigenciasDoGrau mapId={mapId} />
 
       {/* A COMPOSICAO DE SUB-BIOMA VIROU A FILEIRA DE ABAS (PH-470).
           Ela era uma fileira de chips SEPARADA da lista de POKEs, e as duas
@@ -1106,7 +1110,7 @@ export function TrilhaDoBioma({
   const doAberto = abertoId != null ? parseEstagioIdOuEspelho(abertoId) : null
   const selecionado = doAberto?.bioma === bioma.chave && doAberto.pesadelo === pesadelo
     ? doAberto.estagio
-    : Math.min(limpo + 1, ESTAGIOS_POR_BIOMA)
+    : Math.min(limpo + 1, ultimoEstagio(pesadelo))
 
   return (
     <div className="flex flex-col gap-[.5em]">
@@ -1120,7 +1124,7 @@ export function TrilhaDoBioma({
         </button>
         <span className="min-w-0 truncate font-medium text-menu-ink">{bioma.nome}</span>
         <span className="text-[.75em] text-menu-muted">
-          {limpo} de {ESTAGIOS_POR_BIOMA} estágios
+          {Math.min(limpo, ESTAGIOS_POR_BIOMA)} de {ESTAGIOS_POR_BIOMA} estágios
         </span>
       </div>
 
@@ -1133,7 +1137,7 @@ export function TrilhaDoBioma({
       >
         <FundoDoBioma biomaChave={bioma.chave} />
         <ControlesDeFimDeEstagio />
-        <LinhaDoCaminho pontos={pontos} limpo={limpo} cor={cor} />
+        <LinhaDoCaminho pontos={pontos} limpo={Math.min(limpo, ESTAGIOS_POR_BIOMA)} cor={cor} />
         <HaloEPrevia
           bioma={bioma} estagio={selecionado} pesadelo={pesadelo} cor={cor}
           ponto={pontos[selecionado - 1]}
@@ -1186,6 +1190,16 @@ export function TrilhaDoBioma({
           )
         })()}
       </div>
+
+      {pesadelo && (
+        <GrausDoProfundo
+          bioma={bioma}
+          limpo={limpo}
+          selecionado={selecionado}
+          mapaAtivoId={mapaAtivoId}
+          onSelecionar={(estagio) => onAbrir(`${prefixo}${estagioId(bioma.chave, estagio)}`)}
+        />
+      )}
 
       <PainelDoEstagio
         // A CHAVE E O RESET (PH-470): trocar de estagio remonta o painel, e a

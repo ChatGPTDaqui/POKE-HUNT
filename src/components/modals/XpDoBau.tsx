@@ -2,7 +2,7 @@
 // enche nível por nível e cada nível ganho estoura um "LEVEL UP!". Ao fechar o
 // baú, os níveis viram as celebrações normais do facecard.
 import { useEffect, useState } from 'react'
-import { SPECIES, pokeExpForLevel } from '@/data/pokes'
+import { SPECIES, expNaCurvaAtual, pokeExpForLevel } from '@/data/pokes'
 import { spriteUrl } from '@/data/sprites'
 
 export interface XpAntesDepois {
@@ -20,7 +20,7 @@ export function fracaoDaBarra(especieId: string, nivel: number, exp: number): nu
   if (!curva) return 0
   const base = pokeExpForLevel(nivel, curva)
   const prox = pokeExpForLevel(nivel + 1, curva)
-  return prox > base ? Math.max(0, Math.min(1, (exp - base) / (prox - base))) : 1
+  return prox > base ? Math.max(0, Math.min(1, (expNaCurvaAtual(nivel, exp, curva) - base) / (prox - base))) : 1
 }
 
 const MS_POR_NIVEL = 650

@@ -12,6 +12,13 @@
     var(--color-menu-card);
 }
 
+/* Moldura de merito (conquista): um segundo aro na cor dela. */
+.pvp-moldura:is([data-moldura='pesadelo'], [data-moldura='elite'], [data-moldura='lendaria'], [data-moldura='naturalista'], [data-moldura='soberano']) {
+  outline: 2px solid color-mix(in srgb, var(--moldura-brilho) 75%, transparent);
+  outline-offset: 2px;
+  box-shadow: 0 0 .9em color-mix(in srgb, var(--moldura) 60%, transparent);
+}
+
 /* Moldura: metal da moldura equipada (ou da liga). Platina em diante ganha
    brilho, Diamante um segundo aro e Mestre um aro que gira devagar. */
 .pvp-moldura,
