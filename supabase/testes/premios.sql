@@ -10,7 +10,7 @@ declare
 begin
   insert into auth.users(id,raw_user_meta_data) values(eu,'{"trainer_name":"Premio A"}'),(outro,'{"trainer_name":"Premio B"}');
   foreach s in array array['public','dev'] loop
-    execute format('insert into %I.items(id,name,kind) values(''ultra_ball'',''Ultra Ball'',''ball''),(''stone_grass'',''Pedra'',''stone''),(''stone_fire'',''Pedra F'',''stone''),(''leftovers'',''Leftovers'',''held''),(''charcoal'',''Charcoal'',''held'') on conflict do nothing',s);
+    execute format('insert into %I.items(id,name,kind,stone_type) select x.id,x.id,x.k::%I.item_kind,x.t::%I.element_type from (values(''ultra_ball'',''ball'',null),(''stone_grass'',''stone'',''GRASS''),(''stone_fire'',''stone'',''FIRE''),(''leftovers'',''held'',null),(''charcoal'',''held'',null)) x(id,k,t) on conflict do nothing',s,s,s);
     execute format('insert into %I.spawn_tiers(key,weight,sort_order) values(''raro'',5,4) on conflict do nothing',s);
     execute format('insert into %I.species(id,dex_number,name,type1,base_hp,base_atk_fis,base_atk_esp,base_def,base_def_esp,base_speed,catch_rate,base_exp,growth_curve,spawn_tier) select x.id,x.n,x.id,x.t::%I.element_type,50,50,50,50,50,50,45,60,''MEDIUM_SLOW'',''raro'' from (values(''charmander'',4,''FIRE''),(''oddish'',43,''GRASS''),(''abra'',63,''PSYCHIC''),(''pidgey'',16,''NORMAL''),(''zubat'',41,''POISON''),(''onix'',95,''ROCK''),(''eevee'',133,''NORMAL'')) x(id,n,t) on conflict do nothing',s,s);
     execute format('insert into %I.ovo_catalogo(bioma,species_id,base_id,peso) select b,e,e,30 from unnest(array[''campo_aberto'',''mata'']) b, unnest(array[''oddish'',''pidgey'',''zubat'',''onix'',''abra'',''eevee'',''charmander'']) e on conflict do nothing',s);
