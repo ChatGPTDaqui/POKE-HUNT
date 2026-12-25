@@ -3,7 +3,7 @@
 import { CheckCircle, LockSimple, XCircle } from '@phosphor-icons/react'
 import type { BiomaDef } from '@/data/biomas'
 import { ESTAGIOS_POR_BIOMA, GRAUS_DO_PROFUNDO, NIVEIS_DO_PROFUNDO } from '@/data/estagios'
-import { conferirRegra, profundoDoMapa, type ItemDaRegra } from '@/data/pesadeloProfundo'
+import { conferirRegra, profundoDoMapa, RARIDADE_DO_PROFUNDO, SEGURAVEL_DO_PROFUNDO, type ItemDaRegra } from '@/data/pesadeloProfundo'
 import { NOME_DO_TIPO } from '@/data/nomesDosTipos'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { cn } from '@/lib/utils'
@@ -47,7 +47,7 @@ export function GrausDoProfundo({ bioma, limpo, selecionado, mapaAtivoId, onSele
               <span className="flex items-center gap-[.25em] font-medium">
                 {vencido ? <CheckCircle weight="fill" className="text-ok" aria-label="Vencido" />
                   : !aberto && <LockSimple aria-label="Bloqueado" />}
-                Grau {i + 1}
+                {`Grau ${i + 1}`}
               </span>
               <span className={cn('text-[.85em]', ativo ? 'font-bold text-ok' : 'text-menu-muted')}>
                 {ativo ? 'Em caçada' : `Lv ${nivel}`}
@@ -84,8 +84,8 @@ export function ExigenciasDoGrau({ mapId }: { mapId: string }) {
         ))}
       </ul>
       <p className="text-menu-muted">
-        Inimigos com {Math.round((p.forca - 1) * 100)}% a mais de atributos e {p.exp.toLocaleString('pt-BR')}x de EXP.
-        Raridades altas aparecem 2x mais e itens seguráveis caem 3x mais. O baú offline não vale aqui.
+        {`Inimigos com ${Math.round((p.forca - 1) * 100)}% a mais de atributos e ${p.exp.toLocaleString('pt-BR')}x de EXP.`}{' '}
+        {`Raridades altas aparecem ${RARIDADE_DO_PROFUNDO}x mais e itens seguráveis caem ${SEGURAVEL_DO_PROFUNDO}x mais. O baú offline não vale aqui.`}
       </p>
     </div>
   )

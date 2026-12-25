@@ -12,6 +12,8 @@
 //                       inalcancavel com o auto-pot padrao curando aos 70%)
 //   vantagem_tipo:T     abate de quem tinha vantagem de tipo sobre o POKE
 //   estagio_equipe:T    estagio limpo (Lord da ultima sala) com a equipe toda do tipo
+//   dominio:F           vitoria com a familia F em campo (Dominio de Especie)
+//   estagio_variado     estagio limpo com 6 especies diferentes na equipe
 // Capturas e evolucoes do tipo NAO passam por aqui: capturas saem do resumo da
 // janela, evolucoes da RPC `evoluir_poke`.
 import { SPECIES } from '@/data/pokes'

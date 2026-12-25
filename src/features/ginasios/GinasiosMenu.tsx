@@ -89,7 +89,7 @@ export function GinasiosMenu() {
   return (
     <div className="relative flex flex-col gap-[.6em]">
       <div className="flex flex-wrap items-center justify-between gap-[.4em] text-[.8em] text-menu-muted">
-        <span>Desafios hoje: <b className="text-menu-ink">{estado.desafiosHoje}/{DESAFIOS_POR_DIA}</b></span>
+        <span>Desafios hoje: <b className="text-menu-ink">{estado.desafiosHoje}/{estado.desafiosPorDia ?? DESAFIOS_POR_DIA}</b></span>
         <span style={{ color: METAL_DA_LIGA[faixa].cor }}><Medal className="inline" weight="fill" aria-hidden /> Insígnias: <b>{estado.insignias.length}/90</b></span>
       </div>
       <div className="flex gap-[.35em] overflow-x-auto [scrollbar-width:none]" role="group" aria-label="Ligas">
@@ -136,7 +136,7 @@ export function GinasiosMenu() {
       </div>
 
       {atual
-        ? <DetalheDoGinasio g={atual} meuId={meuId} desafiosHoje={estado.desafiosHoje} temInsignia={insignias.has(atual.id)} aoMudar={recarregar} />
+        ? <DetalheDoGinasio g={atual} meuId={meuId} desafiosHoje={estado.desafiosHoje} porDia={estado.desafiosPorDia ?? DESAFIOS_POR_DIA} temInsignia={insignias.has(atual.id)} aoMudar={recarregar} />
         : <p className="text-[.8em] text-menu-muted">Escolha um ginásio para ver o líder, a equipe e desafiar.</p>}
       </>}
       {comemorando && <Comemoracao id={comemorando} />}
@@ -144,15 +144,15 @@ export function GinasiosMenu() {
   )
 }
 
-function DetalheDoGinasio({ g, meuId, desafiosHoje, temInsignia, aoMudar }: {
-  g: GinasioNoEstado; meuId: string | null; desafiosHoje: number; temInsignia: boolean; aoMudar: () => Promise<void>
+function DetalheDoGinasio({ g, meuId, desafiosHoje, porDia, temInsignia, aoMudar }: {
+  g: GinasioNoEstado; meuId: string | null; desafiosHoje: number; porDia: number; temInsignia: boolean; aoMudar: () => Promise<void>
 }) {
   const ouro = useGameStateStore((s) => s.wallet.gold)
   const [ocupado, setOcupado] = useState(false)
   const faixa = FAIXAS_DE_GINASIO.find((f) => f.nivel === g.faixa)!
   const tipo = g.tipo as ElementType
   const souLider = g.liderId != null && g.liderId === meuId
-  const semDesafio = desafiosHoje >= DESAFIOS_POR_DIA
+  const semDesafio = desafiosHoje >= porDia
   const taxas = { insignia: taxaDoDuelo(g, 'insignia'), destronar: taxaDoDuelo(g, 'destronar') }
   const rivais = useMemo(() => g.equipe.map((p) => p.species_id), [g.equipe])
 

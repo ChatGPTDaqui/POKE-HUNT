@@ -31088,8 +31088,11 @@ var RARITIES = {
 	}
 };
 var RARITY_LIST = Object.values(RARITIES);
-function rollRarity(rng) {
-	return weightedPick(rng, RARITY_LIST, (r) => r.weight).key;
+/** `multiplicador` vale para tudo acima de Comum; o Comum cede o espaco. */
+function rollRarity(rng, multiplicador = 1) {
+	if (multiplicador === 1) return weightedPick(rng, RARITY_LIST, (r) => r.weight).key;
+	const comum = 100 - (100 - RARITIES.comum.weight) * multiplicador;
+	return weightedPick(rng, RARITY_LIST, (r) => r.key === "comum" ? comum : r.weight * multiplicador).key;
 }
 function rarityOf(poke) {
 	const key = poke?.rarity;
@@ -40206,6 +40209,7 @@ var GROWTH_FORMULA_BY_CURVE = {
 };
 function totalExpForLevel(level, growthCurve) {
 	if (growthCurve === "ERRATIC" && level > 100) return Math.round(.6 * level ** 3);
+	if (growthCurve === "FLUCTUATING" && level > 100) return Math.round(1.64 * level ** 3);
 	const formulaKey = GROWTH_FORMULA_BY_CURVE[growthCurve] || GROWTH_FORMULA_BY_CURVE.MEDIUM_SLOW;
 	return Math.max(0, Math.round(formulaEngine$6.eval(formulaKey, { n: level })));
 }
@@ -40229,6 +40233,21 @@ function totalExpForLevel(level, growthCurve) {
 var POKE_EXP_REQUIREMENT_MULTIPLIER = formulaEngine$6.evalOrDefault("POKE_EXP_REQUIREMENT_MULTIPLIER", 1.3);
 function pokeExpForLevel(level, growthCurve) {
 	return Math.round(totalExpForLevel(level, growthCurve) * POKE_EXP_REQUIREMENT_MULTIPLIER);
+}
+/**
+* EXP salva na curva FLUCTUATING antiga, convertida para a nova.
+*
+* O nivel so sobe em `grantExp`, que para antes do proximo requisito: EXP
+* guardada que ja passa dele so existe em quem foi salvo com a curva antiga.
+* Convertida aqui o POKE mantem o nivel e a fracao da barra; sem isto o primeiro
+* abate daria varios niveis de uma vez (Lv 200 viraria 234).
+*/
+function expNaCurvaAtual(level, exp, growthCurve) {
+	if (growthCurve !== "FLUCTUATING" || level <= 100 || exp < pokeExpForLevel(level + 1, growthCurve)) return exp;
+	const antiga = (n) => Math.round(Math.round(n ** 3 * (Math.floor(n / 2) + 32) / 50) * POKE_EXP_REQUIREMENT_MULTIPLIER);
+	const base = pokeExpForLevel(level, growthCurve);
+	const fracao = Math.min(1, Math.max(0, (exp - antiga(level)) / (antiga(level + 1) - antiga(level))));
+	return base + Math.floor(fracao * (pokeExpForLevel(level + 1, growthCurve) - 1 - base));
 }
 function hashString(s) {
 	let h = 0;
@@ -40334,11 +40353,11 @@ function rollIvsDoProtetor(rng) {
 function novoPokeUid() {
 	return crypto.randomUUID();
 }
-function createPokeInstance(rng, speciesId, level = 1, { ivs: fixedIvs, rarity: fixedRarity, nature: fixedNature, isShiny: fixedIsShiny, trait: fixedTrait, uid: fixedUid, multiplicadorDeShiny = 1 } = {}) {
+function createPokeInstance(rng, speciesId, level = 1, { ivs: fixedIvs, rarity: fixedRarity, nature: fixedNature, isShiny: fixedIsShiny, trait: fixedTrait, uid: fixedUid, multiplicadorDeShiny = 1, multiplicadorDeRaridade = 1 } = {}) {
 	const species = SPECIES[speciesId];
 	if (!species) throw new Error(`Espécie desconhecida: ${speciesId}`);
 	const ivs = fixedIvs || rollIvs(rng, speciesId);
-	const rarity = fixedRarity || rollRarity(rng);
+	const rarity = fixedRarity || rollRarity(rng, multiplicadorDeRaridade);
 	const shinyChance = Math.min(1, SHINY_CHANCE_BASE * multiplicadorDeShiny);
 	const isShiny = fixedIsShiny ?? rollChance(rng, shinyChance);
 	const nature = fixedNature ?? NATURE_LIST[randInt(rng, 0, NATURE_LIST.length - 1)].key;
@@ -64518,325 +64537,6 @@ var SPAWN_WEIGHT_BY_SPECIES = {
 	"zigzagoon": 20,
 	"zubat": 20
 };
-//#endregion
-//#region src/data/nightmareMaps.ts
-var TYPE_BACKGROUND_IMAGE = {
-	FIRE: "assets/hunt-backgrounds/volcano.jpg",
-	WATER: "assets/hunt-backgrounds/sea.jpg",
-	GRASS: "assets/hunt-backgrounds/forest.jpg",
-	ROCK: "assets/hunt-backgrounds/mountain.jpg",
-	FIGHTING: "assets/hunt-backgrounds/dojo.jpg",
-	ELECTRIC: "assets/hunt-backgrounds/industrial.jpg",
-	DRAGON: "assets/hunt-backgrounds/dragon.jpg",
-	BUG: "assets/hunt-backgrounds/jungle.jpg",
-	NORMAL: "assets/hunt-backgrounds/plains.jpg",
-	POISON: "assets/hunt-backgrounds/swamp.jpg",
-	FLYING: "assets/hunt-backgrounds/mountain.jpg",
-	GROUND: "assets/hunt-backgrounds/desert.jpg",
-	ICE: "assets/hunt-backgrounds/ice-mountain.jpg",
-	STEEL: "assets/hunt-backgrounds/construction-site.jpg",
-	PSYCHIC: "assets/hunt-backgrounds/temple.jpg",
-	GHOST: "assets/hunt-backgrounds/abyss.jpg",
-	DARK: "assets/hunt-backgrounds/burnt-forest.jpg",
-	FAIRY: "assets/hunt-backgrounds/fairy-cave.jpg"
-};
-function bossBackgroundImage(species) {
-	return TYPE_BACKGROUND_IMAGE[species.type] || (species.type2 ? TYPE_BACKGROUND_IMAGE[species.type2] : void 0) || null;
-}
-/** Lendario de covil: raridade Mythic e IV cheio (31 em tudo), nao capturavel. */
-var BOSS_RARITY = "mythic";
-var BOSS_IVS = {
-	hp: 31,
-	atkFis: 31,
-	atkEsp: 31,
-	def: 31,
-	defEsp: 31,
-	speed: 31
-};
-var shiftLevel = (level) => level + 149;
-/**
-* `sourcePorSala` e o cadastro de salas das hunts espelhadas
-* (huntSpawnOverrides.ts#POOL_POR_SALA). Ele entra aqui porque o espelho e quem
-* conhece a convencao do prefixo `nightmare_` — e porque sem ele o Modo Pesadelo
-* era a UNICA familia de hunt de bioma sem sistema de salas.
-*
-* O QUE ISSO CONSERTA. O espelho copiava mapa e encontros e paravam ai: as 36
-* hunts do Pesadelo nasciam fora de `POOL_POR_SALA`, entao `temSalas()` dizia
-* `false` e elas rodavam como hunt de BOSS — um mapa unico, sem sub-bioma, sem
-* chip de sala, sem aviso de nova area, sem janela de nivel por sala e com o
-* pool inteiro da hunt spawnando de uma vez. As irmas normais (as mesmas 36, um
-* `nightmare_` de diferenca no id) rodavam com as 10 salas. Nada disso dava
-* erro: era so uma feature que nao existia em metade do conteudo de bioma.
-*/
-function buildNightmareMirror(sourceMaps, sourceEncounters, sourcePorSala = {}) {
-	const maps = {};
-	const encounters = {};
-	const porSala = {};
-	for (const map of Object.values(sourceMaps)) {
-		const newId = `nightmare_${map.id}`;
-		const enemyPool = [];
-		const espelhar = (encId) => {
-			const enc = sourceEncounters[encId];
-			if (!enc) return null;
-			const newEncId = `nightmare_${encId}`;
-			if (encounters[newEncId]) return newEncId;
-			encounters[newEncId] = {
-				...enc,
-				id: newEncId,
-				minLevel: shiftLevel(enc.minLevel),
-				maxLevel: shiftLevel(enc.maxLevel),
-				...enc.levelWeights ? { levelWeights: enc.levelWeights.map((lw) => ({
-					...lw,
-					level: shiftLevel(lw.level)
-				})) } : {}
-			};
-			return newEncId;
-		};
-		for (const encId of map.enemyPool) {
-			const novo = espelhar(encId);
-			if (novo) enemyPool.push(novo);
-		}
-		maps[newId] = {
-			...map,
-			id: newId,
-			name: `${map.name} (Pesadelo)`,
-			continent: "nightmare",
-			levelRange: [shiftLevel(map.levelRange[0]), shiftLevel(map.levelRange[1])],
-			unlockCost: null,
-			maxEnemies: GEOMETRIA.maxEnemies,
-			enemyPool
-		};
-		const salasDaOrigem = sourcePorSala[map.id];
-		if (salasDaOrigem) {
-			const salas = {};
-			for (const [chave, ids] of Object.entries(salasDaOrigem)) salas[chave] = ids.map((id) => espelhar(id)).filter((id) => id != null);
-			porSala[newId] = salas;
-		}
-	}
-	return {
-		maps,
-		encounters,
-		porSala
-	};
-}
-function buildBossHunts() {
-	const maps = {};
-	const encounters = {};
-	for (const speciesId of LEGENDARY_SPECIES_IDS) {
-		const species = SPECIES[speciesId];
-		if (!species) continue;
-		const mapId = `boss_${speciesId}`;
-		const encId = `${mapId}_encounter`;
-		encounters[encId] = {
-			id: encId,
-			speciesId,
-			minLevel: 400,
-			maxLevel: 400,
-			aggroRadius: 175,
-			wanderRadius: 60,
-			weight: 1,
-			rarity: BOSS_RARITY,
-			ivs: BOSS_IVS,
-			chefe: true
-		};
-		maps[mapId] = {
-			id: mapId,
-			name: `BOSS ${species.name}`,
-			description: `Covil do lendário ${species.name} (nível 400) — aparece uma única vez, sem respawn e sem captura.`,
-			levelRange: [400, 400],
-			unlockCost: null,
-			continent: "nightmare",
-			bounds: {
-				width: 1400,
-				height: 900
-			},
-			playerSpawn: {
-				x: 700,
-				y: 450
-			},
-			bg: {
-				primary: "#3e2f23",
-				secondary: "#4a3829",
-				image: bossBackgroundImage(species)
-			},
-			maxEnemies: 1,
-			noRespawn: true,
-			noCatch: true,
-			encarada: true,
-			respawnDelay: 6,
-			spawnPoints: [{
-				x: 700,
-				y: 450
-			}],
-			enemyPool: [encId],
-			itemDrops: []
-		};
-	}
-	return {
-		maps,
-		encounters
-	};
-}
-var LANCE_MAP_ID = "boss_lance";
-var LANCE_RARITY = "legendary";
-var LANCE_IVS = {
-	hp: 23,
-	atkFis: 23,
-	atkEsp: 23,
-	def: 23,
-	defEsp: 23,
-	speed: 23
-};
-var LANCE_TEAM = [
-	{
-		speciesId: "gyarados",
-		level: 60
-	},
-	{
-		speciesId: "dragonite",
-		level: 55
-	},
-	{
-		speciesId: "charizard",
-		level: 60
-	},
-	{
-		speciesId: "dragonite",
-		level: 56
-	},
-	{
-		speciesId: "aerodactyl",
-		level: 60
-	},
-	{
-		speciesId: "dragonite",
-		level: 65
-	}
-];
-function buildLanceHunt() {
-	const encounters = {};
-	const enemyPool = LANCE_TEAM.map((entry, i) => {
-		const encId = `${LANCE_MAP_ID}_${i}`;
-		encounters[encId] = {
-			id: encId,
-			speciesId: entry.speciesId,
-			minLevel: entry.level,
-			maxLevel: entry.level,
-			aggroRadius: 175,
-			wanderRadius: 60,
-			weight: 1,
-			rarity: LANCE_RARITY,
-			ivs: LANCE_IVS
-		};
-		return encId;
-	});
-	return {
-		map: {
-			id: LANCE_MAP_ID,
-			name: "BOSS Campeão Lance",
-			description: "Batalha contra o Campeão Lance — 6 POKEs Lendários em sequência (Gyarados, Dragonite, Charizard, Dragonite, Aerodactyl, Dragonite). Sem auto-pot/revive; ao desmaiar, o próximo POKE da equipe entra automaticamente. Captura desabilitada. Derrota-lo libera a Faixa III e o Modo Pesadelo.",
-			levelRange: [55, 65],
-			unlockCost: null,
-			continent: GRUPOS_INICIAIS[0],
-			bounds: {
-				width: 1400,
-				height: 900
-			},
-			playerSpawn: {
-				x: 700,
-				y: 450
-			},
-			bg: {
-				primary: "#3e2f23",
-				secondary: "#4a3829",
-				image: arenaDoTipo("DRAGON")
-			},
-			maxEnemies: 1,
-			noRespawn: true,
-			noCatch: true,
-			autoSwitchTeamOnFaint: true,
-			sequence: enemyPool,
-			unlocksContinentOnClear: GRUPOS_DO_LANCE,
-			keepCorpses: true,
-			encarada: true,
-			respawnDelay: 2,
-			spawnPoints: [{
-				x: 700,
-				y: 450
-			}],
-			enemyPool,
-			itemDrops: []
-		},
-		encounters
-	};
-}
-var bosses = buildBossHunts();
-var lance = buildLanceHunt();
-var BOSS_MAPS_DATA = {
-	...bosses.maps,
-	[LANCE_MAP_ID]: lance.map
-};
-var BOSS_ENCOUNTERS_DATA = {
-	...bosses.encounters,
-	...lance.encounters
-};
-//#endregion
-//#region src/data/trainingDummy.ts
-var TRAINING_MAP_ID = "treinamento";
-var TRAINING_ENCOUNTER_ID = "treinamento_wobbuffet";
-var TREINO_IVS = {
-	hp: 31,
-	atkFis: 0,
-	atkEsp: 0,
-	def: 15,
-	defEsp: 15,
-	speed: 0
-};
-var TREINO_LEVEL = 60;
-var TRAINING_ENCOUNTER = {
-	id: TRAINING_ENCOUNTER_ID,
-	speciesId: "wobbuffet",
-	minLevel: TREINO_LEVEL,
-	maxLevel: TREINO_LEVEL,
-	aggroRadius: 260,
-	wanderRadius: 15,
-	weight: 1,
-	rarity: "comum",
-	ivs: TREINO_IVS
-};
-var TRAINING_MAP = {
-	id: TRAINING_MAP_ID,
-	name: "Treinamento",
-	description: "Um boneco de treino (Wobbuffet, nunca revida) pra testar a força do seu time com segurança. Sem ouro, XP, item ou captura — só pra medir: acompanhe \"Mobs/h\" no Hunt Analyzer.",
-	levelRange: [TREINO_LEVEL, TREINO_LEVEL],
-	unlockCost: null,
-	continent: GRUPOS_INICIAIS[0],
-	bounds: {
-		width: 1e3,
-		height: 700
-	},
-	playerSpawn: {
-		x: 500,
-		y: 470
-	},
-	bg: {
-		primary: "#2c2f3a",
-		secondary: "#3a3f52",
-		image: "assets/hunt-backgrounds/dojo.jpg"
-	},
-	maxEnemies: 1,
-	respawnDelay: 2,
-	spawnPoints: [{
-		x: 500,
-		y: 280
-	}],
-	enemyPool: [TRAINING_ENCOUNTER_ID],
-	itemDrops: [],
-	noCatch: true,
-	noRewards: true,
-	arenaDeDuelo: true,
-	passiveEnemies: true
-};
 /**
 * Quantas salas cada estagio tem, do 1 ao 10.
 *
@@ -64865,9 +64565,25 @@ var SALAS_POR_ESTAGIO = [
 	8
 ];
 SALAS_POR_ESTAGIO.reduce((a, b) => a + b, 0);
-/** `true` se `estagio` e um numero de estagio valido (1..10, inteiro). */
-function estagioValido(estagio) {
-	return Number.isInteger(estagio) && estagio >= 1 && estagio <= 10;
+/**
+* PESADELO PROFUNDO (25/12/2026): depois do estagio 10 do Pesadelo, cada bioma
+* tem 5 graus. Eles sao os estagios 11 a 15 da MESMA trilha (`nightmare_mata_e11`):
+* o portao do servidor, o progresso salvo e as salas ja sabem o que fazer com um
+* numero de estagio, entao nao ha sistema paralelo.
+*/
+var NIVEIS_DO_PROFUNDO = [
+	250,
+	285,
+	320,
+	355,
+	390
+];
+var ESTAGIOS_DO_PESADELO = 10 + NIVEIS_DO_PROFUNDO.length;
+/** Ultimo estagio da trilha: 10 no Mundo, 15 no Pesadelo (com o Profundo). */
+var ultimoEstagio = (pesadelo = false) => pesadelo ? ESTAGIOS_DO_PESADELO : 10;
+/** `true` se `estagio` e um numero de estagio valido (1..10; ate 15 no Pesadelo). */
+function estagioValido(estagio, pesadelo = false) {
+	return Number.isInteger(estagio) && estagio >= 1 && estagio <= ultimoEstagio(pesadelo);
 }
 /**
 * Faixa fechada de nivel do estagio: o estagio `e` cobre
@@ -64890,6 +64606,7 @@ function zonaMaximaDoEstagio(estagio) {
 }
 /** Quantas salas tem o estagio. */
 function salasDoEstagio(estagio) {
+	if (estagio > 10) return 3;
 	return SALAS_POR_ESTAGIO[estagio - 1];
 }
 /**
@@ -64945,12 +64662,27 @@ var PREFIXO_DO_PESADELO = "nightmare_";
 */
 function parseEstagioIdOuEspelho(mapId) {
 	const pesadelo = mapId.startsWith(PREFIXO_DO_PESADELO);
-	const estagio = parseEstagioId(pesadelo ? mapId.slice(10) : mapId);
-	return estagio ? {
+	const semPrefixo = pesadelo ? mapId.slice(10) : mapId;
+	const estagio = parseEstagioId(semPrefixo);
+	if (estagio) return {
 		...estagio,
 		pesadelo
-	} : null;
+	};
+	const m = pesadelo ? PADRAO_DE_ESTAGIO.exec(semPrefixo) : null;
+	if (!m || !CHAVES_DE_BIOMA.has(m[1]) || !estagioValido(Number(m[2]), true)) return null;
+	return {
+		bioma: m[1],
+		estagio: Number(m[2]),
+		pesadelo
+	};
 }
+/** O grau (1 a 5) do Pesadelo Profundo deste mapId, ou `null` fora dele. */
+function grauDoProfundo(mapId) {
+	const e = parseEstagioIdOuEspelho(mapId);
+	return e && e.estagio > 10 ? e.estagio - 10 : null;
+}
+/** O estagio cujo ELENCO vale: o Profundo repete o do estagio 10. */
+var estagioDoElenco = (estagio) => Math.min(estagio, 10);
 /**
 * Quantas salas a hunt deste mapId tem.
 *
@@ -65275,7 +65007,7 @@ var PERFIL_POR_SUB_BIOMA = {
 * Posicao do estagio na profundidade do bioma: 0 no estagio 1, 1 no estagio 10.
 */
 function posicaoDoEstagio(estagio) {
-	return (estagio - 1) / 9;
+	return (estagioDoElenco(estagio) - 1) / 9;
 }
 function perfilDe(sub) {
 	return PERFIL_POR_SUB_BIOMA[sub.chave] ?? {
@@ -65338,6 +65070,364 @@ var ESTAGIOS = BIOMAS.flatMap((bioma) => Array.from({ length: 10 }, (_, i) => {
 	};
 }));
 Object.fromEntries(ESTAGIOS.map((e) => [e.id, e]));
+//#endregion
+//#region src/data/nightmareMaps.ts
+var TYPE_BACKGROUND_IMAGE = {
+	FIRE: "assets/hunt-backgrounds/volcano.jpg",
+	WATER: "assets/hunt-backgrounds/sea.jpg",
+	GRASS: "assets/hunt-backgrounds/forest.jpg",
+	ROCK: "assets/hunt-backgrounds/mountain.jpg",
+	FIGHTING: "assets/hunt-backgrounds/dojo.jpg",
+	ELECTRIC: "assets/hunt-backgrounds/industrial.jpg",
+	DRAGON: "assets/hunt-backgrounds/dragon.jpg",
+	BUG: "assets/hunt-backgrounds/jungle.jpg",
+	NORMAL: "assets/hunt-backgrounds/plains.jpg",
+	POISON: "assets/hunt-backgrounds/swamp.jpg",
+	FLYING: "assets/hunt-backgrounds/mountain.jpg",
+	GROUND: "assets/hunt-backgrounds/desert.jpg",
+	ICE: "assets/hunt-backgrounds/ice-mountain.jpg",
+	STEEL: "assets/hunt-backgrounds/construction-site.jpg",
+	PSYCHIC: "assets/hunt-backgrounds/temple.jpg",
+	GHOST: "assets/hunt-backgrounds/abyss.jpg",
+	DARK: "assets/hunt-backgrounds/burnt-forest.jpg",
+	FAIRY: "assets/hunt-backgrounds/fairy-cave.jpg"
+};
+function bossBackgroundImage(species) {
+	return TYPE_BACKGROUND_IMAGE[species.type] || (species.type2 ? TYPE_BACKGROUND_IMAGE[species.type2] : void 0) || null;
+}
+/** Lendario de covil: raridade Mythic e IV cheio (31 em tudo), nao capturavel. */
+var BOSS_RARITY = "mythic";
+var BOSS_IVS = {
+	hp: 31,
+	atkFis: 31,
+	atkEsp: 31,
+	def: 31,
+	defEsp: 31,
+	speed: 31
+};
+var shiftLevel = (level) => level + 149;
+/**
+* `sourcePorSala` e o cadastro de salas das hunts espelhadas
+* (huntSpawnOverrides.ts#POOL_POR_SALA). Ele entra aqui porque o espelho e quem
+* conhece a convencao do prefixo `nightmare_` — e porque sem ele o Modo Pesadelo
+* era a UNICA familia de hunt de bioma sem sistema de salas.
+*
+* O QUE ISSO CONSERTA. O espelho copiava mapa e encontros e paravam ai: as 36
+* hunts do Pesadelo nasciam fora de `POOL_POR_SALA`, entao `temSalas()` dizia
+* `false` e elas rodavam como hunt de BOSS — um mapa unico, sem sub-bioma, sem
+* chip de sala, sem aviso de nova area, sem janela de nivel por sala e com o
+* pool inteiro da hunt spawnando de uma vez. As irmas normais (as mesmas 36, um
+* `nightmare_` de diferenca no id) rodavam com as 10 salas. Nada disso dava
+* erro: era so uma feature que nao existia em metade do conteudo de bioma.
+*/
+function buildNightmareMirror(sourceMaps, sourceEncounters, sourcePorSala = {}) {
+	const maps = {};
+	const encounters = {};
+	const porSala = {};
+	for (const map of Object.values(sourceMaps)) {
+		const newId = `nightmare_${map.id}`;
+		const enemyPool = [];
+		const espelhar = (encId) => {
+			const enc = sourceEncounters[encId];
+			if (!enc) return null;
+			const newEncId = `nightmare_${encId}`;
+			if (encounters[newEncId]) return newEncId;
+			encounters[newEncId] = {
+				...enc,
+				id: newEncId,
+				minLevel: shiftLevel(enc.minLevel),
+				maxLevel: shiftLevel(enc.maxLevel),
+				...enc.levelWeights ? { levelWeights: enc.levelWeights.map((lw) => ({
+					...lw,
+					level: shiftLevel(lw.level)
+				})) } : {}
+			};
+			return newEncId;
+		};
+		for (const encId of map.enemyPool) {
+			const novo = espelhar(encId);
+			if (novo) enemyPool.push(novo);
+		}
+		maps[newId] = {
+			...map,
+			id: newId,
+			name: `${map.name} (Pesadelo)`,
+			continent: "nightmare",
+			levelRange: [shiftLevel(map.levelRange[0]), shiftLevel(map.levelRange[1])],
+			unlockCost: null,
+			maxEnemies: GEOMETRIA.maxEnemies,
+			enemyPool
+		};
+		const salasDaOrigem = sourcePorSala[map.id];
+		if (salasDaOrigem) {
+			const salas = {};
+			for (const [chave, ids] of Object.entries(salasDaOrigem)) salas[chave] = ids.map((id) => espelhar(id)).filter((id) => id != null);
+			porSala[newId] = salas;
+		}
+	}
+	return {
+		maps,
+		encounters,
+		porSala
+	};
+}
+/**
+* Pesadelo Profundo: os 5 graus de cada bioma, tirados do estagio 10 do ESPELHO
+* (mesmo elenco e mesmas salas; so o nivel sobe). Forca, raridade e premio ficam
+* em data/pesadeloProfundo.ts.
+*/
+function buildPesadeloProfundo(espelho) {
+	const saida = {
+		maps: {},
+		encounters: {},
+		porSala: {}
+	};
+	for (const origem of Object.values(espelho.maps)) {
+		if (parseEstagioIdOuEspelho(origem.id)?.estagio !== 10) continue;
+		NIVEIS_DO_PROFUNDO.forEach((piso, i) => {
+			const id = origem.id.replace(/_e\d+$/, `_e${10 + i + 1}`);
+			const sobe = piso - origem.levelRange[0];
+			const copiar = (encId) => {
+				const novo = `profundo${i + 1}_${encId}`;
+				const enc = espelho.encounters[encId];
+				saida.encounters[novo] ??= {
+					...enc,
+					id: novo,
+					minLevel: enc.minLevel + sobe,
+					maxLevel: enc.maxLevel + sobe
+				};
+				return novo;
+			};
+			saida.maps[id] = {
+				...origem,
+				id,
+				name: origem.name.replace(/\(Pesadelo\)$/, `(Profundo ${i + 1})`),
+				levelRange: [origem.levelRange[0] + sobe, origem.levelRange[1] + sobe],
+				enemyPool: origem.enemyPool.map(copiar)
+			};
+			saida.porSala[id] = Object.fromEntries(Object.entries(espelho.porSala[origem.id] ?? {}).map(([sala, ids]) => [sala, ids.map(copiar)]));
+		});
+	}
+	return saida;
+}
+function buildBossHunts() {
+	const maps = {};
+	const encounters = {};
+	for (const speciesId of LEGENDARY_SPECIES_IDS) {
+		const species = SPECIES[speciesId];
+		if (!species) continue;
+		const mapId = `boss_${speciesId}`;
+		const encId = `${mapId}_encounter`;
+		encounters[encId] = {
+			id: encId,
+			speciesId,
+			minLevel: 400,
+			maxLevel: 400,
+			aggroRadius: 175,
+			wanderRadius: 60,
+			weight: 1,
+			rarity: BOSS_RARITY,
+			ivs: BOSS_IVS,
+			chefe: true
+		};
+		maps[mapId] = {
+			id: mapId,
+			name: `BOSS ${species.name}`,
+			description: `Covil do lendário ${species.name} (nível 400) — aparece uma única vez, sem respawn e sem captura.`,
+			levelRange: [400, 400],
+			unlockCost: null,
+			continent: "nightmare",
+			bounds: {
+				width: 1400,
+				height: 900
+			},
+			playerSpawn: {
+				x: 700,
+				y: 450
+			},
+			bg: {
+				primary: "#3e2f23",
+				secondary: "#4a3829",
+				image: bossBackgroundImage(species)
+			},
+			maxEnemies: 1,
+			noRespawn: true,
+			noCatch: true,
+			encarada: true,
+			respawnDelay: 6,
+			spawnPoints: [{
+				x: 700,
+				y: 450
+			}],
+			enemyPool: [encId],
+			itemDrops: []
+		};
+	}
+	return {
+		maps,
+		encounters
+	};
+}
+var LANCE_MAP_ID = "boss_lance";
+var LANCE_RARITY = "legendary";
+var LANCE_IVS = {
+	hp: 23,
+	atkFis: 23,
+	atkEsp: 23,
+	def: 23,
+	defEsp: 23,
+	speed: 23
+};
+var LANCE_TEAM = [
+	{
+		speciesId: "gyarados",
+		level: 60
+	},
+	{
+		speciesId: "dragonite",
+		level: 55
+	},
+	{
+		speciesId: "charizard",
+		level: 60
+	},
+	{
+		speciesId: "dragonite",
+		level: 56
+	},
+	{
+		speciesId: "aerodactyl",
+		level: 60
+	},
+	{
+		speciesId: "dragonite",
+		level: 65
+	}
+];
+function buildLanceHunt() {
+	const encounters = {};
+	const enemyPool = LANCE_TEAM.map((entry, i) => {
+		const encId = `${LANCE_MAP_ID}_${i}`;
+		encounters[encId] = {
+			id: encId,
+			speciesId: entry.speciesId,
+			minLevel: entry.level,
+			maxLevel: entry.level,
+			aggroRadius: 175,
+			wanderRadius: 60,
+			weight: 1,
+			rarity: LANCE_RARITY,
+			ivs: LANCE_IVS
+		};
+		return encId;
+	});
+	return {
+		map: {
+			id: LANCE_MAP_ID,
+			name: "BOSS Campeão Lance",
+			description: "Batalha contra o Campeão Lance — 6 POKEs Lendários em sequência (Gyarados, Dragonite, Charizard, Dragonite, Aerodactyl, Dragonite). Sem auto-pot/revive; ao desmaiar, o próximo POKE da equipe entra automaticamente. Captura desabilitada. Derrota-lo libera a Faixa III e o Modo Pesadelo.",
+			levelRange: [55, 65],
+			unlockCost: null,
+			continent: GRUPOS_INICIAIS[0],
+			bounds: {
+				width: 1400,
+				height: 900
+			},
+			playerSpawn: {
+				x: 700,
+				y: 450
+			},
+			bg: {
+				primary: "#3e2f23",
+				secondary: "#4a3829",
+				image: arenaDoTipo("DRAGON")
+			},
+			maxEnemies: 1,
+			noRespawn: true,
+			noCatch: true,
+			autoSwitchTeamOnFaint: true,
+			sequence: enemyPool,
+			unlocksContinentOnClear: GRUPOS_DO_LANCE,
+			keepCorpses: true,
+			encarada: true,
+			respawnDelay: 2,
+			spawnPoints: [{
+				x: 700,
+				y: 450
+			}],
+			enemyPool,
+			itemDrops: []
+		},
+		encounters
+	};
+}
+var bosses = buildBossHunts();
+var lance = buildLanceHunt();
+var BOSS_MAPS_DATA = {
+	...bosses.maps,
+	[LANCE_MAP_ID]: lance.map
+};
+var BOSS_ENCOUNTERS_DATA = {
+	...bosses.encounters,
+	...lance.encounters
+};
+//#endregion
+//#region src/data/trainingDummy.ts
+var TRAINING_MAP_ID = "treinamento";
+var TRAINING_ENCOUNTER_ID = "treinamento_wobbuffet";
+var TREINO_IVS = {
+	hp: 31,
+	atkFis: 0,
+	atkEsp: 0,
+	def: 15,
+	defEsp: 15,
+	speed: 0
+};
+var TREINO_LEVEL = 60;
+var TRAINING_ENCOUNTER = {
+	id: TRAINING_ENCOUNTER_ID,
+	speciesId: "wobbuffet",
+	minLevel: TREINO_LEVEL,
+	maxLevel: TREINO_LEVEL,
+	aggroRadius: 260,
+	wanderRadius: 15,
+	weight: 1,
+	rarity: "comum",
+	ivs: TREINO_IVS
+};
+var TRAINING_MAP = {
+	id: TRAINING_MAP_ID,
+	name: "Treinamento",
+	description: "Um boneco de treino (Wobbuffet, nunca revida) pra testar a força do seu time com segurança. Sem ouro, XP, item ou captura — só pra medir: acompanhe \"Mobs/h\" no Hunt Analyzer.",
+	levelRange: [TREINO_LEVEL, TREINO_LEVEL],
+	unlockCost: null,
+	continent: GRUPOS_INICIAIS[0],
+	bounds: {
+		width: 1e3,
+		height: 700
+	},
+	playerSpawn: {
+		x: 500,
+		y: 470
+	},
+	bg: {
+		primary: "#2c2f3a",
+		secondary: "#3a3f52",
+		image: "assets/hunt-backgrounds/dojo.jpg"
+	},
+	maxEnemies: 1,
+	respawnDelay: 2,
+	spawnPoints: [{
+		x: 500,
+		y: 280
+	}],
+	enemyPool: [TRAINING_ENCOUNTER_ID],
+	itemDrops: [],
+	noCatch: true,
+	noRewards: true,
+	arenaDeDuelo: true,
+	passiveEnemies: true
+};
 //#endregion
 //#region src/data/evolutionStage.ts
 var PRE_EVOLUCAO$1 = {};
@@ -65729,16 +65819,22 @@ for (const map of Object.values(maps)) aparaOTeto(new Map(map.enemyPool.map((id)
 	encounters[id].weight = peso;
 });
 var nightmare = buildNightmareMirror(maps, encounters, POOL_POR_SALA);
-for (const [id, salas] of Object.entries(nightmare.porSala)) POOL_POR_SALA[id] = salas;
+var profundo$1 = buildPesadeloProfundo(nightmare);
+for (const [id, salas] of Object.entries({
+	...nightmare.porSala,
+	...profundo$1.porSala
+})) POOL_POR_SALA[id] = salas;
 var MAPS = {
 	...maps,
 	...nightmare.maps,
+	...profundo$1.maps,
 	...BOSS_MAPS_DATA,
 	[TRAINING_MAP_ID]: TRAINING_MAP
 };
 var ENCOUNTERS = {
 	...encounters,
 	...nightmare.encounters,
+	...profundo$1.encounters,
 	...BOSS_ENCOUNTERS_DATA,
 	[TRAINING_ENCOUNTER.id]: TRAINING_ENCOUNTER
 };
@@ -147855,7 +147951,7 @@ function progressoPorBiomaDefault() {
 function maiorEstagioLimpo(progresso, bioma, pesadelo = false) {
 	const bruto = progresso[chaveDoProgresso(bioma, pesadelo)];
 	if (typeof bruto !== "number" || !Number.isFinite(bruto)) return 0;
-	return Math.min(Math.max(Math.trunc(bruto), 0), 10);
+	return Math.min(Math.max(Math.trunc(bruto), 0), ultimoEstagio(pesadelo));
 }
 /**
 * Registra o estagio como limpo. NUNCA REGRIDE: limpar de novo um estagio
@@ -147866,7 +147962,7 @@ function maiorEstagioLimpo(progresso, bioma, pesadelo = false) {
 * consumidores (store do Zustand, snapshot do flush).
 */
 function comEstagioLimpo(progresso, bioma, estagio, pesadelo = false) {
-	if (!estagioValido(estagio)) return progresso;
+	if (!estagioValido(estagio, pesadelo)) return progresso;
 	if (estagio <= maiorEstagioLimpo(progresso, bioma, pesadelo)) return progresso;
 	return {
 		...progresso,
@@ -147886,7 +147982,7 @@ function comEstagioLimpo(progresso, bioma, estagio, pesadelo = false) {
 * aberta que o servidor recusa.
 */
 function estagioLiberado(progresso, bioma, estagio, pesadelo = false) {
-	if (!estagioValido(estagio)) return false;
+	if (!estagioValido(estagio, pesadelo)) return false;
 	if (estagio === 1) return true;
 	return maiorEstagioLimpo(progresso, bioma, pesadelo) >= estagio - 1;
 }
@@ -147900,6 +147996,8 @@ function estagioLiberado(progresso, bioma, estagio, pesadelo = false) {
 */
 function bloqueioDoEstagio(progresso, bioma, estagio, pesadelo = false) {
 	if (estagioLiberado(progresso, bioma, estagio, pesadelo)) return null;
+	const grau = estagio - 10;
+	if (grau > 1) return `Vença o Lord do grau ${grau - 1} para liberar este.`;
 	return `Vença o Lord do estágio ${estagio - 1} para liberar este.`;
 }
 /**
@@ -147992,7 +148090,7 @@ function lerProgressoPorBioma(bruto) {
 	for (const chave of Object.keys(base)) {
 		const valor = objeto[chave];
 		if (typeof valor !== "number" || !Number.isFinite(valor)) continue;
-		lido[chave] = Math.min(Math.max(Math.trunc(valor), 0), 10);
+		lido[chave] = Math.min(Math.max(Math.trunc(valor), 0), ultimoEstagio(chave.startsWith(PREFIXO_DO_PESADELO)));
 	}
 	for (const [faixa, estagio] of ESTAGIO_DA_FAIXA_LEGADA) {
 		const quantos = objeto[faixa];
@@ -152671,16 +152769,114 @@ var SEGURAVEIS_POR_SALA = (() => {
 * Sorteia o seguravel de um abate. Sequencia PROPRIA, derivada do estado do RNG
 * do mundo (como `sortearTm`): nao desloca captura, IV, shiny nem combate.
 */
-function sortearSeguravel(sala, protetor, estadoRng) {
+function sortearSeguravel(sala, protetor, estadoRng, multiplicador = 1) {
 	const drops = sala ? SEGURAVEIS_POR_SALA[sala] : void 0;
 	if (!drops) return null;
 	let resto = nextFloat(createRng(estadoRng ^ 1584036369));
 	for (const { itemId, chance } of drops) {
-		resto -= chance * (protetor ? 5 : 1);
+		resto -= chance * multiplicador * (protetor ? 5 : 1);
 		if (resto < 0) return itemId;
 	}
 	return null;
 }
+//#endregion
+//#region src/data/pesadeloProfundo.ts
+/**
+* Quanto os inimigos de cada grau lutam acima dos proprios atributos.
+*
+* Simulado (6 biomas x 5 especies, Legendary no nivel do piso, Especialidade 8):
+* o grau fecha em 20 a 35 min, com 2,5 a 5 min so nos chefes; no estagio 10 a
+* mesma equipe quase nao desmaia.
+*/
+var FORCA_DO_PROFUNDO = [
+	1.5,
+	1.6,
+	1.7,
+	1.85,
+	2
+];
+/**
+* A EXP acompanha a forca: inimigo mais duro cai mais devagar, e com um bonus fixo
+* de 15% o Profundo rendia MENOS por hora que o estagio 10.
+*/
+var EXP_DO_PROFUNDO = [
+	1.75,
+	1.9,
+	2.05,
+	2.25,
+	2.5
+];
+var REGRAS_DO_PROFUNDO = [
+	{ especies: 6 },
+	{ doTipo: 2 },
+	{ semOMaisAlto: true },
+	{
+		especies: 6,
+		doTipo: 3
+	},
+	{
+		especies: 6,
+		doTipo: 3,
+		semOMaisAlto: true
+	}
+];
+function profundo(bioma, grau) {
+	return {
+		grau,
+		bioma,
+		tipo: BIOMA_POR_CHAVE[bioma].tipo,
+		forca: FORCA_DO_PROFUNDO[grau - 1],
+		exp: EXP_DO_PROFUNDO[grau - 1],
+		nivel: NIVEIS_DO_PROFUNDO[grau - 1],
+		regra: REGRAS_DO_PROFUNDO[grau - 1]
+	};
+}
+var POR_MAPA = /* @__PURE__ */ new Map();
+/** O grau deste mapa, ou `null` fora do Pesadelo Profundo. */
+function profundoDoMapa(mapId) {
+	let p = POR_MAPA.get(mapId);
+	if (p === void 0) {
+		const grau = grauDoProfundo(mapId);
+		p = grau ? profundo(parseEstagioIdOuEspelho(mapId).bioma, grau) : null;
+		POR_MAPA.set(mapId, p);
+	}
+	return p;
+}
+/** Cada exigencia do grau e se a equipe a cumpre. `ativo` = indice de quem luta. */
+function conferirRegra(p, equipe, ativo) {
+	const itens = [];
+	const { especies, doTipo, semOMaisAlto } = p.regra;
+	if (especies) {
+		const tem = new Set(equipe.map((x) => x.speciesId)).size;
+		itens.push({
+			chave: "especies",
+			tem,
+			alvo: especies,
+			ok: tem >= especies
+		});
+	}
+	if (doTipo) {
+		const tem = equipe.filter((x) => SPECIES[x.speciesId]?.type === p.tipo || SPECIES[x.speciesId]?.type2 === p.tipo).length;
+		itens.push({
+			chave: "doTipo",
+			tem,
+			alvo: doTipo,
+			ok: tem >= doTipo
+		});
+	}
+	if (semOMaisAlto) {
+		const emCampo = equipe[ativo];
+		const ok = Boolean(emCampo) && equipe.some((x, i) => i !== ativo && x.level >= emCampo.level);
+		itens.push({
+			chave: "semOMaisAlto",
+			tem: ok ? 1 : 0,
+			alvo: 1,
+			ok
+		});
+	}
+	return itens;
+}
+var regraCumprida = (p, equipe, ativo) => conferirRegra(p, equipe, ativo).every((i) => i.ok);
 //#endregion
 //#region src/engine/systems/economySystem.ts
 var formulaEngine$3 = createFormulaEngine(FORMULAS);
@@ -152751,7 +152947,7 @@ function awardKillLoot(rng, gameState, enemy, mapDef, drops = mapDef.itemDrops, 
 	if (pedraTematica && rollChance(rng, .05)) creditar(stoneItemId(pedraTematica));
 	const tm = sortearTm(enemy.poke.speciesId, rng.state);
 	if (tm) creditar(tm.id);
-	const seguravel = sortearSeguravel(seguraveis.sala, Boolean(enemy.isProtetor), rng.state);
+	const seguravel = sortearSeguravel(seguraveis.sala, Boolean(enemy.isProtetor), rng.state, seguraveis.profundo ? 3 : 1);
 	if (seguravel) creditar(seguravel);
 	const estrela = seguraveis.evento ? sortearEstrela(Boolean(enemy.isProtetor), rng.state) : null;
 	if (estrela) creditar(estrela);
@@ -153129,21 +153325,27 @@ function impulsoDoNovato(nivelDoTreinador) {
 	return DEGRAUS.find(([ate]) => nivelDoTreinador <= ate)?.[1] ?? 1;
 }
 DEGRAUS[DEGRAUS.length - 1][0];
-function comForcaDeChefe(poke) {
+function comForca(poke, forca) {
+	if (forca === 1) return poke;
 	const s = poke.stats;
+	const vezes = (n) => Math.round(n * forca);
 	const stats = {
-		hp: s.hp * 2,
-		atkFis: s.atkFis * 2,
-		atkEsp: s.atkEsp * 2,
-		def: s.def * 2,
-		defEsp: s.defEsp * 2,
-		speed: s.speed * 2
+		hp: vezes(s.hp),
+		atkFis: vezes(s.atkFis),
+		atkEsp: vezes(s.atkEsp),
+		def: vezes(s.def),
+		defEsp: vezes(s.defEsp),
+		speed: vezes(s.speed)
 	};
 	return {
 		...poke,
 		stats,
 		hp: stats.hp
 	};
+}
+/** Quanto um inimigo desta hunt luta acima dos proprios atributos. */
+function forcaDoInimigo(mapId, chefe) {
+	return (chefe ? 2 : 1) * (profundoDoMapa(mapId)?.forca ?? 1);
 }
 //#endregion
 //#region src/engine/systems/progressionSystem.ts
@@ -153192,7 +153394,7 @@ function grantTrainerExp(trainer, amount) {
 }
 function grantExp(pokeInstance, amount) {
 	const species = SPECIES[pokeInstance.speciesId];
-	let exp = pokeInstance.exp + amount;
+	let exp = expNaCurvaAtual(pokeInstance.level, pokeInstance.exp, species.growthCurve) + amount;
 	let level = pokeInstance.level;
 	let stats = pokeInstance.stats;
 	let hp = pokeInstance.hp;
@@ -153621,7 +153823,7 @@ function contextoDeSpawn(mapId, faixa, sala, fallback) {
 	const noRecuo = naJanela.length < 3;
 	const ativo = noRecuo ? pool : naJanela;
 	const doMapa = parseEstagioIdOuEspelho(mapId);
-	const pesos = pesosDaSala(`${mapId}|${sala.chave}|${sala.indice}`, sala.chave, doMapa?.estagio ?? null, ativo, noRecuo ? null : janela);
+	const pesos = pesosDaSala(`${mapId}|${sala.chave}|${sala.indice}`, sala.chave, doMapa ? estagioDoElenco(doMapa.estagio) : null, ativo, noRecuo ? null : janela);
 	const shiny = SALA_ESPECIAL_POR_CHAVE[sala.chave]?.shiny;
 	return {
 		pool: ativo,
@@ -154088,6 +154290,7 @@ function proximoEstagioLiberado(mapId, progresso) {
 	const doMapa = parseEstagioIdOuEspelho(mapId);
 	if (!doMapa) return null;
 	const proximo = doMapa.estagio + 1;
+	if (proximo > 10) return null;
 	if (!estagioLiberado(progresso, doMapa.bioma, proximo, doMapa.pesadelo)) return null;
 	const id = estagioId(doMapa.bioma, proximo);
 	return doMapa.pesadelo ? `${PREFIXO_DO_PESADELO}${id}` : id;
@@ -154346,6 +154549,122 @@ var anuncioDoChefeStore = createStore()((set) => ({
 	} }),
 	encerrar: (id) => set((s) => s.atual?.id === id ? { atual: null } : s)
 }));
+//#endregion
+//#region src/data/familias.ts
+var PRE = {};
+for (const s of Object.values(SPECIES)) for (const o of s.evolutionOptions ?? (s.evolvesTo ? [{ to: s.evolvesTo }] : [])) PRE[o.to] ??= s.id;
+function familiaDaEspecie(speciesId) {
+	let atual = speciesId;
+	for (let i = 0; i < 10 && PRE[atual]; i++) atual = PRE[atual];
+	return atual;
+}
+var LENDARIAS = new Set(LEGENDARY_SPECIES_IDS);
+var ehLendaria = (speciesId) => LENDARIAS.has(speciesId);
+/** forma base -> membros, sem as lendarias (que nao entram no Dominio). */
+var FAMILIAS = (() => {
+	const m = {};
+	for (const id of Object.keys(SPECIES)) if (!LENDARIAS.has(id)) (m[familiaDaEspecie(id)] ??= []).push(id);
+	return m;
+})();
+var TOTAL_DE_FAMILIAS = Object.keys(FAMILIAS).length;
+//#endregion
+//#region src/data/ginasios.ts
+var FAIXAS_DE_GINASIO = [
+	{
+		nivel: 100,
+		liga: "Liga Regional",
+		taxa: 5e6,
+		taxaDestronar: 1e7,
+		raridadeNpc: "incomum"
+	},
+	{
+		nivel: 200,
+		liga: "Liga Elite",
+		taxa: 1e7,
+		taxaDestronar: 2e7,
+		raridadeNpc: "raro"
+	},
+	{
+		nivel: 300,
+		liga: "Liga Campeã",
+		taxa: 2e7,
+		taxaDestronar: 4e7,
+		raridadeNpc: "raro"
+	},
+	{
+		nivel: 400,
+		liga: "Liga Lendária",
+		taxa: 4e7,
+		taxaDestronar: 8e7,
+		raridadeNpc: "ultra"
+	},
+	{
+		nivel: 500,
+		liga: "Liga Mestra",
+		taxa: 8e7,
+		taxaDestronar: 16e7,
+		raridadeNpc: "ultra"
+	}
+];
+var TIPOS_DE_GINASIO = Object.keys(TYPE_COLORS);
+function partesDoGinasio(id) {
+	const [tipo, n] = id.split("_");
+	const faixa = FAIXAS_DE_GINASIO.find((f) => f.nivel === Number(n));
+	return faixa && TIPOS_DE_GINASIO.includes(tipo) ? {
+		tipo,
+		faixa
+	} : null;
+}
+var ivs = (iv) => ({
+	hp: iv[0],
+	atkFis: iv[1],
+	atkEsp: iv[2],
+	def: iv[3],
+	defEsp: iv[4],
+	speed: iv[5]
+});
+/**
+* O POKE que luta no ginasio. Acima do teto da faixa, os ATRIBUTOS saem do
+* nivel do teto; golpes e IVs continuam os dele (design de 19/10).
+*/
+function pokeDoGinasio(p, teto, uid) {
+	const species = SPECIES[p.species_id];
+	if (!species) return null;
+	const nivel = Math.min(p.level, teto);
+	const nature = p.nature ?? null;
+	const iv = ivs(p.iv);
+	const stats = computeStatsAtLevel(species, nivel, iv, p.rarity, p.is_shiny, nature);
+	const golpesDeMaquina = [...new Set(p.golpes_de_maquina ?? [])];
+	const conhecidos = [.../* @__PURE__ */ new Set([...golpesAprendidosAte(species, p.level), ...golpesDeMaquina])];
+	const escolha = p.active_abilities ?? activeAbilitiesPadrao(species, p.level);
+	return {
+		uid,
+		speciesId: p.species_id,
+		level: nivel,
+		exp: 0,
+		hp: stats.hp,
+		isShiny: p.is_shiny,
+		rarity: p.rarity,
+		ivs: iv,
+		nature: nature ?? void 0,
+		stats,
+		unlockedAbilities: conhecidos,
+		golpesDeMaquina,
+		disabledAbilities: {},
+		activeAbilities: sanearEscolhaDeGolpes(escolha, conhecidos, species, p.level),
+		rotacaoDeGolpes: p.rotacao === true,
+		tatica: p.tatica === true,
+		status: null,
+		locked: false,
+		capturedAt: (/* @__PURE__ */ new Date(0)).toISOString()
+	};
+}
+function equipeDoGinasio(equipe, teto, prefixo) {
+	return equipe.map((p, i) => pokeDoGinasio(p, teto, `${prefixo}-${i}`)).filter((p) => p != null);
+}
+TOTAL_DE_FAMILIAS * 4;
+/** O inimigo conta quando tem pelo menos metade do nivel do POKE em campo. */
+var contaParaODominio = (nivelDoPoke, nivelDoInimigo) => nivelDoInimigo * 2 >= nivelDoPoke;
 var formulaEngine = createFormulaEngine(FORMULAS);
 formulaEngine.evalOrDefault("OFFLINE_FARM_MAX_HOURS", 6);
 var OFFLINE_SIM_STEP_SECONDS = formulaEngine.evalOrDefault("OFFLINE_SIM_STEP_SECONDS", .1);
@@ -154613,14 +154932,14 @@ function criarEntidadeDoProtetor(world, mapDef, ctx, tipo, protetorSalvo, player
 	const { rng, counters } = world;
 	const point = entrada ?? randomSpawnPoint(rng, mapDef, player ?? null, []);
 	if (protetorSalvo) {
-		const poke = comForcaDeChefe(createPokeInstance(rng, protetorSalvo.speciesId, protetorSalvo.level, {
+		const poke = comForca(createPokeInstance(rng, protetorSalvo.speciesId, protetorSalvo.level, {
 			ivs: protetorSalvo.ivs,
 			rarity: protetorSalvo.rarity,
 			nature: protetorSalvo.nature,
 			isShiny: protetorSalvo.isShiny,
 			trait: protetorSalvo.trait,
 			uid: protetorSalvo.uid
-		}));
+		}), forcaDoInimigo(mapDef.id, true));
 		poke.hp = protetorSalvo.hpAtual;
 		const pontoDeRetomada = atacante ? pontoEmAlcanceDeCombate(mapDef, atacante) : point;
 		const enemy = createEnemyEntity(counters, {
@@ -154646,11 +154965,12 @@ function criarEntidadeDoProtetor(world, mapDef, ctx, tipo, protetorSalvo, player
 		const level = tipo === "lord" ? mapDef.levelRange[1] : ctx.janela?.[1] ?? encounter.maxLevel;
 		const ivs = rollIvsDoProtetor(rngDoChefe);
 		const multiplicadorDeShiny = ctx.multiplicadorDeShiny?.(encounter.speciesId);
-		const poke = comForcaDeChefe(createPokeInstance(rngDoChefe, encounter.speciesId, level, {
+		const poke = comForca(createPokeInstance(rngDoChefe, encounter.speciesId, level, {
 			ivs,
 			uid: uidDoChefe(semente, encounterId),
-			...multiplicadorDeShiny ? { multiplicadorDeShiny } : {}
-		}));
+			...multiplicadorDeShiny ? { multiplicadorDeShiny } : {},
+			...profundoDoMapa(mapDef.id) ? { multiplicadorDeRaridade: 2 } : {}
+		}), forcaDoInimigo(mapDef.id, true));
 		escolhido = {
 			encounterId,
 			level,
@@ -154746,11 +155066,16 @@ function anunciarChefe(world) {
 * Chamado de dentro de `handleEnemyDefeated`, entao roda IGUAL nos dois lados
 * que rodam esse motor — resim do servidor e predicao do cliente.
 */
-function avancarBiomaProgressSeForOProximo(world, gameState) {
+function avancarBiomaProgressSeForOProximo(world, gameState, silent) {
 	const bioma = SUB_BIOMA_POR_CHAVE[world.sala?.chave ?? ""]?.bioma.chave;
 	if (!bioma) return;
 	const doMapa = parseEstagioIdOuEspelho(world.mapDef?.id ?? "");
 	if (!doMapa || doMapa.bioma !== bioma) return;
+	const profundo = profundoDoMapa(world.mapDef.id);
+	if (profundo && !regraCumprida(profundo, gameState.team, gameState.activeIndex)) {
+		if (!silent) toastStore.getState().pushToast("O Lord caiu, mas a equipe não cumpre a regra do grau: ele não conta como vencido.", "error", "world");
+		return;
+	}
 	gameState.setBiomaProgress(bioma, doMapa.estagio, doMapa.pesadelo);
 }
 function spawnEnemyAt(world, mapDef, ctx, player, entrada, ocupados = []) {
@@ -154764,9 +155089,11 @@ function spawnEnemyAt(world, mapDef, ctx, player, entrada, ocupados = []) {
 	const hi = Math.min(encounter.maxLevel, Math.max(jmax, encounter.minLevel));
 	const level = encounter.levelWeights?.length ? weightedPick(rng, encounter.levelWeights, (entry) => entry.weight).level : randInt(rng, Math.min(lo, hi), Math.max(lo, hi));
 	const multiplicadorDeShiny = ctx.multiplicadorDeShiny?.(encounter.speciesId);
-	const sorteado = createPokeInstance(rng, encounter.speciesId, level, multiplicadorDeShiny ? { multiplicadorDeShiny } : {});
 	return createEnemyEntity(counters, {
-		poke: encounter.chefe ? comForcaDeChefe(sorteado) : sorteado,
+		poke: comForca(createPokeInstance(rng, encounter.speciesId, level, {
+			...multiplicadorDeShiny ? { multiplicadorDeShiny } : {},
+			...profundoDoMapa(mapDef.id) ? { multiplicadorDeRaridade: 2 } : {}
+		}), forcaDoInimigo(mapDef.id, Boolean(encounter.chefe))),
 		x: point.x,
 		y: point.y,
 		encounterId
@@ -155002,7 +155329,7 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 		};
 	}
 	const efeitoNaMao = efeitoDoItem(player);
-	const expBase = expRewardForEnemy(enemy.poke, poke.level) * (opts.offline ? 1 : impulsoDoNovato(gameState.trainer.level));
+	const expBase = Math.round(expRewardForEnemy(enemy.poke, poke.level) * (opts.offline ? 1 : impulsoDoNovato(gameState.trainer.level)) * (profundoDoMapa(world.mapDef.id)?.exp ?? 1));
 	const expDoTreinador = gameState.trainer.level >= (world.tetoDeNivel?.treinador ?? Infinity) ? 0 : expBase;
 	const expGain = poke.level >= (world.tetoDeNivel?.poke ?? Infinity) ? 0 : Math.round(expBase * (efeitoNaMao?.expDoPoke ?? 1));
 	const nivelDoTreinadorAntes = gameState.trainer.level;
@@ -155017,6 +155344,7 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 	const loot = awardKillLoot(world.rng, gameState, enemy, world.mapDef, lootAtivo(world.sala, world.mapDef.itemDrops), pedraTematicaDaSala(world.sala), Boolean(world.salaSobAutoridade), {
 		sala: opts.offline ? null : world.sala?.chave,
 		ouro: efeitoNaMao?.ouro,
+		profundo: profundoDoMapa(world.mapDef.id) != null,
 		evento: !opts.offline,
 		trait: traitDoPoke(player.poke)
 	});
@@ -155153,16 +155481,18 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 	if (enemy.isProtetor) contarParaOsTipos(world, "protetor_tipo", poke.speciesId);
 	if (temVantagemDeTipo(enemy.poke.speciesId, poke.speciesId)) contarParaOsTipos(world, "vantagem_tipo", poke.speciesId);
 	if (poke.hp > 0 && poke.hp < poke.stats.hp * .25) contarParaOsTipos(world, "critico_tipo", poke.speciesId);
+	if (!ehLendaria(poke.speciesId) && contaParaODominio(poke.level, enemy.poke.level)) contarFeito(world, `dominio:${familiaDaEspecie(poke.speciesId)}`);
 	if (enemy.isProtetor) contarFeito(world, "protetor_total");
 	if (temVantagemDeTipo(enemy.poke.speciesId, poke.speciesId)) contarFeito(world, "vantagem_total");
 	if (poke.hp > 0 && poke.hp < poke.stats.hp * .25) contarFeito(world, "critico_total");
 	if (enemy.isProtetor) {
 		const ultimaDoEstagio = quantidadeDeSalas(world.mapDef?.id ?? "") - 1;
 		if (world.sala?.indice === ultimaDoEstagio) {
-			avancarBiomaProgressSeForOProximo(world, gameState);
+			avancarBiomaProgressSeForOProximo(world, gameState, silent);
 			const equipe = gameState.team.map((p) => tiposDaEspecie(p.speciesId));
 			const comuns = equipe.length ? equipe.reduce((acc, tipos) => acc.filter((t) => tipos.includes(t))) : [];
 			for (const t of comuns) contarFeito(world, `estagio_equipe:${t}`);
+			if (new Set(gameState.team.map((p) => p.speciesId)).size >= 6) contarFeito(world, "estagio_variado");
 		}
 		resolverProtetorDaSala(world, world.mapDef.id, { manualAdvance: opts.manualAdvance ?? false });
 	}
@@ -155446,101 +155776,6 @@ function pvpRowToPoke(row) {
 		locked: false,
 		capturedAt: (/* @__PURE__ */ new Date(0)).toISOString()
 	};
-}
-//#endregion
-//#region src/data/ginasios.ts
-var FAIXAS_DE_GINASIO = [
-	{
-		nivel: 100,
-		liga: "Liga Regional",
-		taxa: 5e6,
-		taxaDestronar: 1e7,
-		raridadeNpc: "incomum"
-	},
-	{
-		nivel: 200,
-		liga: "Liga Elite",
-		taxa: 1e7,
-		taxaDestronar: 2e7,
-		raridadeNpc: "raro"
-	},
-	{
-		nivel: 300,
-		liga: "Liga Campeã",
-		taxa: 2e7,
-		taxaDestronar: 4e7,
-		raridadeNpc: "raro"
-	},
-	{
-		nivel: 400,
-		liga: "Liga Lendária",
-		taxa: 4e7,
-		taxaDestronar: 8e7,
-		raridadeNpc: "ultra"
-	},
-	{
-		nivel: 500,
-		liga: "Liga Mestra",
-		taxa: 8e7,
-		taxaDestronar: 16e7,
-		raridadeNpc: "ultra"
-	}
-];
-var TIPOS_DE_GINASIO = Object.keys(TYPE_COLORS);
-function partesDoGinasio(id) {
-	const [tipo, n] = id.split("_");
-	const faixa = FAIXAS_DE_GINASIO.find((f) => f.nivel === Number(n));
-	return faixa && TIPOS_DE_GINASIO.includes(tipo) ? {
-		tipo,
-		faixa
-	} : null;
-}
-var ivs = (iv) => ({
-	hp: iv[0],
-	atkFis: iv[1],
-	atkEsp: iv[2],
-	def: iv[3],
-	defEsp: iv[4],
-	speed: iv[5]
-});
-/**
-* O POKE que luta no ginasio. Acima do teto da faixa, os ATRIBUTOS saem do
-* nivel do teto; golpes e IVs continuam os dele (design de 19/10).
-*/
-function pokeDoGinasio(p, teto, uid) {
-	const species = SPECIES[p.species_id];
-	if (!species) return null;
-	const nivel = Math.min(p.level, teto);
-	const nature = p.nature ?? null;
-	const iv = ivs(p.iv);
-	const stats = computeStatsAtLevel(species, nivel, iv, p.rarity, p.is_shiny, nature);
-	const golpesDeMaquina = [...new Set(p.golpes_de_maquina ?? [])];
-	const conhecidos = [.../* @__PURE__ */ new Set([...golpesAprendidosAte(species, p.level), ...golpesDeMaquina])];
-	const escolha = p.active_abilities ?? activeAbilitiesPadrao(species, p.level);
-	return {
-		uid,
-		speciesId: p.species_id,
-		level: nivel,
-		exp: 0,
-		hp: stats.hp,
-		isShiny: p.is_shiny,
-		rarity: p.rarity,
-		ivs: iv,
-		nature: nature ?? void 0,
-		stats,
-		unlockedAbilities: conhecidos,
-		golpesDeMaquina,
-		disabledAbilities: {},
-		activeAbilities: sanearEscolhaDeGolpes(escolha, conhecidos, species, p.level),
-		rotacaoDeGolpes: p.rotacao === true,
-		tatica: p.tatica === true,
-		status: null,
-		locked: false,
-		capturedAt: (/* @__PURE__ */ new Date(0)).toISOString()
-	};
-}
-function equipeDoGinasio(equipe, teto, prefixo) {
-	return equipe.map((p, i) => pokeDoGinasio(p, teto, `${prefixo}-${i}`)).filter((p) => p != null);
 }
 var DEFAULT_MAX_STEPS = 25e4;
 var DEFAULT_MAX_WALL_CLOCK_MS = 2500;
@@ -156624,6 +156859,7 @@ function consumoReservado(bau) {
 */
 function somarAoBau(params) {
 	const { perf, itens, mapId, pokeUid, fimDaAmostraMs, ausenciaSegundos, previsao } = params;
+	if (grauDoProfundo(mapId)) return 0;
 	const escolha = taxaDoFarm(perf, fimDaAmostraMs, mapId, pokeUid, previsao);
 	if (typeof escolha === "string") return 0;
 	const bau = perf.bauPendente;

@@ -81,6 +81,8 @@ import { toastStore } from '@/stores/toastStoreVanilla'
 import { celebracaoStore } from '@/stores/celebracaoStoreVanilla'
 import { splashDeSalaStore } from '@/stores/splashDeSalaVanilla'
 import { anuncioDoChefeStore } from '@/stores/anuncioDoChefeVanilla'
+import { ehLendaria, familiaDaEspecie } from '@/data/familias'
+import { contaParaODominio } from '@/data/premiosDeProgresso'
 import { contarFeito, contarParaOsTipos, HP_CRITICO, temVantagemDeTipo, tiposDaEspecie } from './feitos'
 import type {
   ClimaTipo, EnemyEntity, EnemyHazards, Point, PlayerEntity, SalaAtiva, WorldState, ProtetorPendente,
@@ -1678,6 +1680,11 @@ export function handleEnemyDefeated(
   if (enemy.isProtetor) contarParaOsTipos(world, 'protetor_tipo', poke.speciesId)
   if (temVantagemDeTipo(enemy.poke.speciesId, poke.speciesId)) contarParaOsTipos(world, 'vantagem_tipo', poke.speciesId)
   if (poke.hp > 0 && poke.hp < poke.stats.hp * HP_CRITICO) contarParaOsTipos(world, 'critico_tipo', poke.speciesId)
+  // Dominio de Especie: vitorias da FAMILIA em campo contra quem tem ao menos
+  // metade do nivel dela (senao um Lv 250 dominaria tudo no estagio 1).
+  if (!ehLendaria(poke.speciesId) && contaParaODominio(poke.level, enemy.poke.level)) {
+    contarFeito(world, `dominio:${familiaDaEspecie(poke.speciesId)}`)
+  }
   // Totais sem tipo (conquistas, dez/2026): o `*_tipo` conta os DOIS tipos de
   // um POKE duplo, e "derrote 100 Guardioes" nao pode andar de dois em dois.
   if (enemy.isProtetor) contarFeito(world, 'protetor_total')
@@ -1698,6 +1705,8 @@ export function handleEnemyDefeated(
       const equipe = gameState.team.map((p) => tiposDaEspecie(p.speciesId))
       const comuns = equipe.length ? equipe.reduce((acc, tipos) => acc.filter((t) => tipos.includes(t))) : []
       for (const t of comuns) contarFeito(world, `estagio_equipe:${t}`)
+      // Contrato de uso: estagio limpo com 6 especies diferentes.
+      if (new Set(gameState.team.map((p) => p.speciesId)).size >= 6) contarFeito(world, 'estagio_variado')
     }
     resolverProtetorDaSala(world, world.mapDef!.id, { manualAdvance: opts.manualAdvance ?? false })
   }

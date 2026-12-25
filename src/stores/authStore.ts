@@ -12,6 +12,7 @@ import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { ehFalhaSemResposta, mensagemDeFalhaDeRede } from '@/lib/erroDeRede'
 import { usePassosStore } from './passosStore'
+import { usePremiosStore } from './premiosStore'
 import { useDiarioStore } from './diarioStore'
 
 interface AuthState {
@@ -176,6 +177,7 @@ export const useAuthStore = create<AuthState>(() => ({
     await supabase.auth.signOut()
     usePassosStore.getState().limpar()
     useDiarioStore.getState().limpar()
+    usePremiosStore.getState().limpar()
   },
 
   // NAO fecha `emRecuperacaoDeSenha` aqui: App.tsx troca de tela no MESMO
