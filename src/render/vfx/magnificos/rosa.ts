@@ -17,7 +17,7 @@ const CARVAO = ['#1b1214', '#33201f', '#5a2f26'] as const
 const PELE: Pele = { contorno: PETALA[0], base: PETALA[1], meio: PETALA[2], nucleo: PETALA[4], estrela: PETALA[3], particula: 'chama', acento: ['#ffffff', ...CARVAO] }
 
 /** Petala de chama: base fina, barriga larga e tres linguas na ponta. `torce` curva a ponta de lado. */
-function petala(ctx: Ctx, p: Ponto, ang: number, comp: number, larg: number, torce: number, fase: number, tons: readonly string[]): void {
+export function petala(ctx: Ctx, p: Ponto, ang: number, comp: number, larg: number, torce: number, fase: number, tons: readonly string[]): void {
   if (comp < 4) return
   ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(ang)
   tons.forEach((cor, c) => {
