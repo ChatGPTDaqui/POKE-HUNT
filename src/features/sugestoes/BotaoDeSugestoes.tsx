@@ -19,7 +19,7 @@ export function BotaoDeSugestoes() {
   )
 }
 
-function JanelaDeSugestao({ onFechar }: { onFechar: () => void }) {
+export function JanelaDeSugestao({ onFechar }: { onFechar: () => void }) {
   const [texto, setTexto] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)

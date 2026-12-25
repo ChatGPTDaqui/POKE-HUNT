@@ -14,6 +14,17 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. As anteriores a 9.51 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.66',
+    date: '2026-12-25',
+    title: 'Jogo refeito para o celular em pé',
+    highlights: [
+      'O campo de batalha ganhou muito mais espaço: a equipe, os golpes e os botões agora ficam numa faixa única embaixo, ao alcance do polegar.',
+      'Os menus abrem em tela cheia, com textos e botões maiores, e você troca de um para outro direto pela barra de baixo.',
+      'A câmera mantém seu POKE no meio da parte livre da tela, e dois dedos sobre o campo aproximam ou afastam a vista.',
+      'O chat abre em tela própria, e a última novidade da caçada aparece por alguns segundos acima dos golpes.',
+    ],
+  },
+  {
     version: '9.65',
     date: '2026-12-25',
     title: 'Batalhas mais leves',

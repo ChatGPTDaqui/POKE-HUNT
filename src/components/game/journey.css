@@ -129,13 +129,13 @@
 }
 
 /* A coluna continua disponível; só o painel principal reserva sua largura. */
-:is([data-window='panel'], [data-journey-rail-reserved])[data-appearance='journey'] {
+:is([data-window='panel'], [data-journey-rail-reserved])[data-appearance='journey']:not([data-tela-movel]) {
   max-width: calc(100% - 60px);
   min-width: 0;
   min-height: 0;
 }
 @media (max-width: 900px), (pointer: coarse) {
-  :is([data-window='panel'], [data-journey-rail-reserved])[data-appearance='journey'] { right: 56px; }
+  :is([data-window='panel'], [data-journey-rail-reserved])[data-appearance='journey']:not([data-tela-movel]) { right: 56px; }
 }
 
 [data-appearance='journey'] :is(input:not([type='checkbox']):not([type='range']), select, textarea) {

@@ -11,7 +11,7 @@ import { useWorldStore } from '@/stores/worldStore'
 
 export const EXPLICA_TATICA = 'Usa e renova buffs, debuffs e status quando compensa, e aproveita a espera dos golpes de dano. Contra alvo quase derrotado, só ataca.'
 
-export function BotaoTatica({ golpes }: { golpes: Ability[] }) {
+export function BotaoTatica({ golpes, emPe = false }: { golpes: Ability[]; emPe?: boolean }) {
   const ligada = useGameStateStore((s) => s.autoToggles.tatica)
   const setAutoToggle = useGameStateStore((s) => s.setAutoToggle)
   const noDuelo = useWorldStore((s) => s.arena != null)
@@ -25,12 +25,13 @@ export function BotaoTatica({ golpes }: { golpes: Ability[] }) {
         aria-pressed={ligada}
         onClick={() => setAutoToggle('tatica', !ligada)}
         className={cn(
-          'journey-tatica vidro alvo-estendido relative flex shrink-0 cursor-pointer flex-col items-center justify-center rounded-[.6em] font-[inherit] transition-colors',
-          !ligada && 'text-n300',
+          emPe ? 'celular-comando celular-tatica' : 'journey-tatica vidro alvo-estendido relative flex shrink-0 cursor-pointer flex-col items-center justify-center rounded-[.6em] font-[inherit]',
+          'transition-colors',
+          !emPe && !ligada && 'text-n300',
         )}
       >
-        <Strategy className="text-[1.15em]" weight={ligada ? 'fill' : 'regular'} aria-hidden />
-        <span className="text-[.62em] leading-none">Tática</span>
+        <Strategy className={emPe ? undefined : 'text-[1.15em]'} weight={ligada ? 'fill' : 'regular'} aria-hidden />
+        <span className={emPe ? undefined : 'text-[.62em] leading-none'}>Tática</span>
       </button>
     </Explicacao>
   )

@@ -5294,6 +5294,20 @@ const EN: Dicionario = {
   "pontos": "points",
   "# de # · # secretas por descobrir": "# of # · # secrets to discover",
   "# de # · # secreta por descobrir": "# of # · # secret to discover",
+  "Vida do POKE em campo": "HP of the POKE on the field",
+  "Mais usados": "Most used",
+  "Ajuda e ajustes": "Help and settings",
+  "# pendência(s) em Mais": "# pending in More",
+  "# pendência(s) em Mercado": "# pending in Market",
+  ". No computador, Hospital, Pokédex, Social e Mercado também ficam na barra, e os atalhos de Missões, Contratos, Especialidades, Calculadora e PvP ficam no canto direito. No celular em pé, Hospital, Missões e chat são botões sobre o campo, e todo o resto fica dentro do Mais. Os ícones abaixo são os MESMOS que aparecem no jogo.": ". On a computer, Hospital, Pokédex, Social and Market are also on the bar, and the shortcuts for Missions, Contracts, Specialties, Calculator and PvP are on the right side. On a phone held upright, Hospital, Missions and chat are buttons over the field, and everything else is inside More. The icons below are the SAME ones shown in the game.",
+  "faz o mesmo. No celular, aproxime ou afaste dois dedos sobre o campo.": "does the same. On a phone, pinch with two fingers on the field.",
+  "Jogo refeito para o celular em pé": "Game rebuilt for phones held upright",
+  "O campo de batalha ganhou muito mais espaço: a equipe, os golpes e os botões agora ficam numa faixa única embaixo, ao alcance do polegar.": "The battlefield has much more room: your team, moves and buttons now sit in a single strip at the bottom, within reach of your thumb.",
+  "Os menus abrem em tela cheia, com textos e botões maiores, e você troca de um para outro direto pela barra de baixo.": "Menus open full screen, with larger text and buttons, and you switch between them straight from the bottom bar.",
+  "A câmera mantém seu POKE no meio da parte livre da tela, e dois dedos sobre o campo aproximam ou afastam a vista.": "The camera keeps your POKE in the middle of the free part of the screen, and two fingers on the field zoom in or out.",
+  "O chat abre em tela própria, e a última novidade da caçada aparece por alguns segundos acima dos golpes.": "Chat opens on its own screen, and the latest news from the hunt shows for a few seconds above the moves.",
+  "Sugestões": "Suggestions",
+  "Captura": "Capture",
 }
 
 export default EN

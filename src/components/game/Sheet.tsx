@@ -105,8 +105,11 @@ export function Sheet({
   const reservasHeight = useUiStore((s) => s.reservasHeight)
   const { mode, compacto } = useDeviceMode()
   const deitado = mode === 'deitado'
+  // Celular em pé: não há coluna de equipe nem de atalhos para poupar, e a folha
+  // encosta na barra de abas (os golpes ficam atrás dela enquanto se lê).
+  const emPe = mode === 'compacto'
   const topoProtegido = trilhoHeight + (compacto ? 0 : reservasHeight)
-  const protegeLateral = appearance === 'journey' && compacto && reservasHeight > 0
+  const protegeLateral = appearance === 'journey' && deitado && reservasHeight > 0
   const reservaTopo = appearance === 'journey' && trilhoHeight
     ? `calc(${topoProtegido}px + .25em)`
     : deitado ? RESERVA_TRILHO_DEITADO : RESERVA_TRILHO
@@ -117,7 +120,7 @@ export function Sheet({
   // Quem e curto ('conteudo', 'meia') continua ancorado no rodape todo: ali a
   // altura nao e o gargalo, e cobrir a barra de golpes com uma ficha de item
   // seria perder o que o jogador estava olhando por nada.
-  const alturaRodape = deitado || snap === 'cheia' ? navHeight : footerHeight
+  const alturaRodape = emPe || deitado || snap === 'cheia' ? navHeight : footerHeight
   const [arrasto, setArrasto] = useState(0)
   const inicio = useRef<number | null>(null)
   const alvo = useCamadaHud()
@@ -191,7 +194,7 @@ export function Sheet({
         data-window={winKey}
         data-fecha-fora=""
         data-appearance={appearance}
-        data-journey-rail-reserved={appearance === 'journey' && zIndex <= 35 ? '' : undefined}
+        data-journey-rail-reserved={!emPe && appearance === 'journey' && zIndex <= 35 ? '' : undefined}
         style={{
           zIndex,
           ...(protegeLateral ? { left: 52, right: zIndex <= 35 ? 56 : 0,
@@ -200,7 +203,7 @@ export function Sheet({
           // `+ .5em` porque o rodape da HUD e ancorado em `bottom-[.5em]`:
           // sem a folga o sheet cobre os 8px do canto arredondado da barra de
           // navegacao e ela parece cortada.
-          bottom: alturaRodape ? `calc(${alturaRodape}px + .5em)` : '7em',
+          bottom: emPe ? alturaRodape : alturaRodape ? `calc(${alturaRodape}px + .5em)` : '7em',
           // 'cheia' e ancorada nas DUAS pontas (topo reservado, rodape medido);
           // as outras crescem de baixo pra cima com teto. Deitado, 'meia' vira
           // 'cheia' — metade de 390px nao cabe um cabecalho e uma linha.
@@ -210,7 +213,7 @@ export function Sheet({
           // de vidro vazio, que le como "faltou carregar".
           ...(snap === 'cheia' || (deitado && snap === 'meia')
             ? { top: reservaTopo }
-            : {
+            : emPe ? { maxHeight: `calc(${winKey === 'auto' ? '62%' : '100%'} - ${winKey === 'auto' ? '0px' : reservaTopo} - ${alturaRodape}px)` } : {
               height: snap === 'meia' ? '52%' : undefined,
               maxHeight: `calc(100% - ${reservaTopo} - ${alturaRodape}px)`,
             }),
@@ -292,7 +295,7 @@ export function Sheet({
  * componente irmao que renderize ANTES dele nao o encontra na primeira
  * passada, e sem o segundo tento o sheet nunca apareceria.
  */
-function useCamadaHud(): HTMLElement | null {
+export function useCamadaHud(): HTMLElement | null {
   const [alvo, setAlvo] = useState<HTMLElement | null>(
     () => (typeof document === 'undefined' ? null : document.getElementById('camada-hud')),
   )

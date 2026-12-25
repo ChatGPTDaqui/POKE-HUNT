@@ -196,6 +196,10 @@
 
 /* Janela aberta no celular: so a frase. */
 .demo-tarefa[data-compacto] { z-index: 75; }
+/* Celular em pé: a seta de voltar do menu fica à esquerda da frase. */
+@media (max-width: 819px) and (orientation: portrait) {
+  .demo-tarefa[data-compacto] { left: 52px; translate: none; width: calc(100% - 62px); }
+}
 .demo-tarefa[data-compacto] .demo-tarefa-topo { display: none; }
 .demo-tarefa[data-compacto] .demo-tarefa-texto { padding: 8px 2px; font-size: 1rem; }
 

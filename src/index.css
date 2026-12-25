@@ -19,6 +19,7 @@
 @import "./components/game/identidade.css";
 @import "./cursores.css";
 @import "./raridade.css";
+@import "./components/celular/celular.css";
 
 /* Digitos 0-9 legiveis (2/3/5/8/9 distintos), gerados por scripts/fonte/gerar-digitos.py.
    Vao antes da Pixelify nas pilhas; o resto do texto cai nela. */
@@ -463,7 +464,7 @@
 
    Medido em 390px antes disto: 157 dos 341 alvos da Loja e 75 dos 75 da Mochila
    tinham menos de 40px de altura. */
-.hud-root[data-toque] .jogo-botao,
+.hud-root[data-toque] :is(.jogo-botao, .jogo-botão),
 .hud-root[data-toque] .jogo-campo {
   min-height: 44px;
 }
@@ -488,7 +489,7 @@
   margin: 0;
 }
 
-.hud-root[data-toque] .jogo-botao-icone {
+.hud-root[data-toque] :is(.jogo-botao-icone, .jogo-botão-ícone) {
   min-width: 44px;
 }
 

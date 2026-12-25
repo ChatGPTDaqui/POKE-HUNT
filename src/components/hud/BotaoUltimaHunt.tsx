@@ -36,7 +36,7 @@ export function BotaoUltimaHunt() {
       disabled={entrando}
       onClick={() => { void voltar() }}
       className={cn(
-        'vidro alvo-toque flex min-w-0 max-w-[11em] shrink cursor-pointer items-center gap-[.3em] rounded-[.7em] px-[.55em]',
+        'pointer-events-auto vidro alvo-toque flex min-w-0 max-w-[11em] shrink cursor-pointer items-center gap-[.3em] rounded-[.7em] px-[.55em]',
         'font-[inherit] text-[.8em] text-n100 transition-colors hover:border-primary',
         entrando && 'opacity-60',
       )}

@@ -48,6 +48,12 @@ const TAMANHO_COMPACTO = 1.6
  */
 const FOLGA_DE_ARRASTO = 6
 
+const LUGAR_DO_MENU = {
+  acima: 'bottom-full left-0 mb-[6px] max-w-[calc(100vw-16px)]',
+  'ao-lado': 'top-0 left-full ml-[4px] max-w-[calc(100vw-108px)]',
+  abaixo: 'top-full left-0 mt-[.25em] max-w-full',
+}
+
 interface Arrasto {
   /** Indice NA EQUIPE (nao no trilho): reserva 0 do trilho e equipe 1. */
   indice: number
@@ -56,13 +62,16 @@ interface Arrasto {
   passou: boolean
 }
 
-export function ReservasRail() {
+/** `emPe`: fila deitada acima dos golpes, no celular em pé; o menu abre para cima. */
+export function ReservasRail({ emPe = false }: { emPe?: boolean } = {}) {
   const team = useGameStateStore((s) => s.team)
   const activeIndex = useGameStateStore((s) => s.activeIndex)
   // Ovos na equipe (21/10/2026, pedido do dono): ocupam vaga, entao aparecem
   // no trilho junto das reservas, com o progresso de chocar no lugar do HP.
   const todosOsOvos = useGameStateStore((s) => s.ovos)
-  const { compacto, coarse } = useDeviceMode()
+  const { compacto: celular, coarse } = useDeviceMode()
+  // Coluna na lateral: hoje só no celular deitado.
+  const compacto = celular && !emPe
   const showProfile = usePokeProfileStore((s) => s.showProfile)
 
   const [arrasto, setArrasto] = useState<Arrasto | null>(null)
@@ -83,7 +92,7 @@ export function ReservasRail() {
     .map((poke, indice) => ({ poke, indice }))
     .filter(({ indice }) => indice !== activeIndex)
 
-  const tamanho = compacto ? TAMANHO_COMPACTO : TAMANHO_AMPLO
+  const tamanho = celular ? TAMANHO_COMPACTO : TAMANHO_AMPLO
 
   // Quantas posicoes o card andou, a partir do deslocamento em pixels.
   const deslocamentoEmPosicoes = useCallback((px: number) => {
@@ -163,12 +172,12 @@ export function ReservasRail() {
     // Wrapper sem clique: a camada da HUD inteira e `pointer-events-none` (ver
     // JogoCarregado.tsx) e cada filho reativa so a propria area. Um wrapper
     // clicavel de largura total bloquearia o toque no canvas na faixa toda.
-    <div ref={trilhoRef} className={cn('journey-reserves pointer-events-none relative z-[59] min-w-0', compacto ? 'w-[46px] shrink-0' : 'w-full')}>
+    <div ref={trilhoRef} className={cn('journey-reserves pointer-events-none relative z-[59] min-w-0', emPe ? 'min-w-0 flex-1' : compacto ? 'w-[46px] shrink-0' : 'w-full')}>
       {/* Mobile preserva a borda esquerda; PC aproveita a largura disponível. */}
-      <div className="journey-reserves-row vidro pointer-events-auto grid gap-[2px]"
+      <div className={cn('journey-reserves-row pointer-events-auto grid', emPe ? 'celular-reservas' : 'vidro gap-[2px]')}
         role="group" aria-label="Companheiros da equipe"
         data-orientation={compacto ? 'vertical' : 'horizontal'}
-        style={{ gridTemplateColumns: compacto ? '44px' : `repeat(${colunas}, minmax(44px, 1fr))`, maxWidth: compacto ? '44px' : `min(${colunas * 3.4}em, 30vw)` }}>
+        style={emPe ? undefined : { gridTemplateColumns: compacto ? '44px' : `repeat(${colunas}, minmax(44px, 1fr))`, maxWidth: compacto ? '44px' : `min(${colunas * 3.4}em, 30vw)` }}>
         {reservas.map(({ poke, indice: indiceNaEquipe }) => {
           const especie = SPECIES[poke.speciesId]
           if (!especie) return null
@@ -245,12 +254,12 @@ export function ReservasRail() {
               >
                 <span
                   aria-hidden
-                  className="absolute left-[.2em] top-[.1em] text-[.62em] text-n500"
+                  className={emPe ? 'hidden' : 'absolute left-[.2em] top-[.1em] text-[.62em] text-n500'}
                 >
                   {indiceNaEquipe + 1}
                 </span>
 
-                <span className="relative inline-block shrink-0" style={{ width: compacto ? `min(${tamanho}em, 32px)` : `${tamanho}em`, height: compacto ? `min(${tamanho}em, 32px)` : `${tamanho}em` }}>
+                <span className="relative inline-block shrink-0" style={{ width: celular ? `min(${tamanho}em, 32px)` : `${tamanho}em`, height: celular ? `min(${tamanho}em, 32px)` : `${tamanho}em` }}>
                   {url ? (
                     <span {...molduraDaRaridade(poke)} className="moldura-raridade block h-full w-full rounded-[.4em]">
                       <img src={url} alt="" className="object-contain" />
@@ -273,7 +282,7 @@ export function ReservasRail() {
                     <span className="w-full min-w-0 truncate font-medium">{especie.name}</span>
                     <span className="shrink-0 text-n400">Nv {poke.level}</span>
                   </span>
-                  {desmaiado && <span className="absolute right-0 top-0 rounded-[.25em] bg-bad px-[.25em] text-[.55em] font-bold text-white">KO</span>}
+                  {desmaiado && <span data-ko className="absolute right-0 top-0 rounded-[.25em] bg-bad px-[.25em] text-[.55em] font-bold text-white">KO</span>}
                   {/* Barra de HP fina: e o dado que decide se vale trocar, e
                       ler "45/120" em 0.6em no celular nao funciona. */}
                   <span className="mt-[.15em] block h-[.22em] w-[2.6em] max-w-full overflow-hidden rounded-full bg-n800">
@@ -289,13 +298,13 @@ export function ReservasRail() {
                   componente tambem abre no TOQUE, e o toque aqui ja e o menu —
                   os dois no mesmo gatilho brigariam. */}
               {sobre === poke.uid && !arrasto && !coarse && (
-                <div className={cn('absolute z-20 w-max rounded-[.5em] border border-menu-line bg-menu-paper px-[.6em] py-[.4em] text-[.7em] shadow-xl', compacto ? 'top-0 left-full ml-[4px] max-w-[calc(100vw-108px)]' : 'top-full left-0 mt-[.25em] max-w-full')}>
+                <div className={cn('absolute z-20 w-max rounded-[.5em] border border-menu-line bg-menu-paper px-[.6em] py-[.4em] text-[.7em] shadow-xl', LUGAR_DO_MENU[emPe ? 'acima' : compacto ? 'ao-lado' : 'abaixo'])}>
                   <PokeTooltipContent poke={poke} species={especie} />
                 </div>
               )}
 
               {menuAberto === poke.uid && (
-                <div data-appearance="journey" className={cn('absolute z-30 w-max rounded-[.5em] border border-menu-line bg-menu-paper p-[.3em] shadow-xl', compacto ? 'top-0 left-full ml-[4px] max-w-[calc(100vw-108px)]' : 'top-full left-0 mt-[.25em] max-w-full')}>
+                <div data-appearance="journey" className={cn('absolute z-30 w-max rounded-[.5em] border border-menu-line bg-menu-paper p-[.3em] shadow-xl', LUGAR_DO_MENU[emPe ? 'acima' : compacto ? 'ao-lado' : 'abaixo'])}>
                   {/* No toque nao houve hover nenhum, entao o resumo tem que
                       estar AQUI — senao o dado que decide a troca so existe
                       pra quem usa mouse. */}
@@ -330,7 +339,7 @@ export function ReservasRail() {
             </div>
           )
         })}
-        {ovosNaEquipe.map((ovo) => <OvoNoTrilho key={ovo.id} ovo={ovo} compacto={compacto} tamanho={tamanho} />)}
+        {ovosNaEquipe.map((ovo) => <OvoNoTrilho key={ovo.id} ovo={ovo} compacto={celular} tamanho={tamanho} />)}
       </div>
     </div>
   )

@@ -137,7 +137,9 @@ export function siglaDoGolpe(name: string): string {
 const TAMANHO_SLOT = { largo: '2.6em', medio: '2.35em', estreito: '2.75em' } as const
 const TAMANHO_ROTULO = { largo: '.8em', medio: '.75em', estreito: '.68em' } as const
 
-export function AbilityHud() {
+/** `emPe`: a fileira única do celular (components/celular). Os slots ocupam as
+ * colunas da grade de quem chama, e o relógio do turno vira um fio em cima deles. */
+export function AbilityHud({ emPe = false }: { emPe?: boolean } = {}) {
   const player = useWorldAmostrado((s) => s.player, (p) => p?.poke.uid)
   // Clima entra na conta da recarga por causa de Chlorophyll/Swift Swim/Sand
   // Rush, que DOBRAM a Velocidade — sem ele a barra do HUD contaria mais devagar
@@ -155,8 +157,8 @@ export function AbilityHud() {
   if (!poke) return null
 
   const regime = mode === 'compacto' ? 'estreito' : mode === 'deitado' ? 'medio' : 'largo'
-  const lado = TAMANHO_SLOT[regime]
-  const fonteRotulo = TAMANHO_ROTULO[regime]
+  const lado = emPe ? '100%' : TAMANHO_SLOT[regime]
+  const fonteRotulo = emPe ? '15px' : TAMANHO_ROTULO[regime]
 
   const disabled = poke.disabledAbilities || {}
   // EXATAMENTE os slots escolhidos, no maximo 4 — a mesma funcao que
@@ -191,11 +193,11 @@ export function AbilityHud() {
   const semGolpeUtilizavel = abilities.every((ability) => disabled[ability.id])
 
   return (
-    <div className="pointer-events-auto flex flex-col items-center gap-[.35em]">
+    <div className={emPe ? 'contents' : 'pointer-events-auto flex flex-col items-center gap-[.35em]'}>
       {semGolpeUtilizavel && (
         <div
           role="status"
-          className="vidro flex items-center gap-[.4em] rounded-full border border-bad/50 px-[.7em] py-[.25em] text-[.78em] text-bad"
+          className={cn(emPe && 'celular-sem-golpe', 'vidro flex items-center gap-[.4em] rounded-full border border-bad/50 px-[.7em] py-[.25em] text-[.78em] text-bad')}
         >
           <span aria-hidden>⚠</span>
           <span>
@@ -205,15 +207,16 @@ export function AbilityHud() {
           </span>
         </div>
       )}
-      <div className="journey-ability-row">
-      {abilities.length > 0 && (
+      <div className={emPe ? 'contents' : 'journey-ability-row'}>
+      {emPe && abilities.length > 0 && <TurnoEmFio restante={player?.globalCooldown ?? 0} />}
+      {!emPe && abilities.length > 0 && (
         // No celular os dois empilham: lado a lado, o 4o golpe caia de linha em 390px.
         <div className="journey-turno-e-tatica">
           <RelogioDoTurno restante={player?.globalCooldown ?? 0} />
           <BotaoTatica golpes={abilities.filter((a) => !disabled[a.id])} />
         </div>
       )}
-      <div className="journey-ability-slots">
+      <div className={emPe ? 'contents' : 'journey-ability-slots'}>
       {abilities.map((ability) => {
         // DESEMPATE SO QUANDO HA EMPATE (PH-193, item 6). O cabecalho deste
         // arquivo assume o tradeoff de trocar o rotulo pelo icone do tipo; o
@@ -394,7 +397,7 @@ export function AbilityHud() {
 
             {/* z-[2] pra faixa de dano continuar legivel POR CIMA do overlay de
                 cooldown, que cobre o slot inteiro. */}
-            <span className="absolute inset-x-0 bottom-0 z-[2] rounded-b-[.32em] bg-black/70 text-center text-[.72em] leading-[1.1] text-[#e5e5e5]">
+            <span data-poder="" className="absolute inset-x-0 bottom-0 z-[2] rounded-b-[.32em] bg-black/70 text-center text-[.72em] leading-[1.1] text-[#e5e5e5]">
               {/* Golpe de cura mostra o PP que resta contra o alvo atual (19/10/2026). */}
               {ppCura != null ? `${ppCura}/${ability.pp}` : ability.power > 0 ? ability.power : '—'}
             </span>
@@ -403,6 +406,7 @@ export function AbilityHud() {
         )
       })}
       </div>
+      {emPe && <BotaoTatica emPe golpes={abilities.filter((a) => !disabled[a.id])} />}
       </div>
 
       {detalhe && (
@@ -437,6 +441,12 @@ function RelogioDoTurno({ restante }: { restante: number }) {
       </svg>
     </Explicacao>
   )
+}
+
+/** O mesmo turno, no celular em pé: enche da esquerda para a direita. */
+function TurnoEmFio({ restante }: { restante: number }) {
+  const falta = Math.max(0, Math.min(1, restante / TURNO_SEGUNDOS))
+  return <span aria-hidden className="celular-turno"><i data-pronto={falta === 0 || undefined} style={{ width: `${(1 - falta) * 100}%` }} /></span>
 }
 
 /**

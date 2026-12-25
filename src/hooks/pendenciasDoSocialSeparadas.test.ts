@@ -27,6 +27,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resumoDoSocial, fraseDasPendencias, recarregarSocialEmLote } from './usePendencias'
 
 import fonteDaDoca from '@/components/hud/ActionDock.tsx?raw'
+import fonteDoMais from '@/components/celular/MaisEmPe.tsx?raw'
 import fonteDoSocial from '@/features/social/SocialMenu.tsx?raw'
 
 describe('resumoDoSocial separa as duas naturezas (PH-287)', () => {
@@ -95,7 +96,9 @@ describe('a frase que a tela mostra (PH-287)', () => {
 describe('a separacao sobrevive ate a tela (PH-287)', () => {
   it('a doca passa a frase pro item de Social, e nao so o total', () => {
     expect(fonteDaDoca).toContain('fraseDasPendencias')
-    expect(fonteDaDoca).toMatch(/detalhe=\{screen === 'social'/)
+    expect(fonteDaDoca).toMatch(/descricaoDoBadge=\{d\.screen === 'social'/)
+    // No celular em pé o Social mora na aba Mais.
+    expect(fonteDoMais).toMatch(/id === 'social' && doSocial/)
     // O selo continua mostrando o TOTAL: separar a leitura nao muda o numero que
     // a PH-22 e a PH-164 decidiram acender.
     expect(fonteDaDoca).toContain('pendenciasSocial.total')

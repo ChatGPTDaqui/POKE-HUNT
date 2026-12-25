@@ -1,4 +1,5 @@
-// Doca da Jornada: nove destinos em uma fileira, Hunt no centro geométrico.
+// Doca da Jornada (tela larga e celular deitado; em pé é components/celular):
+// nove destinos em uma fileira, Hunt no centro geométrico.
 // Grupos laterais têm a mesma largura; rolagem local preserva alvos de toque
 // nas telas estreitas sem mover Hunt. Gestão recolhe apenas os controles
 // visuais de combate — Auto e o motor continuam funcionando.
@@ -32,7 +33,7 @@ import { TELAS_NA_COLUNA } from '@/components/hud/ColunaDeAtalhos'
 import { TELA_VIROU_ABA } from '@/data/abasDeMissoes'
 import { cn } from '@/lib/utils'
 import { demoAtiva } from '@/lib/modoDemo'
-import { controller } from '@/engine/controller'
+import { useHospital } from '@/components/hud/useHospital'
 import { MarcaDeCadeado } from '@/features/primeirosPassos/MarcaDeCadeado'
 import { useTrancas } from '@/features/primeirosPassos/useDesbloqueio'
 import { useDestaqueDoPasso } from '@/features/primeirosPassos/useDestaqueDoPasso'
@@ -103,21 +104,11 @@ export const TELAS_NA_BARRA: ReadonlySet<ScreenName> = new Set<ScreenName>(
  * e slot da barra", e mover um deles de volta pro "Mais" e uma linha na coluna,
  * nao um destino que ninguem lembra que existia.
  */
-/**
- * Celular (12/12/2026): a barra não cabia em 390px e rolava de lado. Lá ela
- * fica com Equipe, Mochila, Hunt, Loja, Hospital e Mais; Pokédex, Social e
- * Mercado descem para a grade do Mais.
- */
-const SO_NO_LARGO: ReadonlySet<ScreenName> = new Set<ScreenName>(['pokedex', 'social', 'mercado'])
 /** Na demo a barra so tem o que ela ensina: menos botao, menos duvida. */
 const NA_DEMO: ReadonlySet<ScreenName> = new Set<ScreenName>(['equipe', 'mochila'])
-const naBarra = (compacto: boolean) => (d: DestinoDeTela) => (demoAtiva() ? NA_DEMO.has(d.screen) : !compacto || !SO_NO_LARGO.has(d.screen))
+const naBarra = (d: DestinoDeTela) => !demoAtiva() || NA_DEMO.has(d.screen)
 
-export function destinosDaGrade(compacto = false): DestinoDeTela[] {
-  if (compacto) {
-    const extras: DestinoDeTela[] = [ESQUERDA[2], DIREITA[1]]
-    return [...extras, ...SECUNDARIOS.filter((d) => d.screen === 'social'), ...destinosDaGrade(false)]
-  }
+export function destinosDaGrade(): DestinoDeTela[] {
   return SECUNDARIOS.filter(
     (d) => !TELAS_NA_BARRA.has(d.screen) && !TELAS_NA_COLUNA.some((c) => c.screen === d.screen)
       // 18/10/2026: viraram abas da janela Missoes (atalho unico na coluna).
@@ -172,41 +163,13 @@ function BarraNavegacao({ deitado }: { deitado: boolean }) {
   const navRef = useRef<HTMLElement>(null)
   useMedirAltura(navRef, useUiStore((s) => s.setNavHeight))
 
-  const compacto = useDeviceMode().mode === 'compacto'
-  const pendenciasEmMais = destinosDaGrade(compacto).reduce((soma, d) => (
-    soma + (d.screen === 'mercado' ? pendenciasMercado : d.screen === 'social' ? pendenciasSocial.total : 0)
-  ), 0)
   // O Social tem seu próprio selo e descrição, sem repetir pendências em Mais.
   const detalheDoSocial = fraseDasPendencias(pendenciasSocial)
 
-  // Hospital nao abre tela: ele TROCA a cena do canvas. Fora de uma hunt o
-  // jogador ja esta la, entao o slot vira indicador de "voce esta aqui" e o
-  // toque so fecha o que estiver aberto por cima — nao ha viagem a fazer.
-  const emHunt = useWorldStore((s) => s.mapDef != null)
-  const closeScreen = useUiStore((s) => s.closeScreen)
-  // PH-263: dentro da hunt o toque MARCA a viagem em vez de fazer a viagem. A
-  // contagem de 3s e a troca de cena moram em `ViagemAoHospitalOverlay` — o
-  // cabecalho dela explica por que a saida deixou de ser instantanea.
-  //
-  // Segundo toque durante a contagem CANCELA. O mesmo botao serve de desfazer
-  // porque ele e o unico lugar em que o jogador ja esta olhando quando percebe
-  // que clicou sem querer; sem isso ele fica 3 segundos preso a uma saida que
-  // nao pediu.
-  const viagemMarcada = useUiStore((s) => s.viagemAoHospital != null)
   const tranca = useTrancas()
   const destaqueEquipe = useDestaqueDoPasso('equipe')
   const destaqueHunt = useDestaqueDoPasso('hunts')
-  const iniciarViagem = useUiStore((s) => s.iniciarViagemAoHospital)
-  const cancelarViagem = useUiStore((s) => s.cancelarViagemAoHospital)
-  function irAoHospital() {
-    closeScreen()
-    setMoreOpen(false)
-    if (!emHunt) return
-    // Na demo o POKE ja caiu quando o roteiro manda voltar: a contagem so atrasaria.
-    if (demoAtiva()) { controller.returnToHospital({ x: 0, y: 0 }); return }
-    if (viagemMarcada) cancelarViagem()
-    else iniciarViagem()
-  }
+  const { emHunt, viagemMarcada, irAoHospital } = useHospital()
 
   // Fileiras laterais rolam quando nao cabem: o degrade avisa que ha mais.
   const [grupoEsquerdo, esquerdaTransborda] = useTransborda<HTMLDivElement>()
@@ -224,7 +187,7 @@ function BarraNavegacao({ deitado }: { deitado: boolean }) {
         deitado ? 'px-[.5em] py-[.2em]' : 'px-[.4em] py-[.3em]',
       )}
     >
-      <div ref={grupoEsquerdo} className={cn('journey-navigation-left', esquerdaTransborda && 'tiras-de-aba')}>{ESQUERDA.filter(naBarra(compacto)).map((d) => (
+      <div ref={grupoEsquerdo} className={cn('journey-navigation-left', esquerdaTransborda && 'tiras-de-aba')}>{ESQUERDA.filter(naBarra).map((d) => (
         <SlotNav
           key={d.screen}
           destino={d}
@@ -267,7 +230,7 @@ function BarraNavegacao({ deitado }: { deitado: boolean }) {
         onClick={irAoHospital}
       />
 
-      {!compacto && !demoAtiva() && <SlotNav
+      {!demoAtiva() && <SlotNav
         destino={DIREITA[1]}
         ativo={currentScreen === DIREITA[1].screen}
         rotulo
@@ -282,7 +245,6 @@ function BarraNavegacao({ deitado }: { deitado: boolean }) {
         destino={{ label: 'Mais', Icon: SquaresFour, art: 'more' }}
         ativo={moreOpen}
         rotulo
-        badge={pendenciasEmMais}
         onClick={() => setMoreOpen(!moreOpen)}
       />}</div>
     </nav>
@@ -411,9 +373,7 @@ export function SheetMais() {
   const moreOpen = useUiStore((s) => s.moreOpen)
   const toggleScreen = useUiStore((s) => s.toggleScreen)
   const setMoreOpen = useUiStore((s) => s.setMoreOpen)
-  const pendenciasSocial = usePendenciasDoSocial()
-  const pendenciasMercado = usePendenciasDoMercado()
-  const destinos = destinosDaGrade(useDeviceMode().mode === 'compacto')
+  const destinos = destinosDaGrade()
   const tranca = useTrancas()
 
   if (!moreOpen) return null
@@ -423,8 +383,7 @@ export function SheetMais() {
       <div className="journey-guide">
         <div className="journey-guide-intro"><EquipmentArt kind="guide" /><p>Seu guia de jornada<span>Encontre treinadores e consulte suas ferramentas.</span></p></div>
         {[
-          { title: 'Coleção e comércio', screens: ['pokedex', 'mercado'] },
-          { title: 'Encontrar outros treinadores', screens: ['social', 'troca', 'ranking'] },
+          { title: 'Encontrar outros treinadores', screens: ['troca', 'ranking'] },
           { title: 'Consultar e ajustar', screens: ['wiki', 'tutoriais', 'patch', 'config'] },
         ].filter((group) => destinos.some((d) => group.screens.includes(d.screen))).map((group) => <section key={group.title} aria-label={group.title}>
         <h3 className="journey-guide-heading">{group.title}</h3>
@@ -437,12 +396,6 @@ export function SheetMais() {
             label={label}
             Icon={Icon}
             description={DESCRICOES_DO_GUIA[screen]}
-            badge={screen === 'social' ? pendenciasSocial.total : screen === 'mercado' ? pendenciasMercado : 0}
-            // PH-287: aqui a frase e VISIVEL, nao so acessivel. Este sheet e a
-            // tela em que o jogador chega procurando "o que e que esta aceso", e
-            // ele tem espaco pra uma linha embaixo do rotulo — a doca, com oito
-            // slots em 390px, nao tem.
-            detalhe={screen === 'social' ? fraseDasPendencias(pendenciasSocial) : null}
             trancado={tranca(screen)}
             onClick={() => {
               toggleScreen(screen)
@@ -457,7 +410,7 @@ export function SheetMais() {
 }
 
 const DESCRICOES_DO_GUIA: Partial<Record<ScreenName, string>> = {
-  social: 'Amigos e mensagens', troca: 'Troque com outros treinadores', ranking: 'Acompanhe suas conquistas',
+  troca: 'Troque com outros treinadores', ranking: 'Acompanhe suas conquistas',
   bestiario: 'Encontros e descobertas', wiki: 'Conhecimento da jornada', tutoriais: 'Aprenda a jogar', patch: 'O que mudou em cada versão', config: 'Preferências do jogo',
 }
 
@@ -492,7 +445,7 @@ function BotaoZoom({ label, onClick, children }: { label: string; onClick: () =>
   )
 }
 
-function BotaoAuto() {
+export function BotaoAuto({ emPe = false }: { emPe?: boolean } = {}) {
   const open = useUiStore((s) => s.autoOpen)
   const setOpen = useUiStore((s) => s.setAutoOpen)
   // O alerta vive no BOTAO, e nao so dentro do painel: o painel fica fechado
@@ -512,14 +465,15 @@ function BotaoAuto() {
       onClick={() => { destaque.aoTocar(); setOpen(!open) }}
       className={cn(
         destaque.classe,
-        'vidro alvo-toque flex shrink-0 cursor-pointer items-center justify-center gap-[.25em] rounded-[.7em] px-[.5em]',
-        'font-[inherit] text-[.85em] transition-colors',
+        emPe ? 'celular-comando' : 'vidro alvo-toque flex shrink-0 cursor-pointer items-center justify-center gap-[.25em] rounded-[.7em] px-[.5em] font-[inherit] text-[.85em]',
+        'transition-colors',
         open ? 'border-primary text-n100' : 'text-n300',
         estoqueBaixo && 'animate-pulse-alerta border-bad text-bad',
       )}
     >
       <Robot className="text-[1.2em]" weight={open ? 'fill' : 'regular'} />
       {estoqueBaixo && <Warning className="text-[.95em]" weight="fill" />}
+      {emPe && <span>Auto</span>}
     </button>
   )
 }

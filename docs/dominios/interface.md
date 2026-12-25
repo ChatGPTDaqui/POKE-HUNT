@@ -117,6 +117,17 @@ liberar altura. Auto não participa desse recolhimento: precisa acompanhar a bat
 Compactar espaçamentos e duplicações, não reduzir tipografia nem alvos de toque.
 Evidência e limites da varredura: [auditoria de densidade](../planos/2026-10-11-espaco-util-interface.md).
 
+## Celular em pé
+
+Largura abaixo de 820px (`compacto`) usa outra casca, `src/components/celular/HudEmPe.tsx`; deitado
+e tela larga seguem em `HudLarga`. Regras: cinco abas (Equipe, Mochila, Hunt, Loja, Mais), uma fileira
+de golpes, Hospital, Missões e chat sobre o campo, e menu em tela inteira (`TelaMovel`) acima das abas.
+Auto continua folha curta, com a batalha à vista. Pisos: texto 12px, campo de digitar 16px, toque 44px.
+`ancoraDaCamera.ts` centra o POKE na área livre. Os `data-alvo` das abas são contrato com o roteiro da demo.
+Todo destino novo da tela larga precisa de lugar no Mais (`GRUPOS_DO_MAIS`); o teste cobra.
+Para medir e fotografar no Brave: `scripts/harness/medir-celular.mjs` (menus) e
+`percorrer-celular.mjs` (demo real, com toque e pinça).
+
 ## Idiomas (inglês e espanhol)
 
 O jogo é escrito em português e os textos continuam direto no JSX e nos dados. A tradução

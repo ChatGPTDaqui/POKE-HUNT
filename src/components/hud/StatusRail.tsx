@@ -79,7 +79,7 @@ export function StatusRail() {
           estreito && 'journey-status-mobile',
         )}
       >
-        <span className="journey-brand" role="img" aria-label="Poké Bola — ícone do jogo" />
+        {!estreito && <span className="journey-brand" role="img" aria-label="Poké Bola — ícone do jogo" />}
         <FacePoke aberto={menuDoPoke} onToggle={() => setMenuDoPoke((v) => !v)} />
         <VitaisPoke />
         {/* O contexto fica centralizado abaixo; a sobra mantém a carteira na borda. */}
@@ -115,16 +115,17 @@ function TreinadorNoCabecalho() {
   const meuId = useAuthStore((s) => idDoJogador(s.user?.id))
   const nome = useGameStateStore((s) => s.trainer.name)
   const abrirPerfil = useUiStore((s) => s.setPerfilOpen)
+  const novidadesDoPerfil = useNovidades().perfil.length
   return (
-    <div className="journey-trainer-inline relative w-[max(112px,6.5em)] shrink-0">
+    <div className="journey-trainer-inline flex shrink-0 items-center gap-[6px]">
+      <Carteira abreviada />
       <button type="button" data-keep-open aria-label={`Perfil do treinador: ${nome}`}
         onClick={() => abrirPerfil(true)}
-        className="flex min-h-[max(44px,3.1em)] w-full cursor-pointer items-center justify-between gap-[4px] rounded-[.4em] text-left">
-        <span className="min-w-0 self-start truncate text-[.7em] font-medium leading-tight">{nome}</span>
+        className="relative cursor-pointer">
+        <NotificationBadge ponto count={novidadesDoPerfil} titulo="Título ou skin novo no perfil" />
         <AvatarDoTreinador userId={meuId} tamanho={2.5} nome={nome} className="border-2 border-menu-line"
           style={{ width: 'var(--journey-portrait-size, 2.5em)', height: 'var(--journey-portrait-size, 2.5em)' }} />
       </button>
-      <div className="absolute left-0 bottom-0"><Carteira abreviada /></div>
     </div>
   )
 }

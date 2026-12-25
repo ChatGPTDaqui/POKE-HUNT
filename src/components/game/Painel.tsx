@@ -11,6 +11,7 @@ import type { ReactNode } from 'react'
 import { useDeviceMode } from '@/stores/uiStore'
 import { GameWindow } from './GameWindow'
 import { Sheet, type SheetSnap } from './Sheet'
+import { TelaMovel } from '@/components/celular/TelaMovel'
 
 export interface PainelProps {
   winKey: 'panel' | 'profile' | 'perfil' | 'analyzer' | 'auto' | 'offline' | 'tutorial' | 'avisos'
@@ -34,11 +35,24 @@ export interface PainelProps {
   appearance?: 'legacy' | 'journey'
 }
 
+/** No celular em pé estas ocupam a tela inteira; as outras são avisos curtos ou,
+ * no caso do Auto, precisam deixar a batalha à vista, e seguem como folha. */
+const TELA_CHEIA_EM_PE: ReadonlySet<PainelProps['winKey']> = new Set(['panel', 'profile', 'perfil', 'analyzer'])
+
 export function Painel({
   winKey, widthEm, zIndex, backdropZIndex, fecharAoTocarFora, snap = 'conteudo', defaultTop,
   onClose, title, header, subheader, footer, children, bodyClassName, appearance = 'journey',
 }: PainelProps) {
-  const { usaSheet } = useDeviceMode()
+  const { usaSheet, mode } = useDeviceMode()
+
+  if (mode === 'compacto' && TELA_CHEIA_EM_PE.has(winKey)) {
+    return (
+      <TelaMovel appearance={appearance} winKey={winKey} zIndex={zIndex} onClose={onClose} title={title}
+        header={header} subheader={subheader} footer={footer} bodyClassName={bodyClassName}>
+        {children}
+      </TelaMovel>
+    )
+  }
 
   if (usaSheet) {
     return (
