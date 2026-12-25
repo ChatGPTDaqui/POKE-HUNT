@@ -10,6 +10,7 @@ import { rngSemeado } from '../aleatorio'
 import { PELES } from '../paletas'
 import { resolverVfx } from '../resolverVfx'
 import type { ContextoVfx, EntradaDeCoreografia, Tier } from '../tipos'
+import { MAGNIFICOS, MAGNIFICOS_DE_AREA } from '../magnificos'
 
 const RAIO_DA_AREA = 175
 const DIRECOES = [0, Math.PI / 2, Math.PI, -Math.PI / 2, .7]
@@ -85,7 +86,8 @@ export function testarFamilia(nome: string, o: Opcoes): void {
       for (const id of o.ids) {
         const area = !!o.area?.[id]
         const r = resolverVfx({ abilityId: id, area })?.entrada
-        if (o.inscrita) expect(r, id).toBe(todos[id])
+        // Golpe magnifico passa na frente da familia (24/12/2026).
+        if (o.inscrita) expect(r, id).toBe((area ? MAGNIFICOS_DE_AREA : MAGNIFICOS)[id] ?? todos[id])
         else expect(r, id).not.toBe(todos[id])
       }
     })

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Vitrine dos golpes</title>
+  <!--
+    Vitrine dos golpes magnificos (docs/planos/2026-12-24-golpes-magnificos.md):
+    motor real da arena e da hunt + Renderer real, sem conta nem servidor. Vai no
+    build do STAGING como os outros labs (vite.config.ts), nunca no de producao.
+  -->
+  <style>
+    * { box-sizing: border-box }
+    html, body { height: 100% }
+    body { margin: 0; background: #0f1117; color: #e8eaf0; font: 14px/1.4 system-ui, sans-serif; display: flex; flex-direction: column }
+    #tela { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #000 }
+    #tela canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+    #ficha { position: absolute; left: 10px; top: 10px; right: 10px; max-width: 460px; pointer-events: none; text-shadow: 0 1px 3px #000, 0 0 8px #000 }
+    #ficha b { font-size: 18px }
+    #ficha p { margin: 2px 0 0; color: #cfd4e2 }
+    .barra { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 10px; align-items: center }
+    button, select { min-height: 40px; background: #252a37; color: #e8eaf0; border: 1px solid #343a4a; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer }
+    button[aria-pressed="true"] { background: #e8eaf0; color: #0f1117 }
+    #golpe { flex: 1 1 180px; min-width: 0 }
+    label { display: flex; gap: 6px; align-items: center; min-height: 40px; color: #b7bdcd }
+    #linha { flex: 1 1 100%; width: 100%; accent-color: #ffcf4a }
+  </style>
+</head>
+<body>
+  <div id="tela"><canvas id="jogo"></canvas><canvas id="vfx"></canvas><div id="ficha"><b id="nome"></b><p id="conceito"></p></div></div>
+  <div class="barra">
+    <button id="anterior" aria-label="Golpe anterior">◀</button>
+    <select id="golpe" aria-label="Golpe"></select>
+    <button id="proximo" aria-label="Próximo golpe">▶</button>
+  </div>
+  <div class="barra">
+    <select id="cena" aria-label="Cena"><option value="duelo">Duelo</option><option value="campo">Caçada</option></select>
+    <span id="velocidades" class="barra" style="padding:0"></span>
+    <button id="pausa">Pausar</button>
+    <button id="passo">Quadro ▸</button>
+    <label><input type="checkbox" id="passar" /> passar todos</label>
+    <label><input type="checkbox" id="reduzido" /> reduzir movimento</label>
+  </div>
+  <script type="module" src="/src/dev/vitrineDosGolpes.ts"></script>
+</body>
+</html>
