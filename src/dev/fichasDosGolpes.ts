@@ -36,4 +36,9 @@ export const FICHAS: Record<string, Ficha> = {
   psycho_boost: { quem: 'alakazam', conceito: 'A mente dobra o espaço: lentes concêntricas comprimem e estouram.' },
   future_sight: { quem: 'xatu', conceito: 'Um olho-relógio marca o alvo e o futuro cai nele em fatias.' },
   phantom_force: { quem: 'gengar', conceito: 'Um rasgo na realidade se abre atrás do alvo e a sombra sai por ele.' },
+  // Segunda leva (docs/planos/2026-12-25-segunda-leva-de-golpes.md).
+  fire_blast: { quem: 'magmar', conceito: 'Uma semente de fogo voa devagar e abre numa rosa de cinco pétalas de chama.' },
+  crunch: { quem: 'houndoom', conceito: 'Duas mandíbulas de sombra fecham e o próprio ar fica mordido.' },
+  wood_hammer: { quem: 'exeggutor', conceito: 'Uma árvore inteira nasce, tomba sobre o alvo e racha; a lasca volta em quem bateu.' },
+  psystrike: { quem: 'mewtwo', conceito: 'O pensamento vira matéria: esferas orbitam, param e cravam ao mesmo tempo.' },
 }
