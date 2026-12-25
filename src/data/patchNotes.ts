@@ -14,6 +14,15 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. As anteriores a 9.51 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.65',
+    date: '2026-12-25',
+    title: 'Batalhas mais leves',
+    highlights: [
+      'A caçada e os duelos ficaram bem mais leves em aparelhos sem placa de vídeo, principalmente com POKEs de atributos perfeitos em campo.',
+      'O brilho colorido dos atributos perfeitos continua igual.',
+    ],
+  },
+  {
     version: '9.64',
     date: '2026-12-25',
     title: 'Mais trinta golpes ganharam cena própria',
