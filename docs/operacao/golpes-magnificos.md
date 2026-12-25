@@ -45,7 +45,7 @@ Arte sempre original: só a ideia é lida fora. Nada de quadro, sprite ou coreog
 2. Escrever na família em `src/render/vfx/magnificos/`, com as peças de `kit.ts` (clarão, onda, pilar, fachos, faíscas, feixe, descarga, nuvem, estouro, detritos, cristal, fita, agulhas, rachaduras, mancha, cratera, poeira, vala). Peça que servir a mais de um golpe entra no kit. Família nova entra em `index.ts`.
 3. Atualizar a contagem em `magnificos.test.ts`, que cobra ficha, impactos, vida, pureza, cores e cena limpa no fim.
 4. Folha de quadros: `node scripts/harness/capturar-golpe.mjs <golpe>`, com `--cena campo --tela 390x620` e `--reduzido`. Olhar quadro a quadro e corrigir até passar na lista abaixo.
-5. Custo: `--medir` no build antigo e no novo, na mesma máquina e sem outra carga, em 390 px.
+5. Custo: `--medir` no build antigo e no novo, na mesma máquina e sem outra carga, em 390 px. O build antigo precisa ter a ficha do golpe: sem ela a vitrine monta outra cena e a conta sai errada. Tire só a coreografia de `MAGNIFICOS` em `registro.ts`.
 6. Nota de versão em português, inglês e espanhol; PR em `dev`; o dono assiste em `/vitrine-golpes`; produção só com pedido dele.
 
 ## 5. Lista de revisão da folha
@@ -53,6 +53,7 @@ Arte sempre original: só a ideia é lida fora. Nada de quadro, sprite ou coreog
 - Tapando o nome, dá para saber qual golpe é?
 - O momento do dano é o quadro mais forte?
 - Algo virou outra coisa sem querer? (os anéis do Skull Bash pareciam mangueira e viraram placas)
+- O movimento se lê nas quatro direções? (no Wood Hammer, atacando para cima, a árvore em pé e a caída eram iguais)
 - Mancha de chão com beira orgânica, sem bico nas laterais?
 - Dá para ler barra de vida, número de dano e os dois POKEs?
 - No celular, a parte importante cabe em 156 unidades de largura?

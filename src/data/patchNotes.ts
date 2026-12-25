@@ -14,6 +14,15 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. As anteriores a 9.51 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.62',
+    date: '2026-12-25',
+    title: 'Quatro golpes ganharam cena própria',
+    highlights: [
+      'Fire Blast abre uma rosa de fogo em volta do alvo, Crunch morde o próprio ar, Wood Hammer derruba uma árvore inteira e Psystrike crava oito cristais ao mesmo tempo.',
+      'Só a animação mudou: dano, tempo e efeitos de cada golpe continuam iguais.',
+    ],
+  },
+  {
     version: '9.61',
     date: '2026-12-25',
     title: 'Especialidade de Normal destravada',
