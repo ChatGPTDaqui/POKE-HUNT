@@ -13,7 +13,9 @@ import { hashTexto, rngSemeado } from './aleatorio'
 import { orcamentoDoQuadro, type Orcamento } from './orcamento'
 import { PELES, paletaDaPele } from './paletas'
 import { desenharPixelizado, type Retangulo } from './pixelizador'
+import { recortarNaJanela, telaEstreita } from './janelaVisivel'
 import { desenharLuz } from './luz'
+import { movimentoReduzidoNoVfx } from './movimentoReduzido'
 import { resolverVfx, type VfxResolvido } from './resolverVfx'
 import type { EntradaDeCoreografia, Ponto } from './tipos'
 
@@ -25,6 +27,9 @@ export function duracaoDoTier(r: VfxResolvido): number {
   }
   return 900
 }
+
+/** Ate quando ha o que desenhar: a coreografia e a cauda dela. */
+export const vidaDoDesenho = (r: VfxResolvido): number => duracaoDoTier(r) + (r.entrada.cauda ?? 0)
 
 /** Folga lateral da area alem do raio: chamas e brasas passam um pouco da borda. */
 const FOLGA_DA_AREA = 20
@@ -71,7 +76,7 @@ export function atrasoDoNumeroDeDano(abilityId: string | undefined, critico?: bo
 
 const coreografiasQuebradas = new Set<string>()
 /** Um aviso por golpe, nao um por quadro. */
-function avisarCoreografiaQuebrada(chave: string, erro: unknown): void {
+export function avisarCoreografiaQuebrada(chave: string, erro: unknown): void {
   if (coreografiasQuebradas.has(chave)) return
   coreografiasQuebradas.add(chave)
   console.warn(`[vfx] coreografia de ${chave} falhou e foi pulada`, erro)
@@ -92,7 +97,7 @@ export function desenharVfxDeGolpe(
   if (!r) return false
 
   const msReal = (effect.age - effect.delay) * 1000
-  const duracao = duracaoDoTier(r)
+  const duracao = vidaDoDesenho(r)
   if (msReal < 0 || msReal > duracao) return true
   const ms = passoDaCoreografia(msReal, effect.id)
 
@@ -112,17 +117,19 @@ export function desenharVfxDeGolpe(
   // nenhum quadro era reaproveitado (medido: 27%). No passo seguinte o desenho
   // pega posicao e angulo de agora; no meio, o bitmap e carimbado no retangulo
   // de agora (o pixelizador repinta se o TAMANHO dele mudar).
-  const versao = `${ms}|${raio}|${r.tier}`
-
-  const ret = retanguloDoEfeito(origem, alvo, r.entrada.alcance, raio, r.entrada.margem)
-  const contexto = (c: CanvasRenderingContext2D) => ({
-    ctx: c, ms, duracao, origem, alvo, angulo,
+  const visto = recortarNaJanela(retanguloDoEfeito(origem, alvo, r.entrada.alcance, raio, r.entrada.margem))
+  if (!visto) return true
+  const { ret } = visto
+  const versaoEm = (quando: number) => `${quando}|${raio}|${r.tier}${visto.corte}`
+  const contexto = (c: CanvasRenderingContext2D, quando = ms) => ({
+    ctx: c, ms: quando, duracao, origem, alvo, angulo,
     acertos: effect.acertosVisuais,
     raio, tier: r.tier, pele,
     // Semente nova a cada quadro, mesma sequencia: e isso que torna a
     // coreografia funcao pura de `ms` (ver aleatorio.ts).
     rng: rngSemeado(hashTexto(effect.id)),
     pedir: orcamento.pedir,
+    reduzido: movimentoReduzidoNoVfx(),
   })
   pixelizar(ctx, ret, paletaDaPele(pele), c => {
     // Uma coreografia que lanca (raio negativo num `ellipse`, achado no Aqua
@@ -134,13 +141,16 @@ export function desenharVfxDeGolpe(
     } catch (erro) {
       avisarCoreografiaQuebrada(effect.abilityId ?? r.tipo, erro)
     }
-  }, { id: effect.id, versao })
+  }, { id: effect.id, versao: versaoEm(ms) })
   // Luz aditiva (Effekseer) por cima do corpo pixelizado — ver luz.ts.
-  const luz = r.entrada.luz
+  // Movimento reduzido: o golpe com palco fica so no corpo, sem os claroes da luz.
+  const luz = r.entrada.palco && movimentoReduzidoNoVfx() ? undefined : r.entrada.luz
   if (luz) {
+    // No celular a luz de um golpe com palco repinta no quadro em que o corpo descansa.
+    const msDaLuz = r.entrada.palco && telaEstreita() ? passoDaCoreografia(msReal, effect.id, true) : ms
     desenharLuz(ctx, ret, c => {
-      try { luz(contexto(c)) } catch (erro) { avisarCoreografiaQuebrada(effect.abilityId ?? r.tipo, erro) }
-    }, { id: `${effect.id}:luz`, versao })
+      try { luz(contexto(c, msDaLuz)) } catch (erro) { avisarCoreografiaQuebrada(effect.abilityId ?? r.tipo, erro) }
+    }, { id: `${effect.id}:luz`, versao: versaoEm(msDaLuz) })
   }
   return true
 }
@@ -163,7 +173,7 @@ const PASSO_MS = 1000 / CADENCIA_DO_VFX
  * passo deslocado de meio passo (pela paridade do id): dois golpes na tela nao
  * repintam no MESMO quadro, e o custo se espalha em vez de empilhar.
  */
-export function passoDaCoreografia(ms: number, id: string): number {
-  const fase = (hashTexto(id) & 1) * (PASSO_MS / 2)
+export function passoDaCoreografia(ms: number, id: string, oposta = false): number {
+  const fase = ((hashTexto(id) & 1) ^ (oposta ? 1 : 0)) * (PASSO_MS / 2)
   return Math.max(0, Math.floor((ms - fase) / PASSO_MS) * PASSO_MS + fase)
 }

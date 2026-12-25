@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ABILITIES, getAbility } from '@/data/abilities'
 import { BEAMS_POR_GOLPE, BEAMS_COM_IMPACTO_ANTERIOR, PERFIS_DE_BEAM } from './beams'
 import { resolverVfx } from '../resolverVfx'
+import { MAGNIFICOS } from '../magnificos'
 import { atrasoDoNumeroDeDano, desenharVfxDeGolpe, retanguloDoEfeito } from '../desenharVfx'
 import { rngSemeado } from '../aleatorio'
 import { paletaDaPele } from '../paletas'
@@ -59,7 +60,7 @@ describe('Beams com assinatura própria', () => {
     const ids = Object.values(ABILITIES).filter(g => /beam/i.test(g.name)).map(g => g.id).sort()
     expect(ids).toHaveLength(8)
     expect(Object.keys(BEAMS_POR_GOLPE).sort()).toEqual(ids)
-    for (const id of ids) expect(resolverVfx({ abilityId:id, area:false })?.entrada).toBe(BEAMS_POR_GOLPE[id])
+    for (const id of ids) expect(resolverVfx({ abilityId:id, area:false })?.entrada).toBe(MAGNIFICOS[id] ?? BEAMS_POR_GOLPE[id])
   })
   it('não remapeia área, outros golpes nem a exceção Bullet Punch', () => {
     for (const id of Object.keys(BEAMS_POR_GOLPE)) expect(resolverVfx({abilityId:id,area:true})?.entrada).not.toBe(BEAMS_POR_GOLPE[id])
@@ -70,7 +71,7 @@ describe('Beams com assinatura própria', () => {
     const p = PERFIS_DE_BEAM[id]
     for (const critico of [false,true]) {
       const r = resolverVfx({abilityId:id,area:false,critico})!
-      expect(r.entrada).toBe(BEAMS_POR_GOLPE[id])
+      expect(r.entrada).toBe(MAGNIFICOS[id] ?? BEAMS_POR_GOLPE[id])
       expect(atrasoDoNumeroDeDano(id,critico)).toBe(p.contato)
       expect(r.entrada.impactos![r.tier]).toEqual([p.contato])
       expect(p.contato).toBeLessThan(r.entrada.duracao[r.tier]!)
@@ -126,7 +127,7 @@ describe('Beams com assinatura própria', () => {
       const efeito=Object.freeze({id:`beam-${id}`,abilityId:id,elementType:getAbility(id)!.type,
         age:.4,delay:0,origemX:0,origemY:0,x:110,y:0,targetX:110,targetY:0,isAoe:false} as WorldEffect)
       expect(desenharVfxDeGolpe({} as CanvasRenderingContext2D,efeito,{pixelizar:(_ctx,_r,paleta)=>{recebido=[...paleta];return true}})).toBe(true)
-      expect(recebido).toEqual(paletaDaPele(e.pele!))
+      expect(recebido).toEqual(paletaDaPele((MAGNIFICOS[id] ?? e).pele!))
     }
   })
 })
