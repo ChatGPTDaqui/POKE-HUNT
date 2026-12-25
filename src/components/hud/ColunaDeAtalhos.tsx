@@ -3,19 +3,16 @@
 // Especialidades — as duas últimas com tela própria desde 18/12/2026. Ícones com nomes acessíveis em todos os regimes e bolha no PC.
 // O topo medido e a rolagem local evitam colisões com a HUD em telas baixas.
 import { Calculator, CheckSquare, Flag, Sparkle, Sword, type Icon } from '@phosphor-icons/react'
-import { usePendenciasDeMissoes, usePendenciasDosAtalhos } from '@/features/missoes/pendenciasDeMissoes'
-import { abaInicial, totalDePendencias } from '@/data/abasDeMissoes'
+import { usePendenciasDosAtalhos } from '@/features/missoes/pendenciasDeMissoes'
+import { useAbrirMissoes } from '@/features/missoes/useAbrirMissoes'
 import { NotificationBadge } from '@/components/game/NotificationBadge'
 import { Explicacao } from '@/components/shared/Explicacao'
 import type { ReactNode } from 'react'
-import { BotaoBonusDeAtributos } from './BotaoBonusDeAtributos'
 import { useUiStore, useDeviceMode, type ScreenName } from '@/stores/uiStore'
 import { cn } from '@/lib/utils'
 import { MarcaDeCadeado } from '@/features/primeirosPassos/MarcaDeCadeado'
 import { useTrancas } from '@/features/primeirosPassos/useDesbloqueio'
 import { useDestaqueDoPasso } from '@/features/primeirosPassos/useDestaqueDoPasso'
-import { usePassosStore } from '@/stores/passosStore'
-import { PRIMEIROS_PASSOS } from '@/data/primeirosPassos'
 
 /**
  * Os tres destinos da coluna. Exportado porque `ActionDock` precisa filtrar
@@ -43,18 +40,8 @@ export function ColunaDeAtalhos() {
   }
   const estaAberta = (screen: ScreenName) => currentScreen === screen
   const trilhoHeight = useUiStore((s) => s.trilhoHeight)
-  const pendencias = usePendenciasDeMissoes()
   const pendenciasDosAtalhos = usePendenciasDosAtalhos()
-  const cadeiaDePassosAtiva = usePassosStore((s) => s.carregado
-    && PRIMEIROS_PASSOS.some((p) => !s.reivindicados.has(p.id)))
-  const totalMissoes = totalDePendencias(pendencias)
-  const missoesAbertas = currentScreen === 'missoes'
-  const abrirMissoes = () => {
-    if (missoesAbertas) return useUiStore.getState().closeScreen()
-    const ui = useUiStore.getState()
-    ui.abrirMissoes(abaInicial(pendencias, ui.abaDeMissoes, (a) => tranca(a) != null,
-      cadeiaDePassosAtiva ? 'objetivos' : undefined))
-  }
+  const { abertas: missoesAbertas, total: totalMissoes, abrir: abrirMissoes } = useAbrirMissoes()
   const navHeight = useUiStore((s) => s.navHeight)
 
   return (
@@ -104,9 +91,6 @@ export function ColunaDeAtalhos() {
           <NotificationBadge count={pendenciasDosAtalhos[screen] ?? 0} titulo={`${pendenciasDosAtalhos[screen] ?? 0} novidade(s) em ${label}`} />
         </button></ShortcutHint>
       ))}
-      {/* Celular (12/12/2026): o Bônus cobria "Sugestões e melhorias" no canto
-          esquerdo; aqui ele vira mais um atalho. No PC ele fica no cabeçalho. */}
-      {useDeviceMode().mode === 'compacto' && <BotaoBonusDeAtributos comoAtalho />}
     </div>
   )
 }

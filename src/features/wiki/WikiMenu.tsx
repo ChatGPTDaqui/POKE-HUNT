@@ -169,10 +169,10 @@ function ComecandoTab() {
       </WikiCard>
 
       <WikiCard title="4. Navegando pelos menus">
-        A barra de baixo tem <b>Equipe</b>, <b>Mochila</b>, <b>Hunt</b> (o botão do meio), <b>Loja</b>,{' '}
-        <b>Hospital</b> e <b>Mais</b>. Numa tela larga, Pokédex, Social e Mercado também ficam na barra; numa tela
-        estreita, eles vão para dentro do Mais, junto com Ranking, Wiki, Tutoriais, Patch notes e Ajustes. No canto direito
-        ficam os atalhos de Missões, Contratos, Especialidades, Calculadora, PvP e Bônus. Os ícones abaixo são os MESMOS que aparecem no jogo.
+        A barra de baixo tem <b>Equipe</b>, <b>Mochila</b>, <b>Hunt</b> (o botão do meio), <b>Loja</b> e{' '}
+        <b>Mais</b>. No computador, Hospital, Pokédex, Social e Mercado também ficam na barra, e os atalhos de Missões,
+        Contratos, Especialidades, Calculadora e PvP ficam no canto direito. No celular em pé, Hospital, Missões e chat
+        são botões sobre o campo, e todo o resto fica dentro do Mais. Os ícones abaixo são os MESMOS que aparecem no jogo.
         <ul className="mt-[.5em] flex flex-col gap-[.4em]">
           <LinhaDeMenu Icon={UsersThree} nome="Equipe">
             seus até {MAX_TEAM_SIZE} POKEs ativos, trocar quem está em campo, evoluir, ver atributos
@@ -239,7 +239,7 @@ function ComecandoTab() {
       <WikiCard title="5. Ajustando o que você vê">
         A câmera começa afastada, para mostrar mais mapa ao redor do seu POKE. Dentro de uma caçada, as lupas <b>+</b> e <b>−</b> à esquerda
         da barra de golpes ajustam o zoom livremente, e no computador o <b>Ctrl + roda do mouse</b> faz o
-        mesmo.
+        mesmo. No celular, aproxime ou afaste dois dedos sobre o campo.
       </WikiCard>
 
       <WikiCard title="6. Onde continuar">

@@ -5294,6 +5294,20 @@ const ES: Dicionario = {
   "pontos": "puntos",
   "# de # · # secretas por descobrir": "# de # · # secretos por descubrir",
   "# de # · # secreta por descobrir": "# de # · # secreto por descubrir",
+  "Vida do POKE em campo": "Vida del POKE en el campo",
+  "Mais usados": "Más usados",
+  "Ajuda e ajustes": "Ayuda y ajustes",
+  "# pendência(s) em Mais": "# pendiente(s) en Más",
+  "# pendência(s) em Mercado": "# pendiente(s) en Mercado",
+  ". No computador, Hospital, Pokédex, Social e Mercado também ficam na barra, e os atalhos de Missões, Contratos, Especialidades, Calculadora e PvP ficam no canto direito. No celular em pé, Hospital, Missões e chat são botões sobre o campo, e todo o resto fica dentro do Mais. Os ícones abaixo são os MESMOS que aparecem no jogo.": ". En el ordenador, Hospital, Pokédex, Social y Mercado también están en la barra, y los atajos de Misiones, Contratos, Especialidades, Calculadora y PvP están a la derecha. En el móvil en vertical, Hospital, Misiones y chat son botones sobre el campo, y todo lo demás está dentro de Más. Los iconos de abajo son los MISMOS que aparecen en el juego.",
+  "faz o mesmo. No celular, aproxime ou afaste dois dedos sobre o campo.": "hace lo mismo. En el móvil, pellizca con dos dedos sobre el campo.",
+  "Jogo refeito para o celular em pé": "Juego rehecho para el móvil en vertical",
+  "O campo de batalha ganhou muito mais espaço: a equipe, os golpes e os botões agora ficam numa faixa única embaixo, ao alcance do polegar.": "El campo de batalla tiene mucho más espacio: el equipo, los movimientos y los botones ahora están en una sola franja abajo, al alcance del pulgar.",
+  "Os menus abrem em tela cheia, com textos e botões maiores, e você troca de um para outro direto pela barra de baixo.": "Los menús se abren a pantalla completa, con textos y botones más grandes, y cambias de uno a otro desde la barra de abajo.",
+  "A câmera mantém seu POKE no meio da parte livre da tela, e dois dedos sobre o campo aproximam ou afastam a vista.": "La cámara mantiene a tu POKE en el centro de la parte libre de la pantalla, y dos dedos sobre el campo acercan o alejan la vista.",
+  "O chat abre em tela própria, e a última novidade da caçada aparece por alguns segundos acima dos golpes.": "El chat se abre en su propia pantalla, y la última novedad de la cacería aparece unos segundos encima de los movimientos.",
+  "Sugestões": "Sugerencias",
+  "Captura": "Captura",
 }
 
 export default ES

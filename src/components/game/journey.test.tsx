@@ -20,12 +20,13 @@ afterEach(() => {
 })
 
 describe('fundação Jornada opt-in', () => {
-  it.each([390, 1366])('reserva espaço real para a equipe fixa sem cobrir o conteúdo em %ipx', width => {
-    useUiStore.setState({ viewportWidth: width, coarsePointer: width === 390,
-      trilhoHeight: 60, reservasHeight: width === 390 ? 224 : 56 })
+  it.each([844, 1366])('reserva espaço real para a equipe fixa sem cobrir o conteúdo em %ipx', width => {
+    const deitado = width === 844
+    useUiStore.setState({ viewportWidth: width, viewportHeight: deitado ? 390 : 844, coarsePointer: deitado,
+      trilhoHeight: 60, reservasHeight: deitado ? 224 : 56 })
     render(<Painel winKey="panel" widthEm={28} zIndex={31} snap="cheia" onClose={vi.fn()} title="Mochila">Conteúdo</Painel>)
     const panel = document.querySelector<HTMLElement>('[data-window]')!
-    if (width === 390) {
+    if (deitado) {
       expect(panel.style.left).toBe('52px')
       expect(panel.style.right).toBe('56px')
       expect(panel.style.maxWidth).toContain('108px')
@@ -34,6 +35,25 @@ describe('fundação Jornada opt-in', () => {
       expect(panel.style.top).toContain('116px')
       expect(panel.style.maxHeight).toContain('180px')
     }
+  })
+  it('no celular em pé o menu ocupa a tela inteira até as abas, e as abas trocam de menu sem fechar antes', () => {
+    const fechar = vi.fn()
+    render(<Painel winKey="panel" widthEm={28} zIndex={31} snap="conteudo" onClose={fechar} title="Mochila">Conteúdo</Painel>)
+    const tela = document.querySelector<HTMLElement>('[data-window]')!
+    expect(tela.hasAttribute('data-tela-movel')).toBe(true)
+    expect(tela.style.bottom).toBe('64px')
+    expect(tela.style.left).toBe('')
+    fireEvent.pointerDown(document.body)
+    expect(fechar).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+    expect(fechar).toHaveBeenCalledTimes(1)
+  })
+  it('no celular em pé o Auto continua folha curta, com a batalha à vista', () => {
+    render(<Painel winKey="auto" widthEm={28} zIndex={40} snap="conteudo" onClose={vi.fn()} title="Automações">Rotinas</Painel>)
+    const folha = document.querySelector<HTMLElement>('[data-window="auto"]')!
+    expect(folha.hasAttribute('data-tela-movel')).toBe(false)
+    expect(folha.style.maxHeight).toContain('62%')
+    expect(folha.style.bottom).toBe('64px')
   })
   it.each([390, 1366])('preserva legado e encaminha aparência em %ipx', (width) => {
     useUiStore.setState({ viewportWidth: width, viewportHeight: 844, coarsePointer: width < 900 })
@@ -48,6 +68,7 @@ describe('fundação Jornada opt-in', () => {
   })
 
   it('mantém snap curto acima do rodapé medido, sem capturar toques da navegação', () => {
+    useUiStore.setState({ viewportWidth: 1024 }) // tablet de dedo: folha
     const fechar = vi.fn()
     render(<Painel appearance="journey" winKey="panel" widthEm={28} zIndex={31} snap="conteudo" onClose={fechar} title="Mais">
       <button data-keep-open>Destino</button>
@@ -63,6 +84,7 @@ describe('fundação Jornada opt-in', () => {
   })
 
   it('ajusta por conteúdo por padrão sem impedir expansão explícita', () => {
+    useUiStore.setState({ viewportWidth: 1024 })
     const props = { winKey: 'profile' as const, widthEm: 28, zIndex: 46, onClose: vi.fn(), title: 'Ficha' }
     const view = render(<Painel {...props}>Ficha curta</Painel>)
     const sheet = document.querySelector<HTMLElement>('[data-window]')!

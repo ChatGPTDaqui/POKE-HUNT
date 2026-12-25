@@ -44,6 +44,7 @@ import { TaxasNoCanto } from '@/components/hud/TaxasNoCanto'
 import { ColunaDeAtalhos } from '@/components/hud/ColunaDeAtalhos'
 import { ChatLog } from '@/components/toasts/ChatLog'
 import { ChatMobile } from '@/components/toasts/ChatMobile'
+import { HudEmPe } from '@/components/celular/HudEmPe'
 import { AutoWindow } from '@/components/auto/AutoFloatingPanel'
 import { useDeviceMode, useUiStore } from '@/stores/uiStore'
 import { useMedirAltura } from '@/hooks/useMedirAltura'
@@ -64,6 +65,11 @@ export function HudLayer() {
   useAvisoSemGolpeDeDano()
   // Titulo do treinador no campo (21/10/2026) depende das conquistas carregadas.
   useCarregarConquistas()
+  // Celular em pé tem casca própria; o deitado segue na larga.
+  return useDeviceMode().mode === 'compacto' ? <HudEmPe /> : <HudLarga />
+}
+
+function HudLarga() {
   const { mode, width } = useDeviceMode()
   const setFooterHeight = useUiStore((s) => s.setFooterHeight)
   const chatFlutuante = mode === 'amplo' && width >= LARGURA_CHAT_FLUTUANTE
@@ -174,17 +180,8 @@ export function HudLayer() {
             mode === 'deitado' ? 'max-w-[38em]' : 'max-w-[52em]',
           )}
         >
-          {/* Celular (12/12/2026): Passo e chat dividem UMA fileira — empilhados
-              eram duas faixas a mais cobrindo o campo. */}
-          {mode === 'compacto' ? (!painelAberto && (
-            <div className="flex w-full items-end gap-[.35em] [&>*]:min-w-0 [&>*]:flex-1">
-              <FaixaDoPasso />
-              {!chatFlutuante && <ChatMobile />}
-            </div>
-          )) : <>
-            {!painelAberto && <FaixaDoPasso />}
-            {!chatFlutuante && !painelAberto && <ChatMobile />}
-          </>}
+          {!painelAberto && <FaixaDoPasso />}
+          {!chatFlutuante && !painelAberto && <ChatMobile />}
           <ActionDock />
         </div>
       </div>

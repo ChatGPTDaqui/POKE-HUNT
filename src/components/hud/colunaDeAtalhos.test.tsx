@@ -41,7 +41,7 @@ describe('coluna de atalhos do canto superior direito (PH-257)', () => {
     }
   })
 
-  it('NO COMPACTO a coluna comeca abaixo do trilho, pela altura MEDIDA dele', () => {
+  it('NO CELULAR DEITADO a coluna comeca abaixo do trilho, pela altura MEDIDA dele', () => {
     // O numero e do `ResizeObserver` (uiStore#trilhoHeight), nao um `em` fixo: a
     // altura do trilho muda com o regime, com o nome da especie em campo e com o
     // `hudScale`. Errar aqui poe a coluna em cima da carteira.
@@ -49,17 +49,16 @@ describe('coluna de atalhos do canto superior direito (PH-257)', () => {
     // PH-282: isto vale so no compacto. La o card do treinador nao existe (ele
     // desce pra gaveta) e o trilho ocupa a largura inteira, entao a coluna
     // PRECISA comecar abaixo dele.
-    useUiStore.setState({ viewportWidth: 390, viewportHeight: 844, trilhoHeight: 87 } as never, false)
+    useUiStore.setState({ viewportWidth: 844, viewportHeight: 390, coarsePointer: true, trilhoHeight: 87 } as never, false)
     const { container } = render(<ColunaDeAtalhos />)
     const coluna = container.firstElementChild as HTMLElement
     expect(coluna.style.top).toContain('87px')
   })
 
-  it('mantém foto e nome do treinador visíveis no mobile, com acesso ao perfil', () => {
+  it('mantém a foto do treinador no topo do celular, com o nome no botão e acesso ao perfil', () => {
     useUiStore.setState({ viewportWidth: 390, viewportHeight: 844, perfilOpen: false })
     const nome = useGameStateStore.getState().trainer.name
     render(<StatusRail />)
-    expect(screen.getByText(nome)).toBeTruthy()
     expect(screen.getByRole('img', { name: `Foto de ${nome}` })).toBeTruthy()
     expect(screen.getByRole('img', { name: `Foto de ${nome}` }).closest('.journey-status-rail')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: `Perfil do treinador: ${nome}` }))

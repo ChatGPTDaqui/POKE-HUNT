@@ -213,6 +213,9 @@ interface UiState {
 
   moreOpen: boolean
   setMoreOpen: (open: boolean) => void
+  /** O que o Mais do celular em pé abriu por cima da grade. Fecha junto com ele. */
+  folhaDoMais: 'bonus' | 'sugestao' | null
+  setFolhaDoMais: (folha: 'bonus' | 'sugestao' | null) => void
 
   autoOpen: boolean
   setAutoOpen: (open: boolean) => void
@@ -292,6 +295,10 @@ interface UiState {
   chatOpen: boolean
   setChatTab: (tab: ChatTab) => void
   setChatOpen: (open: boolean) => void
+  /** Chat em tela cheia do celular em pé. Nasce fechado e não é preferência: a
+   * escolha do chat aberto na tela larga (`chatOpen`) continua guardada. */
+  chatEmTela: boolean
+  setChatEmTela: (aberto: boolean) => void
 
   // Altura em px do rodape (barra de golpes + menu), medida ao vivo por um
   // ResizeObserver no HudLayer. O chat e o botao Auto ancoram ACIMA dela em vez
@@ -411,7 +418,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     const aba = TELA_VIROU_ABA[pedida]
     const currentScreen: ScreenName = aba ? 'missoes' : pedida
     set((s) => ({
-      currentScreen, moreOpen: false, analyzerOpen: false, winPos: { ...s.winPos, panel: undefined },
+      currentScreen, moreOpen: false, folhaDoMais: null, analyzerOpen: false, chatEmTela: false, winPos: { ...s.winPos, panel: undefined },
       ...(aba ? { abaDeMissoes: aba } : {}),
       // Configurações abre sempre em Geral; só o banner de avisos pede Patch-notes.
     }))
@@ -419,7 +426,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   toggleScreen: (screen) => {
     const aba = TELA_VIROU_ABA[screen]
     const aberta = aba ? get().currentScreen === 'missoes' && get().abaDeMissoes === aba : get().currentScreen === screen
-    if (aberta) set({ currentScreen: null, moreOpen: false })
+    if (aberta) set({ currentScreen: null, moreOpen: false, folhaDoMais: null })
     else get().openScreen(screen)
   },
   abaDeMissoes: 'objetivos',
@@ -434,7 +441,9 @@ export const useUiStore = create<UiState>((set, get) => ({
   closeScreen: () => set({ currentScreen: null }),
 
   moreOpen: false,
-  setMoreOpen: (moreOpen) => set({ moreOpen }),
+  setMoreOpen: (moreOpen) => set({ moreOpen, folhaDoMais: null }),
+  folhaDoMais: null,
+  setFolhaDoMais: (folhaDoMais) => set({ folhaDoMais }),
 
   autoOpen: false,
   setAutoOpen: (autoOpen) => set({ autoOpen }),
@@ -486,6 +495,8 @@ export const useUiStore = create<UiState>((set, get) => ({
       // aberto atras do Social empilharia duas janelas sobre a mesma conversa.
       perfilPublicoAlvo: null,
       moreOpen: false,
+      folhaDoMais: null,
+      chatEmTela: false,
       winPos: { ...s.winPos, panel: undefined },
     })),
   consumirSocialContatoInicial: () => set({ socialContatoInicial: null }),
@@ -519,6 +530,8 @@ export const useUiStore = create<UiState>((set, get) => ({
     }
     set({ chatOpen })
   },
+  chatEmTela: false,
+  setChatEmTela: (chatEmTela) => set({ chatEmTela }),
 
   footerHeight: 0,
   setFooterHeight: (height) => {
@@ -678,15 +691,19 @@ export function useDeviceMode(): DeviceInfo {
   const width = useUiStore((s) => s.viewportWidth)
   const height = useUiStore((s) => s.viewportHeight)
   const coarse = useUiStore((s) => s.coarsePointer)
-  return deviceModeDe(width, height, coarse)
+  const teclado = useUiStore((s) => s.tecladoPx)
+  return deviceModeDe(width, height, coarse, teclado)
 }
 
 /** Forma pura, pra teste e pra uso fora de componente. */
-export function deviceModeDe(width: number, height: number, coarse: boolean): DeviceInfo {
+export function deviceModeDe(width: number, height: number, coarse: boolean, teclado = 0): DeviceInfo {
+  // O teclado come ~300px: sem devolver essa altura, um celular em pé vira
+  // `deitado` ao tocar num campo, a casca é trocada e o campo perde o foco.
   // Tela baixa E larga = deitado. O `coarse || width < 1024` evita classificar
   // como celular uma janela de desktop que o usuario apenas achatou: ali o
   // hover funciona e a densidade do layout amplo continua utilizavel.
-  const deitado = height < BP_BAIXO && width > height && (coarse || width < 1024)
+  const inteira = height + teclado
+  const deitado = inteira < BP_BAIXO && width > inteira && (coarse || width < 1024)
   const mode: DeviceMode = deitado ? 'deitado' : width < BP_COMPACTO ? 'compacto' : 'amplo'
   return {
     mode,

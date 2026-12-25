@@ -30,7 +30,8 @@ export function fmtCurto(valor: number): string {
   return fmtCheio.format(valor)
 }
 
-export function Carteira({ abreviada }: { abreviada: boolean }) {
+/** `semAncora`: segunda carteira na tela; o voo de moedas segue mirando a do topo. */
+export function Carteira({ abreviada, semAncora = false }: { abreviada: boolean; semAncora?: boolean }) {
   const gold = useGameStateStore((s) => s.wallet.gold)
   const diamonds = useGameStateStore((s) => s.wallet.diamonds)
   const fmt = abreviada ? fmtCurto : fmtCheio.format.bind(fmtCheio)
@@ -39,7 +40,7 @@ export function Carteira({ abreviada }: { abreviada: boolean }) {
   // classe: seletor por conteudo quebra na primeira mudanca de copy e quebra em
   // SILENCIO — o efeito passaria a mirar no canto (0,0) sem erro nenhum.
   const carteiraRef = useRef<HTMLDivElement>(null)
-  useAncoraDeVfx(ANCORA.carteira, carteiraRef)
+  useAncoraDeVfx(semAncora ? null : ANCORA.carteira, carteiraRef)
   return (
     // PH-165: O VALOR CHEIO SAIU DO `title=` NATIVO. Ele so abria com o mouse
     // parado ~1s — ou seja, no celular o numero exato simplesmente nao existia,

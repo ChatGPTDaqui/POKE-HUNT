@@ -26,7 +26,7 @@ export function ChatMobile() {
 // Mesma escala do chat e do toast: no compacto o ticker e o UNICO canal de
 // feedback que sobra, entao a cor tem que carregar a mesma informacao que
 // carregava no toast (verde capturou, laranja escapou, vermelho falhou).
-const COR_POR_TIPO: Record<string, string> = {
+export const COR_POR_TIPO: Record<string, string> = {
   gold: 'var(--chat-gold, var(--color-gold))',
   levelup: 'var(--chat-level, #7dd3fc)',
   success: 'var(--chat-success, var(--color-ok))',

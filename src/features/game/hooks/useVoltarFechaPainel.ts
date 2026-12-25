@@ -28,8 +28,11 @@ export function useVoltarFechaPainel(): void {
       const perfilPoke = usePokeProfileStore.getState()
       if (perfilPoke.open) return () => perfilPoke.close()
       if (ui.autoOpen) return () => ui.setAutoOpen(false)
+      if (ui.perfilPublicoAlvo) return () => ui.fecharPerfilPublico()
       if (ui.perfilOpen) return () => ui.setPerfilOpen(false)
       if (ui.analyzerOpen) return () => ui.setAnalyzerOpen(false)
+      if (ui.chatEmTela) return () => ui.setChatEmTela(false)
+      if (ui.folhaDoMais) return () => ui.setFolhaDoMais(null)
       if (ui.moreOpen) return () => ui.setMoreOpen(false)
       if (ui.currentScreen) return () => ui.closeScreen()
       return null
