@@ -17,13 +17,13 @@ type Ctx = CanvasRenderingContext2D
 
 const FP = 240, FP_SAI = 130, FP_SOLTA = FP + 190
 const BRASA = rampa('#ffffff', '#fff0c4', '#ffab3d', '#c01838')
-const PUNHO_T = ['#4a0a1e', '#c0243a', '#ff8f36', '#ffd27a', '#fff9e6'] as const
+export const PUNHO_T = ['#4a0a1e', '#c0243a', '#ff8f36', '#ffd27a', '#fff9e6'] as const
 const PISO: Tons = ['#2a1620', '#4f3236', '#7d5a50', '#b48a72']
 const PELE_FP: Pele = { contorno: PUNHO_T[0], base: PUNHO_T[2], meio: PUNHO_T[3], nucleo: PUNHO_T[4], estrela: PUNHO_T[4], particula: 'golpe', acento: [PUNHO_T[1], ...PISO] }
 
 const bloco = (ctx: Ctx, cor: string, x: number, y: number, w: number, h: number, r: number) => { ctx.fillStyle = cor; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill() }
 /** Punho fechado visto de lado, nos dos dedos em x=0. */
-function punho(ctx: Ctx, ms: number, forca: number): void {
+export function punho(ctx: Ctx, ms: number, forca: number): void {
   // Manga de energia, em linguas, atras do pulso.
   for (const [cor, k] of [[0, 1.16], [1, 1], [2, 0.7], [3, 0.4]] as const) {
     const p: Ponto[] = [{ x: -26, y: -13 * k }]
