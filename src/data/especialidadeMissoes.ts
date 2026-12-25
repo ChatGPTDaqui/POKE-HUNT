@@ -17,6 +17,7 @@
 // Requisito nunca depende do jogo fechado: farm offline nao existe, e o tempo
 // de caçada so anda com o jogador jogando.
 import type { ElementType } from './generated/types'
+import { getEffectiveness } from './generated/typeChart.generated'
 import { ESPECIALIDADE_NIVEL_MAX, ESPECIALIDADE_TYPES, type EspecialidadeTrilha } from './especialidades'
 import { SUB_BIOMA_ESPECIES } from './generated/subBiomas.generated'
 import { SPECIES } from './pokes'
@@ -138,12 +139,20 @@ function conhecerEDominio(tipo: ElementType, i: number): RequisitoDeMissao[] {
   return req
 }
 
+/**
+ * Existe algum tipo contra o qual golpe de `tipo` e super-efetivo? NORMAL nao tem
+ * nenhum, e a missao pedia 40 acertos super-efetivos no nivel 2: a trilha travava
+ * ali (25/12/2026). Sem vantagem possivel, o feito sai e entra o proximo da fila.
+ */
+export const temGolpeSuperEfetivo = (tipo: ElementType): boolean =>
+  ESPECIALIDADE_TYPES.some((defensor) => getEffectiveness(tipo, defensor, null) > 1)
+
 function missaoDeDano(tipo: ElementType, i: number): RequisitoDeMissao[] {
   const req: RequisitoDeMissao[] = [
     contador(`abate_tipo:${tipo}`, ABATES_COM_O_TIPO[i], `Vencer ${fmt.format(ABATES_COM_O_TIPO[i])} selvagens com um POKE de ${nomeDoTipo(tipo)} em campo`),
   ]
   if (CHEFES[i] > 0) req.push(contador(`protetor_tipo:${tipo}`, CHEFES[i], `Derrotar ${CHEFES[i]} Guardiões ou Lordes com um POKE de ${nomeDoTipo(tipo)}`))
-  if (SUPEREFICAZES[i] > 0) req.push(contador(`supereficaz_tipo:${tipo}`, SUPEREFICAZES[i], `Acertar ${fmt.format(SUPEREFICAZES[i])} golpes de ${nomeDoTipo(tipo)} super-efetivos`))
+  if (SUPEREFICAZES[i] > 0 && temGolpeSuperEfetivo(tipo)) req.push(contador(`supereficaz_tipo:${tipo}`, SUPEREFICAZES[i], `Acertar ${fmt.format(SUPEREFICAZES[i])} golpes de ${nomeDoTipo(tipo)} super-efetivos`))
   return [req[0], ...(i === 9 ? [insignia(tipo)] : []), ...req.slice(1), ...conhecerEDominio(tipo, i)].slice(0, FEITOS_POR_NIVEL(i))
 }
 
