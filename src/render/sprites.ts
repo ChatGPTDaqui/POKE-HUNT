@@ -32,6 +32,7 @@ import {
 import { COR_DO_RASTRO_DE_DANO, tonsDaBarraDeHp } from '@/data/hpBar'
 import { RastrosDoHp } from './rastroDoHp'
 import { AURA_COLORS } from '@/data/auraColors'
+import { carimbarHalo } from './haloPronto'
 import { colorForType } from '@/data/typeColors'
 import { rarityOf, corNoCanvas } from '@/data/rarity'
 import { impactShapeForType, type ImpactShape } from '@/data/impactShapes'
@@ -479,6 +480,7 @@ function drawAura(ctx: CanvasRenderingContext2D, entity: WorldEntity): void {
   const frame = currentFrameSource(entity)
   const bounds = frame && caixaEmCena(entity)
   const alpha = maxedStats.length > 1 ? 0.55 : 0.85
+  const alfaDeFora = ctx.globalAlpha
 
   ctx.save()
   ctx.globalAlpha = alpha
@@ -490,10 +492,13 @@ function drawAura(ctx: CanvasRenderingContext2D, entity: WorldEntity): void {
     // reconhecivel na borda onde so ela alcanca — que e exatamente a leitura
     // util ("este POKE tem HP e Ataque maximos"). Com uma aura so o modo normal
     // e mantido: aditivo sobre fundo claro lavaria a cor.
-    if (maxedStats.length > 1) ctx.globalCompositeOperation = 'lighter'
-    maxedStats.forEach((stat, i) => {
-      ctx.shadowColor = AURA_COLORS[stat]
-      ctx.shadowBlur = 9 + i * 5
+    const somar = maxedStats.length > 1
+    if (somar) ctx.globalCompositeOperation = 'lighter'
+    const pronto = carimbarHalo(ctx, frame.img, frame, bounds, spriteBounds(entity)!, maxedStats.map((stat, i) => ({ cor: AURA_COLORS[stat], blur: 9 + i * 5 })), { alfa: alpha, somar })
+    // As copias do corpo so aparecem com ele translucido (surgindo ou sumindo);
+    // opaco, ele cobre todas logo em seguida.
+    if (!pronto || alfaDeFora < 1) maxedStats.forEach((stat, i) => {
+      if (!pronto) { ctx.shadowColor = AURA_COLORS[stat]; ctx.shadowBlur = 9 + i * 5 }
       ctx.drawImage(frame.img, frame.sx, frame.sy, frame.sw, frame.sh, bounds.x, bounds.y, bounds.w, bounds.h)
     })
   } else {
@@ -2437,9 +2442,10 @@ export function drawMapBackground(ctx: CanvasRenderingContext2D, map: MapBackgro
       const iw = img.naturalWidth * map.arte.escala
       const ih = img.naturalHeight * map.arte.escala
       desenharForaDoEstadio(ctx, image!, img, viewport)
+      const caixa = { x: map.arte.x, y: map.arte.y, w: iw, h: ih }
+      const pronta = carimbarHalo(ctx, img, { sx: 0, sy: 0, sw: img.naturalWidth, sh: img.naturalHeight }, caixa, caixa, [{ cor: 'rgba(0,0,0,0.75)', blur: 28 }], { res: 0.25 })
       ctx.save()
-      ctx.shadowColor = 'rgba(0,0,0,0.75)'
-      ctx.shadowBlur = 28
+      if (!pronta) { ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 28 }
       ctx.drawImage(img, map.arte.x, map.arte.y, iw, ih)
       ctx.restore()
     } else if (map.arte) {
