@@ -11,7 +11,7 @@ describe('Molduras do PvP', () => {
   it('liberadas escolhem, bloqueadas dizem o que falta', () => {
     const equipar = vi.fn(async () => {})
     render(<MoldurasPvp temporada={temporada} divisaoAtual="ouro_2" equipar={equipar} />)
-    expect(screen.getByText('2 de 5 liberadas')).toBeTruthy()
+    expect(screen.getByText('2 de 10 liberadas')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Moldura Automática' }).getAttribute('aria-pressed')).toBe('true')
     const platina = screen.getByRole('button', { name: 'Moldura Platina, bloqueada: alcance Platina' }) as HTMLButtonElement
     expect(platina.disabled).toBe(true)

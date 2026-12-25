@@ -68,9 +68,23 @@ export const SALAS_POR_ESTAGIO: readonly number[] = [3, 4, 4, 5, 5, 6, 6, 7, 7, 
 /** Total de salas de um bioma inteiro, os 10 estagios somados. */
 export const SALAS_POR_BIOMA = SALAS_POR_ESTAGIO.reduce((a, b) => a + b, 0)
 
-/** `true` se `estagio` e um numero de estagio valido (1..10, inteiro). */
-export function estagioValido(estagio: number): boolean {
-  return Number.isInteger(estagio) && estagio >= 1 && estagio <= ESTAGIOS_POR_BIOMA
+/**
+ * PESADELO PROFUNDO (25/12/2026): depois do estagio 10 do Pesadelo, cada bioma
+ * tem 5 graus. Eles sao os estagios 11 a 15 da MESMA trilha (`nightmare_mata_e11`):
+ * o portao do servidor, o progresso salvo e as salas ja sabem o que fazer com um
+ * numero de estagio, entao nao ha sistema paralelo.
+ */
+export const NIVEIS_DO_PROFUNDO: readonly number[] = [250, 285, 320, 355, 390]
+export const GRAUS_DO_PROFUNDO = NIVEIS_DO_PROFUNDO.length
+export const SALAS_DO_PROFUNDO = 3
+export const ESTAGIOS_DO_PESADELO = ESTAGIOS_POR_BIOMA + GRAUS_DO_PROFUNDO
+
+/** Ultimo estagio da trilha: 10 no Mundo, 15 no Pesadelo (com o Profundo). */
+export const ultimoEstagio = (pesadelo = false) => (pesadelo ? ESTAGIOS_DO_PESADELO : ESTAGIOS_POR_BIOMA)
+
+/** `true` se `estagio` e um numero de estagio valido (1..10; ate 15 no Pesadelo). */
+export function estagioValido(estagio: number, pesadelo = false): boolean {
+  return Number.isInteger(estagio) && estagio >= 1 && estagio <= ultimoEstagio(pesadelo)
 }
 
 /**
@@ -96,6 +110,7 @@ export function zonaMaximaDoEstagio(estagio: number): number {
 
 /** Quantas salas tem o estagio. */
 export function salasDoEstagio(estagio: number): number {
+  if (estagio > ESTAGIOS_POR_BIOMA) return SALAS_DO_PROFUNDO
   return SALAS_POR_ESTAGIO[estagio - 1]
 }
 
@@ -166,8 +181,21 @@ export function parseEstagioIdOuEspelho(
   const pesadelo = mapId.startsWith(PREFIXO_DO_PESADELO)
   const semPrefixo = pesadelo ? mapId.slice(PREFIXO_DO_PESADELO.length) : mapId
   const estagio = parseEstagioId(semPrefixo)
-  return estagio ? { ...estagio, pesadelo } : null
+  if (estagio) return { ...estagio, pesadelo }
+  // Pesadelo Profundo: so existe no espelho, entao o parser estrito o recusa.
+  const m = pesadelo ? PADRAO_DE_ESTAGIO.exec(semPrefixo) : null
+  if (!m || !CHAVES_DE_BIOMA.has(m[1]) || !estagioValido(Number(m[2]), true)) return null
+  return { bioma: m[1], estagio: Number(m[2]), pesadelo }
 }
+
+/** O grau (1 a 5) do Pesadelo Profundo deste mapId, ou `null` fora dele. */
+export function grauDoProfundo(mapId: string): number | null {
+  const e = parseEstagioIdOuEspelho(mapId)
+  return e && e.estagio > ESTAGIOS_POR_BIOMA ? e.estagio - ESTAGIOS_POR_BIOMA : null
+}
+
+/** O estagio cujo ELENCO vale: o Profundo repete o do estagio 10. */
+export const estagioDoElenco = (estagio: number) => Math.min(estagio, ESTAGIOS_POR_BIOMA)
 
 /**
  * Quantas salas a hunt deste mapId tem.
@@ -380,7 +408,7 @@ export const PERFIL_POR_SUB_BIOMA: Record<string, PerfilDeProfundidade> = {
  * Posicao do estagio na profundidade do bioma: 0 no estagio 1, 1 no estagio 10.
  */
 export function posicaoDoEstagio(estagio: number): number {
-  return (estagio - 1) / (ESTAGIOS_POR_BIOMA - 1)
+  return (estagioDoElenco(estagio) - 1) / (ESTAGIOS_POR_BIOMA - 1)
 }
 
 function perfilDe(sub: SubBiomaDef): PerfilDeProfundidade {

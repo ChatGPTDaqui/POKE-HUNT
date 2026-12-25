@@ -51,7 +51,7 @@ import { SPECIES } from './pokes'
 import { ELENCO_DO_SUB_BIOMA, ELENCO_POR_ESTAGIO } from './generated/elencoPorEstagio.generated'
 import { SUB_BIOMA_ESPECIES } from './generated/subBiomas.generated'
 import { SPAWN_WEIGHT_BY_SPECIES } from './generated/spawnTiers.generated'
-import { buildNightmareMirror, BOSS_MAPS_DATA, BOSS_ENCOUNTERS_DATA } from './nightmareMaps'
+import { buildNightmareMirror, buildPesadeloProfundo, BOSS_MAPS_DATA, BOSS_ENCOUNTERS_DATA } from './nightmareMaps'
 import { TRAINING_MAP, TRAINING_MAP_ID, TRAINING_ENCOUNTER } from './trainingDummy'
 import {
   BIOMAS, GEOMETRIA, GRUPOS_INICIAIS, LOOT, MAX_INIMIGOS_HUNT_INICIAL,
@@ -712,15 +712,16 @@ for (const map of Object.values(maps)) {
 // Modo Pesadelo era a unica familia de hunt de bioma rodando como arena unica
 // (ver a nota em nightmareMaps.ts#buildNightmareMirror).
 const nightmare = buildNightmareMirror(maps, encounters, POOL_POR_SALA)
-for (const [id, salas] of Object.entries(nightmare.porSala)) POOL_POR_SALA[id] = salas
+const profundo = buildPesadeloProfundo(nightmare)
+for (const [id, salas] of Object.entries({ ...nightmare.porSala, ...profundo.porSala })) POOL_POR_SALA[id] = salas
 
 // Treinamento entra DEPOIS do espelho do Modo Pesadelo de proposito: e um
 // fixture de teste, nao teria sentido nenhum um "nightmare_treinamento" a
 // +100 niveis — mesmo motivo que BOSS_MAPS_DATA/o Lance ficam de fora do
 // mirror.
 export const MAPS: Record<string, HuntMapDef> = {
-  ...maps, ...nightmare.maps, ...BOSS_MAPS_DATA, [TRAINING_MAP_ID]: TRAINING_MAP,
+  ...maps, ...nightmare.maps, ...profundo.maps, ...BOSS_MAPS_DATA, [TRAINING_MAP_ID]: TRAINING_MAP,
 }
 export const ENCOUNTERS: Record<string, HuntEncounter> = {
-  ...encounters, ...nightmare.encounters, ...BOSS_ENCOUNTERS_DATA, [TRAINING_ENCOUNTER.id]: TRAINING_ENCOUNTER,
+  ...encounters, ...nightmare.encounters, ...profundo.encounters, ...BOSS_ENCOUNTERS_DATA, [TRAINING_ENCOUNTER.id]: TRAINING_ENCOUNTER,
 }

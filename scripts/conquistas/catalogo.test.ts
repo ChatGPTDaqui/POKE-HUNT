@@ -87,7 +87,8 @@ describe('catalogo de conquistas', () => {
 
   it('o SQL conhece todo tipo de regra e toda metrica usada', () => {
     // A v2 (dez/2026) redefine `conquista_valor`: a versao valida e a dela.
-    const fundacao = ultima('_conquistas_v2_public.sql') + ultima('_conquistas_fundacao_public.sql')
+    // Premios de progresso (25/12/2026) a redefine de novo, por cima da v2.
+    const fundacao = ultima('_premios_de_progresso_public.sql') + ultima('_conquistas_fundacao_public.sql')
     for (const c of RESOLVIDO) {
       expect(fundacao, `regra ${c.regra.t} (${c.id})`).toContain(`t = '${c.regra.t}'`)
       if (c.regra.t === 'metrica') expect(fundacao, `metrica ${c.regra.m} (${c.id})`).toContain(`m = '${c.regra.m}'`)

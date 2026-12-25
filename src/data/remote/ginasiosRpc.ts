@@ -38,6 +38,8 @@ export interface EstadoDosGinasios {
   ginasios: GinasioNoEstado[]
   insignias: string[]
   desafiosHoje: number
+  /** 2, ou 3 com a Liga Campeã completa. */
+  desafiosPorDia?: number
   pendentes: string[]
 }
 

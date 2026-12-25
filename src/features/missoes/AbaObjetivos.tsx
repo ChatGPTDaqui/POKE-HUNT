@@ -7,6 +7,8 @@ import { Meter } from '@/components/game/controls'
 import { CartaoDoPasso } from '@/features/primeirosPassos/CartaoDoPasso'
 import { CapitulosDaJornada } from '@/features/primeirosPassos/CapitulosDaJornada'
 import { FaixaDePremios } from '@/features/primeirosPassos/FaixaDePremios'
+import { MetasSemFim } from './MetasSemFim'
+import { PremiosDeProgresso, useAtualizarPremios } from './PremiosDeProgresso'
 import { SeloDoImpulso } from '@/features/primeirosPassos/SeloDoImpulso'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { usePassosStore } from '@/stores/passosStore'
@@ -64,6 +66,7 @@ export function AbaObjetivos() {
   const fases = useRota()
   const atual = faseAtual(fases)
   const carregadas = useConquistasStore((c) => c.carregado)
+  useAtualizarPremios()
   const naJornada = usePassosStore((p) => p.carregado && !jornadaConcluida(p.reivindicados))
   useEffect(() => { if (!carregadas) void useConquistasStore.getState().carregar() }, [carregadas])
 
@@ -72,6 +75,7 @@ export function AbaObjetivos() {
       <SeloDoImpulso comTexto />
       <CartaoDoPasso />
       <FaixaDePremios />
+      <PremiosDeProgresso />
       {naJornada && <CapitulosDaJornada />}
       <h3 className="mt-[.3em] text-[.9em] font-medium text-menu-ink">Rota do Treinador</h3>
       <p className="text-[.75em] text-menu-muted">O que você tem para alcançar no jogo inteiro. São metas, não travas.</p>
@@ -89,6 +93,7 @@ export function AbaObjetivos() {
           </details>
         )
       })}
+      <MetasSemFim />
     </div>
   )
 }

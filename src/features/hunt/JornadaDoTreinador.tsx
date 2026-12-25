@@ -6,6 +6,8 @@ import { maiorEstagioLimpo } from '@/data/progressoDeBioma'
 import { ESPECIALIDADE_TYPES, ESPECIALIDADE_NIVEL_MAX } from '@/data/especialidades'
 import { SPECIES } from '@/data/pokes'
 import { LEGENDARY_SPECIES_IDS } from '@/data/legendaries'
+import { useAtualizarPremios } from '@/features/missoes/PremiosDeProgresso'
+import { useMetaMaisPerto } from '@/features/missoes/MetasSemFim'
 import { GameButton, Meter } from '@/components/game/controls'
 
 export function useJornada() {
@@ -19,11 +21,13 @@ export function ProximoObjetivo() {
   const progresso = useGameStateStore(s => s.biomaProgress)
   const atual = marcos.find(m => m.atual < m.alvo)
   const bioma = atual?.estagio ? proximoBioma(progresso, atual.estagio, atual.pesadelo) : null
+  useAtualizarPremios()
+  const meta = useMetaMaisPerto()
   const detalhe = bioma ? `${bioma.nome} · estágio ${maiorEstagioLimpo(progresso, bioma.chave, atual?.pesadelo) + 1}` : atual?.nome
-  return <button type="button" onClick={() => useUiStore.getState().openScreen('hunts')}
+  return <button type="button" onClick={() => useUiStore.getState().openScreen(atual || !meta ? 'hunts' : meta.tela)}
     className="jogo-botao pointer-events-auto max-w-full truncate rounded-b bg-menu-card/90 px-[.6em] py-[.3em] text-[.72em] text-menu-ink"
     aria-label="Abrir jornada e próximo objetivo">
-    {atual ? `Próximo objetivo: ${detalhe}` : 'Jornada concluída · explore suas trilhas paralelas'}
+    {atual ? `Próximo objetivo: ${detalhe}` : meta ? `Próxima meta: ${meta.titulo} · ${meta.atual}/${meta.alvo}` : 'Você alcançou todas as metas'}
   </button>
 }
 
@@ -69,7 +73,7 @@ export function JornadaDoTreinador({ onBioma, onLance }: {
   const visiveis = marcos.filter(m => !m.pesadelo || lanceVencido)
   return <details className="rounded-[.6em] border border-menu-brand/40 bg-menu-card p-[.65em]">
     <summary className="cursor-pointer font-medium">Jornada do Treinador · {visiveis.filter(m => m.atual >= m.alvo).length}/{visiveis.length} marcos</summary>
-    <p className="my-[.5em] text-[.8em] text-menu-muted">{atual ? `Seu próximo marco: ${atual.nome}.` : 'Todos os marcos da jornada foram concluídos!'} As trilhas são metas sugeridas, não novas travas.</p>
+    <p className="my-[.5em] text-[.8em] text-menu-muted">{atual ? `Seu próximo marco: ${atual.nome}.` : 'Marcos concluídos. As metas de longo prazo estão em Missões, na aba Objetivos.'} As trilhas são metas sugeridas, não novas travas.</p>
     <div className="grid gap-[.5em] [grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr))]">
       {visiveis.map(m => <section key={m.id} aria-label={m.nome} className="rounded border border-menu-line p-[.5em]">
         <div className="text-[.85em] font-medium">{m.atual >= m.alvo ? '✓ ' : ''}{m.nome} · {m.atual}/{m.alvo}</div>

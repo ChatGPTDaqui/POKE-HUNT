@@ -59,6 +59,18 @@ export function abatesDoContrato(raridade: RaridadeDoOvo, peso: number): number 
   return Math.max(ABATES_MINIMOS_DO_CONTRATO, Math.round(ABATES_DO_CONTRATO[raridade] * Math.min(1, peso / PESO_DE_REFERENCIA)))
 }
 
+// ------------------------------------------------------- contratos de uso
+// Dois dos contratos do dia (slots 3 e 4) pedem para USAR um tipo ou uma familia
+// que o jogador tem, ou limpar estagio com 6 especies diferentes. O premio e o
+// mesmo ovo. Numeros repetidos em 20261225180000_premios_de_progresso.
+export const POKES_PARA_CONTRATO_DE_USO = 6
+export const ALVO_DO_USO: Record<RaridadeDoOvo, number> = {
+  comum: 100, incomum: 200, raro: 400, ultra: 800, legendary: 1500,
+}
+export const ALVO_DO_USO_EM_EQUIPE: Record<RaridadeDoOvo, number> = {
+  comum: 1, incomum: 1, raro: 2, ultra: 3, legendary: 5,
+}
+
 // --------------------------------------------------------------- estado
 
 export interface Contrato {
@@ -66,17 +78,25 @@ export interface Contrato {
   speciesId: string
   baseId: string
   raridade: RaridadeDoOvo
-  tipo: 'abates' | 'shiny'
+  tipo: 'abates' | 'shiny' | 'uso_tipo' | 'uso_especie' | 'uso_equipe'
   alvo: number
   /** Abates (ou abates shiny) da especie quando o contrato apareceu. */
   base: number
   reivindicado: boolean
+  /** Contrato de uso: o contador do servidor (`abate_tipo:FIRE`, `dominio:abra`, `estagio_variado`). */
+  chave?: string | null
+  /** Contrato de uso: quanto ja foi feito, contado pelo servidor. */
+  feito?: number | null
 }
+
+export const ehContratoDeUso = (c: Pick<Contrato, 'tipo'>) => c.tipo.startsWith('uso')
 
 export interface Mural {
   dia: string
   contratos: Contrato[]
   refreshes: number
+  /** A troca gratis de um contrato de uso ainda nao foi usada hoje. */
+  trocaDeUso?: boolean
 }
 
 export interface Ovo {
@@ -90,6 +110,7 @@ export interface Ovo {
 
 /** Progresso do contrato contra a Pokedex atual. */
 export function progressoDoContrato(c: Contrato, kills: { normal?: number; shiny?: number } | undefined): number {
+  if (ehContratoDeUso(c)) return Math.max(0, Math.min(c.alvo, c.feito ?? 0))
   const atual = c.tipo === 'shiny' ? (kills?.shiny ?? 0) : (kills?.normal ?? 0) + (kills?.shiny ?? 0)
   return Math.max(0, Math.min(c.alvo, atual - c.base))
 }

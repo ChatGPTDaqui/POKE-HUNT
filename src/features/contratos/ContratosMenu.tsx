@@ -8,7 +8,9 @@ import { SPECIES } from '@/data/pokes'
 import { RARITIES } from '@/data/rarity'
 import { gen5SpriteUrl } from '@/data/gen5Sprites'
 import { colorForType } from '@/data/typeColors'
-import { precoDoRefresh, progressoDoContrato, type Contrato } from '@/data/ovos'
+import { NOME_DO_TIPO } from '@/data/nomesDosTipos'
+import type { ElementType } from '@/data/generated/types'
+import { ehContratoDeUso, precoDoRefresh, progressoDoContrato, type Contrato } from '@/data/ovos'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useToastStore } from '@/stores/toastStore'
 import { useMuralStore } from '@/data/remote/muralRpc'
@@ -42,6 +44,14 @@ export function ContratosMenu() {
   const [relogio, setRelogio] = useState(() => ateAMeiaNoite())
 
   useEffect(() => { void carregar() }, [carregar])
+  // O progresso dos contratos de uso vem do servidor, que soma a cada envio da
+  // cacada (~30 s): rele enquanto a janela estiver aberta.
+  const temUso = mural?.contratos.some((c) => ehContratoDeUso(c) && !c.reivindicado) ?? false
+  useEffect(() => {
+    if (!temUso) return
+    const t = setInterval(() => { if (!document.hidden) void carregar() }, 45_000)
+    return () => clearInterval(t)
+  }, [temUso, carregar])
   useEffect(() => {
     const t = setInterval(() => setRelogio(ateAMeiaNoite()), 30_000)
     return () => clearInterval(t)
@@ -92,9 +102,18 @@ export function ContratosMenu() {
   )
 }
 
+/** O que um contrato de uso pede. */
+function pedidoDeUso(c: Contrato, nomeDaBase: string): string {
+  if (c.tipo === 'uso_equipe') return `Limpe ${c.alvo} estágio(s) com 6 espécies diferentes na equipe`
+  if (c.tipo === 'uso_especie') return `Vença ${fmt.format(c.alvo)} vezes com a família de ${nomeDaBase} em campo`
+  return `Vença ${fmt.format(c.alvo)} vezes com um POKE do tipo ${NOME_DO_TIPO[c.chave?.split(':')[1] as ElementType] ?? ''} em campo`
+}
+
 function CartaoDeContrato({ contrato: c, indice }: { contrato: Contrato; indice: number }) {
   const kills = useGameStateStore((s) => s.pokedexKills[c.speciesId])
   const reivindicar = useMuralStore((s) => s.reivindicar)
+  const trocarUso = useMuralStore((s) => s.trocarUso)
+  const podeTrocar = useMuralStore((s) => s.mural?.trocaDeUso ?? false)
   const [ocupado, setOcupado] = useState(false)
   const especie = SPECIES[c.speciesId]
   const base = SPECIES[c.baseId]
@@ -102,10 +121,11 @@ function CartaoDeContrato({ contrato: c, indice }: { contrato: Contrato; indice:
   const cumprido = feito >= c.alvo
   const raridade = RARITIES[c.raridade]
   const shiny = c.tipo === 'shiny'
+  const uso = ehContratoDeUso(c)
   const nome = especie?.name ?? c.speciesId
   const pedido = useMemo(
-    () => (shiny ? `Derrote 1 ${nome} shiny` : `Derrote ${fmt.format(c.alvo)} ${nome}`),
-    [shiny, nome, c.alvo],
+    () => (uso ? pedidoDeUso(c, base?.name ?? c.baseId) : shiny ? `Derrote 1 ${nome} shiny` : `Derrote ${fmt.format(c.alvo)} ${nome}`),
+    [uso, c, base, shiny, nome],
   )
 
   async function receber() {
@@ -120,11 +140,23 @@ function CartaoDeContrato({ contrato: c, indice }: { contrato: Contrato; indice:
     }
   }
 
+  async function trocar() {
+    setOcupado(true)
+    try {
+      await trocarUso(c.slot)
+      toast('Contrato trocado!')
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e), 'error')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
   return (
     <article className={cn('contrato', shiny && 'contrato-shiny')}
       style={{ ['--giro' as string]: GIROS[indice % GIROS.length], ['--alfinete' as string]: ALFINETES[indice % ALFINETES.length], ['--tipo' as string]: colorForType(especie?.type), ['--raridade' as string]: raridade.color }}>
       <span className="contrato-alfinete" aria-hidden />
-      <div className="contrato-titulo">{shiny ? '✦ Contrato Shiny ✦' : 'Contrato'}</div>
+      <div className="contrato-titulo">{shiny ? '✦ Contrato Shiny ✦' : uso ? 'Contrato de Uso' : 'Contrato'}</div>
       <div className="contrato-retrato">
         {especie && <img src={gen5SpriteUrl(especie.id, shiny)} alt={nome} loading="lazy" />}
       </div>
@@ -148,6 +180,11 @@ function CartaoDeContrato({ contrato: c, indice }: { contrato: Contrato; indice:
       {!c.reivindicado && (
         <GameButton variant={cumprido ? 'primary' : 'secondary'} disabled={!cumprido || ocupado} carregando={ocupado} onClick={receber}>
           {cumprido ? 'Receber ovo' : 'Em andamento'}
+        </GameButton>
+      )}
+      {uso && !c.reivindicado && !cumprido && podeTrocar && (
+        <GameButton variant="ghost" disabled={ocupado} onClick={trocar} title="Uma vez por dia, de graça">
+          Trocar por abates
         </GameButton>
       )}
     </article>

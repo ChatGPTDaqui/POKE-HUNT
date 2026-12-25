@@ -7,7 +7,7 @@
 // dispararia re-render nem seria persistida corretamente — cada funcao
 // abaixo devolve um POKE NOVO (`{...pokeInstance, ...}`), e o chamador
 // escreve de volta via `gameState.updatePokeInstance(uid, () => novoPoke)`.
-import { SPECIES, computeStatsAtLevel, totalExpForLevel, pokeExpForLevel, SPECIAL_EVOLUTION_STONE_COUNT, opcoesDeEvolucao, type OpcaoDeEvolucao, type PokeInstance, type StatBlock } from '@/data/pokes'
+import { SPECIES, computeStatsAtLevel, totalExpForLevel, pokeExpForLevel, expNaCurvaAtual, SPECIAL_EVOLUTION_STONE_COUNT, opcoesDeEvolucao, type OpcaoDeEvolucao, type PokeInstance, type StatBlock } from '@/data/pokes'
 import { getAbility, type Ability } from '@/data/abilities'
 import { activeAbilitiesPadrao, encaixarNovosGolpes, golpesAprendidosAte, nivelDeAprendizado } from '@/data/activeAbilities'
 import { PEDRA_DO_CAMINHO } from '@/data/pedraDoCaminho'
@@ -77,7 +77,7 @@ export function expRewardForEnemy(enemyPoke: PokeInstance, winnerLevel: number):
 export function expProgressForInstance(pokeInstance: PokeInstance, species: Species): { into: number; needed: number } {
   const currentBase = pokeExpForLevel(pokeInstance.level, species.growthCurve)
   const nextTotal = pokeExpForLevel(pokeInstance.level + 1, species.growthCurve)
-  return { into: pokeInstance.exp - currentBase, needed: Math.max(1, nextTotal - currentBase) }
+  return { into: expNaCurvaAtual(pokeInstance.level, pokeInstance.exp, species.growthCurve) - currentBase, needed: Math.max(1, nextTotal - currentBase) }
 }
 
 export function canEvolve(pokeInstance: PokeInstance, species: Species): boolean {
@@ -258,7 +258,7 @@ export interface NivelGanho {
 // novas habilidades desbloqueadas. `amount` e EXP a somar (nao total).
 export function grantExp(pokeInstance: PokeInstance, amount: number): GrantPokeExpResult {
   const species = SPECIES[pokeInstance.speciesId]
-  let exp = pokeInstance.exp + amount
+  let exp = expNaCurvaAtual(pokeInstance.level, pokeInstance.exp, species.growthCurve) + amount
   let level = pokeInstance.level
   let stats = pokeInstance.stats
   let hp = pokeInstance.hp

@@ -1553,6 +1553,7 @@ export type Database = {
           alvo: number
           base: number
           base_id: string
+          chave: string | null
           criado_em: string
           dia: string
           raridade: string
@@ -1561,12 +1562,14 @@ export type Database = {
           species_id: string
           tipo: string
           user_id: string
+          uso: boolean
         }
         ComputedFields: never
         Insert: {
           alvo: number
           base?: number
           base_id: string
+          chave?: string | null
           criado_em?: string
           dia: string
           raridade: string
@@ -1575,11 +1578,13 @@ export type Database = {
           species_id: string
           tipo: string
           user_id: string
+          uso?: boolean
         }
         Update: {
           alvo?: number
           base?: number
           base_id?: string
+          chave?: string | null
           criado_em?: string
           dia?: string
           raridade?: string
@@ -1588,6 +1593,7 @@ export type Database = {
           species_id?: string
           tipo?: string
           user_id?: string
+          uso?: boolean
         }
         Relationships: [
           {
@@ -1819,17 +1825,20 @@ export type Database = {
         Row: {
           dia: string
           refreshes: number
+          troca_de_uso: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
           dia: string
           refreshes?: number
+          troca_de_uso?: string | null
           user_id: string
         }
         Update: {
           dia?: string
           refreshes?: number
+          troca_de_uso?: string | null
           user_id?: string
         }
         Relationships: [
@@ -1859,6 +1868,7 @@ export type Database = {
           shiny: boolean
           species_id: string
           user_id: string
+          vinculado: boolean
         }
         ComputedFields: never
         Insert: {
@@ -1870,6 +1880,7 @@ export type Database = {
           shiny?: boolean
           species_id: string
           user_id: string
+          vinculado?: boolean
         }
         Update: {
           abates_restantes?: number
@@ -1880,6 +1891,7 @@ export type Database = {
           shiny?: boolean
           species_id?: string
           user_id?: string
+          vinculado?: boolean
         }
         Relationships: [
           {
@@ -2065,6 +2077,7 @@ export type Database = {
           unlocked_abilities: string[]
           updated_at: string
           user_id: string
+          vinculado: boolean
         }
         ComputedFields: never
         Insert: {
@@ -2104,6 +2117,7 @@ export type Database = {
           unlocked_abilities?: string[]
           updated_at?: string
           user_id: string
+          vinculado?: boolean
         }
         Update: {
           active_abilities?: string[] | null
@@ -2142,6 +2156,7 @@ export type Database = {
           unlocked_abilities?: string[]
           updated_at?: string
           user_id?: string
+          vinculado?: boolean
         }
         Relationships: [
           {
@@ -3544,6 +3559,7 @@ export type Database = {
         Returns: boolean
       }
       _defesa_viva: { Args: { p_defesa: Json; p_user: string }; Returns: Json }
+      _desafios_de_ginasio: { Args: { p_user: string }; Returns: number }
       _descontar_abates_dos_ovos: {
         Args: { p_abates: number; p_user: string }
         Returns: undefined
@@ -3576,6 +3592,10 @@ export type Database = {
       }
       _exigir_caca_salva: { Args: { p_user: string }; Returns: undefined }
       _indice_divisao_pvp: { Args: { p_divisao: string }; Returns: number }
+      _insignias_da_liga: {
+        Args: { p_faixa: number; p_user: string }
+        Returns: number
+      }
       _mesa_aberta_minha: {
         Args: { p_eu: string; p_sessao_id: string }
         Returns: {
@@ -3599,6 +3619,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      _moldura_da_conquista: { Args: { p_conquista: string }; Returns: string }
       _motivo_de_equipe_invalida: {
         Args: { p_equipe: Json; p_tipo: string }
         Returns: string
@@ -3611,8 +3632,15 @@ export type Database = {
         Args: { p_nature: string; p_stat: string }
         Returns: number
       }
-      _mural_json: { Args: { p_dia: string; p_user: string }; Returns: Json }
+      _mural_json: {
+        Args: { p_dia: string; p_user: string; p_uso: boolean }
+        Returns: Json
+      }
       _nome_do_ginasio: { Args: { p_id: string }; Returns: string }
+      _preencher_mural: {
+        Args: { p_dia: string; p_user: string; p_uso: boolean }
+        Returns: undefined
+      }
       _rotacionar_mandatos: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -3622,6 +3650,10 @@ export type Database = {
         Returns: number
       }
       _sortear_contrato: {
+        Args: { p_dia: string; p_slot: number; p_user: string }
+        Returns: undefined
+      }
+      _sortear_contrato_de_uso: {
         Args: { p_dia: string; p_slot: number; p_user: string }
         Returns: undefined
       }
@@ -3938,6 +3970,10 @@ export type Database = {
       chocar_ovo: { Args: { p_ovo: string }; Returns: Json }
       coletar_anexo_correio: { Args: { p_mensagem_id: string }; Returns: Json }
       coletar_diario: { Args: { p_item: string }; Returns: Json }
+      coletar_premio_de_progresso: {
+        Args: { p_chave: string; p_escolha?: string }
+        Returns: Json
+      }
       comprar_anuncio: { Args: { p_anuncio_id: string }; Returns: Json }
       comprar_item: {
         Args: { p_item_id: string; p_qtd?: number }
@@ -4267,7 +4303,7 @@ export type Database = {
         Args: { p_ovo: string; p_para_equipe: boolean }
         Returns: Json
       }
-      mural_de_contratos: { Args: Record<PropertyKey, never>; Returns: Json }
+      mural_de_contratos: { Args: { p_uso?: boolean }; Returns: Json }
       mural_de_lideres: { Args: Record<PropertyKey, never>; Returns: Json }
       nome_de_treinador_disponivel: { Args: { nome: string }; Returns: boolean }
       ofertar_no_anuncio: {
@@ -4347,6 +4383,7 @@ export type Database = {
           vendas_7d: number
         }[]
       }
+      premios_de_progresso: { Args: Record<PropertyKey, never>; Returns: Json }
       purgar_sala_protetor: { Args: { p_limite?: string }; Returns: number }
       pvp_garantir_presets: { Args: { p_user: string }; Returns: undefined }
       pvp_garantir_rank: {
@@ -4408,7 +4445,7 @@ export type Database = {
         Args: { p_anuncio_id: string; p_exceto?: string; p_motivo: string }
         Returns: number
       }
-      refresh_mural: { Args: Record<PropertyKey, never>; Returns: Json }
+      refresh_mural: { Args: { p_uso?: boolean }; Returns: Json }
       registrar_conquistas_do_flush: {
         Args: { p_contadores: Json; p_user: string }
         Returns: string[]
@@ -4574,6 +4611,7 @@ export type Database = {
         }
       }
       top_da_liga_pvp: { Args: Record<PropertyKey, never>; Returns: Json }
+      trocar_contrato_de_uso: { Args: { p_slot: number }; Returns: Json }
       trocar_natureza: {
         Args: { p_custo: number; p_natureza: string; p_poke_id: string }
         Returns: Json
@@ -6276,6 +6314,7 @@ export type Database = {
           alvo: number
           base: number
           base_id: string
+          chave: string | null
           criado_em: string
           dia: string
           raridade: string
@@ -6284,12 +6323,14 @@ export type Database = {
           species_id: string
           tipo: string
           user_id: string
+          uso: boolean
         }
         ComputedFields: never
         Insert: {
           alvo: number
           base?: number
           base_id: string
+          chave?: string | null
           criado_em?: string
           dia: string
           raridade: string
@@ -6298,11 +6339,13 @@ export type Database = {
           species_id: string
           tipo: string
           user_id: string
+          uso?: boolean
         }
         Update: {
           alvo?: number
           base?: number
           base_id?: string
+          chave?: string | null
           criado_em?: string
           dia?: string
           raridade?: string
@@ -6311,6 +6354,7 @@ export type Database = {
           species_id?: string
           tipo?: string
           user_id?: string
+          uso?: boolean
         }
         Relationships: [
           {
@@ -6542,17 +6586,20 @@ export type Database = {
         Row: {
           dia: string
           refreshes: number
+          troca_de_uso: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
           dia: string
           refreshes?: number
+          troca_de_uso?: string | null
           user_id: string
         }
         Update: {
           dia?: string
           refreshes?: number
+          troca_de_uso?: string | null
           user_id?: string
         }
         Relationships: [
@@ -6582,6 +6629,7 @@ export type Database = {
           shiny: boolean
           species_id: string
           user_id: string
+          vinculado: boolean
         }
         ComputedFields: never
         Insert: {
@@ -6593,6 +6641,7 @@ export type Database = {
           shiny?: boolean
           species_id: string
           user_id: string
+          vinculado?: boolean
         }
         Update: {
           abates_restantes?: number
@@ -6603,6 +6652,7 @@ export type Database = {
           shiny?: boolean
           species_id?: string
           user_id?: string
+          vinculado?: boolean
         }
         Relationships: [
           {
@@ -6788,6 +6838,7 @@ export type Database = {
           unlocked_abilities: string[]
           updated_at: string
           user_id: string
+          vinculado: boolean
         }
         ComputedFields: never
         Insert: {
@@ -6827,6 +6878,7 @@ export type Database = {
           unlocked_abilities?: string[]
           updated_at?: string
           user_id: string
+          vinculado?: boolean
         }
         Update: {
           active_abilities?: string[] | null
@@ -6865,6 +6917,7 @@ export type Database = {
           unlocked_abilities?: string[]
           updated_at?: string
           user_id?: string
+          vinculado?: boolean
         }
         Relationships: [
           {
@@ -8267,6 +8320,7 @@ export type Database = {
         Returns: boolean
       }
       _defesa_viva: { Args: { p_defesa: Json; p_user: string }; Returns: Json }
+      _desafios_de_ginasio: { Args: { p_user: string }; Returns: number }
       _descontar_abates_dos_ovos: {
         Args: { p_abates: number; p_user: string }
         Returns: undefined
@@ -8299,6 +8353,10 @@ export type Database = {
       }
       _exigir_caca_salva: { Args: { p_user: string }; Returns: undefined }
       _indice_divisao_pvp: { Args: { p_divisao: string }; Returns: number }
+      _insignias_da_liga: {
+        Args: { p_faixa: number; p_user: string }
+        Returns: number
+      }
       _mesa_aberta_minha: {
         Args: { p_eu: string; p_sessao_id: string }
         Returns: {
@@ -8322,6 +8380,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      _moldura_da_conquista: { Args: { p_conquista: string }; Returns: string }
       _motivo_de_equipe_invalida: {
         Args: { p_equipe: Json; p_tipo: string }
         Returns: string
@@ -8334,8 +8393,15 @@ export type Database = {
         Args: { p_nature: string; p_stat: string }
         Returns: number
       }
-      _mural_json: { Args: { p_dia: string; p_user: string }; Returns: Json }
+      _mural_json: {
+        Args: { p_dia: string; p_user: string; p_uso: boolean }
+        Returns: Json
+      }
       _nome_do_ginasio: { Args: { p_id: string }; Returns: string }
+      _preencher_mural: {
+        Args: { p_dia: string; p_user: string; p_uso: boolean }
+        Returns: undefined
+      }
       _rotacionar_mandatos: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -8345,6 +8411,10 @@ export type Database = {
         Returns: number
       }
       _sortear_contrato: {
+        Args: { p_dia: string; p_slot: number; p_user: string }
+        Returns: undefined
+      }
+      _sortear_contrato_de_uso: {
         Args: { p_dia: string; p_slot: number; p_user: string }
         Returns: undefined
       }
@@ -8661,6 +8731,10 @@ export type Database = {
       chocar_ovo: { Args: { p_ovo: string }; Returns: Json }
       coletar_anexo_correio: { Args: { p_mensagem_id: string }; Returns: Json }
       coletar_diario: { Args: { p_item: string }; Returns: Json }
+      coletar_premio_de_progresso: {
+        Args: { p_chave: string; p_escolha?: string }
+        Returns: Json
+      }
       comprar_anuncio: { Args: { p_anuncio_id: string }; Returns: Json }
       comprar_item: {
         Args: { p_item_id: string; p_qtd?: number }
@@ -8990,7 +9064,7 @@ export type Database = {
         Args: { p_ovo: string; p_para_equipe: boolean }
         Returns: Json
       }
-      mural_de_contratos: { Args: Record<PropertyKey, never>; Returns: Json }
+      mural_de_contratos: { Args: { p_uso?: boolean }; Returns: Json }
       mural_de_lideres: { Args: Record<PropertyKey, never>; Returns: Json }
       nome_de_treinador_disponivel: { Args: { nome: string }; Returns: boolean }
       ofertar_no_anuncio: {
@@ -9070,6 +9144,7 @@ export type Database = {
           vendas_7d: number
         }[]
       }
+      premios_de_progresso: { Args: Record<PropertyKey, never>; Returns: Json }
       purgar_sala_protetor: { Args: { p_limite?: string }; Returns: number }
       pvp_garantir_presets: { Args: { p_user: string }; Returns: undefined }
       pvp_garantir_rank: {
@@ -9131,7 +9206,7 @@ export type Database = {
         Args: { p_anuncio_id: string; p_exceto?: string; p_motivo: string }
         Returns: number
       }
-      refresh_mural: { Args: Record<PropertyKey, never>; Returns: Json }
+      refresh_mural: { Args: { p_uso?: boolean }; Returns: Json }
       registrar_conquistas_do_flush: {
         Args: { p_contadores: Json; p_user: string }
         Returns: string[]
@@ -9297,6 +9372,7 @@ export type Database = {
         }
       }
       top_da_liga_pvp: { Args: Record<PropertyKey, never>; Returns: Json }
+      trocar_contrato_de_uso: { Args: { p_slot: number }; Returns: Json }
       trocar_natureza: {
         Args: { p_custo: number; p_natureza: string; p_poke_id: string }
         Returns: Json

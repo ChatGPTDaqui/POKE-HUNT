@@ -27,6 +27,7 @@ async function chamar<T>(nome: string, params?: Record<string, unknown>): Promis
 interface MuralBruto {
   dia: string
   refreshes: number
+  trocaDeUso?: boolean
   contratos: Array<Omit<Contrato, 'base'> & { base: number | string }>
 }
 
@@ -34,6 +35,7 @@ function lerMural(bruto: MuralBruto): Mural {
   return {
     dia: bruto.dia,
     refreshes: Number(bruto.refreshes) || 0,
+    trocaDeUso: Boolean(bruto.trocaDeUso),
     contratos: (bruto.contratos ?? []).map((c) => ({
       slot: Number(c.slot),
       speciesId: c.speciesId,
@@ -43,6 +45,8 @@ function lerMural(bruto: MuralBruto): Mural {
       alvo: Number(c.alvo),
       base: Number(c.base),
       reivindicado: Boolean(c.reivindicado),
+      chave: c.chave ?? null,
+      feito: c.feito == null ? null : Number(c.feito),
     })),
   }
 }
@@ -70,6 +74,8 @@ interface MuralState {
   erro: string | null
   carregar: () => Promise<void>
   refresh: () => Promise<void>
+  /** Uma vez por dia: um contrato de uso vira um de abates. */
+  trocarUso: (slot: number) => Promise<void>
   reivindicar: (slot: number) => Promise<string>
 }
 
@@ -81,7 +87,7 @@ export const useMuralStore = create<MuralState>((set, get) => ({
     if (get().carregando) return
     set({ carregando: true, erro: null })
     try {
-      set({ mural: lerMural(await chamar<MuralBruto>('mural_de_contratos')) })
+      set({ mural: lerMural(await chamar<MuralBruto>('mural_de_contratos', { p_uso: true })) })
     } catch (e) {
       set({ erro: e instanceof Error ? e.message : String(e) })
     } finally {
@@ -89,11 +95,12 @@ export const useMuralStore = create<MuralState>((set, get) => ({
     }
   },
   refresh: async () => {
-    const mural = lerMural(await chamar<MuralBruto>('refresh_mural'))
+    const mural = lerMural(await chamar<MuralBruto>('refresh_mural', { p_uso: true }))
     set({ mural })
     const { data } = await db.from('players').select('diamonds').maybeSingle()
     if (data) useGameStateStore.setState((s) => ({ wallet: { ...s.wallet, diamonds: Number(data.diamonds) } }))
   },
+  trocarUso: async (slot) => { set({ mural: lerMural(await chamar<MuralBruto>('trocar_contrato_de_uso', { p_slot: slot })) }) },
   reivindicar: async (slot) => {
     const r = await chamar<{ mensagem?: string }>('reivindicar_contrato', { p_slot: slot })
     set((s) => s.mural ? {

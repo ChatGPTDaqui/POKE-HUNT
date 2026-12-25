@@ -107,8 +107,11 @@ export function corNoCanvas(cor: string, agoraMs = performance.now()): string {
 
 const RARITY_LIST = Object.values(RARITIES)
 
-export function rollRarity(rng: Rng): RarityKey {
-  return weightedPick(rng, RARITY_LIST, (r) => r.weight).key
+/** `multiplicador` vale para tudo acima de Comum; o Comum cede o espaco. */
+export function rollRarity(rng: Rng, multiplicador = 1): RarityKey {
+  if (multiplicador === 1) return weightedPick(rng, RARITY_LIST, (r) => r.weight).key
+  const comum = 100 - (100 - RARITIES.comum.weight) * multiplicador
+  return weightedPick(rng, RARITY_LIST, (r) => (r.key === 'comum' ? comum : r.weight * multiplicador)).key
 }
 
 // Saves written before this feature shipped have no `rarity` field on their
