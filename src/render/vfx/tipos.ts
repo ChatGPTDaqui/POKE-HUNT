@@ -77,6 +77,8 @@ export interface ContextoVfx {
   pele: Pele
   /** Gerador deterministico: chamar na MESMA ordem a cada quadro. */
   rng: () => number
+  /** `prefers-reduced-motion`: a peca que gira, pulsa ou treme fica parada. */
+  reduzido?: boolean
   /** Pede `n` particulas ao orcamento do quadro; devolve quantas pode desenhar. */
   pedir: (n: number) => number
 }
@@ -118,4 +120,52 @@ export interface EntradaDeCoreografia {
    * quando a reacao entrar no desenho das entidades.
    */
   impactos?: Partial<Record<Tier, readonly number[]>>
+  /**
+   * ms de desenho DEPOIS de `duracao` (fumaca que se desfaz, brasa que esfria).
+   * Fora de `duracao` de proposito: a duracao dos feixes entra na tabela que o
+   * motor le (impactosDosGolpes), e cauda e so enfeite.
+   */
+  cauda?: number
+  /** Camadas que so os golpes MAGNIFICOS tem (render/vfx/magnificos). */
+  palco?: Palco
+}
+
+/** O que a cena inteira faz num instante do golpe. Tudo opcional, 0 = nada. */
+export interface EstadoDaCena {
+  /** 0..1: quanto o campo escurece ATRAS dos corpos, pra a luz do golpe aparecer. */
+  escuro?: number
+  /** Cor desse escuro (hex). Padrao: azul-noite. */
+  tinta?: string
+  /** Tremor da camera, em px de mundo (0..5). */
+  tremor?: number
+  /** 0..1: clarao curto na cena, atras dos corpos. Um por golpe. */
+  clarao?: number
+  corDoClarao?: string
+}
+
+/**
+ * O palco de um golpe magnifico (24/12/2026): o que acontece fora do desenho do
+ * proprio golpe. So desenho, como tudo aqui.
+ */
+export interface Palco {
+  /**
+   * Antes de o golpe sair, durante a intencao da frase. `ms` corre de 0 ate
+   * `duracao` = o tempo que falta no disparo (350 a 1000 ms, muda com o modo):
+   * trabalhar com `ms / duracao`. Por cima dos corpos.
+   */
+  antecipa?: Coreografia
+  antecipaLuz?: Coreografia
+  /**
+   * No chao, por BAIXO dos corpos: rachadura, cratera, queimado, sombra, poca.
+   * Mesmo relogio do golpe, ate `duracaoDoChao`. O lugar congela no primeiro
+   * impacto: marca no chao nao anda com o POKE.
+   */
+  chao?: Coreografia
+  chaoLuz?: Coreografia
+  /** Fim (ms) do que esta no chao. Padrao: o fim do golpe. Teto 2700. */
+  duracaoDoChao?: number
+  /** Folga do retangulo do chao, no lugar da `margem` do golpe. */
+  margemDoChao?: { cima: number; baixo: number; lados: number }
+  /** Funcao pura de `ms` (negativo durante a antecipacao). */
+  cena?: (ms: number) => EstadoDaCena
 }

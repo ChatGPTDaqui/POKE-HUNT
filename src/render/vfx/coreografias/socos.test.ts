@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ABILITIES, getAbility } from '@/data/abilities'
 import { vfxDoGolpe } from '@/data/moveVfx'
+import { MAGNIFICOS } from '../magnificos'
 import { resolverVfx } from '../resolverVfx'
 import { atrasoDoNumeroDeDano, desenharVfxDeGolpe } from '../desenharVfx'
 import { retanguloDoEfeito } from '../desenharVfx'
@@ -27,7 +28,7 @@ describe('punhos de energia', () => {
     const ids = Object.keys(ABILITIES).filter(id => id.split('_').includes('punch') && id !== 'bullet_punch').sort()
     expect(Object.keys(SOCOS_POR_GOLPE).sort()).toEqual(ids)
     expect(ids).toHaveLength(11)
-    for (const id of ids) expect(resolverVfx({ abilityId: id, area: false })?.entrada).toBe(SOCOS_POR_GOLPE[id])
+    for (const id of ids) expect(resolverVfx({ abilityId: id, area: false })?.entrada).toBe(MAGNIFICOS[id] ?? SOCOS_POR_GOLPE[id])
   })
   it('Bullet usa a sprite original, sem mudar arte/configuração ou atraso de número', () => {
     expect(resolverVfx({ abilityId: 'bullet_punch', area: false })).toBeNull()

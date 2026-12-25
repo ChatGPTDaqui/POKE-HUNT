@@ -67,12 +67,15 @@ function encaixarCelula(cores: readonly Rgb[], k: number): number {
  * testavel sem canvas. `x0`/`y0` sao a origem do buffer no mundo: a matriz
  * Bayer e ancorada no MUNDO, nao no buffer, senao o padrao do dither "andaria"
  * junto com o retangulo do efeito a cada quadro.
+ *
+ * Devolve a caixa do que ficou aceso (`w` 0 = nada): so ela precisa ser carimbada.
  */
 export function pixelizarDados(
   dados: Uint8ClampedArray, largura: number, altura: number, paleta: readonly string[], x0 = 0, y0 = 0,
-): void {
+): Retangulo {
   const tabela = tabelaDe(paleta)
   let cores: Rgb[] | null = null
+  let e = largura, d = -1, c0 = altura, b = -1
   for (let y = 0; y < altura; y++) {
     const linha = ((y + y0) & 3) * 4
     for (let x = 0; x < largura; x++) {
@@ -84,8 +87,13 @@ export function pixelizarDados(
       let c = tabela[k]
       if (c === 0) tabela[k] = c = encaixarCelula(cores ??= paleta.map(hexParaRgb), k)
       dados[i] = (c >> 16) & 255; dados[i + 1] = (c >> 8) & 255; dados[i + 2] = c & 255; dados[i + 3] = 255
+      if (x < e) e = x
+      if (x > d) d = x
+      if (y < c0) c0 = y
+      b = y
     }
   }
+  return d < 0 ? { x: 0, y: 0, w: 0, h: 0 } : { x: e, y: c0, w: d - e + 1, h: b - c0 + 1 }
 }
 
 export interface Retangulo { x: number; y: number; w: number; h: number }
@@ -118,7 +126,7 @@ function bufferCom(w: number, h: number): CanvasRenderingContext2D | null {
  * desenhado por `ESQUECER_APOS` quadros — e reaproveitado pelo proximo efeito,
  * entao o total fica no numero de efeitos simultaneos, nao no de golpes.
  */
-interface Guardado { canvas: HTMLCanvasElement; versao: string; x: number; y: number; w: number; h: number; visto: number }
+interface Guardado { canvas: HTMLCanvasElement; versao: string; x: number; y: number; w: number; h: number; visto: number; caixa: Retangulo }
 const guardados = new Map<string, Guardado>()
 const sobra: HTMLCanvasElement[] = []
 const ESQUECER_APOS = 3
@@ -149,10 +157,13 @@ function canvasPraGuardar(w: number, h: number): HTMLCanvasElement {
   return c
 }
 
-function carimbar(destino: CanvasRenderingContext2D, fonte: HTMLCanvasElement, x: number, y: number, w: number, h: number): void {
+/** Carimba so a `caixa` pintada: pixel vazio tambem custa ao ampliar (24/12/2026). */
+function carimbar(destino: CanvasRenderingContext2D, fonte: HTMLCanvasElement, x: number, y: number, caixa: Retangulo): void {
+  const { w, h } = caixa
+  if (!w) return
   const suavizar = destino.imageSmoothingEnabled
   destino.imageSmoothingEnabled = false
-  destino.drawImage(fonte, 0, 0, w, h, x, y, w, h)
+  destino.drawImage(fonte, caixa.x, caixa.y, w, h, x + caixa.x, y + caixa.y, w, h)
   destino.imageSmoothingEnabled = suavizar
 }
 
@@ -182,7 +193,7 @@ export function desenharPixelizado(
   if (anterior && anterior.versao === guarda.versao && Math.abs(anterior.w - w) <= 2 && Math.abs(anterior.h - h) <= 2) {
     anterior.visto = quadroAtual
     estatisticasDoPixelizador.reaproveitados++
-    carimbar(destino, anterior.canvas, x, y, anterior.w, anterior.h)
+    carimbar(destino, anterior.canvas, x, y, anterior.caixa)
     return true
   }
   const ctx = bufferCom(w, h)
@@ -206,19 +217,19 @@ export function desenharPixelizado(
   pintar(ctx)
   ctx.restore()
   const im = ctx.getImageData(0, 0, w, h)
-  pixelizarDados(im.data, w, h, paleta, x, y)
+  const caixa = pixelizarDados(im.data, w, h, paleta, x, y)
   if (!guarda) {
     ctx.putImageData(im, 0, 0)
-    carimbar(destino, buffer!, x, y, w, h)
+    carimbar(destino, buffer!, x, y, caixa)
     return true
   }
   // O bitmap vai direto pro canvas do efeito (putImageData substitui o
-  // retangulo inteiro, alfa incluso — nao precisa limpar antes).
-  const g = anterior || { canvas: canvasPraGuardar(w, h), versao: '', x, y, w, h, visto: 0 }
+  // retangulo da caixa, alfa incluso; o que sobra fora dela nunca e carimbado).
+  const g = anterior || { canvas: canvasPraGuardar(w, h), versao: '', x, y, w, h, visto: 0, caixa }
   if (g.canvas.width < w || g.canvas.height < h) { g.canvas.width = Math.max(w, g.canvas.width); g.canvas.height = Math.max(h, g.canvas.height) }
-  g.canvas.getContext('2d')!.putImageData(im, 0, 0)
-  Object.assign(g, { versao: guarda.versao, x, y, w, h, visto: quadroAtual })
+  if (caixa.w) g.canvas.getContext('2d')!.putImageData(im, 0, 0, caixa.x, caixa.y, caixa.w, caixa.h)
+  Object.assign(g, { versao: guarda.versao, x, y, w, h, visto: quadroAtual, caixa })
   guardados.set(guarda.id, g)
-  carimbar(destino, g.canvas, x, y, w, h)
+  carimbar(destino, g.canvas, x, y, caixa)
   return true
 }

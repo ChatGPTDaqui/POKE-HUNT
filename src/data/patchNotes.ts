@@ -14,6 +14,16 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. As anteriores a 9.51 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.60',
+    date: '2026-12-24',
+    title: 'Os golpes mais fortes, refeitos do zero',
+    highlights: [
+      'Os golpes mais poderosos do jogo, como Explosion, Hyper Beam, Eruption, Thunder e Blizzard, ganharam animações novas, cada uma com a sua ideia.',
+      'Agora eles se anunciam antes de sair, escurecem o campo, batem com peso e deixam marcas no chão. O dano e o tempo de cada golpe continuam iguais.',
+      'Se o seu aparelho pede menos movimento, os tremores e clarões ficam desligados.',
+    ],
+  },
+  {
     version: '9.59',
     date: '2026-12-24',
     title: 'Entenda cada efeito da batalha',

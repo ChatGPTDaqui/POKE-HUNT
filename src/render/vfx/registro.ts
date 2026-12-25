@@ -84,6 +84,7 @@ import { CONFUSAO_POR_GOLPE } from './coreografias/confusao'
 import { LIGEIREZA_POR_GOLPE } from './coreografias/ligeireza'
 import { ENERGIAS_POR_GOLPE } from './coreografias/energias'
 import { CLIMA_POR_GOLPE } from './coreografias/clima'
+import { MAGNIFICOS, MAGNIFICOS_DE_AREA } from './magnificos'
 
 type PorTier = Partial<Record<Tier, EntradaDeCoreografia>>
 
@@ -157,6 +158,7 @@ export const REGISTRO_POR_GOLPE: Record<string, EntradaDeCoreografia> = {
   ...ONDAS_POR_GOLPE,
   ...VENTOS_POR_GOLPE,
   ...PUNHOS_PESADOS_POR_GOLPE,
+  ...MAGNIFICOS,
 }
 // Metal Burst (leva 12/2026) ganhou dano: e o mesmo gesto do Mirror Coat — o
 // golpe recebido volta mais forte —, na pele de Aco que o tipo do golpe da.
@@ -165,6 +167,7 @@ export const REGISTRO_POR_GOLPE_DE_AREA: Record<string, EntradaDeCoreografia> = 
   ...LUTA_EM_AREA_POR_GOLPE,  ...PEDRAS_EM_AREA_POR_GOLPE,  ...NEVOAS_EM_AREA_POR_GOLPE,  ...SONS_EM_AREA_POR_GOLPE,  ...LUZES_EM_AREA_POR_GOLPE,  ...EXPLOSOES_EM_AREA_POR_GOLPE,  ...ONDAS_EM_AREA_POR_GOLPE,  ...VENTOS_EM_AREA_POR_GOLPE,
   // Fogo em area no modelo do Effekseer (07/12/2026): Lava Plume saiu da familia Explosao.
   ...FOGO_EM_AREA_POR_GOLPE,
+  ...MAGNIFICOS_DE_AREA,
 }
 // Golpes de STATUS com efeito proprio (12/11). Registro separado de proposito:
 // status so resolve quando esta AQUI — golpe de status fora desta lista segue

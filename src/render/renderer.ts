@@ -23,6 +23,9 @@ import { desenharChaoDaBatalha, desenharEnergia, Encenacao, escuroDoNocaute, tra
 import type { MapDef } from '@/data/maps'
 import { iniciarQuadroDeVfx } from './vfx/orcamento'
 import { novoQuadroDoPixelizador } from './vfx/pixelizador'
+import { cenaDosGolpes, desenharAntecipacao, desenharChaoDosGolpes, desenharEscuroDosGolpes, temAntecipacao } from './vfx/palco'
+import { definirJanelaDoVfx } from './vfx/janelaVisivel'
+import { definirMovimentoReduzidoNoVfx } from './vfx/movimentoReduzido'
 import { desenharMoedasNoChao } from './vooDeRecompensa'
 import { desenharItensNoChao } from './itemNoChao'
 import { directionRowFromFacing } from '@/engine/systems/animationSystem'
@@ -483,6 +486,7 @@ export class Renderer {
     const ctx = this.ctx
     this.clear()
     definirMovimentoReduzidoNoCorpo(this.movimentoReduzido)
+    definirMovimentoReduzidoNoVfx(this.movimentoReduzido)
     // O corpo de cada POKE neste quadro: golpe, recuo e brilho (encenacao.ts).
     const emDuelo = !!mapDef.encarada
     const agoraDaCena = typeof performance !== 'undefined' ? performance.now() : 0
@@ -539,11 +543,17 @@ export class Renderer {
       camera.x -= tranco.dx
       camera.y -= tranco.dy
     }
+    // Golpe magnifico (vfx/palco.ts): escuro atras dos corpos e tremor. Na cacada,
+    // so os golpes que o jogador deu ou levou.
+    const eu = world.player
+    const cenaDoGolpe = cenaDosGolpes(world.effects, emDuelo, (e) => emDuelo || (!!eu && (e.seguirId === eu.id || e.id === eu.frase?.efeitoId || e.seguirId === eu.targetId)))
+    if (cenaDoGolpe) { camera.x += cenaDoGolpe.dx; camera.y += cenaDoGolpe.dy }
     ctx.save()
     ctx.scale(this.zoom, this.zoom)
     ctx.translate(-camera.x, -camera.y)
 
     const janela = { x: camera.x, y: camera.y, w: this.width / this.zoom, h: this.height / this.zoom }
+    definirJanelaDoVfx(janela, this.width)
 
     drawMapBackground(
       ctx,
@@ -576,6 +586,8 @@ export class Renderer {
       ctx.fillRect(janela.x, janela.y, janela.w, janela.h); ctx.restore()
     }
 
+    if (cenaDoGolpe) desenharEscuroDosGolpes(ctx, cenaDoGolpe, janela)
+
     // Quem sou eu / em quem estou batendo (PH-189). O id do alvo ja existia no
     // estado (`player.targetId`, publicado por `combatSystem#updateCombat`) e o
     // canvas nao usava. So vale com o jogador em pe: sem POKE em campo nao ha
@@ -607,6 +619,7 @@ export class Renderer {
     }
     desenharLacos(ctx, world, corpoNoQuadro, agoraDaCena, this.movimentoReduzido)
     for (const e of emCena) if (!e.nascendo && !this.corpos.saiu(e)) desenharChaoDaBatalha(ctx, e, this.movimentoReduzido)
+    desenharChaoDosGolpes(ctx, world.effects)
     // Ouro e XP do abate caidos no chao (08/10): tambem sao CHAO, e quem anda
     // por cima deles os cobre. Sobem pra carteira 2 s depois, na camada de VFX.
     desenharMoedasNoChao(ctx)
@@ -805,7 +818,9 @@ export class Renderer {
     if (alvoComFileira) guardar(alvoComFileira.id, desenharColuna(ctx, alvoComFileira, corpoNoQuadro(alvoComFileira), ladoDeFora === 1 ? -1 : 1, this.prazos, agoraDaCena, this.movimentoReduzido, this.persistentes.contexto(alvoComFileira)))
     if (jogadorVivo) guardar(jogadorVivo.id, desenharColuna(ctx, jogadorVivo, corpoNoQuadro(jogadorVivo), ladoDeFora, this.prazos, agoraDaCena, this.movimentoReduzido, this.persistentes.contexto(jogadorVivo)))
     for (const e of jogadorVivo ? [...inimigos, jogadorVivo] : inimigos) desenharPreparo(ctx, e, this.movimentoReduzido)
-    if (!this.movimentoReduzido) for (const e of emCena) if (!e.nascendo) desenharEnergia(ctx, e, cena.get(e.id))
+    const comPalco = new Set<string>()
+    for (const ef of world.effects) if (temAntecipacao(ef)) { comPalco.add(ef.id); desenharAntecipacao(ctx, ef) }
+    if (!this.movimentoReduzido) for (const e of emCena) if (!e.nascendo && !comPalco.has(e.frase?.efeitoId ?? '')) desenharEnergia(ctx, e, cena.get(e.id))
     desenharGolpesAtrasados(ctx, world, this.movimentoReduzido)
     let temGolpe = false
     for (const effect of world.effects) {
@@ -818,6 +833,12 @@ export class Renderer {
         if (!enemy.nascendo) desenharCorpo(enemy, () => drawCorpoPorCima(ctx, enemy))
       }
       if (jogadorVivo) noPulo(() => drawCorpoPorCima(ctx, jogadorVivo))
+      // Golpe magnifico cobre a area toda: a barra e o numero voltam por cima dele.
+      if (cenaDoGolpe) {
+        for (const enemy of inimigos) if (!enemy.nascendo && enemy.id === idDoAlvo) drawHpBar(ctx, enemy, enemy.poke.hp > 0)
+        if (jogadorVivo) drawHpBar(ctx, jogadorVivo)
+        for (const effect of world.effects) if (effect.type === 'damageNumber') drawEffect(ctx, effect, world, desviosDeTexto)
+      }
     }
 
     // Cura é feedback local, leve e desenhado uma única vez após os corpos.
