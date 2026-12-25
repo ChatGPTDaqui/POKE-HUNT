@@ -52,11 +52,13 @@ function poke(especie: string, nivel: number, golpe: string): PokeInstance {
 /** HP de sobra: o alvo aguenta e a cena repete. */
 function robusto(p: PokeInstance): PokeInstance { p.stats = { ...p.stats, hp: p.stats.hp * 4 }; p.hp = p.stats.hp; return p }
 
+/** Normal e imune a Fantasma: sem trocar o alvo, o golpe passa e nao machuca. */
+const ALVO: Record<string, string> = { phantom_force: 'machamp' }
 const MAPAS_DO_CAMPO = 'mata_e5'
 function montar(id: string, cena: Cena, semente: number): WorldState {
   const quem = FICHAS[id]?.quem ?? 'eevee'
   if (cena === 'campo') return buildMapWorld(MAPAS_DO_CAMPO, robusto(poke(quem, 60, id)), { seed: semente, rng: createRng(semente), counters: { entity: 1, effect: 1, pendingHit: 1 } })
-  return criarMundoArena({ semente, meuTime: [robusto(poke(quem, 80, id))], rivalTime: [robusto(poke('snorlax', 80, 'growl'))], nomeDoRival: 'Alvo', cenario: null })
+  return criarMundoArena({ semente, meuTime: [robusto(poke(quem, 80, id))], rivalTime: [robusto(poke(ALVO[id] ?? 'snorlax', 80, 'growl'))], nomeDoRival: 'Alvo', cenario: null })
 }
 function andar(w: WorldState): void {
   if (w.arena) stepArena(w, LIVE_SIM_STEP_SECONDS)
