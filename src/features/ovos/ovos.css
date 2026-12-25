@@ -180,7 +180,7 @@
 /* Carimbo de status. */
 .contrato-carimbo {
   position: absolute;
-  top: 38%;
+  top: min(38%, 6.5em);
   left: 50%;
   padding: .15em .55em;
   border: .18em solid currentColor;

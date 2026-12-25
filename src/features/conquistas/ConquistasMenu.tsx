@@ -322,7 +322,7 @@ function EstanteDeSelos({ categoria, onEscolher, desbloqueadas }: {
                 <span className="block truncate text-[.66em]">
                   {completo && titulo
                     ? <TituloComGema titulo={titulo} animado={false} />
-                    : <span className="text-menu-muted">Selo: {TITULO_DO_SELO[cat]}</span>}
+                    : <span className="text-menu-muted">{`Selo: ${TITULO_DO_SELO[cat]}`}</span>}
                 </span>
               </span>
             </button>
