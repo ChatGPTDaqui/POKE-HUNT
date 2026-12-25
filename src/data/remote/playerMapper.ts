@@ -143,7 +143,8 @@ export const COLUNAS_DE_POKE = 'id,species_id,location,team_slot,level,exp,hp,is
 // A migration de golpes_de_maquina já foi promovida; leitura e tipo incluem a coluna.
 // `origem` (merito proprio das conquistas, migration 20261014120000) fica de
 // fora: so o servidor le, a tela nunca precisou dela.
-export type LinhaLidaDePoke = Omit<PokemonRow, 'user_id' | 'updated_at' | 'origem'>
+// `vinculado` (POKE de ovo de premio) tambem: quem recusa a venda e a troca e o banco.
+export type LinhaLidaDePoke = Omit<PokemonRow, 'user_id' | 'updated_at' | 'origem' | 'vinculado'>
 
 /**
  * Especies desconhecidas ja avisadas — o aviso e por ESPECIE, nao por POKE.
