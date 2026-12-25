@@ -3104,6 +3104,8 @@ const ES: Dicionario = {
   "Quatro golpes ganharam cena própria": "Cuatro movimientos con escena propia",
   "Fire Blast abre uma rosa de fogo em volta do alvo, Crunch morde o próprio ar, Wood Hammer derruba uma árvore inteira e Psystrike crava oito cristais ao mesmo tempo.": "Fire Blast abre una rosa de fuego alrededor del objetivo, Crunch muerde el propio aire, Wood Hammer derriba un árbol entero y Psystrike clava ocho cristales a la vez.",
   "Só a animação mudou: dano, tempo e efeitos de cada golpe continuam iguais.": "Solo cambió la animación: el daño, el tiempo y los efectos de cada movimiento siguen iguales.",
+  "Mais trinta golpes ganharam cena própria": "Treinta movimientos más ganaron su propia escena",
+  "Flare Blitz, Brave Bird, Thunderbolt, Ice Beam, Shadow Ball, Earth Power, Play Rough, Dream Eater e mais 22 golpes fortes têm animação nova, cada uma com a sua ideia.": "Flare Blitz, Brave Bird, Thunderbolt, Ice Beam, Shadow Ball, Earth Power, Play Rough, Dream Eater y otros 22 movimientos fuertes tienen animación nueva, cada una con su idea.",
   "Os golpes mais fortes, refeitos do zero": "Los golpes más fuertes, rehechos desde cero",
   "Os golpes mais poderosos do jogo, como Explosion, Hyper Beam, Eruption, Thunder e Blizzard, ganharam animações novas, cada uma com a sua ideia.": "Los golpes más poderosos del juego, como Explosion, Hyper Beam, Eruption, Thunder y Blizzard, tienen animaciones nuevas, cada una con su propia idea.",
   "Agora eles se anunciam antes de sair, escurecem o campo, batem com peso e deixam marcas no chão. O dano e o tempo de cada golpe continuam iguais.": "Ahora se anuncian antes de salir, oscurecen el campo, golpean con peso y dejan marcas en el suelo. El daño y el tiempo de cada golpe siguen iguales.",

@@ -1,6 +1,6 @@
 # Segunda leva de golpes magníficos: brainstorm
 
-Pedido do dono (25/12/2026): repetir a estrutura da primeira leva nos golpes fortes que ficaram fora. O dono mandou começar pelos pilotos em 25/12/2026. **Desenhados e em `dev`: Fire Blast (`rosa.ts`), Crunch (`mandibula.ts`), Wood Hammer (`tronco.ts`) e Psystrike (`materia.ts`). Os outros 30 esperam o sim dele sobre os pilotos.**
+Pedido do dono (25/12/2026): repetir a estrutura da primeira leva nos golpes fortes que ficaram fora. O dono mandou começar pelos pilotos em 25/12/2026. **Pilotos aprovados no mesmo dia. Os 34 estão desenhados e em `dev`; produção depende do pedido dele.** Arquivos em `src/render/vfx/magnificos/`: pilotos em `rosa`, `mandibula`, `tronco` e `materia`; os 30 em `forca`, `dojo`, `arrancada`, `jardim`, `vitral`, `vento`, `prisma`, `sonho` e `briga`; peças comuns em `pecas`.
 Método: [Como fazer um golpe magnífico](../operacao/golpes-magnificos.md).
 
 ## Corte proposto: 34 golpes

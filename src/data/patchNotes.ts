@@ -14,6 +14,15 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. As anteriores a 9.51 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.63',
+    date: '2026-12-25',
+    title: 'Mais trinta golpes ganharam cena própria',
+    highlights: [
+      'Flare Blitz, Brave Bird, Thunderbolt, Ice Beam, Shadow Ball, Earth Power, Play Rough, Dream Eater e mais 22 golpes fortes têm animação nova, cada uma com a sua ideia.',
+      'Só a animação mudou: dano, tempo e efeitos de cada golpe continuam iguais.',
+    ],
+  },
+  {
     version: '9.62',
     date: '2026-12-25',
     title: 'Quatro golpes ganharam cena própria',

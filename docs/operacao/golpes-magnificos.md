@@ -56,6 +56,8 @@ Arte sempre original: só a ideia é lida fora. Nada de quadro, sprite ou coreog
 - O movimento se lê nas quatro direções? (no Wood Hammer, atacando para cima, a árvore em pé e a caída eram iguais)
 - Mancha de chão com beira orgânica, sem bico nas laterais?
 - Dá para ler barra de vida, número de dano e os dois POKEs?
+- Na caçada, quem usou já saiu andando? O que nasce preso a esse POKE (asas, gema, mola) precisa sumir até uns 750 ms, senão fica solto no ar.
+- Peça grande de antecipação tapa o nome de quem usa? Leve para o lado de baixo.
 - No celular, a parte importante cabe em 156 unidades de largura?
 
 ## 6. O que pesa
