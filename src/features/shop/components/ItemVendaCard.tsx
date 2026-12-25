@@ -46,7 +46,7 @@ export function TransacaoVenda({
   item, owned, qty, ocupado, onQtyChange, onExecutarAtalho, onVender, onVenderTudo,
 }: AcoesVenda) {
   return (
-    <div className="flex flex-wrap items-center gap-[.35em]">
+    <div className="loja-transacao flex flex-wrap items-center gap-[.35em]">
       <QtyInput value={qty} max={owned} onChange={onQtyChange} />
       <AtalhosDeTransacao max={owned} verbo="Vender" ocupado={ocupado} onExecutar={onExecutarAtalho} />
       {/* Quanto entra no bolso vai DENTRO do rotulo. `flex-1 min-w-0` e nao

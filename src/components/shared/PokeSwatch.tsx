@@ -18,9 +18,11 @@ export interface PokeSwatchProps {
   /** Lado do quadrado, em `em`. */
   size?: number
   className?: string
+  /** Mantém a moldura da raridade sem a bolha: dentro de slot tocável ela rouba o toque. */
+  semDica?: boolean
 }
 
-export function PokeSwatch({ species, isShiny = false, poke = null, size = 2.8, className }: PokeSwatchProps) {
+export function PokeSwatch({ species, isShiny = false, poke = null, size = 2.8, className, semDica = false }: PokeSwatchProps) {
   const url = faceIconUrl(species.id, isShiny)
   const box = { width: `${size}em`, height: `${size}em` }
 
@@ -53,7 +55,7 @@ export function PokeSwatch({ species, isShiny = false, poke = null, size = 2.8, 
     </span>
   )
 
-  if (!poke) return icon
+  if (!poke || semDica) return icon
 
   return (
     <Explicacao

@@ -5308,6 +5308,19 @@ const EN: Dicionario = {
   "O chat abre em tela própria, e a última novidade da caçada aparece por alguns segundos acima dos golpes.": "Chat opens on its own screen, and the latest news from the hunt shows for a few seconds above the moves.",
   "Sugestões": "Suggestions",
   "Captura": "Capture",
+  "desligada": "off",
+  "trancados": "locked",
+  "shiny": "shiny",
+  "Vender tudo": "Sell all",
+  "Vender tudo?": "Sell everything?",
+  "Os itens da mochila serão vendidos por {0} de ouro. Trancados e seguráveis ficam. Essa ação não pode ser desfeita.": "The items in your bag will be sold for {0} gold. Locked and held items stay. This action can't be undone.",
+  "Vender todos os POKEs?": "Sell all POKEs?",
+  "{0} POKE(s) da lista serão vendidos. Shiny e trancados ficam. Essa ação não pode ser desfeita.": "{0} POKE(s) on the list will be sold. Shiny and locked ones stay. This action can't be undone.",
+  "Loja e Mochila redesenhadas para o celular": "Shop and Bag redesigned for phones",
+  "Na Loja, comprar e vender agora têm telas separadas: cada item mostra o que faz, o preço e quantos você já tem.": "In the Shop, buying and selling now have separate screens: each item shows what it does, its price and how many you already have.",
+  "Na Mochila, a grade ocupa a tela toda e mostra o nome dos itens e o nível e os atributos de cada POKE. Tocar em um abre a ficha por cima, sem perder o lugar.": "In the Bag, the grid fills the whole screen and shows item names and each POKE's level and stats. Tapping one opens its details on top, without losing your place.",
+  "Vender tudo pelo celular agora pede confirmação.": "Selling everything on a phone now asks for confirmation.",
+  "Corrigido: depois de trocar de menu, o botão Voltar do aparelho podia fechar o jogo.": "Fixed: after switching menus, your device's Back button could close the game.",
 }
 
 export default EN

@@ -5308,6 +5308,19 @@ const ES: Dicionario = {
   "O chat abre em tela própria, e a última novidade da caçada aparece por alguns segundos acima dos golpes.": "El chat se abre en su propia pantalla, y la última novedad de la cacería aparece unos segundos encima de los movimientos.",
   "Sugestões": "Sugerencias",
   "Captura": "Captura",
+  "desligada": "desactivada",
+  "trancados": "bloqueados",
+  "shiny": "shiny",
+  "Vender tudo": "Vender todo",
+  "Vender tudo?": "¿Vender todo?",
+  "Os itens da mochila serão vendidos por {0} de ouro. Trancados e seguráveis ficam. Essa ação não pode ser desfeita.": "Los objetos de la mochila se venderán por {0} de oro. Los bloqueados y equipables se quedan. Esta acción no se puede deshacer.",
+  "Vender todos os POKEs?": "¿Vender todos los POKEs?",
+  "{0} POKE(s) da lista serão vendidos. Shiny e trancados ficam. Essa ação não pode ser desfeita.": "Se venderán {0} POKE(s) de la lista. Los shiny y bloqueados se quedan. Esta acción no se puede deshacer.",
+  "Loja e Mochila redesenhadas para o celular": "Tienda y Mochila rediseñadas para el móvil",
+  "Na Loja, comprar e vender agora têm telas separadas: cada item mostra o que faz, o preço e quantos você já tem.": "En la Tienda, comprar y vender ahora tienen pantallas separadas: cada objeto muestra qué hace, su precio y cuántos tienes ya.",
+  "Na Mochila, a grade ocupa a tela toda e mostra o nome dos itens e o nível e os atributos de cada POKE. Tocar em um abre a ficha por cima, sem perder o lugar.": "En la Mochila, la cuadrícula ocupa toda la pantalla y muestra el nombre de los objetos y el nivel y los atributos de cada POKE. Al tocar uno se abre su ficha encima, sin perder el lugar.",
+  "Vender tudo pelo celular agora pede confirmação.": "Vender todo desde el móvil ahora pide confirmación.",
+  "Corrigido: depois de trocar de menu, o botão Voltar do aparelho podia fechar o jogo.": "Corregido: después de cambiar de menú, el botón Atrás del dispositivo podía cerrar el juego.",
 }
 
 export default ES

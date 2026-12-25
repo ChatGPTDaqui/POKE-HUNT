@@ -8,6 +8,7 @@ import { createPlayerEntity } from '@/engine/entity'
 import { MAPS } from '@/data/maps'
 import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '@/components/game/ThemeProvider'
+import { useVoltarFechaPainel } from '@/features/game/hooks/useVoltarFechaPainel'
 
 const fetchLocal = window.fetch.bind(window)
 window.fetch = (input, init) => {
@@ -67,6 +68,7 @@ queryClient.setQueryData(['mercado', 'historico'], { historico: [] })
 queryClient.setQueryData(['social'], { conversas: [], avisos: [], amigos: [], bloqueados: [] })
 
 function Bancada() {
+  useVoltarFechaPainel()
   const [scale, setScale] = useState(1)
   const [view, setView] = useState('jogo')
   const vidroFosco = useUiStore(s => s.vidroFosco)

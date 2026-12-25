@@ -14,6 +14,8 @@ import { GameButton, GameCard, GameInput, GameSelect } from '@/components/game/c
 import { GradeDeInventario } from '@/components/game/GradeDeInventario'
 import { IconeDeItemNaGrade } from '@/components/shared/IconeDeItemNaGrade'
 import { AvisoDoItem } from '@/components/shared/AvisoDoItem'
+import { FolhaDeDetalhe } from '@/components/celular/FolhaDeDetalhe'
+import { useDeviceMode } from '@/stores/uiStore'
 import { FichaDoItem } from './FichaDoItem'
 import { mudarItemDoPoke } from './segurarItem'
 import { QuemAproveita } from './ListaDeQuemAproveita'
@@ -66,6 +68,7 @@ export function SeguraveisTab() {
   const bag = useGameStateStore((s) => s.bagPokes)
   useMochila()
   const acao = useAcaoPendente()
+  const emPe = useDeviceMode().mode === 'compacto'
   const [foco, setFoco] = useState<string | null>(null)
   const [busca, setBusca] = useState('')
   const ids = useMemo(() => Object.keys(items)
@@ -119,6 +122,7 @@ export function SeguraveisTab() {
                 id,
                 rotulo: `${ITENS_SEGURAVEIS[id].name} (x${items[id]}) · ${NOME_DO_DEGRAU[ITENS_SEGURAVEIS[id].degrau]}${lockedItems[id] ? ' · trancado' : ''}`,
                 contador: items[id],
+                legenda: emPe ? ITENS_SEGURAVEIS[id].name : undefined,
                 marca: lockedItems[id] ? <LockSimple weight="fill" className="text-gold" /> : undefined,
                 conteudo: (
                   <span className="flex h-full w-full items-center justify-center rounded-[.35em]"
@@ -128,7 +132,9 @@ export function SeguraveisTab() {
                 ),
               }))}
             />
-            {item ? (
+            <FolhaDeDetalhe winKey="mochila:seguravel" titulo={item?.name ?? ''} aberta={item != null} onFechar={() => setFoco(null)}
+              vazio={<p className="text-[.85em] text-menu-muted">Selecione um item para ver o efeito e entregar a um POKE.</p>}>
+            {item && (
               <div className="flex flex-col gap-[.5em]">
                 <GameCard className="inventory-detail">
                   <FichaDoItem item={item} quantidade={items[item.id]} travado={Boolean(lockedItems[item.id])}
@@ -141,7 +147,8 @@ export function SeguraveisTab() {
                 </GameCard>
                 <DarItemAoPoke key={item.id} itemId={item.id} />
               </div>
-            ) : <p className="text-[.85em] text-menu-muted">Selecione um item para ver o efeito e entregar a um POKE.</p>}
+            )}
+            </FolhaDeDetalhe>
           </div>
         </>
       )}

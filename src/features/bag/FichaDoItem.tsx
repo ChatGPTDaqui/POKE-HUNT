@@ -39,7 +39,7 @@ export function FichaDoItem({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-[.4em]">
-            <span className="font-semibold">{item.name}</span>
+            <span className="moc-ficha-nome font-semibold">{item.name}</span>
             <span className="text-menu-muted">x{fmt.format(quantidade)}</span>
           </div>
           <div className="moc-ficha-efeito">{resumoDoItem(item)}</div>

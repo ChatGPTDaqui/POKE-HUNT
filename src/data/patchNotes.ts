@@ -14,6 +14,17 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. As anteriores a 9.51 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.67',
+    date: '2026-12-25',
+    title: 'Loja e Mochila redesenhadas para o celular',
+    highlights: [
+      'Na Loja, comprar e vender agora têm telas separadas: cada item mostra o que faz, o preço e quantos você já tem.',
+      'Na Mochila, a grade ocupa a tela toda e mostra o nome dos itens e o nível e os atributos de cada POKE. Tocar em um abre a ficha por cima, sem perder o lugar.',
+      'Vender tudo pelo celular agora pede confirmação.',
+      'Corrigido: depois de trocar de menu, o botão Voltar do aparelho podia fechar o jogo.',
+    ],
+  },
+  {
     version: '9.66',
     date: '2026-12-25',
     title: 'Jogo refeito para o celular em pé',

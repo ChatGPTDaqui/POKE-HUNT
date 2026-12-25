@@ -41,8 +41,6 @@
 .formation-slot.is-selected { border-color: var(--menu-accent); }
 .trainer-menu[data-layout='compacto'] .jogo-botão { min-height: 44px; }
 .trainer-menu[data-layout='compacto'] .inventory-grid { max-height: 10em !important; }
-/* Coluna VENDER da Loja: acompanha a lista de compra ao lado (pendencias da auditoria dos menus). */
-.trainer-menu[data-layout='compacto'] .inventory-grid.grade-da-venda { max-height: 24em !important; }
 @media (prefers-reduced-motion: no-preference) {
   .inventory-slot { transition: border-color 140ms ease, background-color 140ms ease; }
 }
