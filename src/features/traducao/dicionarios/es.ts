@@ -5283,6 +5283,14 @@ const ES: Dicionario = {
   "Ligas de ginásio: # insígnias valem um ovo Raro, e as # da Regional e da Campeã dão um contrato e um desafio a mais por dia. Há molduras novas para a Elite, a Lendária, o Pesadelo e o Domínio.": "Ligas de gimnasio: # medallas valen un huevo Raro, y las # de la Regional y la Campeona dan un contrato y un desafío más por día. Hay marcos nuevos para la Élite, la Legendaria, la Pesadilla y el Dominio.",
   "A Jornada não termina mais: metas de longo prazo mostram sempre o que está mais perto de você alcançar.": "La Jornada ya no termina: las metas a largo plazo muestran siempre lo que tienes más cerca de alcanzar.",
   "Doze espécies, como Breloom, Makuhita e Wailmer, pediam EXP demais acima do nível #. A curva delas foi corrigida, e ninguém perdeu nível.": "Doce especies, como Breloom, Makuhita y Wailmer, pedían demasiada EXP por encima del nivel #. Su curva fue corregida, y nadie perdió niveles.",
+  "Diário (#)": "Diario (#)",
+  "Objetivos (#)": "Objetivos (#)",
+  "Coletar # de uma vez": "Recoger # de una vez",
+  "# / # completos": "# / # completos",
+  "Selo: {0}": "Sello: {0}",
+  "pontos": "puntos",
+  "# de # · # secretas por descobrir": "# de # · # secretos por descubrir",
+  "# de # · # secreta por descobrir": "# de # · # secreto por descubrir",
 }
 
 export default ES
