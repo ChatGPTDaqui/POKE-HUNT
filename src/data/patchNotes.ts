@@ -14,6 +14,15 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. As anteriores a 9.51 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.61',
+    date: '2026-12-25',
+    title: 'Especialidade de Normal destravada',
+    highlights: [
+      'A trilha de dano da Especialidade de Normal pedia golpes super-efetivos, mas o tipo Normal não é super-efetivo contra nenhum outro. Esse pedido saiu de todos os níveis.',
+      'No lugar dele entram capturas, evoluções ou estágios com POKEs de Normal, e o que você já fez continua valendo.',
+    ],
+  },
+  {
     version: '9.60',
     date: '2026-12-24',
     title: 'Os golpes mais fortes, refeitos do zero',

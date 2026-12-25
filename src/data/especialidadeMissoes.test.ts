@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ESPECIALIDADE_NIVEL_MAX, ESPECIALIDADE_TYPES } from './especialidades'
-import { MISSOES_DE_ESPECIALIDADE, especiesCapturaveisDoTipo, missaoDoNivel } from './especialidadeMissoes'
+import { MISSOES_DE_ESPECIALIDADE, especiesCapturaveisDoTipo, missaoDoNivel, temGolpeSuperEfetivo } from './especialidadeMissoes'
 
 const MIGRATIONS = import.meta.glob('/supabase/migrations/*.sql', {
   query: '?raw', import: 'default', eager: true,
@@ -75,6 +75,16 @@ describe('missoes de especialidade', () => {
         if (r.regra.t !== 'colecao') continue
         expect(r.regra.alvo, `${m.tipo} ${m.trilha} ${m.nivel}`).toBeLessThanOrEqual(especiesCapturaveisDoTipo(m.tipo))
       }
+    }
+  })
+
+  it('so pede acerto super-efetivo de tipo que tem contra quem ser super-efetivo', () => {
+    expect(ESPECIALIDADE_TYPES.filter((t) => !temGolpeSuperEfetivo(t))).toEqual(['NORMAL'])
+    for (const m of MISSOES_DE_ESPECIALIDADE) {
+      const pede = m.requisitos.some((r) => r.regra.t === 'contador' && r.regra.chave.startsWith('supereficaz_tipo:'))
+      if (pede) expect(temGolpeSuperEfetivo(m.tipo), `${m.tipo} ${m.trilha} ${m.nivel}`).toBe(true)
+      // Tirar o feito nao pode deixar o nivel so com os abates.
+      if (m.nivel > 1) expect(m.requisitos.length, `${m.tipo} ${m.trilha} ${m.nivel}`).toBeGreaterThan(1)
     }
   })
 
