@@ -106,7 +106,7 @@ entra em `dicas.test.ts`; frase nova precisa de EN e ES.
 
 `components/shared/DescricaoDaEspecie` é o único lugar que mostra a descrição; toda ficha de POKE nova o usa.
 Os textos são próprios do projeto (os oficiais têm direitos autorais e não entram no repositório), em
-`scripts/pokedex/descricoes-*.txt`, uma linha `chave|pt|en|es`. `npm run pokedex:descricoes` gera um JSON por
+`scripts/pokedex/descricoes-*.txt`, uma linha `chave|categoria pt/en/es|pt|en|es`, em tom de registro. `npm run pokedex:descricoes` gera um JSON por
 idioma em `src/data/descricoesDaPokedex/`, baixado só quando a primeira ficha abre. Espécie nova sem texto reprova no teste.
 
 ## Espaço útil
