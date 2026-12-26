@@ -6,7 +6,7 @@
 // quadro porque sheet e camera se movem sem avisar ninguem.
 import { useEffect, useRef } from 'react'
 import { HandPointing } from '@phosphor-icons/react'
-import type { Caixa, MedirAlvo } from './medir'
+import { cobertoPorJanela, type Caixa, type MedirAlvo } from './medir'
 import './demo.css'
 
 function naTela(c: Caixa | null): c is Caixa {
@@ -38,7 +38,7 @@ export function Holofote({ alvos, medir }: { alvos: readonly string[]; medir: Me
           rolado = alvo
           document.querySelector(alvo)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
         }
-        if (naTela(c)) { caixa = c; break }
+        if (naTela(c) && !cobertoPorJanela(alvo, c)) { caixa = c; break }
       }
       if (!caixa) {
         if (ultimo !== '') { ultimo = ''; el.style.opacity = '0' }
