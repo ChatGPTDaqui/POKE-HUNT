@@ -2220,6 +2220,30 @@ export type Database = {
           },
         ]
       }
+      primeira_sessao: {
+        Row: {
+          atualizado_em: string
+          marcos: Json
+          segundos: number
+          ultima_tela: string
+          user_id: string
+        }
+        Insert: {
+          atualizado_em?: string
+          marcos?: Json
+          segundos?: number
+          ultima_tela: string
+          user_id: string
+        }
+        Update: {
+          atualizado_em?: string
+          marcos?: Json
+          segundos?: number
+          ultima_tela?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       pvp_bots: {
         Row: {
           criado_em: string
@@ -4488,6 +4512,10 @@ export type Database = {
           p_nivel?: string
           p_rota: string
         }
+        Returns: undefined
+      }
+      registrar_primeira_sessao: {
+        Args: { p_marcos: string[]; p_segundos: number; p_tela: string }
         Returns: undefined
       }
       registrar_resultado_pvp: {
@@ -7012,6 +7040,30 @@ export type Database = {
           },
         ]
       }
+      primeira_sessao: {
+        Row: {
+          atualizado_em: string
+          marcos: Json
+          segundos: number
+          ultima_tela: string
+          user_id: string
+        }
+        Insert: {
+          atualizado_em?: string
+          marcos?: Json
+          segundos?: number
+          ultima_tela: string
+          user_id: string
+        }
+        Update: {
+          atualizado_em?: string
+          marcos?: Json
+          segundos?: number
+          ultima_tela?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       pvp_bots: {
         Row: {
           criado_em: string
@@ -9280,6 +9332,10 @@ export type Database = {
           p_nivel?: string
           p_rota: string
         }
+        Returns: undefined
+      }
+      registrar_primeira_sessao: {
+        Args: { p_marcos: string[]; p_segundos: number; p_tela: string }
         Returns: undefined
       }
       registrar_resultado_pvp: {
