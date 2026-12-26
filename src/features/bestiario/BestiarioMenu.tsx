@@ -48,7 +48,7 @@ type Filtro = 'todos' | 'progresso' | 'completo'
 
 export function BestiarioMenu() {
   const pokedexKills = useGameStateStore((s) => s.pokedexKills)
-  const { compacto } = useDeviceMode()
+  const { compacto, mode } = useDeviceMode()
   const [search, setSearch] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const [shinyOnly, setShinyOnly] = useState(false)
@@ -170,6 +170,7 @@ export function BestiarioMenu() {
           zIndex={33}
           onClose={() => setSelectedId(null)}
           title={selecionada.name}
+          bodyClassName={mode === 'compacto' ? 'folha-detalhe' : undefined}
         >
           <DetalheEspecie species={selecionada} kills={pokedexKills} semNome />
         </Sheet>

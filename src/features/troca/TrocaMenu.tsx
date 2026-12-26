@@ -18,6 +18,7 @@
 // Nenhuma REGRA mora aqui. Quem pode aceitar, o que pode entrar, se a
 // confirmacao vale — tudo isso e do servidor, e o cliente repassa a mensagem
 // dele. Ver `useTroca` e as migrations das fatias 1 a 3.
+import { useDeviceMode } from '@/stores/uiStore'
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowsLeftRight, Check, Clock, Plus, X } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
@@ -93,7 +94,7 @@ function LinhaDaOferta({ linha, aoTirar }: { linha: LinhaDaMesa; aoTirar?: () =>
           onClick={aoTirar}
           aria-label="Tirar da mesa"
           title="Tirar da mesa"
-          className="shrink-0 rounded-[.35em] p-[.15em] text-menu-muted transition-colors hover:bg-menu-wash hover:text-menu-ink"
+          className="troca-tirar shrink-0 rounded-[.35em] p-[.15em] text-menu-muted transition-colors hover:bg-menu-wash hover:text-menu-ink"
         >
           <X className="text-[.95em]" />
         </button>
@@ -220,6 +221,7 @@ function Coluna({
 }
 
 export function TrocaMenu() {
+  const emPe = useDeviceMode().mode === 'compacto'
   const troca = useTroca()
   const nick = useNickDoOutro(troca.outroId)
   const restante = useRestante(troca.sessao?.expiraEm)
@@ -232,7 +234,9 @@ export function TrocaMenu() {
         <ArrowsLeftRight className="text-[1.8em] text-menu-muted" />
         <span className="text-[.9em] text-menu-ink">Você não está em nenhuma troca.</span>
         <span className="text-[.8em] text-menu-muted">
-          Convide alguém pelo Ranking ou pelo Social — o ícone de troca aparece ao lado do nome.
+          {emPe
+            ? 'No Ranking, toque no nome do treinador e use Trocar. No Social, use o ícone de troca da conversa.'
+            : 'Convide alguém pelo Ranking ou pelo Social — o ícone de troca aparece ao lado do nome.'}
         </span>
       </div>
     )
@@ -277,7 +281,7 @@ export function TrocaMenu() {
         </span>
       </div>
 
-      <div className="flex gap-[.6em]">
+      <div className="troca-mesa flex gap-[.6em]">
         <Coluna
           titulo="Você oferece"
           linhas={troca.minhaOferta}
@@ -301,7 +305,7 @@ export function TrocaMenu() {
         </div>
       )}
 
-      <div className="flex flex-col gap-[.35em] border-t border-menu-line pt-[.5em]">
+      <div className="acao-fixa flex flex-col gap-[.35em] border-t border-menu-line pt-[.5em]">
         {troca.euConfirmei ? (
           <>
             <span className="text-[.8em] text-menu-muted">

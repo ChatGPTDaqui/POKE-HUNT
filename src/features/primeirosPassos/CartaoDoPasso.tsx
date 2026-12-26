@@ -159,7 +159,7 @@ export function BotaoColetar({ passos, className }: { passos: readonly PassoDef[
 export function BotaoIr({ passo, className }: { passo: PassoDef; className?: string }) {
   return (
     <button type="button" onClick={() => abrirDestino(passo)} aria-label={`Ir para: ${passo.titulo}`}
-      className={cn('jogo-botao flex shrink-0 items-center gap-[.2em] rounded-[.5em] border border-menu-line bg-menu-brand/20 px-[.6em] py-[.45em] font-bold text-menu-ink', className)}>
+      className={cn('jogo-botao passo-ir flex shrink-0 items-center gap-[.2em] rounded-[.5em] border border-menu-line bg-menu-brand/20 px-[.6em] py-[.45em] font-bold text-menu-ink', className)}>
       <span>Ir</span><ArrowRight weight="bold" aria-hidden />
     </button>
   )

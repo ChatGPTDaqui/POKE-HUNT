@@ -165,6 +165,29 @@
 :is(.celular-tela, .folha-detalhe) [class*='text-[.82em]'] { font-size: max(12px, .82em); }
 :is(.celular-tela, .folha-detalhe) [class*='text-[.85em]'] { font-size: max(12px, .85em); }
 
+/* Mesmo piso para os textos que as telas definem por classe própria. Classe simples e composta em
+   linhas separadas: o `:is()` assume o peso da mais forte e venceria as regras de baixo. */
+:is(.celular-tela, .folha-detalhe) :is(.contrato-lacre, .diario-dia-hoje-fita) { font-size: max(12px, .5em); }
+:is(.celular-tela, .folha-detalhe) :is(.ovo-estrela) { font-size: max(12px, .55em); }
+:is(.celular-tela, .folha-detalhe) :is(.diario-dia-numero) { font-size: max(12px, .58em); }
+:is(.celular-tela, .folha-detalhe) :is(.loja-produto-qtd) { font-size: max(12px, .6em); }
+:is(.celular-tela, .folha-detalhe) :is(.hunt-previa-mais, .mc-cartao-de, .diario-dia-qtd) { font-size: max(12px, .62em); }
+:is(.celular-tela, .folha-detalhe) :is(.esp-celula-patente, .hunt-sala-sub, .mc-cartao-canto, .pf-captura-quando) { font-size: max(12px, .64em); }
+:is(.celular-tela, .folha-detalhe) :is(.mc-heroi-preco > small, .loja-ficha-numeros dt) { font-size: max(12px, .64em); }
+:is(.celular-tela, .folha-detalhe) :is(.esp-beneficio-prox) { font-size: max(12px, .66em); }
+:is(.celular-tela, .folha-detalhe) :is(.rk-valor small) { font-size: max(12px, .66em); }
+:is(.celular-tela, .folha-detalhe) :is(.hunt-especie-linha, .mc-selos, .mc-livro-cab, .pf-xp-texto, .pf-numero-rotulo, .pf-captura-info, .sc-presente, .sc-dia, .sc-limite) { font-size: max(12px, .68em); }
+:is(.celular-tela, .folha-detalhe) :is(.mc-saldo-caixa small, .sc-online-pessoa span:last-child) { font-size: max(12px, .68em); }
+:is(.celular-tela, .folha-detalhe) :is(.mc-cartao-info, .mc-lado, .mc-dia, .pf-bloco-titulo, .diario-meta-medalha, .rk-degrau-sub, .sc-conversa-hora, .sc-contador, .sc-bolha-hora) { font-size: max(12px, .7em); }
+:is(.celular-tela, .folha-detalhe) :is(.mc-modo-opcao span, .pvp-trilha > li, .rk-degrau-valor small, .sc-aviso-topo small) { font-size: max(12px, .7em); }
+:is(.celular-tela, .folha-detalhe) :is(.banner-avisos-rotulo, .esp-patente-nome, .esp-beneficio-texto, .mc-bloco-titulo, .pf-editar, .pf-bloco-detalhe, .diario-regra, .rk-selo-lugar, .rk-sub, .loja-valor, .sc-titulo, .sc-aviso-de, .sugestao-discreta-botao) { font-size: max(12px, .72em); }
+:is(.celular-tela, .folha-detalhe) :is(.esp-patentes > span, .mc-heroi-preco > span, .pvp-numeros dt, .sc-amigo-nome small, .sc-fio-quem small) { font-size: max(12px, .72em); }
+:is(.celular-tela, .folha-detalhe) :is(.hunt-sala-nome, .hunt-especie-nome, .mc-secao-titulo, .pf-selo, .rk-duelo, .loja-prateleira-titulo, .loja-produto-preco) { font-size: max(12px, .74em); }
+:is(.celular-tela, .folha-detalhe) :is(.moc-resumo, .moc-medidor, .mc-anuncio-sub, .diario-selo, .diario-ficha) { font-size: max(12px, .75em); }
+:is(.celular-tela, .folha-detalhe) :is(.moc-gaveta, .mc-contagem, .mc-lote-sub, .mc-nota, .rk-legenda, .sc-anexo, .sc-amigo-poke) { font-size: max(12px, .76em); }
+:is(.celular-tela, .folha-detalhe) :is(.moc-ficha-efeitos, .esp-celula-nome, .esp-forte, .liga-aba, .mc-heroi-desc, .mc-campo, .mc-modo, .contrato-titulo, .pf-nivel, .pf-titulo, .diario-heroi-dica, .pvp-moldura-opcao, .pvp-titulo, .rk-voce, .loja-ficha-efeitos, .sc-estado) { font-size: max(12px, .78em); }
+:is(.celular-tela, .folha-detalhe) :is(.sc-nova label) { font-size: max(12px, .78em); }
+
 .celular-tela :is(.loja-prateleira-titulo, .loja-produto-qtd, .loja-produto-preco, .loja-valor, .loja-valor b, .sc-titulo, dt, small,
   .pf-xp-texto, .pf-numero-rotulo, .pf-bloco-titulo, .pf-bloco-detalhe) { font-size: max(12px, .75em); }
 :is(.celular-tela, .folha-detalhe) [class*='text-[.9em]'] { font-size: max(12px, .9em); }
@@ -334,3 +357,154 @@
 .trilha-barra .jogo-botao { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: 148px; min-height: 48px; padding-inline: 4px; letter-spacing: .04em; font-size: 15px; }
 .trilha-barra .jogo-botao:not(:disabled) { color: #fffefa; border-color: var(--moldura-tinta) !important; background: var(--journey-primary) !important; box-shadow: inset 0 -4px 0 0 #0004 !important; text-shadow: none !important; }
 :is(.celular-tela, .folha-detalhe) :is(.hunt-sala-nome, .hunt-sala-sub, .hunt-especie-nome, .hunt-especie-linha, .hunt-especie-tag, .hunt-especie-tag *) { font-size: 12px; }
+
+/* ---------- peças comuns das telas em pé ---------- */
+:is(.celular-tela, [data-folha-movel]) .abas-segmentadas { display: flex; width: 100%; }
+:is(.celular-tela, [data-folha-movel]) .aba-segmentada { flex: 1 0 auto; min-width: 44px; min-height: 44px; padding-inline: 8px; font-size: 14px; }
+
+/* ---------- Equipe em pé ---------- */
+.equipe-lista { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; }
+.equipe-linhas { flex: 1 0 auto; display: flex; flex-direction: column; gap: 6px; }
+.equipe-linha { flex: 1 0 68px; max-height: 108px; display: flex; align-items: center; gap: 12px; padding: 4px 12px 4px 8px; text-align: left; background: var(--journey-card); box-shadow: inset 0 0 0 1px var(--journey-line); cursor: var(--cursor-clicavel, pointer); touch-action: manipulation; }
+.equipe-linha[aria-pressed='true'] { background: var(--journey-wash); box-shadow: inset 0 0 0 2px var(--journey-leaf); }
+.equipe-retrato { flex: none; height: 100%; max-height: 80px; min-height: 60px; aspect-ratio: 1; }
+.equipe-retrato > span { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; }
+.equipe-retrato img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.equipe-dados { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.equipe-nome { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; line-height: 20px; }
+.equipe-nome > :first-child { min-width: 0; font-weight: 700; }
+.equipe-nome > b { flex: none; font-size: 14px; font-variant-numeric: tabular-nums; }
+.equipe-selos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.equipe-selo { padding: 0 6px; font-size: 12px; line-height: 18px; font-weight: 700; color: var(--journey-ink); box-shadow: inset 0 0 0 1px currentColor; }
+.equipe-selo[data-campo] { color: var(--journey-paper); background: var(--journey-leaf); box-shadow: none; }
+.equipe-selo[data-evolui] { color: var(--journey-warning); }
+.equipe-selo[data-alerta] { color: var(--color-bad); }
+.equipe-vida { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.equipe-vida > span:first-child { flex: 1; height: 8px; padding: 1px; background: #1d1a16; }
+.equipe-vida i { display: block; height: 100%; background: var(--color-hp); }
+.equipe-vida i[data-baixa] { background: var(--color-hp-low); }
+.trilha-barra.equipe-barra > div:first-child, .trilha-barra.equipe-barra > .equipe-comandos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; padding: 0; }
+.equipe-comandos .celular-comando { min-height: 56px; }
+.equipe-comandos .celular-comando:disabled { opacity: .55; cursor: default; }
+.equipe-comandos .celular-comando > span { text-align: center; }
+.equipe-comandos [data-principal]:not(:disabled) { color: #fffefa; background: var(--journey-primary); }
+.trilha-barra .equipe-evoluir.equipe-evoluir { position: static; translate: none; width: 100%; margin-bottom: 9px; }
+.equipe-dica { margin-bottom: 8px; font-size: 13px; line-height: 17px; color: var(--journey-warning); }
+
+/* ---------- ficha do POKE em pé ---------- */
+.celular-tela .journey-profile-hero { align-items: center; gap: 12px; padding: 4px 12px 10px; }
+.celular-tela .journey-profile-hero > :first-child.moldura-raridade { width: 88px !important; height: 88px !important; }
+:root[data-ui-theme='light'] .ficha-em-pe [style*='--color-warn'] { color: var(--journey-warning) !important; }
+.celular-tela .journey-profile-hero [class*='text-[.75em]'] { flex-wrap: wrap; justify-content: space-between; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ficha-em-pe { display: flex; flex-direction: column; gap: 18px; }
+.ficha-em-pe h3 { font: 600 16px/1 var(--font-heading); color: var(--journey-leaf); }
+.ficha-em-pe section > h3 { margin-bottom: 8px; }
+.ficha-em-pe section > h3 + div { font-size: 15px; }
+.ficha-cabeca { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 13px; color: var(--journey-muted); }
+.ficha-atributo { display: grid; grid-template-columns: 108px 44px minmax(0, 1fr) 42px; align-items: center; gap: 8px; min-height: 32px; font-size: 15px; border-bottom: 1px solid var(--journey-line); font-variant-numeric: tabular-nums; }
+.ficha-atributo > b { text-align: right; }
+.ficha-atributo > :nth-child(3) { height: 8px; background: var(--journey-wash); box-shadow: inset 0 0 0 1px var(--journey-line); }
+.ficha-atributo i { display: block; height: 100%; background: var(--journey-warning); }
+.ficha-atributo > :last-child { font-size: 13px; text-align: right; color: var(--journey-muted); }
+.ficha-atributo[data-perfeito] i { background: var(--journey-leaf); }
+.ficha-atributo[data-perfeito] > :last-child { color: var(--journey-leaf); font-weight: 700; }
+.ficha-total { display: flex; justify-content: space-between; gap: 12px; padding-top: 8px; font-size: 15px; }
+
+/* ---------- demais telas em pé ---------- */
+:is(.celular-tela, .folha-detalhe) :is(.sc-btn, .rk-btn, .rk-duelo, .pf-ajustes, .troca-tirar, .sc-amigo-acoes button, .sc-fio-acoes button) { min-width: 44px; min-height: 44px; justify-content: center; }
+.celular-tela .troca-tirar { display: grid; place-items: center; }
+:is(.celular-tela, .folha-detalhe) :is([data-game-button], .mc-passo button) { min-width: 44px; justify-content: center; }
+:root[data-ui-theme='light'] :is(.celular-tela, .folha-detalhe) :is(.text-green-400, .text-ok) { color: var(--journey-leaf); }
+:is(.celular-tela, .folha-detalhe) .acao-fixa { position: sticky; bottom: -12px; z-index: 3; margin: 0 -12px -12px; padding: 8px 12px 10px; background: var(--journey-paper); box-shadow: 0 -2px 0 0 var(--moldura-sombra); }
+:is(.celular-tela, .folha-detalhe) .acao-fixa > button { min-height: 48px; font-size: 16px; }
+
+/* Bestiário */
+.celular-tela .journey-bestiary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.celular-tela .journey-bestiary-choice { grid-template-columns: 44px minmax(0, 1fr); min-height: 60px; gap: 0 8px; padding: 6px 8px; touch-action: manipulation; }
+.celular-tela .journey-bestiary-choice > :is(img, .journey-bestiary-fallback) { width: 44px; height: 44px; }
+.celular-tela .journey-bestiary-choice > span:nth-last-child(2) { font-size: 14px; }
+.celular-tela .journey-bestiary-choice > span:last-child { font-size: 13px; }
+.celular-tela .journey-research-filters { position: sticky; top: -10px; z-index: 3; margin-inline: -12px; padding: 8px 12px; gap: 8px; background: var(--journey-paper); }
+
+/* Especialidades: a patente já é o título da folha. */
+.folha-detalhe .esp-faixa .font-heading { display: none; }
+.celular-tela .esp-celula-nome { font-size: 14px; }
+
+/* Contratos: retrato ao lado do pedido, dois contratos por tela. */
+.celular-tela .mural-grade { grid-template-columns: 1fr; gap: 14px; }
+.celular-tela .contrato { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 6px 12px; align-items: center; padding: 14px 12px 12px; }
+.celular-tela .contrato > :is(.contrato-titulo, .contrato-premio, button) { grid-column: 1 / -1; }
+.celular-tela .contrato > .contrato-retrato { grid-row: 2 / span 3; height: 88px; }
+.celular-tela .contrato > .contrato-pedido { text-align: left; }
+.celular-tela .contrato > .text-center { text-align: left; font-size: 13px; }
+.celular-tela .contrato .contrato-premio { font-size: 14px; }
+.celular-tela .contrato .contrato-lacre { top: 6px; right: 4px; width: auto; height: auto; padding: 3px 8px; border-radius: 0; transform: none; font-size: 12px; }
+.celular-tela .contrato .contrato-carimbo { top: 106px; left: auto; right: 12px; transform: rotate(-6deg); font-size: 13px; }
+
+/* Ranking */
+.celular-tela .rk-linha { min-height: 56px; }
+.celular-tela .rk-meio { min-height: 44px; }
+.celular-tela .rk-meio .rk-titulo { align-self: flex-start; max-width: 100%; font-size: 13px; line-height: 16px; }
+.celular-tela .rk-degrau-botao { min-height: 44px; }
+.celular-tela .rk-degrau-botao .rk-titulo { font-size: 12px; white-space: normal; text-align: center; line-height: 14px; }
+.celular-tela .rk-degrau-acoes:empty { display: none; }
+.celular-tela .rk-duelo { font-size: 16px; }
+.celular-tela :is(.rk-sub, .rk-degrau-sub) { white-space: normal; line-height: 16px; }
+
+/* Social: a conversa é a tela inteira, com o campo de texto no pé. */
+.celular-tela .sc-tela-do-fio { margin: -10px -12px -12px; }
+.celular-tela .sc-tela-do-fio > .sc-fio { flex: 1; min-height: 0; border: 0; }
+.celular-tela .sc-tela-do-fio .sc-fio-corpo { flex: 1; min-height: 0; max-height: none; overscroll-behavior: contain; }
+.celular-tela .sc-tela-do-fio .sc-bolha { font-size: 15px; }
+.celular-tela .sc-enviar { width: 44px; height: 44px; }
+
+/* Troca: uma oferta embaixo da outra, com o nome inteiro. */
+.celular-tela .troca-mesa { flex-direction: column; gap: 14px; }
+.celular-tela .troca-mesa > div { padding: 10px; background: var(--journey-wash); }
+.celular-tela .troca-mesa img { width: 36px; height: 36px; }
+
+/* PvP e ginásios */
+.celular-tela .pvp-historico { max-height: none; }
+.celular-tela .pvp-historico > div { flex-wrap: wrap; row-gap: 0; }
+.celular-tela .pvp-historico > div > span:nth-of-type(3) { order: 3; flex: 1 0 100%; padding-left: 34px; font-size: 13px; }
+.celular-tela .pvp-historico > div > span:last-child { margin-left: auto; }
+.celular-tela .liga-aba { min-height: 44px; }
+:root[data-ui-theme='light'] :is(.celular-tela, .folha-detalhe) :is(.cor-da-liga, [style*='--color-gold']) { color: var(--journey-warning) !important; }
+:root[data-ui-theme='light'] .folha-detalhe .acao-fixa.acao-fixa [data-game-button='primary'] .text-gold { color: #ffe9a8; }
+.folha-detalhe .equipe-do-lider { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.folha-detalhe .equipe-do-lider img { width: 44px; height: 44px; }
+.folha-detalhe .esp-forte > span { font-size: 12px; }
+:root[data-ui-theme='light'] .celular-tela .liga-aba:not([aria-pressed='true']) { color: color-mix(in srgb, var(--liga-cor) 35%, var(--journey-ink)); }
+.folha-detalhe .ginasio-painel { padding: 0; border: 0; background: none; box-shadow: none; gap: 14px; }
+.folha-detalhe .ginasio-painel > :first-child b { display: none; }
+.folha-detalhe .ginasio-painel > .equipe-do-desafio { padding: 0; border: 0; }
+.folha-detalhe .montador-painel { padding: 0; border: 0; background: none; }
+.folha-detalhe .montador-painel > :first-child > strong { font-size: 16px; }
+:is(.celular-tela, .folha-detalhe) .montador-vaga { grid-template-columns: 44px auto minmax(0, 1fr) auto; }
+:is(.celular-tela, .folha-detalhe) .montador-seta { width: 44px; height: 44px; }
+:is(.celular-tela, .folha-detalhe) .montador-pega { min-width: 44px; }
+:is(.celular-tela, .folha-detalhe) .montador-info strong { font-size: 16px; }
+
+/* Hunt Analyzer */
+.celular-tela .lista-do-que-nasce { max-height: none; }
+
+/* Diário: número em cima, prêmio no meio, quantidade embaixo, sem sobrepor. */
+.celular-tela .diario-dia { aspect-ratio: auto; min-height: 62px; padding: 15px 2px 4px; }
+.celular-tela .diario-dia-numero { top: 3px; left: 4px; }
+.celular-tela .diario-dia-icone { width: 26px; height: 26px; margin-top: 0; }
+.celular-tela :is(.diario-detalhe-estado, .diario-secao > span) { font-size: 12px; }
+
+/* Mercado, aba Vender */
+.celular-tela .mc-etapa .inventory-grid { background: var(--journey-wash) !important; border-color: var(--journey-line) !important; }
+.celular-tela .mc-etapa .inventory-slot { background: var(--journey-card); }
+.celular-tela .mc-etapa .inventory-slot[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--journey-primary); }
+.celular-tela .mc-etapa div:has(> select) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.celular-tela .mc-etapa div:has(> select) > * { width: auto; min-width: 0; }
+.celular-tela .mc-tipos { display: flex; }
+.celular-tela .mc-tipos > button { flex: 1; min-height: 44px; justify-content: center; }
+.celular-tela .mc-etapa div:has(> select) > input { grid-column: 1 / -1; }
+:is(.celular-tela, .folha-detalhe) .montador-acoes { gap: 4px; }
+.celular-tela .passo-ir { min-width: 48px; }
+/* No escuro o botão principal é claro: o preço usa a tinta do próprio botão. */
+:root:not([data-ui-theme='light']) .folha-detalhe .acao-fixa.acao-fixa [data-game-button='primary'] .text-gold { color: inherit; }
+@media (max-width: 379px) { :is(.celular-tela, [data-folha-movel]) .abas-segmentadas > button { padding-inline: 6px; } .celular-tela .journey-research-filters { gap: 6px; } }

@@ -261,6 +261,8 @@ function BotaoAdicionarAmigo({ nick }: { nick: string }) {
 // ---------------------------------------------------------------- abas
 
 function AbaTreinadores() {
+  // Em pé os dois ícones espremiam o nome; lá eles ficam no perfil que o nome abre.
+  const emPe = useDeviceMode().mode === 'compacto'
   const { data, isLoading, error } = useQuery({
     queryKey: ['ranking', 'treinadores'],
     queryFn: () => rankingRpc.rankingTreinadores(),
@@ -276,7 +278,7 @@ function AbaTreinadores() {
     sub: `${fmt.format(e.exp)} XP`,
     valor: `Nv ${e.nivel}`,
     valorRotulo: '',
-    acoes: (
+    acoes: emPe ? undefined : (
       <>
         <BotaoAdicionarAmigo nick={e.nome} />
         <BotaoConvidarTroca userId={e.userId} />

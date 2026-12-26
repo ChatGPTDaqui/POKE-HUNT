@@ -11,6 +11,8 @@ import { ProfileHero, StatDetail, MovesetTable } from '@/components/shared/PokeS
 import { TypeWeaknessSection } from '@/components/shared/TypeWeaknessSection'
 import { usePokeProfileStore, type AbaDoPerfil, type PokeProfileTarget } from '@/stores/pokeProfileStore'
 import { usePokeVivo } from '@/hooks/usePokeVivo'
+import { SegmentedTabs } from '@/components/game/controls'
+import { useDeviceMode } from '@/stores/uiStore'
 import { cn } from '@/lib/utils'
 
 
@@ -45,6 +47,7 @@ function PokeProfileModalBody(
   // `MovesetTable`) recebem a MESMA instancia viva e nao ha como um deles
   // ficar pra tras de novo.
   const poke = usePokeVivo(open.poke)
+  const emPe = useDeviceMode().mode === 'compacto'
 
   return (
     <Painel
@@ -54,8 +57,14 @@ function PokeProfileModalBody(
       zIndex={46}
       backdropZIndex={45}
       onClose={close}
+      title={emPe ? 'Ficha do POKE' : undefined}
       header={<ProfileHero poke={poke} species={species} />}
-      subheader={
+      subheader={emPe ? (
+        <div className="px-[12px] pt-[10px]">
+          <SegmentedTabs<AbaDoPerfil> value={activeTab} onChange={setActiveTab}
+            options={[{ value: 'status', label: 'Status' }, { value: 'golpes', label: 'Golpes' }]} />
+        </div>
+      ) : (
         <div className="flex gap-[.65em] border-b border-menu-line px-[.7em]">
           {(['status', 'golpes'] as const).map((tab) => (
             <button
@@ -73,7 +82,7 @@ function PokeProfileModalBody(
             </button>
           ))}
         </div>
-      }
+      )}
     >
       {activeTab === 'status' ? (
         <StatDetail poke={poke} weaknessSection={<TypeWeaknessSection species={species} />} />

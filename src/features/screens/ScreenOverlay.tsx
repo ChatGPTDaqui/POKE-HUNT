@@ -12,7 +12,7 @@ import { usePassoQueTranca } from '@/features/primeirosPassos/useDesbloqueio'
 //  - O padrao de "DOM incremental" pra nao quebrar clique: o reconciler do
 //    React ja resolve isso.
 import { useEffect } from 'react'
-import { useUiStore, type ScreenName } from '@/stores/uiStore'
+import { useDeviceMode, useUiStore, type ScreenName } from '@/stores/uiStore'
 import { useGameStateStore, MAX_TEAM_SIZE } from '@/stores/gameStateStore'
 import { Painel } from '@/components/game/Painel'
 import { GameButton } from '@/components/game/controls'
@@ -42,6 +42,9 @@ const TITLES: Record<ScreenName, string> = {
   patch: 'Patch notes',
   herbalista: 'Herbalista',
 }
+
+// Em pé o título divide a linha com a vida do POKE; é o mesmo nome do botão no Mais.
+const TITULOS_EM_PE: Partial<Record<ScreenName, string>> = { calc: 'Calculadora', tutoriais: 'Tutoriais', config: 'Ajustes' }
 
 // Largura padrao por tela, em `em`. Nao e capricho: a aba Itens da Loja tem
 // duas colunas com icone + nome + preco + quantidade + botao cada uma, e nos
@@ -82,6 +85,7 @@ export function ScreenOverlay() {
   const trancaDaTela = usePassoQueTranca(currentScreen)
   const teamSize = useGameStateStore((s) => s.team.length + s.ovos.filter((ovo) => ovo.naEquipe).length)
 
+  const emPe = useDeviceMode().mode === 'compacto'
   const { Tela, falhou, tentarDeNovo } = useTela(currentScreen)
   useEffect(baixarTelasAoFundo, [])
 
@@ -99,7 +103,7 @@ export function ScreenOverlay() {
   // rolada pra baixo, e a barra de titulo e a unica faixa que nao rola.
   const title = currentScreen === 'equipe'
     ? `Equipe (${teamSize}/${MAX_TEAM_SIZE})`
-    : TITLES[currentScreen]
+    : (emPe && TITULOS_EM_PE[currentScreen]) || TITLES[currentScreen]
 
   return (
     // A largura em `em` so existe do lado da JANELA: num sheet ela nao

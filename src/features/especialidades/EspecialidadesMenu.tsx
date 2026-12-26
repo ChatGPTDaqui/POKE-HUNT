@@ -57,7 +57,7 @@ function useMissoes() {
 export function EspecialidadesMenu() {
   useMarcarNovidadesVistas('especialidades')
   const especialidades = useGameStateStore((s) => s.especialidades)
-  const { compacto } = useDeviceMode()
+  const { compacto, mode } = useDeviceMode()
   const [selecionado, setSelecionado] = useState<ElementType | null>(null)
 
   return (
@@ -98,6 +98,7 @@ export function EspecialidadesMenu() {
           zIndex={33}
           onClose={() => setSelecionado(null)}
           title={`Maestria ${NOME_DO_ELEMENTO[selecionado]}`}
+          bodyClassName={mode === 'compacto' ? 'folha-detalhe' : undefined}
         >
           <DetalheEspecialidade tipo={selecionado} />
         </Sheet>
