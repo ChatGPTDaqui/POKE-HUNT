@@ -34,6 +34,7 @@ import { useDeviceMode, useUiStore } from '@/stores/uiStore'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
 import { PokeSwatch } from '@/components/shared/PokeSwatch'
 import { TypeChip } from '@/components/shared/TypeChip'
+import { DescricaoDaEspecie } from '@/components/shared/DescricaoDaEspecie'
 import { Explicacao, Palavra } from '@/components/shared/Explicacao'
 import { TypeWeaknessSection } from '@/components/shared/TypeWeaknessSection'
 import { GameButton, GameInput, PilulasDeFiltro, SegmentedTabs, StickyHeader } from '@/components/game/controls'
@@ -201,6 +202,7 @@ function SpeciesDetail({ species }: { species: Species }) {
 
   return (
     <div className="flex flex-col gap-[.55em] border-t border-menu-line p-[.55em]">
+      <DescricaoDaEspecie speciesId={species.id} />
       {emPe && ondeEncontrar}
       <div>
         <div className="mb-[.4em] font-medium">Ficha</div>
