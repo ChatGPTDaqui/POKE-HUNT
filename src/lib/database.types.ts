@@ -2223,21 +2223,22 @@ export type Database = {
       primeira_sessao: {
         Row: {
           atualizado_em: string
-          marcos: Json
+          marcos: NonNullable<Json>
           segundos: number
           ultima_tela: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
-          marcos?: Json
+          marcos?: NonNullable<Json>
           segundos?: number
           ultima_tela: string
           user_id: string
         }
         Update: {
           atualizado_em?: string
-          marcos?: Json
+          marcos?: NonNullable<Json>
           segundos?: number
           ultima_tela?: string
           user_id?: string
@@ -7043,21 +7044,22 @@ export type Database = {
       primeira_sessao: {
         Row: {
           atualizado_em: string
-          marcos: Json
+          marcos: NonNullable<Json>
           segundos: number
           ultima_tela: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
-          marcos?: Json
+          marcos?: NonNullable<Json>
           segundos?: number
           ultima_tela: string
           user_id: string
         }
         Update: {
           atualizado_em?: string
-          marcos?: Json
+          marcos?: NonNullable<Json>
           segundos?: number
           ultima_tela?: string
           user_id?: string
