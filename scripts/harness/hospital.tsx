@@ -2,6 +2,7 @@
 // externa bloqueada. #grade pinta em vermelho o que bloqueia o passo; ?painel
 // abre uma janela que fecha ao tocar fora; ?hunt=route_46 entra numa hunt em vez do
 // Hospital, com o motor de verdade rodando.
+// ?skin=ash veste o treinador; `bancada.vestir(id)` troca sem recarregar.
 // `window.bancada` expõe o renderer pra conferir posição e caminho.
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -12,6 +13,8 @@ import { bloqueadoNoHospital } from '@/data/chaoDoHospital'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useRendererStore } from '@/stores/rendererStore'
 import { useWorldStore } from '@/stores/worldStore'
+import { useSkinDoTreinadorStore } from '@/stores/skinDoTreinadorStore'
+import { useAuthStore } from '@/stores/authStore'
 import { createRng } from '@/core/rng'
 import { createPokeInstance } from '@/data/pokes'
 import { buildMapWorld } from '@/engine/simulation'
@@ -28,6 +31,17 @@ window.fetch = (input, init) => {
 }
 const parametros = new URLSearchParams(location.search)
 useGameStateStore.setState((s) => ({ trainer: { ...s.trainer, name: 'Vinny' } }))
+
+// A skin e por conta: ao vestir, a bancada ganha um usuario ficticio (e o reafirma, porque
+// o authStore termina de iniciar sem ninguem logado).
+const EU = '00000000-0000-4000-8000-000000000001'
+function vestir(id: string) {
+  const fixar = () => { if (useAuthStore.getState().user?.id !== EU) useAuthStore.setState({ user: { id: EU } as never, loading: false }) }
+  fixar()
+  useAuthStore.subscribe(fixar)
+  useSkinDoTreinadorStore.setState({ porUsuario: { [EU]: id } })
+}
+if (parametros.has('skin')) vestir(parametros.get('skin')!)
 
 const hunt = parametros.get('hunt')
 if (hunt) {
@@ -76,4 +90,4 @@ function Bancada() {
 }
 
 createRoot(document.getElementById('root')!).render(<Bancada />)
-Object.assign(window, { bancada: { externas, get mundo() { return useWorldStore.getState() }, get renderer() { return useRendererStore.getState().renderer } } })
+Object.assign(window, { bancada: { externas, vestir, get mundo() { return useWorldStore.getState() }, get renderer() { return useRendererStore.getState().renderer } } })

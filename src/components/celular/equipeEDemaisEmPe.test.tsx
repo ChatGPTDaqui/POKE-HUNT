@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRng } from '@/core/rng'
 import { createPokeInstance, type PokeInstance } from '@/data/pokes'
 import { FolhaDeDetalhe } from '@/components/celular/FolhaDeDetalhe'
+import { StatDetail } from '@/components/shared/PokeStatDetail'
 import { TeamMenu } from '@/features/team/TeamMenu'
 import { useConvidarTroca } from '@/features/troca/useConvidarTroca'
 import EN from '@/features/traducao/dicionarios/en'
@@ -60,6 +61,12 @@ describe('Equipe em pé', () => {
     render(<TeamMenu />)
     expect(screen.getByRole('button', { name: 'Retirar' }).hasAttribute('disabled')).toBe(true)
   })
+})
+
+it('a ficha em pé mostra a descrição da espécie e os seis atributos', async () => {
+  const { container } = render(<StatDetail poke={novo('charmander', 30, 'a', 1)} weaknessSection={null} />)
+  await waitFor(() => expect(container.querySelector('[data-descricao-da-especie]')).toBeTruthy())
+  expect(container.querySelectorAll('.ficha-atributo')).toHaveLength(6)
 })
 
 describe('Folha de detalhe', () => {

@@ -16,6 +16,7 @@ import { ITENS_DE_EVENTO } from '@/data/eventoDeNatal'
 import { ITENS_DA_HERBALISTA } from '@/data/mentaDaNatureza'
 import { infoDoItem } from '@/data/itemInfo'
 import { ITENS_SEGURAVEIS, NOME_DO_DEGRAU } from '@/data/itensSeguraveis'
+import { SKINS_PLANEJADAS } from '@/data/skinsDoTreinador'
 import { lugaresDoSeguravel } from '@/data/dropDeSeguraveis'
 
 const textos = [
@@ -24,6 +25,9 @@ const textos = [
   AVISO_DE_NATAL.selo, AVISO_DE_NATAL.titulo, AVISO_DE_NATAL.texto,
   ...PASSOS_DO_NATAL.flatMap((p) => [p.titulo, p.texto]),
   ...Object.values({ ...ITENS_DE_EVENTO, ...ITENS_DA_HERBALISTA }).flatMap((i) => [i.name, i.description, ...infoDoItem(i).efeitos]),
+  // O requisito escrito embaixo da skin trancada, e os nomes que nao sao proprios.
+  ...SKINS_PLANEJADAS.flatMap((s) => (s.desbloqueio.t === 'conquista' ? [s.desbloqueio.dica] : [])),
+  ...['Professor Carvalho', 'Recruta Rocket', 'Recruta Rocket (ela)'].flatMap((n) => [n, `🔒 ${n}`]),
   ...Object.values(ITENS_SEGURAVEIS).flatMap((i) => [i.description, ...lugaresDoSeguravel(i), NOME_DO_DEGRAU[i.degrau]]),
 ]
 

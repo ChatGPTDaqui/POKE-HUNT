@@ -5332,6 +5332,12 @@ const ES: Dicionario = {
   "Cura sono": "Cura sueño",
   "Cura congelamento": "Cura congelación",
   "Cura confusão": "Cura confusión",
+  "🔒 Professor Carvalho": "🔒 Profesor Oak",
+  "🔒 Recruta Rocket": "🔒 Recluta Rocket",
+  "🔒 Recruta Rocket (ela)": "🔒 Recluta Rocket (ella)",
+  "Vinte e três roupas novas de treinador": "Veintitrés atuendos nuevos de entrenador",
+  "Vinte e três personagens agora têm roupa de campo, de Blue, Ash e Leaf a Giovanni, Sabrina e Steven Stone. Escolha no Perfil, em Aparência.": "Veintitrés personajes ya tienen atuendo de campo, de Blue, Ash y Leaf a Giovanni, Sabrina y Steven Stone. Elige en Perfil, en Apariencia.",
+  "Cada roupa vem de uma conquista: a que ainda está trancada mostra ali mesmo o que falta fazer. Se você já tem a conquista, ela já está liberada.": "Cada atuendo viene de un logro: el que sigue bloqueado muestra ahí mismo lo que falta por hacer. Si ya tienes el logro, ya está desbloqueado.",
   "Local ou POKE": "Lugar o POKE",
   "Golpes ativos #/#": "Movimientos activos #/#",
   "Toque para pôr ou tirar da fila.": "Toca para poner o quitar.",
@@ -5376,6 +5382,9 @@ const ES: Dicionario = {
   "Para escolher golpes, toque na linha inteira: a fila dos quatro fica no alto, e o botão de informação conta o que cada um faz.": "Para elegir movimientos, toca la fila entera: los cuatro en uso quedan arriba, y el botón de información cuenta qué hace cada uno.",
   "A seta do alto e o Voltar do aparelho agora voltam um passo, em vez de fechar a tela inteira.": "La flecha de arriba y el botón Atrás del aparato ahora retroceden un paso, en vez de cerrar toda la pantalla.",
   "Corrigido: a Pokédex mostrava golpes de Status como Especial.": "Corregido: la Pokédex mostraba movimientos de Estado como Especial.",
+  "Cada Pokémon ganhou uma descrição": "Cada Pokémon tiene ahora su descripción",
+  "Toda ficha agora conta um pouco de quem é o Pokémon: como ele vive, o que come, do que tem medo.": "Cada ficha cuenta ahora un poco sobre el Pokémon: cómo vive, qué come, qué le da miedo.",
+  "A descrição aparece na Pokédex, no perfil, na Equipe, na Mochila e no Bestiário, no idioma que você joga.": "La descripción aparece en la Pokédex, el perfil, el Equipo, la Mochila y el Bestiario, en el idioma en que juegas.",
 }
 
 export default ES

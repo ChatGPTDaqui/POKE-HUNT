@@ -43,7 +43,8 @@ const fixarUsuario = () => { if (useAuthStore.getState().user?.id !== EU) useAut
 fixarUsuario()
 useAuthStore.subscribe(fixarUsuario)
 useAvatarStore.setState({ porUsuario: { [EU]: new URLSearchParams(location.search).get('avatar') ?? 'red' } })
-const ids = CATALOGO_DE_CONQUISTAS.slice(0, 14).map((c) => c.id)
+// ?todas libera todas as conquistas (e as skins que vem delas).
+const ids = CATALOGO_DE_CONQUISTAS.slice(0, new URLSearchParams(location.search).has('todas') ? undefined : 14).map((c) => c.id)
 useConquistasStore.setState({ titulo: new URLSearchParams(location.search).has('semtitulo') ? null : 'esp:FIRE:7', vitrine: ids.slice(0, 3), carregado: true, desbloqueadas: Object.fromEntries(ids.map((i) => [i, '2026-11-01'])) })
 
 function viewport() { useUiStore.setState({ viewportWidth: innerWidth, viewportHeight: innerHeight, coarsePointer: innerWidth < 900, footerHeight: innerWidth < 600 ? 64 : 0, navHeight: innerWidth < 900 ? 56 : 0 }) }

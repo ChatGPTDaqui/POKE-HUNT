@@ -31,6 +31,7 @@ import type { PokeInstance, Species } from '@/data/pokes'
 import { PokeNameTag } from './PokeNameTag'
 import { StatusBadge } from './StatusBadge'
 import { TypeChip } from './TypeChip'
+import { DescricaoDaEspecie } from './DescricaoDaEspecie'
 import { LinhaDeGolpe } from '@/components/celular/LinhaDeGolpe'
 import { colorForType } from '@/data/typeColors'
 import { useDeviceMode } from '@/stores/uiStore'
@@ -260,6 +261,7 @@ export function StatDetail({ poke, weaknessSection }: { poke: PokeInstance; weak
   const emPe = useDeviceMode().mode === 'compacto'
   if (emPe) return (
     <div className="ficha-em-pe">
+      <DescricaoDaEspecie speciesId={poke.speciesId} />
       <AtributosEmPe poke={poke} />
       <section><h3>Traços</h3><TracosIndividuais poke={poke} /></section>
       <section><h3>Forças e fraquezas</h3>{weaknessSection}</section>
@@ -268,6 +270,7 @@ export function StatDetail({ poke, weaknessSection }: { poke: PokeInstance; weak
   )
   return (
     <div className="flex flex-col gap-[.5em]">
+      <DescricaoDaEspecie speciesId={poke.speciesId} />
       <TracosIndividuais poke={poke} />
       {/* Ausente em POKE anterior a coluna `original_trainer` que o backfill
           nao alcancou (nenhum hoje) — a linha some em vez de mostrar vazio. */}

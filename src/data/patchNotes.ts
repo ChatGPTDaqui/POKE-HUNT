@@ -14,7 +14,7 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. As anteriores a 9.51 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
-    version: '9.69',
+    version: '9.71',
     date: '2026-12-25',
     title: 'Equipe, ficha do POKE e todos os outros menus redesenhados para o celular',
     highlights: [
@@ -23,6 +23,24 @@ export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
       'No Social, a conversa ocupa a tela inteira. Em Ginásios, tocar numa insígnia abre o desafio por cima, com o botão sempre à vista.',
       'Missões, Contratos, Especialidades, PvP, Mercado, Troca e Ranking ganharam letras maiores, nomes sem corte e botões do tamanho do dedo.',
       'No perfil de outro treinador, agora dá para adicionar e convidar para trocar.',
+    ],
+  },
+  {
+    version: '9.70',
+    date: '2026-12-25',
+    title: 'Cada Pokémon ganhou uma descrição',
+    highlights: [
+      'Toda ficha agora conta um pouco de quem é o Pokémon: como ele vive, o que come, do que tem medo.',
+      'A descrição aparece na Pokédex, no perfil, na Equipe, na Mochila e no Bestiário, no idioma que você joga.',
+    ],
+  },
+  {
+    version: '9.69',
+    date: '2026-12-25',
+    title: 'Vinte e três roupas novas de treinador',
+    highlights: [
+      'Vinte e três personagens agora têm roupa de campo, de Blue, Ash e Leaf a Giovanni, Sabrina e Steven Stone. Escolha no Perfil, em Aparência.',
+      'Cada roupa vem de uma conquista: a que ainda está trancada mostra ali mesmo o que falta fazer. Se você já tem a conquista, ela já está liberada.',
     ],
   },
   {

@@ -46,6 +46,7 @@ export const SKINS_PLANEJADAS: readonly SkinDoTreinador[] = [
   { id: 'cynthia', nome: 'Cynthia', desbloqueio: { t: 'conquista', id: 'mestre_pokemon', dica: 'Conquiste a platina: Mestre Pokémon.' } },
   // Uma para cada foto de perfil (24/12/2026). A regra ja vale no servidor; a skin
   // aparece sozinha quando o importador gravar a folha dela em quadrosDoTreinador.json.
+  // Em 25/12/2026 chegaram 23; Serena, N, Blaine e Agatha ainda esperam a folha.
   { id: 'blue', nome: 'Blue', desbloqueio: { t: 'conquista', id: 'time_do_blue', dica: 'Tenha na equipe Pidgeot, Alakazam, Rhydon, Arcanine, Exeggutor e Gyarados.' } },
   { id: 'giovanni', nome: 'Giovanni', desbloqueio: { t: 'conquista', id: 'liga_elite_completa', dica: 'Conquiste as 18 insígnias da Liga Elite.' } },
   { id: 'agatha', nome: 'Agatha', desbloqueio: { t: 'conquista', id: 'elite_four_de_kanto', dica: 'Derrote 1.000 POKEs de cada tipo: Gelo, Lutador, Fantasma e Dragão.' } },
