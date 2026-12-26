@@ -78,12 +78,43 @@ describe('Loja em pé', () => {
 describe('Mochila em pé', () => {
   it('o primeiro toque no slot já abre a ficha numa folha', () => {
     montar(<BagMenu />)
-    fireEvent.click(screen.getByRole('radio'))
+    // No desenho, e com dedo: era ali que a bolha engolia o toque.
+    const desenho = screen.getByRole('radio').querySelector('img')!
+    fireEvent.pointerDown(desenho, { pointerType: 'touch' })
+    fireEvent.click(desenho)
     expect(folha('mochila:poke')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Itens' }))
     expect(folha('mochila:poke')).toBeNull()
     fireEvent.click(screen.getByRole('radio', { name: `${ITEMS.poke_ball.name} (x30)` }))
     expect(folha('mochila:item')?.textContent).toContain('Captura ×1')
+  })
+
+  it('mochila vazia ainda deixa abrir a auto-venda', () => {
+    useGameStateStore.setState({ bagPokes: [] })
+    montar(<BagMenu />)
+    fireEvent.click(screen.getByRole('button', { name: /^Auto-venda/ }))
+    expect(folha('mochila:auto-venda')).toBeTruthy()
+  })
+
+  it('ficha e auto-venda nunca ficam abertas juntas', () => {
+    montar(<BagMenu />)
+    fireEvent.click(screen.getByRole('radio'))
+    fireEvent.click(screen.getByRole('button', { name: /^Auto-venda/ }))
+    expect(folha('mochila:auto-venda')).toBeTruthy()
+    expect(folha('mochila:poke')).toBeNull()
+    fireEvent.click(screen.getByRole('radio'))
+    expect(folha('mochila:auto-venda')).toBeNull()
+    expect(folha('mochila:poke')).toBeTruthy()
+  })
+
+  it('item que zera e volta não reabre a ficha sozinho', () => {
+    montar(<BagMenu />)
+    fireEvent.click(screen.getByRole('button', { name: 'Itens' }))
+    fireEvent.click(screen.getByRole('radio', { name: `${ITEMS.potion.name} (x4)` }))
+    expect(folha('mochila:item')).toBeTruthy()
+    act(() => useGameStateStore.setState({ items: { poke_ball: 30 } }))
+    act(() => useGameStateStore.setState({ items: { poke_ball: 30, potion: 1 } }))
+    expect(folha('mochila:item')).toBeNull()
   })
 
   it('na tela larga a ficha fica ao lado da grade, sem folha', () => {

@@ -5321,6 +5321,17 @@ const ES: Dicionario = {
   "Na Mochila, a grade ocupa a tela toda e mostra o nome dos itens e o nível e os atributos de cada POKE. Tocar em um abre a ficha por cima, sem perder o lugar.": "En la Mochila, la cuadrícula ocupa toda la pantalla y muestra el nombre de los objetos y el nivel y los atributos de cada POKE. Al tocar uno se abre su ficha encima, sin perder el lugar.",
   "Vender tudo pelo celular agora pede confirmação.": "Vender todo desde el móvil ahora pide confirmación.",
   "Corrigido: depois de trocar de menu, o botão Voltar do aparelho podia fechar o jogo.": "Corregido: después de cambiar de menú, el botón Atrás del dispositivo podía cerrar el juego.",
+  "Captura ×#": "Captura ×#",
+  "Cura # HP": "Cura # PS",
+  "Cura todo o HP": "Cura todos los PS",
+  "Volta com #% do HP": "Revive con #% de PS",
+  "Cura todos os status": "Cura todos los estados",
+  "Cura veneno": "Cura veneno",
+  "Cura queimadura": "Cura quemadura",
+  "Cura paralisia": "Cura parálisis",
+  "Cura sono": "Cura sueño",
+  "Cura congelamento": "Cura congelación",
+  "Cura confusão": "Cura confusión",
 }
 
 export default ES

@@ -169,7 +169,7 @@ export function ItensTab({ lado = 'ambos' }: { lado?: 'ambos' | 'comprar' | 'ven
             <div className="loja-atalhos">
               {grupos.map(({ prateleira }) => (
                 <button key={prateleira.id} type="button" style={{ '--prateleira': prateleira.cor } as CSSProperties}
-                  aria-label={`Ir para ${prateleira.nome}`}
+                  aria-label={`Ir para: ${prateleira.nome}`}
                   onClick={() => prateleiras.current[prateleira.id]?.scrollIntoView({ block: 'start' })}>
                   {prateleira.nome}
                 </button>

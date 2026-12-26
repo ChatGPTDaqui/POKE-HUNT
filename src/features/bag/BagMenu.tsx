@@ -112,7 +112,12 @@ function ResumoDosPokes({ pokes }: { pokes: PokeInstance[] }) {
 
 // Exportada pra teste de rolagem incremental (PH-558), mesmo motivo de
 // `ItensTab`/`TmsTab`.
-export function PokemonsTab({ autoVenda }: { autoVenda?: ReactNode } = {}) {
+export function PokemonsTab({ autoVenda, autoVendaAberta = false, aoEscolher }: {
+  /** Em pé o botão da auto-venda mora aqui, na barra de filtros. */
+  autoVenda?: ReactNode
+  autoVendaAberta?: boolean
+  aoEscolher?: () => void
+} = {}) {
   // A mochila nao vem mais no carregamento da pagina — chega quando uma tela
   // que a usa abre. Ver `useMochila`/`mochilaStore`.
   const { carregada } = useMochila()
@@ -161,8 +166,11 @@ export function PokemonsTab({ autoVenda }: { autoVenda?: ReactNode } = {}) {
   // inteira, so a renderizacao e limitada — ver a nota em Paginacao.tsx.
   const revelacao = useRevelacaoIncremental(visible, `${search}|${sortKey}|${sortDesc}|${shinyOnly}`)
 
-  if (!carregada) return <EstadoDaMochila />
-  if (bagPokes.length === 0) return <EstadoVazio icone={<Backpack weight="duotone" />} titulo="Nenhum POKE na mochila">Capturas que não cabem na equipe vêm para cá.</EstadoVazio>
+  // Sem POKEs a barra de filtros não existe, mas a auto-venda precisa continuar ao
+  // alcance: ligada, é ela que deixa a mochila vazia.
+  const soAutoVenda = emPe && autoVenda ? <div className="inventory-toolbar">{autoVenda}</div> : null
+  if (!carregada) return <>{soAutoVenda}<EstadoDaMochila /></>
+  if (bagPokes.length === 0) return <>{soAutoVenda}<EstadoVazio icone={<Backpack weight="duotone" />} titulo="Nenhum POKE na mochila">Capturas que não cabem na equipe vêm para cá.</EstadoVazio></>
 
   // Ovo na equipe ocupa vaga (20/10/2026).
   const canMove = teamLength + ovosNaEquipe < MAX_TEAM_SIZE
@@ -232,6 +240,7 @@ export function PokemonsTab({ autoVenda }: { autoVenda?: ReactNode } = {}) {
               // Shift+clique continua linkando no chat, como fazia na linha.
               if (poke && tratouComoLink(evento, () => linkarPoke(poke, SPECIES[poke.speciesId]))) return
               setFoco(uid)
+              aoEscolher?.()
             }}
             slots={revelacao.mostrados.map((poke) => {
               const species = SPECIES[poke.speciesId]
@@ -253,7 +262,7 @@ export function PokemonsTab({ autoVenda }: { autoVenda?: ReactNode } = {}) {
             })}
           />
 
-          <FolhaDeDetalhe winKey="mochila:poke" aberta={pokeEmFoco != null} onFechar={() => setFoco(null)}
+          <FolhaDeDetalhe winKey="mochila:poke" aberta={pokeEmFoco != null && !(emPe && autoVendaAberta)} onFechar={() => setFoco(null)}
             titulo={pokeEmFoco ? SPECIES[pokeEmFoco.speciesId].name : ''}
             vazio={<SelectionHint>Selecione um Pokémon para ver seus atributos e colocar na equipe.</SelectionHint>}>
           {pokeEmFoco && (
@@ -750,7 +759,7 @@ export function BagMenu() {
         </div>
         {tab === 'pokemons' && autoVendaAberta && !emPe && <AutoVendaPanel />}
       </StickyHeader>
-      {tab === 'pokemons' ? <PokemonsTab autoVenda={chip} /> : tab === 'itens' ? <ItensTab /> : tab === 'tms' ? <TmsTab /> : tab === 'seguraveis' ? <SeguraveisTab /> : <OvosTab />}
+      {tab === 'pokemons' ? <PokemonsTab autoVenda={chip} autoVendaAberta={autoVendaAberta} aoEscolher={() => { if (emPe) setAutoVendaAberta(false) }} /> : tab === 'itens' ? <ItensTab /> : tab === 'tms' ? <TmsTab /> : tab === 'seguraveis' ? <SeguraveisTab /> : <OvosTab />}
       {tab === 'pokemons' && autoVendaAberta && emPe && (
         <Sheet winKey="mochila:auto-venda" snap="conteudo" zIndex={34} backdrop={false} title="Auto-venda" bodyClassName="folha-detalhe"
           onClose={() => setAutoVendaAberta(false)}>

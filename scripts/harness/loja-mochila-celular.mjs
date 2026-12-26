@@ -67,7 +67,7 @@ try {
     await dormir(1500)
     if (o.idioma !== 'pt') await js(`(async () => (await import('/src/features/traducao/traducaoNaTela.ts')).iniciarTraducao())()`)
     if (o.tema) await js(`document.documentElement.dataset.uiTheme = '${o.tema}'`)
-    await js(`(async()=>{const G=(await import('/src/stores/gameStateStore.ts')).useGameStateStore,P=await import('/src/data/pokes.ts'),R=await import('/src/core/rng.ts'),I=(await import('/src/data/items.ts')).ITEMS; const esp=Object.keys(P.SPECIES).slice(0,60); const bag=esp.map((e,i)=>{const p=P.createPokeInstance(R.createRng(i+50),e,5+i); return {...p,isShiny:i%17===3,locked:i%13===5}}); const ids=Object.keys(I); const items={...G.getState().items}; for(const k of ['held','tm','stone','status_heal']) ids.filter(x=>I[x].kind===k).slice(0,9).forEach((x,i)=>items[x]=i+1); G.setState({bagPokes:bag,items})})()`)
+    await js(`(async()=>{const G=(await import('/src/stores/gameStateStore.ts')).useGameStateStore,P=await import('/src/data/pokes.ts'),R=await import('/src/core/rng.ts'),I=(await import('/src/data/items.ts')).ITEMS; const esp=Object.keys(P.SPECIES).slice(0,60); const bag=esp.map((e,i)=>{const p=P.createPokeInstance(R.createRng(i+50),e,i===2?100:5+i); return {...p,isShiny:i%17===3,locked:i%13===5}}); const ids=Object.keys(I); const items={...G.getState().items}; for(const k of ['held','tm','stone','status_heal']) ids.filter(x=>I[x].kind===k).slice(0,9).forEach((x,i)=>items[x]=i+1); G.setState({bagPokes:bag,items})})()`)
     const n = (x) => tela + '-' + x
     await U("u.openScreen('loja')"); await dormir(1500); await medir(n('01-comprar'))
     await tocar('[data-alvo="produto-potion"]'); await medir(n('02-ficha-compra')); await texto('', 'document.querySelector("[data-window^=compra] [data-panel-header]")')
@@ -78,6 +78,10 @@ try {
     await js('history.back()'); await dormir(500); console.log('voltar fecha so a ficha:', await js(`(async()=>JSON.stringify([!!document.querySelector('[data-window="mochila:poke"]'),(await import('/src/stores/uiStore.ts')).useUiStore.getState().currentScreen]))()`))
     for (const [a, i, k] of [['itens', '08', 2], ['tms', '10', 3], ['seguraveis', '12', 4]]) { await aba(k); await medir(n(i + '-' + a)); await tocar('.inventory-grid button:nth-child(2)'); await medir(n(String(+i + 1).padStart(2, '0') + '-ficha-' + a)); await js('history.back()'); await dormir(400) }
     await aba(1); await tocar('.inventory-toolbar [aria-expanded]'); await medir(n('14-auto-venda'))
+    await js('history.back()'); await dormir(400)
+    await js(`(async()=>{const G=(await import('/src/stores/gameStateStore.ts')).useGameStateStore; G.setState({bagPokes:G.getState().bagPokes.map(p=>p.level===100?{...p,ivs:Object.fromEntries(Object.keys(p.ivs).map(k=>[k,31]))}:p),autoSellConfig:{ligado:true,raridades:['comum','incomum','raro','ultra','legendary','mythic']}})})()`)
+    await dormir(400); await medir(n('15-extremos'))
+    await js(`(async()=>{(await import('/src/stores/gameStateStore.ts')).useGameStateStore.setState({bagPokes:[]})})()`); await dormir(400); await medir(n('16-vazia'))
     console.log('erros', JSON.stringify(await js('__erros')))
   }
 } finally { ws.close(); nav.kill(); await dormir(500); try { fs.rmSync(perfil, { recursive: true, force: true }) } catch {} }

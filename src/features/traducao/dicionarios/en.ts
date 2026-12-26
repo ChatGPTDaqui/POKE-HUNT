@@ -5321,6 +5321,17 @@ const EN: Dicionario = {
   "Na Mochila, a grade ocupa a tela toda e mostra o nome dos itens e o nível e os atributos de cada POKE. Tocar em um abre a ficha por cima, sem perder o lugar.": "In the Bag, the grid fills the whole screen and shows item names and each POKE's level and stats. Tapping one opens its details on top, without losing your place.",
   "Vender tudo pelo celular agora pede confirmação.": "Selling everything on a phone now asks for confirmation.",
   "Corrigido: depois de trocar de menu, o botão Voltar do aparelho podia fechar o jogo.": "Fixed: after switching menus, your device's Back button could close the game.",
+  "Captura ×#": "Catch ×#",
+  "Cura # HP": "Heals # HP",
+  "Cura todo o HP": "Heals all HP",
+  "Volta com #% do HP": "Revives with #% HP",
+  "Cura todos os status": "Cures all status",
+  "Cura veneno": "Cures poison",
+  "Cura queimadura": "Cures burn",
+  "Cura paralisia": "Cures paralysis",
+  "Cura sono": "Cures sleep",
+  "Cura congelamento": "Cures freeze",
+  "Cura confusão": "Cures confusion",
 }
 
 export default EN
