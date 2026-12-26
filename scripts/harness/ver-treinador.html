@@ -2,7 +2,7 @@
 <!--
   Conferencia das animacoes do treinador (29/10/2026). Abre no dev server:
     http://localhost:4173/scripts/harness/ver-treinador.html?modo=andar&zoom=4
-  modo = andar | parado | arremesso. Desenha as 8 skins lado a lado com o
+  modo = andar | parado | arremesso. Desenha todas as skins (ou ?skins=ash,blue) em grade com o
   TreinadorEmCampo de verdade (o mesmo do jogo), seguindo um POKE falso.
   ?pausa=1&t=1.3 congela no instante t (segundos) pra captura de tela.
 -->
@@ -27,22 +27,25 @@
     const tFixo = Number(q.get('t') ?? 0)
     const dir = q.get('dir') ?? 'baixo'
     const cv = document.getElementById('c'), ctx = cv.getContext('2d')
-    const largura = cv.width / zoom, altura = cv.height / zoom
-    const skins = SKINS_DO_TREINADOR.map((s) => s.id)
-    const passoX = largura / skins.length
+    const pedidas = q.get('skins')?.split(',')
+    const skins = SKINS_DO_TREINADOR.map((s) => s.id).filter((id) => !pedidas || pedidas.includes(id))
+    // Grade: andando, cada treinador precisa do circulo inteiro (raio 30) sem invadir o vizinho.
+    const passoX = modo === 'andar' ? 90 : 45, altura = modo === 'andar' ? 100 : 80
+    const colunas = Math.max(1, Math.floor(innerWidth / zoom / passoX))
+    cv.width = innerWidth; cv.height = Math.ceil(skins.length / colunas) * altura * zoom
     const ts = skins.map((id, i) => {
       const t = new TreinadorEmCampo()
       t.skin = id
-      return { t, x0: passoX * (i + 0.5) }
+      return { t, x0: passoX * (i % colunas + 0.5), y0: Math.floor(i / colunas) * altura }
     })
     const vetor = { baixo: [0, 1], cima: [0, -1], direita: [1, 0], esquerda: [-1, 0] }[dir] ?? [0, 1]
     let tempo = 0
     const passo = (dt) => {
       tempo += dt
-      for (const { t, x0 } of ts) {
+      for (const { t, x0, y0 } of ts) {
         // POKE falso: em 'andar' anda pra frente e volta (o treinador segue); nos
         // outros fica parado na frente do treinador.
-        const yBase = modo === 'andar' ? altura * 0.5 : altura * 0.3
+        const yBase = y0 + (modo === 'andar' ? altura * 0.5 : altura * 0.3)
         let px = x0, py = yBase
         if (modo === 'andar') {
           // Circulo de raio 30 a ~60 u/s: o seguidor passa pelas 8 direcoes.

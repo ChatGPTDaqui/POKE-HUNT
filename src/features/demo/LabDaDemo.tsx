@@ -19,6 +19,13 @@ type Momento = 'intro' | 'visual' | 'ponte' | 'inicial' | 'saida'
 /** As caras mais conhecidas primeiro; o resto atras de "Ver mais". */
 const FOTOS_NA_FRENTE = ['red', 'leaf', 'ash', 'may', 'ethan', 'lyra', 'dawn', 'misty', 'brock', 'serena']
 
+/**
+ * Roupas trancadas na vitrine. Cada boneco baixa a folha inteira (~250 KB), e esta
+ * e a primeira tela do visitante: as outras aparecem no Perfil, dentro do jogo.
+ */
+const TRANCADAS_NA_VITRINE = ['carvalho', 'jessie', 'brock', 'misty', 'lance', 'cynthia']
+const ROUPAS_NA_VITRINE = SKINS_DO_TREINADOR.filter((s) => s.desbloqueio.t === 'gratis' || TRANCADAS_NA_VITRINE.includes(s.id))
+
 /** O boneco andando no lugar, recortado da folha (linha 0 = de frente). */
 function Boneco({ skin, parado = false }: { skin: string; parado?: boolean }) {
   const { frameWidth, frameHeight, walkFrames } = quadroDaSkin(skin)
@@ -71,7 +78,7 @@ function EscolhaDoVisual({ aoConfirmar }: { aoConfirmar: () => void }) {
       <h1>{t.titulo}</h1>
       <h2>{t.roupa}</h2>
       <div className="demo-roupas" role="radiogroup" aria-label={t.roupa}>
-        {SKINS_DO_TREINADOR.map((s) => {
+        {ROUPAS_NA_VITRINE.map((s) => {
           const livre = s.desbloqueio.t === 'gratis'
           const nome = NOME_DA_ROUPA[idioma]?.[s.id] ?? s.nome
           return (
