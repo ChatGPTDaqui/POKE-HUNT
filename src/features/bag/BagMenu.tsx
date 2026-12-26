@@ -5,7 +5,7 @@
 // `refresh()` dele reconstruia o painel inteiro). Em React o input e um node
 // estavel entre renders, entao da pra filtrar o array de verdade — esse
 // workaround nao precisa ser portado.
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Backpack, Disc, Egg, LockSimple, LockSimpleOpen, Package } from '@phosphor-icons/react'
 import { MenuScene, SelectionHint } from '@/components/game/MenuScene'
 import { TypeChip } from '@/components/shared/TypeChip'
@@ -27,6 +27,8 @@ import { PokeSwatch } from '@/components/shared/PokeSwatch'
 import { PokeNameTag } from '@/components/shared/PokeNameTag'
 import { linkarItem, linkarPoke, tratouComoLink } from '@/components/shared/linkarNoChat'
 import { GameButton, GameCard, GameCheck, GameIconButton, GameInput, GameSelect, SegmentedTabs, StickyHeader, EstadoVazio } from '@/components/game/controls'
+import { FolhaDeDetalhe } from '@/components/celular/FolhaDeDetalhe'
+import { Sheet } from '@/components/game/Sheet'
 import { GradeDeInventario } from '@/components/game/GradeDeInventario'
 import { IconeDeItemNaGrade } from '@/components/shared/IconeDeItemNaGrade'
 import { RevelacaoIncremental, useRevelacaoIncremental } from '@/components/game/Paginacao'
@@ -39,6 +41,8 @@ import { chaveDeItem, chaveDePoke, faixaDeIv, ivPercentDoPoke } from '@/features
 import { useMercadoStore } from '@/features/mercado/mercadoStore'
 import { useUiStore } from '@/stores/uiStore'
 import { EnsinarTm } from './EnsinarTm'
+import { corDoIv } from './corDoIv'
+import { LegendaDoPoke } from './LegendaDoPoke'
 import { SorteiosDeIvsEsperando, UsarEstrela } from './SorteioDeIvs'
 import { DarItemAoPoke, SeguraveisTab } from './SeguraveisTab'
 import { FichaDoItem } from './FichaDoItem'
@@ -70,19 +74,11 @@ function LockButton({ locked, onToggle, carregando }: { locked: boolean; onToggl
         e.stopPropagation()
         onToggle()
       }}
-      className={locked ? 'text-gold' : undefined}
+      className={locked ? 'trava-do-slot text-gold' : 'trava-do-slot'}
     >
       {locked ? <LockSimple weight="fill" /> : <LockSimpleOpen />}
     </GameIconButton>
   )
-}
-
-/** IV médio em faixas de cor: o jogador acha o POKE bom sem ler número. */
-function corDoIv(pct: number): string {
-  if (pct >= 90) return '#e8b923'
-  if (pct >= 70) return '#4caf50'
-  if (pct >= 40) return '#42a5f5'
-  return 'var(--color-menu-muted)'
 }
 
 function Medidor({ rotulo, valor, max, texto, cor }: { rotulo: string; valor: number; max: number; texto: string; cor: string }) {
@@ -116,7 +112,12 @@ function ResumoDosPokes({ pokes }: { pokes: PokeInstance[] }) {
 
 // Exportada pra teste de rolagem incremental (PH-558), mesmo motivo de
 // `ItensTab`/`TmsTab`.
-export function PokemonsTab() {
+export function PokemonsTab({ autoVenda, autoVendaAberta = false, aoEscolher }: {
+  /** Em pé o botão da auto-venda mora aqui, na barra de filtros. */
+  autoVenda?: ReactNode
+  autoVendaAberta?: boolean
+  aoEscolher?: () => void
+} = {}) {
   // A mochila nao vem mais no carregamento da pagina — chega quando uma tela
   // que a usa abre. Ver `useMochila`/`mochilaStore`.
   const { carregada } = useMochila()
@@ -127,7 +128,8 @@ export function PokemonsTab() {
   const updatePokeInstance = useGameStateStore((s) => s.updatePokeInstance)
   const showProfile = usePokeProfileStore((s) => s.showProfile)
   const acao = useAcaoPendente()
-  const { compacto } = useDeviceMode()
+  const { compacto, mode } = useDeviceMode()
+  const emPe = mode === 'compacto'
 
   const [search, setSearch] = useState('')
   const [sortKey, setSortKey] = useState<SortKey>('rarity')
@@ -164,8 +166,11 @@ export function PokemonsTab() {
   // inteira, so a renderizacao e limitada — ver a nota em Paginacao.tsx.
   const revelacao = useRevelacaoIncremental(visible, `${search}|${sortKey}|${sortDesc}|${shinyOnly}`)
 
-  if (!carregada) return <EstadoDaMochila />
-  if (bagPokes.length === 0) return <EstadoVazio icone={<Backpack weight="duotone" />} titulo="Nenhum POKE na mochila">Capturas que não cabem na equipe vêm para cá.</EstadoVazio>
+  // Sem POKEs a barra de filtros não existe, mas a auto-venda precisa continuar ao
+  // alcance: ligada, é ela que deixa a mochila vazia.
+  const soAutoVenda = emPe && autoVenda ? <div className="inventory-toolbar">{autoVenda}</div> : null
+  if (!carregada) return <>{soAutoVenda}<EstadoDaMochila /></>
+  if (bagPokes.length === 0) return <>{soAutoVenda}<EstadoVazio icone={<Backpack weight="duotone" />} titulo="Nenhum POKE na mochila">Capturas que não cabem na equipe vêm para cá.</EstadoVazio></>
 
   // Ovo na equipe ocupa vaga (20/10/2026).
   const canMove = teamLength + ovosNaEquipe < MAX_TEAM_SIZE
@@ -175,7 +180,7 @@ export function PokemonsTab() {
   const pokeEmFoco = foco != null ? visible.find((p) => p.uid === foco) ?? null : null
 
   return (
-    <div className="flex flex-col gap-[.3em]">
+    <div className="encaixe-coluna flex flex-col gap-[.3em]">
       {/* Uma linha so. Com o checkbox de shiny em linha propria (ele ocupa a
           largura inteira por ser um `<label>` com 44px de alvo), o cabeçalho de
           filtros comia 180px dos ~470px uteis do celular. Como CHIP ele cabe ao
@@ -212,9 +217,10 @@ export function PokemonsTab() {
             padding ao `GameCheck` da fileira, e nao voltar o botao so aqui: isso
             traria de volta a inconsistencia que o pedido veio resolver. */}
         <GameCheck checked={shinyOnly} onChange={setShinyOnly} className="shrink-0">Shiny</GameCheck>
+        {emPe && autoVenda}
       </div>
 
-      <ResumoDosPokes pokes={bagPokes} />
+      {!emPe && <ResumoDosPokes pokes={bagPokes} />}
 
       {visible.length === 0 ? (
         <p className="text-menu-muted">Nenhum POKE encontrado.</p>
@@ -234,6 +240,7 @@ export function PokemonsTab() {
               // Shift+clique continua linkando no chat, como fazia na linha.
               if (poke && tratouComoLink(evento, () => linkarPoke(poke, SPECIES[poke.speciesId]))) return
               setFoco(uid)
+              aoEscolher?.()
             }}
             slots={revelacao.mostrados.map((poke) => {
               const species = SPECIES[poke.speciesId]
@@ -249,12 +256,16 @@ export function PokemonsTab() {
                 marca: poke.locked
                   ? <LockSimple weight="fill" className="text-gold" />
                   : poke.isShiny ? <span aria-hidden>✨</span> : undefined,
-                conteudo: <PokeSwatch species={species} isShiny={poke.isShiny} poke={poke} size={2.4} />,
+                legenda: emPe ? <LegendaDoPoke poke={poke} /> : undefined,
+                conteudo: <PokeSwatch species={species} isShiny={poke.isShiny} poke={poke} size={2.4} semDica={emPe} />,
               }
             })}
           />
 
-          {pokeEmFoco ? (
+          <FolhaDeDetalhe winKey="mochila:poke" aberta={pokeEmFoco != null && !(emPe && autoVendaAberta)} onFechar={() => setFoco(null)}
+            titulo={pokeEmFoco ? SPECIES[pokeEmFoco.speciesId].name : ''}
+            vazio={<SelectionHint>Selecione um Pokémon para ver seus atributos e colocar na equipe.</SelectionHint>}>
+          {pokeEmFoco && (
             <GameCard
               title="Clique para ver o perfil · Shift+clique para linkar no chat"
               onClick={(e) => {
@@ -336,11 +347,12 @@ export function PokemonsTab() {
               )}
               </div>
             </GameCard>
-          ) : <SelectionHint>Selecione um Pokémon para ver seus atributos e colocar na equipe.</SelectionHint>}
+          )}
+          </FolhaDeDetalhe>
         </div>
       )}
 
-      <RevelacaoIncremental estado={revelacao} rotulo="POKEs" />
+      {emPe ? <ResumoDosPokes pokes={bagPokes} /> : <RevelacaoIncremental estado={revelacao} rotulo="POKEs" />}
     </div>
   )
 }
@@ -350,6 +362,7 @@ export function PokemonsTab() {
 // unico ponto de entrada de verdade.
 export function ItensTab() {
   const naHunt = useGameStateStore((s) => s.currentMapId != null)
+  const emPe = useDeviceMode().mode === 'compacto'
   const items = useGameStateStore((s) => s.items)
   const lockedItems = useGameStateStore((s) => s.lockedItems)
   const toggleItemLock = useGameStateStore((s) => s.toggleItemLock)
@@ -417,8 +430,18 @@ export function ItensTab() {
     ? fainted
     : itemEmFoco.kind === 'potion' ? !fainted && !vidaCheia : false)
 
+  // O que dá para fazer com o item. Na tela larga embaixo da grade; em pé, na folha.
+  const usarAgora = <>
+      {itemEmFoco?.kind === 'held' && <DarItemAoPoke key={itemEmFoco.id} itemId={itemEmFoco.id} />}
+      {itemEmFoco?.id === ESTRELA_DE_NATAL && <UsarEstrela />}
+      {itemEmFoco?.id === MENTA_DA_NATUREZA && (naHunt
+        ? <p className="text-[.78em] text-menu-muted">A Melissa fica no Hospital. Volte da caçada para usar a Menta.</p>
+        : <GameButton block variant="primary" onClick={() => useUiStore.getState().openScreen('herbalista')}>Falar com a Melissa</GameButton>)}
+      {itemEmFoco?.kind === 'tm' && <EnsinarTm key={itemEmFoco.id} itemId={itemEmFoco.id} />}
+  </>
+
   return (
-    <div className="flex flex-col gap-[.3em]">
+    <div className="encaixe-coluna flex flex-col gap-[.3em]">
       <SorteiosDeIvsEsperando />
       {/* Busca na MESMA linha dos filtros (10/12/2026): em linha propria ela e o
           cabecalho comiam quase um terco da tela do celular. Gavetas em chips, e
@@ -463,6 +486,7 @@ export function ItensTab() {
             id: itemId,
             rotulo: `${ITEMS[itemId].name} (x${items[itemId]})${travado ? ' — trancado' : ''}`,
             contador: items[itemId],
+            legenda: emPe ? ITEMS[itemId].name : undefined,
             aro: travado ? 'border-gold/50' : undefined,
             marca: travado ? <LockSimple weight="fill" className="text-gold" /> : undefined,
             conteudo: <IconeDeItemNaGrade itemId={itemId} nome={ITEMS[itemId].name} />,
@@ -470,7 +494,9 @@ export function ItensTab() {
         })}
       />
 
-      {itemEmFoco ? (
+      <FolhaDeDetalhe winKey="mochila:item" titulo={itemEmFoco?.name ?? ''} aberta={itemEmFoco != null} onFechar={() => setFoco(null)}
+        vazio={<SelectionHint>Selecione um item para ver seu efeito e as ações disponíveis.</SelectionHint>}>
+      {itemEmFoco && (
         <GameCard
           title="Shift+clique para linkar no chat"
           onClick={(e) => { tratouComoLink(e, () => linkarItem(itemEmFoco, items[itemEmFoco.id])) }}
@@ -510,18 +536,15 @@ export function ItensTab() {
           />
           <LinhaDePrecoNoMercado chave={chaveDeItem(itemEmFoco.id)} />
         </GameCard>
-      ) : <SelectionHint>Selecione um item para ver seu efeito e as ações disponíveis.</SelectionHint>}
+      )}
+      {emPe && usarAgora}
+      </FolhaDeDetalhe>
       </div>
 
       {filtrados.length === 0
         ? <p className="text-[.85em] text-menu-muted">Nenhum item encontrado.</p>
         : <RevelacaoIncremental estado={revelacao} rotulo="itens" />}
-      {itemEmFoco?.kind === 'held' && <DarItemAoPoke key={itemEmFoco.id} itemId={itemEmFoco.id} />}
-      {itemEmFoco?.id === ESTRELA_DE_NATAL && <UsarEstrela />}
-      {itemEmFoco?.id === MENTA_DA_NATUREZA && (naHunt
-        ? <p className="text-[.78em] text-menu-muted">A Melissa fica no Hospital. Volte da caçada para usar a Menta.</p>
-        : <GameButton block variant="primary" onClick={() => useUiStore.getState().openScreen('herbalista')}>Falar com a Melissa</GameButton>)}
-      {itemEmFoco?.kind === 'tm' && <EnsinarTm key={itemEmFoco.id} itemId={itemEmFoco.id} />}
+      {!emPe && usarAgora}
     </div>
   )
 }
@@ -548,6 +571,7 @@ export function TmsTab() {
   const lockedItems = useGameStateStore((s) => s.lockedItems)
   const toggleItemLock = useGameStateStore((s) => s.toggleItemLock)
   const acao = useAcaoPendente()
+  const emPe = useDeviceMode().mode === 'compacto'
   const [foco, setFoco] = useState<string | null>(null)
   const [busca, setBusca] = useState('')
   const [tipoFiltro, setTipoFiltro] = useState<ElementType | typeof TODOS_OS_TIPOS>(TODOS_OS_TIPOS)
@@ -590,7 +614,7 @@ export function TmsTab() {
   const abilityEmFoco = itemEmFoco ? ABILITY_POR_TM[itemEmFoco.id] : null
 
   return (
-    <div className="flex flex-col gap-[.3em]">
+    <div className="encaixe-coluna flex flex-col gap-[.3em]">
       <div className="inventory-toolbar">
         <GameInput
           placeholder="Buscar TM ou golpe..."
@@ -639,6 +663,7 @@ export function TmsTab() {
                 travado ? 'trancado' : null,
               ].filter(Boolean).join(' · '),
               contador: items[id],
+              legenda: emPe ? ability?.name ?? TM_ITEMS[id].name : undefined,
               aro: travado ? 'border-gold/50' : undefined,
               marca: travado ? <LockSimple weight="fill" className="text-gold" /> : undefined,
               conteudo: <IconeDeItemNaGrade itemId={id} nome={TM_ITEMS[id].name} />,
@@ -646,7 +671,9 @@ export function TmsTab() {
           })}
         />
 
-        {itemEmFoco ? (
+        <FolhaDeDetalhe winKey="mochila:tm" titulo={itemEmFoco?.name ?? ''} aberta={itemEmFoco != null} onFechar={() => setFoco(null)}
+          vazio={<SelectionHint>Selecione uma TM para ver o golpe e ensiná-lo.</SelectionHint>}>
+        {itemEmFoco && (
           // PH-562: a ficha e o EnsinarTm (detalhe completo + ensinar) vivem
           // JUNTOS na coluna da direita — antes o EnsinarTm renderizava full
           // width ABAIXO do workspace inteiro, deixando esta coluna curta (so
@@ -684,7 +711,8 @@ export function TmsTab() {
             </GameCard>
             <EnsinarTm key={itemEmFoco.id} itemId={itemEmFoco.id} />
           </div>
-        ) : <SelectionHint>Selecione uma TM para ver o golpe e ensiná-lo.</SelectionHint>}
+        )}
+        </FolhaDeDetalhe>
       </div>
 
       {filtrados.length === 0
@@ -706,17 +734,19 @@ export function BagMenu() {
   const [tab, setTab] = useState<'pokemons' | 'itens' | 'tms' | 'seguraveis' | 'ovos'>('pokemons')
   const nOvos = useGameStateStore((s) => s.ovos.length)
   const [autoVendaAberta, setAutoVendaAberta] = useState(false)
+  const emPe = useDeviceMode().mode === 'compacto'
+  const chip = <ChipAutoVenda aberto={autoVendaAberta} onToggle={() => setAutoVendaAberta((v) => !v)} />
   return (
-    <MenuScene>
+    <MenuScene encaixe={tab === 'pokemons' || tab === 'itens' || tab === 'tms'}>
       <StickyHeader>
         {/* Abas e gatilho da auto-venda na MESMA fileira. As duas abas usavam
             190px dos 374 uteis e o resto era vidro vazio, enquanto a auto-venda
             gastava uma linha inteira logo abaixo. */}
         <div className="flex flex-wrap items-center gap-[.4em]">
           <SegmentedTabs
-            className="max-w-full"
+            className={emPe ? 'abas-cheias' : 'max-w-full'}
             value={tab}
-            onChange={setTab}
+            onChange={(nova) => { setTab(nova); if (emPe) setAutoVendaAberta(false) }}
             options={[
               { value: 'pokemons', label: 'Pokémon' },
               { value: 'itens', label: 'Itens' },
@@ -725,18 +755,17 @@ export function BagMenu() {
               { value: 'ovos', label: nOvos > 0 ? `Ovos (${nOvos})` : 'Ovos' },
             ]}
           />
-          {tab === 'pokemons' && (
-            <div className="ml-auto min-w-0">
-              <ChipAutoVenda
-                aberto={autoVendaAberta}
-                onToggle={() => setAutoVendaAberta((v) => !v)}
-              />
-            </div>
-          )}
+          {tab === 'pokemons' && !emPe && <div className="ml-auto min-w-0">{chip}</div>}
         </div>
-        {tab === 'pokemons' && autoVendaAberta && <AutoVendaPanel />}
+        {tab === 'pokemons' && autoVendaAberta && !emPe && <AutoVendaPanel />}
       </StickyHeader>
-      {tab === 'pokemons' ? <PokemonsTab /> : tab === 'itens' ? <ItensTab /> : tab === 'tms' ? <TmsTab /> : tab === 'seguraveis' ? <SeguraveisTab /> : <OvosTab />}
+      {tab === 'pokemons' ? <PokemonsTab autoVenda={chip} autoVendaAberta={autoVendaAberta} aoEscolher={() => { if (emPe) setAutoVendaAberta(false) }} /> : tab === 'itens' ? <ItensTab /> : tab === 'tms' ? <TmsTab /> : tab === 'seguraveis' ? <SeguraveisTab /> : <OvosTab />}
+      {tab === 'pokemons' && autoVendaAberta && emPe && (
+        <Sheet winKey="mochila:auto-venda" snap="conteudo" zIndex={34} backdrop={false} title="Auto-venda" bodyClassName="folha-detalhe"
+          onClose={() => setAutoVendaAberta(false)}>
+          <AutoVendaPanel />
+        </Sheet>
+      )}
     </MenuScene>
   )
 }

@@ -6,6 +6,7 @@ import { SPECIES, averageIvPercent } from '@/data/pokes'
 import { RARITIES, rarityOf, type RarityKey, textoDaCor } from '@/data/rarity'
 import { sellAllBagPokes, pokemonSellValue } from '@/engine/systems/economySystem'
 import { useGameStateStore } from '@/stores/gameStateStore'
+import { useDeviceMode } from '@/stores/uiStore'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
 import { useConfirmDialogStore } from '@/stores/confirmDialogStore'
 import { useAcaoPendente } from '@/hooks/useAcaoPendente'
@@ -20,6 +21,7 @@ import { Paginacao, usePaginacao } from '@/components/game/Paginacao'
 import type { ConfirmRequest } from '@/stores/confirmDialogStore'
 import { fmt, toast } from '../utils'
 import { useMochila } from '@/features/bag/useMochila'
+import { LegendaDoPoke } from '@/features/bag/LegendaDoPoke'
 import { EstadoDaMochila } from '@/features/bag/EstadoDaMochila'
 import type { PokeInstance, Species } from '@/data/pokes'
 
@@ -59,6 +61,7 @@ export function PokemonsTab() {
   const askConfirm = useConfirmDialogStore((s) => s.confirm)
   const acao = useAcaoPendente()
 
+  const emPe = useDeviceMode().mode === 'compacto'
   const [search, setSearch] = useState('')
   const [ivMin, setIvMin] = useState(0)
   const [ivMax, setIvMax] = useState(100)
@@ -154,7 +157,15 @@ export function PokemonsTab() {
       toast('Nenhum POKE elegível (shiny e trancados são poupados).', 'info')
       return
     }
-    void acao.run('sell-all-pokes', () => venderLote(uids, { shiny, locked }))
+    const executar = () => void acao.run('sell-all-pokes', () => venderLote(uids, { shiny, locked }))
+    // No celular o botão fica ao alcance do polegar: um toque errado não esvazia a Mochila.
+    if (!emPe) return executar()
+    askConfirm({
+      title: 'Vender todos os POKEs?',
+      message: `${uids.length} POKE(s) da lista serão vendidos. Shiny e trancados ficam. Essa ação não pode ser desfeita.`,
+      confirmLabel: 'Vender tudo',
+      onConfirm: executar,
+    })
   }
 
   // Da lista FILTRADA e nao da pagina: trocar de pagina nao pode fazer a ficha
@@ -170,9 +181,32 @@ export function PokemonsTab() {
     shinyOnly && 'só shiny',
   ].filter(Boolean).join(' · ')
 
+  // Na tela larga acima da grade; em pé no rodapé, perto do polegar.
+  const barraDoLote = (
+      <div className="barra-do-lote flex flex-wrap items-center justify-between gap-[.5em]">
+        <GameCheck
+          checked={allSelected}
+          onChange={(on) => setSelectedUids(on ? new Set(selectableUids) : new Set())}
+        >
+          Selecionar tudo
+        </GameCheck>
+        <div className="flex gap-[.4em]">
+          <GameButton
+            disabled={activeSelection.length === 0 || acao.pendingKey != null}
+            onClick={venderSelecionados}
+          >
+            Vender Selecionados ({activeSelection.length})
+          </GameButton>
+          <GameButton variant="ghost" disabled={acao.pendingKey != null} onClick={venderTudo}>
+            Vender Tudo
+          </GameButton>
+        </div>
+      </div>
+  )
+
   return (
-    <div className="flex flex-col gap-[.45em]">
-      <SectionLabel>VENDER POKES EXTRAS (MOCHILA)</SectionLabel>
+    <div className="encaixe-coluna flex flex-col gap-[.45em]">
+      {!emPe && <SectionLabel>VENDER POKES EXTRAS (MOCHILA)</SectionLabel>}
 
       {/* Filtros atras de um toque. Somados, busca + faixa de IV + as seis
           raridades + "somente shiny" ocupavam ~330px do painel; com a barra de
@@ -237,25 +271,7 @@ export function PokemonsTab() {
       </div>
       </Recolhivel>
 
-      <div className="flex flex-wrap items-center justify-between gap-[.5em]">
-        <GameCheck
-          checked={allSelected}
-          onChange={(on) => setSelectedUids(on ? new Set(selectableUids) : new Set())}
-        >
-          Selecionar tudo
-        </GameCheck>
-        <div className="flex gap-[.4em]">
-          <GameButton
-            disabled={activeSelection.length === 0 || acao.pendingKey != null}
-            onClick={venderSelecionados}
-          >
-            Vender Selecionados ({activeSelection.length})
-          </GameButton>
-          <GameButton variant="ghost" disabled={acao.pendingKey != null} onClick={venderTudo}>
-            Vender Tudo
-          </GameButton>
-        </div>
-      </div>
+      {!emPe && barraDoLote}
 
       {ivMin > ivMax && (
         <p className="text-[.78em] text-warn">IV min maior que IV max — invertido automaticamente para filtrar.</p>
@@ -303,7 +319,8 @@ export function PokemonsTab() {
               marca: poke.locked
                 ? <LockSimple weight="fill" className="text-gold" />
                 : poke.isShiny ? <span aria-hidden>✨</span> : undefined,
-              conteudo: <PokeSwatch species={species} isShiny={poke.isShiny} poke={poke} size={2.4} />,
+              legenda: emPe ? <LegendaDoPoke poke={poke} /> : undefined,
+              conteudo: <PokeSwatch species={species} isShiny={poke.isShiny} poke={poke} size={2.4} semDica={emPe} />,
             }
           })}
         />
@@ -352,6 +369,7 @@ export function PokemonsTab() {
       )}
 
       <Paginacao estado={paginado} rotulo="POKEs" />
+      {emPe && filtered.length > 0 && barraDoLote}
     </div>
   )
 }

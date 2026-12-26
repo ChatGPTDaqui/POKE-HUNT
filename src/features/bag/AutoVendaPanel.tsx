@@ -11,6 +11,7 @@
 // (`sincronizarAuto`), porque o servidor LE esta regra durante a simulacao:
 // config dessincronizada aqui e POKE vendido (ou nao vendido) contra a vontade
 // do jogador.
+import { Fragment } from 'react'
 import { CaretDown, CurrencyCircleDollar } from '@phosphor-icons/react'
 import { RARITIES, type RarityKey, fundoDaCor } from '@/data/rarity'
 import { useGameStateStore } from '@/stores/gameStateStore'
@@ -49,6 +50,8 @@ export function useResumoAutoVenda(): { resumo: string; ligada: boolean; semRari
  */
 export function ChipAutoVenda({ aberto, onToggle }: { aberto: boolean; onToggle: () => void }) {
   const { resumo, ligada, semRaridade } = useResumoAutoVenda()
+  // Um nó de texto por raridade: é por nó que a tradução acha a palavra.
+  const partes = resumo.split(', ')
   return (
     <button
       type="button"
@@ -63,7 +66,7 @@ export function ChipAutoVenda({ aberto, onToggle }: { aberto: boolean; onToggle:
     >
       <CurrencyCircleDollar className={cn('shrink-0 text-[1.15em]', ligada ? 'text-gold' : 'text-menu-muted')} />
       {/* O nome vai visivel: so "desligada" nao dizia O QUE estava desligado. */}
-      <span className="truncate text-menu-muted"><span className="text-menu-ink">Auto-venda</span> · {resumo}</span>
+      <span className="truncate text-menu-muted"><span className="text-menu-ink">Auto-venda</span> · {partes.map((p, i) => <Fragment key={p}>{i > 0 && ', '}{p}</Fragment>)}</span>
       <CaretDown className={cn('shrink-0 text-menu-muted transition-transform duration-150', aberto && 'rotate-180')} />
     </button>
   )

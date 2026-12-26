@@ -16,25 +16,27 @@ import { PokemonsTab } from './components/PokemonsTab'
 import { fmt } from './utils'
 
 export function ShopMenu() {
-  const [tab, setTab] = useState<'itens' | 'pokemons'>('itens')
+  const [tab, setTab] = useState<'itens' | 'vender' | 'pokemons'>('itens')
   const gold = useGameStateStore((s) => s.wallet.gold)
   const diamonds = useGameStateStore((s) => s.wallet.diamonds)
-  const { compacto } = useDeviceMode()
+  const { compacto, mode } = useDeviceMode()
+  // Celular em pé: comprar e vender não cabem lado a lado; cada um tem a sua aba.
+  const emPe = mode === 'compacto'
+  const aba = !emPe && tab === 'vender' ? 'itens' : tab
 
   return (
-    <MenuScene tone="shop">
+    <MenuScene tone="shop" encaixe={aba !== 'itens'}>
       <StickyHeader className="flex-row flex-wrap items-center">
-        {/* Uma fileira so, e os mesmos dois destinos em todo regime. Ela chegou
-            a ter tres opcoes no celular ("Comprar | Vender | POKEs") porque
-            comprar e vender eram ABAS la; agora as duas colunas aparecem
-            juntas e o eixo "que lado" deixou de existir. */}
+        {/* Uma fileira so. Ela chegou
+            a ter as duas colunas em todo regime; em pe cada uma ficava com ~170px
+            e so mostrava nome e preco, entao la comprar e vender sao abas. */}
         <SegmentedTabs
-          value={tab}
+          value={aba}
+          className={emPe ? 'abas-cheias' : undefined}
           onChange={setTab}
-          options={[
-            { value: 'itens', label: 'Itens' },
-            { value: 'pokemons', label: 'Pokémon' },
-          ]}
+          options={emPe
+            ? [{ value: 'itens', label: 'Comprar' }, { value: 'vender', label: 'Vender' }, { value: 'pokemons', label: 'Pokémon' }]
+            : [{ value: 'itens', label: 'Itens' }, { value: 'pokemons', label: 'Pokémon' }]}
         />
         {/* No celular a carteira ja esta no trilho de status, logo acima — aqui
             ela so empurrava as abas. */}
@@ -49,7 +51,7 @@ export function ShopMenu() {
           </span>
         )}
       </StickyHeader>
-      {tab === 'itens' ? <ItensTab /> : <PokemonsTab />}
+      {aba === 'pokemons' ? <PokemonsTab /> : <ItensTab key={emPe ? aba : 'ambos'} lado={emPe ? (aba === 'vender' ? 'vender' : 'comprar') : 'ambos'} />}
     </MenuScene>
   )
 }

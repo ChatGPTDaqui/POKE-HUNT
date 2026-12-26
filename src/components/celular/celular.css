@@ -147,28 +147,28 @@
 
 /* ---------- piso de leitura: 12px ----------
    As telas foram escritas em `em` para o desktop; no celular nada desce de 12px. */
-.celular-tela [class*='text-[.5em]'] { font-size: max(12px, .5em); }
-.celular-tela [class*='text-[.55em]'] { font-size: max(12px, .55em); }
-.celular-tela [class*='text-[.6em]'] { font-size: max(12px, .6em); }
-.celular-tela [class*='text-[.62em]'] { font-size: max(12px, .62em); }
-.celular-tela [class*='text-[.64em]'] { font-size: max(12px, .64em); }
-.celular-tela [class*='text-[.65em]'] { font-size: max(12px, .65em); }
-.celular-tela [class*='text-[.66em]'] { font-size: max(12px, .66em); }
-.celular-tela [class*='text-[.68em]'] { font-size: max(12px, .68em); }
-.celular-tela [class*='text-[.7em]'] { font-size: max(12px, .7em); }
-.celular-tela [class*='text-[.72em]'] { font-size: max(12px, .72em); }
-.celular-tela [class*='text-[.74em]'] { font-size: max(12px, .74em); }
-.celular-tela [class*='text-[.75em]'] { font-size: max(12px, .75em); }
-.celular-tela [class*='text-[.76em]'] { font-size: max(12px, .76em); }
-.celular-tela [class*='text-[.78em]'] { font-size: max(12px, .78em); }
-.celular-tela [class*='text-[.8em]'] { font-size: max(12px, .8em); }
-.celular-tela [class*='text-[.82em]'] { font-size: max(12px, .82em); }
-.celular-tela [class*='text-[.85em]'] { font-size: max(12px, .85em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.5em]'] { font-size: max(12px, .5em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.55em]'] { font-size: max(12px, .55em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.6em]'] { font-size: max(12px, .6em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.62em]'] { font-size: max(12px, .62em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.64em]'] { font-size: max(12px, .64em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.65em]'] { font-size: max(12px, .65em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.66em]'] { font-size: max(12px, .66em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.68em]'] { font-size: max(12px, .68em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.7em]'] { font-size: max(12px, .7em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.72em]'] { font-size: max(12px, .72em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.74em]'] { font-size: max(12px, .74em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.75em]'] { font-size: max(12px, .75em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.76em]'] { font-size: max(12px, .76em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.78em]'] { font-size: max(12px, .78em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.8em]'] { font-size: max(12px, .8em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.82em]'] { font-size: max(12px, .82em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.85em]'] { font-size: max(12px, .85em); }
 
 .celular-tela :is(.loja-prateleira-titulo, .loja-produto-qtd, .loja-produto-preco, .loja-valor, .loja-valor b, .sc-titulo, dt, small,
   .pf-xp-texto, .pf-numero-rotulo, .pf-bloco-titulo, .pf-bloco-detalhe) { font-size: max(12px, .75em); }
-.celular-tela [class*='text-[.9em]'] { font-size: max(12px, .9em); }
-.celular-tela .inline-block.rounded-full { font-size: 12px; }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.9em]'] { font-size: max(12px, .9em); }
+:is(.celular-tela, .folha-detalhe) :is(.inline-block.rounded-full, [class*='max(.68em,10px)']) { font-size: 12px; }
 .celular-golpes [class*='top-0'][style*='font-size'] { font-size: 12px !important; }
 
 @media (prefers-reduced-motion: reduce) { .celular-aviso { animation: none; } }
@@ -187,3 +187,74 @@
   .hud-root .celular-reservas .journey-reserve { width: 100%; min-width: 0; }
   .celular-reservas .journey-reserve > span:has(.moldura-raridade) { width: 30px !important; height: 30px !important; }
 }
+
+/* ---------- Loja e Mochila em pé ----------
+   Encaixe: cabeçalho e filtros fixos, a grade fica com o resto da tela e é a
+   única coisa que rola. Com o teclado aberto ela tem um mínimo e a tela rola. */
+.celular-tela [data-panel-body]:has([data-encaixe]) { display: flex; flex-direction: column; }
+.celular-tela [data-encaixe] { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.celular-tela [data-encaixe] > [data-sticky-header] { flex: none; }
+.celular-tela [data-encaixe] :is(.encaixe-coluna, .loja-lado, .loja-lado > .shop-counter) { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.celular-tela .encaixe-coluna > * { flex: none; }
+.celular-tela .encaixe-coluna > .inventory-workspace { flex: 1; min-height: 150px; display: flex; align-items: stretch; }
+.celular-tela .trainer-menu[data-layout='compacto'] .inventory-grid.inventory-grid { flex: 1; min-width: 0; min-height: 150px; max-height: none !important; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)) !important; gap: 6px !important; padding: 6px; scrollbar-gutter: auto; overscroll-behavior: contain; }
+.celular-tela .inventory-slot[data-com-legenda] { flex-direction: column; justify-content: flex-start; gap: 2px; min-height: 76px; padding: 6px 0 3px; touch-action: manipulation; }
+.celular-tela .inventory-slot [data-contador] { top: 0; right: 0; bottom: auto; padding: 0 4px; font-size: 12px; line-height: 16px; border-radius: 0; background: var(--color-menu-ink); color: var(--color-menu-card); }
+.celular-tela .inventory-slot[data-com-legenda] > :is(img, .h-full) { width: 44px; height: 44px; flex: none; }
+.celular-tela .trainer-menu.trainer-menu .inventory-slot[aria-checked='true'] { background: color-mix(in srgb, var(--menu-accent) 20%, var(--journey-card)); border-color: var(--menu-accent); box-shadow: inset 0 0 0 2px var(--menu-accent); }
+.celular-tela .inventory-slot[data-com-legenda]:not(:has(.legenda-poke)) { min-height: 90px; }
+.inventory-legenda { flex: none; max-width: 100%; margin-top: auto; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; font-size: 12px; line-height: 14px; color: var(--color-menu-ink); }
+.legenda-poke { display: flex; justify-content: center; gap: 3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.legenda-poke i { display: inline-block; width: 6px; height: 6px; margin-right: 2px; border-radius: 50%; }
+
+.celular-tela .abas-cheias { display: flex; width: 100%; }
+.celular-tela .abas-cheias button { flex: 1 0 auto; min-width: 44px; min-height: 44px; padding-inline: 4px; font-size: 14px; }
+.celular-tela .trainer-menu.trainer-menu :is(.inventory-toolbar, .moc-gavetas) { padding: 0; border: 0; background: none; gap: 8px; }
+.celular-tela .inventory-toolbar > :is(input, select) { flex: 1 1 38%; min-width: 0; width: auto; }
+.celular-tela .inventory-toolbar > button { flex: none; min-width: 44px; }
+.celular-tela .inventory-toolbar > .jogo-botão[aria-expanded] { flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto; font-size: 14px; }
+.celular-tela .trainer-menu.trainer-menu .moc-gavetas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -12px; padding-inline: 12px; }
+.celular-tela .moc-gavetas > input { flex: 0 0 132px; }
+.celular-tela .moc-gaveta { min-height: 44px; padding-inline: 12px; font-size: 14px; }
+.celular-tela .moc-resumo { font-size: 13px; }
+
+.celular-tela .shop-counter { padding: 0; border: 0; background: none; }
+.loja-atalhos { position: sticky; top: 46px; z-index: 4; display: flex; gap: 6px; margin-inline: -12px; padding: 6px 12px; background: var(--journey-paper); }
+.loja-atalhos button { flex: 1 1 auto; min-height: 44px; font-size: 13px; font-weight: 700; background: var(--journey-card); box-shadow: inset 0 0 0 1px var(--journey-line), inset 0 -4px 0 0 var(--prateleira); cursor: var(--cursor-clicavel, pointer); touch-action: manipulation; }
+.celular-tela .loja-prateleira { gap: 6px; padding-top: 6px; scroll-margin-top: 104px; }
+.celular-tela .loja-prateleira-titulo { flex-wrap: wrap; font-size: 14px; }
+.celular-tela .loja-prateleira-para { font-size: 13px; }
+.celular-tela .loja-lista { gap: 6px; }
+.celular-tela .loja-produto[data-estreito] { min-height: 60px; padding: 6px 12px 6px 8px; gap: 12px; touch-action: manipulation; }
+.celular-tela .loja-produto-icone img { width: 44px !important; height: 44px !important; }
+.celular-tela .loja-produto-texto { flex: 1; gap: 1px; }
+.celular-tela .loja-produto-nome { font-size: 16px; }
+.celular-tela .loja-produto-beneficio { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.loja-produto-lado { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.celular-tela .loja-produto-lado .loja-produto-preco { font-size: 16px; font-weight: 700; }
+.loja-produto-tem { font-size: 13px; color: var(--color-menu-muted); font-variant-numeric: tabular-nums; }
+.loja-vender-tudo { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--color-menu-ink); }
+.loja-vender-tudo b { color: var(--journey-warning); }
+.loja-vender-tudo > button { flex: none; min-height: 44px; }
+
+.celular-tela .barra-do-lote { flex-wrap: nowrap; gap: 8px; }
+.celular-tela .barra-do-lote > label { flex: 0 1 100px; line-height: 1.15; }
+.celular-tela .barra-do-lote > div { display: flex; flex: 1; gap: 8px; }
+.celular-tela .barra-do-lote > div > button { flex: 1 1 0; min-width: 0; min-height: 48px; padding-inline: 6px; justify-content: center; white-space: normal; line-height: 1.15; font-size: 13px; }
+
+/* ---------- folha de detalhe ---------- */
+[data-folha-movel] .folha-detalhe { padding: 4px 12px 12px; font-size: 16px; }
+.folha-detalhe .trainer-menu { display: flex; flex-direction: column; gap: 10px; }
+.folha-detalhe .trainer-menu.trainer-menu .inventory-detail { border: 0; background: none; box-shadow: none; padding: 0; gap: 12px; }
+.folha-detalhe .moc-ficha-nome { display: none; }
+.folha-detalhe .detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.folha-detalhe .detail-actions > * { flex: 1 1 40%; min-height: 48px; justify-content: center; }
+.folha-detalhe .detail-actions > button { box-shadow: inset 0 0 0 1px var(--journey-line); }
+.folha-detalhe .detail-actions > .trava-do-slot { flex: 0 0 52px; }
+.folha-detalhe .loja-transacao { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.folha-detalhe .loja-transacao > span { display: flex; gap: 8px; }
+.folha-detalhe .loja-transacao > span > * { flex: 1; min-height: 48px; justify-content: center; font-size: 16px; }
+.folha-detalhe .loja-transacao > button { width: 100%; min-height: 48px; font-size: 16px; }
+.folha-detalhe :is(.loja-ficha-efeitos, .moc-ficha-efeitos, .moc-ficha-valor, .moc-medidor) { font-size: 14px; }
+.folha-detalhe .loja-ficha-numeros dt { font-size: 12px; white-space: normal; }
+:root[data-ui-theme='light'] .folha-detalhe :is(.text-gold, .moc-ficha-valor b) { color: var(--journey-warning); }

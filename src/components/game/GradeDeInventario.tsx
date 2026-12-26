@@ -53,6 +53,8 @@ export interface SlotDeInventario {
    * vender.
    */
   marca?: ReactNode
+  /** Texto curto embaixo do desenho (celular em pé). Ausente: slot quadrado, como sempre. */
+  legenda?: ReactNode
   /** Classe de borda quando o slot NAO esta selecionado (shiny, trancado). */
   aro?: string
   /**
@@ -180,7 +182,7 @@ export const GradeDeInventario = forwardRef<HTMLDivElement, {
             role={multiplo ? 'checkbox' : 'radio'}
             aria-checked={ativo}
             aria-label={slot.rotulo}
-            title={dica ? undefined : slot.rotulo}
+            title={dica || slot.legenda != null ? undefined : slot.rotulo}
             disabled={slot.desabilitado}
             onClick={(evento) => onSelecionar(slot.id, evento)}
             className={cn(
@@ -190,9 +192,11 @@ export const GradeDeInventario = forwardRef<HTMLDivElement, {
                 ? 'border-primary bg-primary/15'
                 : cn('bg-n950/60', slot.aro ?? 'border-n800', !slot.desabilitado && 'hover:border-n600'),
             )}
-            style={{ aspectRatio: '1 / 1' }}
+            data-com-legenda={slot.legenda != null || undefined}
+            style={slot.legenda != null ? undefined : { aspectRatio: '1 / 1' }}
           >
             {slot.conteudo}
+            {slot.legenda != null && <span className="inventory-legenda">{slot.legenda}</span>}
             {slot.marca && (
               // Mesma razao do `pointer-events-none` do contador: a marca fica
               // DENTRO do botao, e sem isto o clique em cima dela nao contava.
@@ -204,13 +208,15 @@ export const GradeDeInventario = forwardRef<HTMLDivElement, {
               // `pointer-events-none`: o contador fica DENTRO do botao, e sem
               // isto o clique em cima do numero nao contava como clique no slot
               // em alguns navegadores.
-              <span className="pointer-events-none absolute right-[.1em] bottom-0 rounded-[.25em] bg-n950/85 px-[.2em] text-[.62em] leading-[1.4] tabular-nums text-n200">
+              <span data-contador className="pointer-events-none absolute right-[.1em] bottom-0 rounded-[.25em] bg-n950/85 px-[.2em] text-[.62em] leading-[1.4] tabular-nums text-n200">
                 {contadorCurto(slot.contador)}
               </span>
             )}
           </button>
         )
-        return dica
+        // Com legenda (celular em pé) não há bolha: no dedo ela engolia o primeiro
+        // toque, e o que ela diz já está na ficha.
+        return dica && slot.legenda == null
           ? <Explicacao key={slot.id} envolve="bloco" apenasHover conteudo={dica(slot.id)}>{botao}</Explicacao>
           : botao
       })}

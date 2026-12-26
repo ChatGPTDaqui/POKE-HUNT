@@ -48,7 +48,7 @@ export function TransacaoCompra({
   return (
     // `flex-wrap`: no sheet a largura sobra e tudo fica numa linha, mas numa
     // janela estreita do desktop os atalhos descem em vez de vazar.
-    <div className="flex flex-wrap items-center gap-[.35em]">
+    <div className="loja-transacao flex flex-wrap items-center gap-[.35em]">
       <QtyInput value={qty} max={maxAffordable} onChange={onQtyChange} />
       <AtalhosDeTransacao
         max={Math.floor(gold / item.buyPrice)}
@@ -122,6 +122,10 @@ export function FichaCompra({ comNome = true, ...props }: AcoesCompra & { comNom
   )
 }
 
+function PrecoDoProduto({ preco }: { preco: number }) {
+  return <span className="loja-produto-preco"><Coin weight="fill" aria-hidden /> {fmt.format(preco)}</span>
+}
+
 /**
  * O produto na vitrine. É um botão só: tocar escolhe (no amplo, troca a ficha;
  * no celular, abre o sheet). Nunca compra direto.
@@ -137,8 +141,7 @@ export function ItemCompraCard({
   selecionado?: boolean
   onAbrir: () => void
 }) {
-  // `mode === 'compacto'` e não o booleano `compacto`: o que decide a forma é a
-  // LARGURA DA COLUNA (~170px no celular em pé), não o dedo.
+  // Celular em pé: linha de lado a lado da tela, com efeito e preço à vista.
   const estreito = useDeviceMode().mode === 'compacto'
   const caro = item.buyPrice > gold
   return (
@@ -155,7 +158,7 @@ export function ItemCompraCard({
     >
       <span className="loja-produto-icone">
         <ItemIcon itemId={item.id} name="" tamanho={estreito ? '2.2em' : '2.6em'} />
-        {owned > 0 && (
+        {!estreito && owned > 0 && (
           <span key={owned} className="loja-produto-qtd loja-pulo">
             <span className="sr-only">Na mochila: </span>×{fmtCurto(owned)}
           </span>
@@ -163,16 +166,20 @@ export function ItemCompraCard({
       </span>
       <span className="loja-produto-texto">
         <span className="loja-produto-nome">{item.name}</span>
-        {!estreito && <span className="loja-produto-beneficio">{beneficio}</span>}
+        <span className="loja-produto-beneficio">{beneficio}</span>
         {!estreito && (
           <span className="loja-forca" aria-hidden>
             <i style={{ width: `${Math.round(forcaRelativa * 100)}%` }} />
           </span>
         )}
-        <span className="loja-produto-preco">
-          <Coin weight="fill" aria-hidden /> {fmt.format(item.buyPrice)}
-        </span>
+        {!estreito && <PrecoDoProduto preco={item.buyPrice} />}
       </span>
+      {estreito && (
+        <span className="loja-produto-lado">
+          <PrecoDoProduto preco={item.buyPrice} />
+          {owned > 0 && <span key={owned} className="loja-produto-tem"><span className="sr-only">Na mochila: </span>×{fmtCurto(owned)}</span>}
+        </span>
+      )}
     </button>
   )
 }

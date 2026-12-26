@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useUiStore } from '@/stores/uiStore'
+import { fecharCamadaDoTopo } from '@/hooks/useFecharComEsc'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
 
 // Botao "voltar" do Android e gesto de voltar do iOS fecham a camada aberta em
@@ -58,10 +59,19 @@ export function useVoltarFechaPainel(): void {
     function onPop() {
       if (ignorarProximoPop.current) {
         ignorarProximoPop.current = false
+        // Trocar de menu pela barra fecha um e abre outro no mesmo toque: o
+        // `back()` do primeiro só chega aqui, depois do `pushState` do segundo, e
+        // o desfaz. Vale onde o histórico PAROU; sem reempilhar, o próximo Voltar
+        // sairia do jogo com o menu aberto.
+        empilhado.current = Boolean(history.state?.camadaHud)
+        sincronizar()
         return
       }
       empilhado.current = false
-      camadaDoTopo()?.()
+      // Sugestões é uma janela própria, fora da pilha de camadas.
+      if (useUiStore.getState().folhaDoMais === 'sugestao' || !fecharCamadaDoTopo()) camadaDoTopo()?.()
+      // Folha local não mexe em store: sem isto o próximo Voltar sairia do jogo.
+      sincronizar()
     }
 
     window.addEventListener('popstate', onPop)

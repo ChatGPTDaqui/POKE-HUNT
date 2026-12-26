@@ -125,8 +125,11 @@ de golpes, Hospital, Missões e chat sobre o campo, e menu em tela inteira (`Tel
 Auto continua folha curta, com a batalha à vista. Pisos: texto 12px, campo de digitar 16px, toque 44px.
 `ancoraDaCamera.ts` centra o POKE na área livre. Os `data-alvo` das abas são contrato com o roteiro da demo.
 Todo destino novo da tela larga precisa de lugar no Mais (`GRUPOS_DO_MAIS`); o teste cobra.
-Para medir e fotografar no Brave: `scripts/harness/medir-celular.mjs` (menus) e
-`percorrer-celular.mjs` (demo real, com toque e pinça).
+Loja e Mochila: comprar e vender são abas (na tela larga, colunas); `MenuScene encaixe` faz a grade ocupar
+o que sobra e só ela rolar; slot com `legenda` mostra nome ou nível/IV e não tem bolha, que no dedo engole o
+primeiro toque; a ficha do escolhido usa `FolhaDeDetalhe`. O Voltar fecha a camada de cima da pilha do ESC.
+Para medir e fotografar no Brave: `scripts/harness/medir-celular.mjs` (menus), `loja-mochila-celular.mjs`
+(mochila cheia, fichas e Voltar) e `percorrer-celular.mjs` (demo real, com toque e pinça).
 
 ## Idiomas (inglês e espanhol)
 

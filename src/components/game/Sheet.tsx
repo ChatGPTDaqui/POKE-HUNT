@@ -194,6 +194,7 @@ export function Sheet({
         data-window={winKey}
         data-fecha-fora=""
         data-appearance={appearance}
+        data-folha-movel={emPe ? '' : undefined}
         data-journey-rail-reserved={!emPe && appearance === 'journey' && zIndex <= 35 ? '' : undefined}
         style={{
           zIndex,
