@@ -5364,7 +5364,7 @@ const EN: Dicionario = {
   "IVs": "IVs",
   "Vaga #": "Slot #",
   "Golpes do POKE: {0}": "POKE moves: {0}",
-  "No Ranking, toque no nome do treinador e use Trocar. No Social, use o ícone de troca da conversa.": "In the Ranking, tap the trainer's name and use Trade. In Social, use the trade icon in the conversation.",
+  "No Ranking, toque no nome do treinador e use Trocar. No Social, use o ícone de troca da conversa.": "In the Ranking, tap the trainer's name and use Swap. In Social, use the trade icon in the conversation.",
   "Ações de {0}": "Actions for {0}",
   "Equipe, ficha do POKE e todos os outros menus redesenhados para o celular": "Team, POKE profile and every other menu redesigned for phones",
   "Na Equipe, os seis POKEs aparecem com vida, tipos e avisos. Toque em um para escolher e use os botões do pé da tela.": "In Team, all six POKEs show their HP, types and alerts. Tap one to pick it and use the buttons at the bottom of the screen.",
