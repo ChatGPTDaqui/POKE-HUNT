@@ -102,6 +102,13 @@ derrota. Nunca sobre a luta, e nunca na demo. Textos e ordem em `src/data/dicas.
 situação do jogador primeiro (um por visita), depois a menos vista neste aparelho. Número citado
 entra em `dicas.test.ts`; frase nova precisa de EN e ES.
 
+## Descrição da espécie
+
+`components/shared/DescricaoDaEspecie` é o único lugar que mostra a descrição; toda ficha de POKE nova o usa.
+Os textos são próprios do projeto (os oficiais têm direitos autorais e não entram no repositório), em
+`scripts/pokedex/descricoes-*.txt`, uma linha `chave|pt|en|es`. `npm run pokedex:descricoes` gera um JSON por
+idioma em `src/data/descricoesDaPokedex/`, baixado só quando a primeira ficha abre. Espécie nova sem texto reprova no teste.
+
 ## Espaço útil
 
 Menu inferior mantém uma única fileira: Equipe, Mochila, Pokédex, Social, Hunt,

@@ -18,6 +18,7 @@ import { useGameStateStore, type PokedexKillCount } from '@/stores/gameStateStor
 import { useDeviceMode } from '@/stores/uiStore'
 import { Sheet } from '@/components/game/Sheet'
 import { TypeChip } from '@/components/shared/TypeChip'
+import { DescricaoDaEspecie } from '@/components/shared/DescricaoDaEspecie'
 import { GameCheck, GameInput, GameSelect, Meter, SectionLabel } from '@/components/game/controls'
 import { cn } from '@/lib/utils'
 
@@ -204,6 +205,7 @@ function DetalheEspecie({
         <TypeChip type={species.type} />
         {species.type2 && <TypeChip type={species.type2} />}
       </div>
+      <DescricaoDaEspecie speciesId={species.id} />
 
       <div className="grid grid-cols-2 gap-[.4em] text-[.8em]">
         <Caixa label="Vitórias normais" valor={fmt.format(p.normal)} />

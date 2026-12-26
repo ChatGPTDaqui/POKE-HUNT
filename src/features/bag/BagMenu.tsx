@@ -9,6 +9,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Backpack, Disc, Egg, LockSimple, LockSimpleOpen, Package } from '@phosphor-icons/react'
 import { MenuScene, SelectionHint } from '@/components/game/MenuScene'
 import { TypeChip } from '@/components/shared/TypeChip'
+import { DescricaoDaEspecie } from '@/components/shared/DescricaoDaEspecie'
 import { pedirAcao } from '@/data/remote/autoridade'
 import { SPECIES, averageIvPercent, type PokeInstance } from '@/data/pokes'
 import { ITEMS, SHOP_STOCK } from '@/data/items'
@@ -293,6 +294,7 @@ export function PokemonsTab({ autoVenda, autoVendaAberta = false, aoEscolher }: 
                 <div className="mt-[.4em] flex flex-wrap gap-[.25em]">
                   {[SPECIES[pokeEmFoco.speciesId].type, SPECIES[pokeEmFoco.speciesId].type2].map((type) => type && <TypeChip key={type} type={type} />)}
                 </div>
+                <DescricaoDaEspecie speciesId={pokeEmFoco.speciesId} className="mt-[.4em]" />
                 {/* Preco medio do grupo (espécie + shiny + faixa de IV) — 27/10/2026. */}
                 <LinhaDePrecoNoMercado chave={chaveDePoke(pokeEmFoco.speciesId, !!pokeEmFoco.isShiny, ivPercentDoPoke(pokeEmFoco.ivs))} />
               </div>

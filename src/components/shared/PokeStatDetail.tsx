@@ -31,6 +31,7 @@ import type { PokeInstance, Species } from '@/data/pokes'
 import { PokeNameTag } from './PokeNameTag'
 import { StatusBadge } from './StatusBadge'
 import { TypeChip } from './TypeChip'
+import { DescricaoDaEspecie } from './DescricaoDaEspecie'
 import { LinhaDeGolpe } from '@/components/celular/LinhaDeGolpe'
 import { colorForType } from '@/data/typeColors'
 import { useDeviceMode } from '@/stores/uiStore'
@@ -231,6 +232,7 @@ function TracosIndividuais({ poke }: { poke: PokeInstance }) {
 export function StatDetail({ poke, weaknessSection }: { poke: PokeInstance; weaknessSection: ReactNode }) {
   return (
     <div className="flex flex-col gap-[.5em]">
+      <DescricaoDaEspecie speciesId={poke.speciesId} />
       <TracosIndividuais poke={poke} />
       {/* Ausente em POKE anterior a coluna `original_trainer` que o backfill
           nao alcancou (nenhum hoje) — a linha some em vez de mostrar vazio. */}
