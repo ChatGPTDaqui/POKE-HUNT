@@ -70,16 +70,23 @@ function HudLargaDaDemo() {
   )
 }
 
+/** Em tela estreita o menu cobre tudo: balao e mao so ficam se a tarefa for ali dentro. */
+function useDicaCoberta(cena: Cena) {
+  const ficha = usePokeProfileStore((s) => s.open != null)
+  const janela = useUiStore((s) => s.currentScreen != null || s.autoOpen) || ficha
+  const estreito = useDeviceMode().mode !== 'amplo'
+  return { janela, estreito, some: janela && estreito && (ficha || !cena.naJanela) }
+}
+const SEM_ALVOS: string[] = []
+
 /** O que fazer agora: uma frase, o andamento e as duas saidas (som e conta). */
 function CartaoDaTarefa({ cena, aoSalvar }: { cena: Cena; aoSalvar: () => void }) {
   const t = TEXTOS_DA_DEMO[useIdioma()]
   const passo = useDemoStore((s) => s.passo)
   const falando = useDemoStore((s) => s.falando)
   const trilho = useUiStore((s) => s.trilhoHeight)
-  const ficha = usePokeProfileStore((s) => s.open != null)
-  const janela = useUiStore((s) => s.currentScreen != null || s.autoOpen) || ficha
+  const { janela, estreito, some } = useDicaCoberta(cena)
   const rodape = useUiStore((s) => s.footerHeight)
-  const estreito = useDeviceMode().mode !== 'amplo'
   const som = useMusicaLigada()
   const n = Math.min(PASSOS_DA_DEMO.indexOf(passo) + 1, TOTAL_DE_PASSOS)
   const caidoNoLivre = passo === 'livre' && cena.caido
@@ -88,8 +95,7 @@ function CartaoDaTarefa({ cena, aoSalvar }: { cena: Cena; aoSalvar: () => void }
     ? t.voltarParaHunt
     : passo === 'andar' && toque ? t.andarNoToque
       : caidoNoLivre ? t.tarefas[cena.emHunt ? 'voltar' : 'enfermeira'] : t.tarefas[passo]
-  // Em tela estreita o menu cobre tudo: a dica so fica se a tarefa for ali dentro.
-  if (janela && estreito && (ficha || !cena.naJanela)) return null
+  if (some) return null
   return (
     <aside className="demo-tarefa"
       // Com a Loja ou o mapa aberto o cartao sai de cima da janela: na tela larga
@@ -129,6 +135,7 @@ export function JogoDaDemo() {
   const hudScale = useUiStore((s) => s.hudScale)
   const coarse = useUiStore((s) => s.coarsePointer)
   const { cena, festa, fecharFesta } = useDiretor(t.professor)
+  const dicaCoberta = useDicaCoberta(cena).some
   const { passo, falando, confirmado, inicial, calar, confirmar } = useDemoStore()
   const [cadastroAberto, setCadastroAberto] = useState(false)
 
@@ -183,7 +190,7 @@ export function JogoDaDemo() {
       <CamadaDeCelebracao />
 
       <CartaoDaTarefa cena={cena} aoSalvar={() => setCadastroAberto(true)} />
-      <Holofote alvos={cena.alvos} medir={medirAlvo} />
+      <Holofote alvos={dicaCoberta ? SEM_ALVOS : cena.alvos} medir={medirAlvo} />
       {festa
         ? <FestaDaCaptura especie={festa} aoFechar={fecharFesta} />
         : falando && !semFala && !cadastroAberto && <CaixaDeFala key={passo} falas={falas} aoTerminar={calar} />}
