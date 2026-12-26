@@ -12,7 +12,7 @@ import { useWorldStore } from '@/stores/worldStore'
 import { useUiStore } from '@/stores/uiStore'
 import { useRendererStore } from '@/stores/rendererStore'
 import {
-  ALVO_ENFERMEIRA, ALVO_PROFESSOR, NIVEL_MAXIMO_DA_DEMO, NIVEL_MAXIMO_DO_TREINADOR, ROTEIRO, alvosDoPasso, foraDoLugar, proximoPasso,
+  ALVO_ENFERMEIRA, ALVO_PROFESSOR, NIVEL_MAXIMO_DA_DEMO, NIVEL_MAXIMO_DO_TREINADOR, ROTEIRO, alvosDoPasso, foraDoLugar, proximoPasso, tarefaNaJanela,
   type IdDoPasso, type Retrato,
 } from './roteiro'
 import { guardarCopia, useDemoStore } from './demoStore'
@@ -47,6 +47,8 @@ export interface Cena {
   alvos: string[]
   /** O jogador saiu da hunt no meio de um passo que e la. */
   fora: boolean
+  /** A tarefa se faz na janela aberta (mapa, Loja, Auto). */
+  naJanela: boolean
   bolas: number
   /** O POKE em campo esta caido (o jogo livre tambem passa por isso). */
   caido: boolean
@@ -59,7 +61,7 @@ export function useDiretor(nomeDoProfessor: string): {
   festa: string | null
   fecharFesta: () => void
 } {
-  const [cena, setCena] = useState<Cena>({ alvos: [], fora: false, bolas: 0, caido: false, emHunt: false })
+  const [cena, setCena] = useState<Cena>({ alvos: [], fora: false, naJanela: false, bolas: 0, caido: false, emHunt: false })
   const [festa, setFesta] = useState<string | null>(null)
   const festaAberta = useRef(false)
   const compradas = useRef({ poke_ball: 0, potion: 0 })
@@ -166,6 +168,7 @@ export function useDiretor(nomeDoProfessor: string): {
       const nova: Cena = {
         alvos: demo.falando || festaAberta.current ? [] : alvosDoPasso(demo.passo, retrato),
         fora: foraDoLugar(demo.passo, retrato),
+        naJanela: tarefaNaJanela(demo.passo, retrato),
         bolas: retrato.pokeBolas,
         caido: retrato.caido,
         emHunt: retrato.emHunt,

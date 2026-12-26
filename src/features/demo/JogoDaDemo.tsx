@@ -21,6 +21,7 @@ import { StatusRail } from '@/components/hud/StatusRail'
 import { ScreenOverlay } from '@/features/screens/ScreenOverlay'
 import { useViewportTracking } from '@/features/game/hooks/useViewportTracking'
 import { useMedirAltura } from '@/hooks/useMedirAltura'
+import { usePokeProfileStore } from '@/stores/pokeProfileStore'
 import { useDeviceMode, useUiStore } from '@/stores/uiStore'
 import { useIdioma } from '@/features/auth/idioma'
 import { alternarMusica, useMusicaLigada } from '@/features/auth/musicaDaEntrada'
@@ -75,7 +76,8 @@ function CartaoDaTarefa({ cena, aoSalvar }: { cena: Cena; aoSalvar: () => void }
   const passo = useDemoStore((s) => s.passo)
   const falando = useDemoStore((s) => s.falando)
   const trilho = useUiStore((s) => s.trilhoHeight)
-  const janela = useUiStore((s) => s.currentScreen != null || s.autoOpen)
+  const ficha = usePokeProfileStore((s) => s.open != null)
+  const janela = useUiStore((s) => s.currentScreen != null || s.autoOpen) || ficha
   const rodape = useUiStore((s) => s.footerHeight)
   const estreito = useDeviceMode().mode !== 'amplo'
   const som = useMusicaLigada()
@@ -86,8 +88,10 @@ function CartaoDaTarefa({ cena, aoSalvar }: { cena: Cena; aoSalvar: () => void }
     ? t.voltarParaHunt
     : passo === 'andar' && toque ? t.andarNoToque
       : caidoNoLivre ? t.tarefas[cena.emHunt ? 'voltar' : 'enfermeira'] : t.tarefas[passo]
+  // Em tela estreita o menu cobre tudo: a dica so fica se a tarefa for ali dentro.
+  if (janela && estreito && (ficha || !cena.naJanela)) return null
   return (
-    <aside className="demo-tarefa" 
+    <aside className="demo-tarefa"
       // Com a Loja ou o mapa aberto o cartao sai de cima da janela: na tela larga
       // vai para a doca; no celular a janela ocupa o pe da tela (o botao de compra
       // mora la), entao ele encolhe a uma linha sobre o trilho do alto.

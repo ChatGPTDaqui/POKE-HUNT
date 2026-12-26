@@ -9,8 +9,9 @@ import { TETOS_DA_DEMO } from '@/data/remote/concluirDemo'
 import { definirDemo } from '@/lib/modoDemo'
 import { servidorAtivo } from '@/data/remote/servidor'
 import {
-  COMPRA, KIT, NIVEL_MAXIMO_DA_DEMO, NIVEL_MAXIMO_DO_TREINADOR, PASSOS_DA_DEMO, ROTEIRO, alvosDoPasso, foraDoLugar, passoAoRetomar, proximoPasso, type Retrato,
+  COMPRA, KIT, NIVEL_MAXIMO_DA_DEMO, NIVEL_MAXIMO_DO_TREINADOR, PASSOS_DA_DEMO, ROTEIRO, alvosDoPasso, foraDoLugar, passoAoRetomar, proximoPasso, tarefaNaJanela, type Retrato,
 } from './roteiro'
+import { cobertoPorJanela } from './medir'
 import { TEXTOS_DA_DEMO } from './textos'
 import { INICIAIS_NA_VITRINE } from './vitrine'
 import { RIVAL } from './jogoLocal'
@@ -122,5 +123,31 @@ describe('roteiro da demo', () => {
       const sql = readFileSync(`supabase/migrations/${f}.sql`, 'utf8')
       for (const id of [...PASSOS_DA_DEMO, 'abriu', 'visual', 'inicial', 'conta-criada']) expect(sql, id).toContain(`'${id}'`)
     }
+  })
+})
+
+describe('dica com menu aberto', () => {
+  it('so fica quando a tarefa se faz na janela aberta', () => {
+    expect(tarefaNaJanela('andar', com({ tela: 'equipe' }))).toBe(false)
+    expect(tarefaNaJanela('andar', com({ tela: 'hunts' }))).toBe(false)
+    expect(tarefaNaJanela('abrir-hunt', com({ tela: 'hunts' }))).toBe(true)
+    expect(tarefaNaJanela('cacar', com({ tela: 'hunts' }))).toBe(true)
+    expect(tarefaNaJanela('comprar', com({ tela: 'loja' }))).toBe(true)
+    expect(tarefaNaJanela('comprar', com({ tela: 'mochila' }))).toBe(false)
+    expect(tarefaNaJanela('ligar-bot', com({ emHunt: true, autoAberto: true }))).toBe(true)
+    expect(tarefaNaJanela('cacar', com({ emHunt: true, autoAberto: true }))).toBe(false)
+  })
+
+  it('a seta some atras de uma janela, mas aponta para o que esta dentro dela', () => {
+    document.body.innerHTML = '<div id="doca"></div><section data-window="panel"><button id="comprar"></button></section>'
+    const caixa = { left: 0, top: 0, width: 10, height: 10 }
+    const naFrente = (sel: string) => { document.elementFromPoint = () => document.querySelector(sel) }
+    naFrente('#comprar')
+    expect(cobertoPorJanela('@professor', caixa)).toBe(true)
+    expect(cobertoPorJanela('#doca', caixa)).toBe(true)
+    expect(cobertoPorJanela('#comprar', caixa)).toBe(false)
+    naFrente('#doca')
+    expect(cobertoPorJanela('@professor', caixa)).toBe(false)
+    document.body.innerHTML = ''
   })
 })

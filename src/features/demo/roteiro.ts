@@ -110,6 +110,13 @@ export function alvosDoPasso(id: IdDoPasso, r: Retrato): string[] {
   return ROTEIRO[id].alvos?.(r) ?? []
 }
 
+/** A tarefa se faz na janela que esta aberta? Fora disso a dica so cobriria o menu. */
+export function tarefaNaJanela(id: IdDoPasso, r: Retrato): boolean {
+  if (r.tela === 'hunts') return alvosDoPasso(id, r).includes('[data-alvo="entrar-route_46"]')
+  if (r.tela) return id === 'comprar' && r.tela === 'loja'
+  return id === 'ligar-bot' && r.emHunt && r.autoAberto
+}
+
 /** Passos que o visitante conta ("Passo 3 de 14"); o jogo livre depois da demo nao entra. */
 export const TOTAL_DE_PASSOS = PASSOS_DA_DEMO.length - 1
 
