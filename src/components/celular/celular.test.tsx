@@ -112,7 +112,7 @@ describe('casca do celular em pé', () => {
     expect(document.querySelector('[data-window="chat"]')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Abrir chat' }))
     expect(document.querySelector('[data-window="chat"]')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
     expect(document.querySelector('[data-window="chat"]')).toBeNull()
     expect(useUiStore.getState().chatOpen).toBe(guardado)
   })

@@ -128,8 +128,11 @@ Todo destino novo da tela larga precisa de lugar no Mais (`GRUPOS_DO_MAIS`); o t
 Loja e Mochila: comprar e vender são abas (na tela larga, colunas); `MenuScene encaixe` faz a grade ocupar
 o que sobra e só ela rolar; slot com `legenda` mostra nome ou nível/IV e não tem bolha, que no dedo engole o
 primeiro toque; a ficha do escolhido usa `FolhaDeDetalhe`. O Voltar fecha a camada de cima da pilha do ESC.
+Pokédex: a ficha é folha e só abre no toque. Hunt: na trilha do bioma o mapa e o elenco rolam e a barra com
+Entrar fica fixa embaixo; `focusHunt` abre a trilha do estágio pedido. Golpes: `LinhaDeGolpe`, a linha inteira é o
+botão. A seta do topo faz o mesmo que o Voltar; tela com nível interno registra o dela em `useFecharComEsc`.
 Para medir e fotografar no Brave: `scripts/harness/medir-celular.mjs` (menus), `loja-mochila-celular.mjs`
-(mochila cheia, fichas e Voltar) e `percorrer-celular.mjs` (demo real, com toque e pinça).
+(mochila cheia, fichas e Voltar), `pokedex-hunt-celular.mjs` e `percorrer-celular.mjs` (demo real, com toque e pinça).
 
 ## Idiomas (inglês e espanhol)
 

@@ -398,6 +398,9 @@ interface UiState {
   // `focusHunt` da Pokedex precisa trocar pra lista antes de abrir a tela.
   huntVista: 'mapa' | 'lista'
   setHuntVista: (vista: 'mapa' | 'lista') => void
+  /** Estágio pedido de fora (Pokédex): a Hunt em pé abre a trilha dele e apaga o pedido. */
+  huntEstagioPedido: string | null
+  pedirEstagio: (mapId: string | null) => void
 }
 
 export const useUiStore = create<UiState>((set, get) => ({
@@ -634,6 +637,8 @@ export const useUiStore = create<UiState>((set, get) => ({
   setHuntType: (huntType) => set({ huntType }),
   huntVista: 'mapa',
   setHuntVista: (huntVista) => set({ huntVista }),
+  huntEstagioPedido: null,
+  pedirEstagio: (huntEstagioPedido) => set({ huntEstagioPedido }),
 }))
 
 // --- breakpoints -------------------------------------------------------------

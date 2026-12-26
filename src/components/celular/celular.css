@@ -258,3 +258,79 @@
 .folha-detalhe :is(.loja-ficha-efeitos, .moc-ficha-efeitos, .moc-ficha-valor, .moc-medidor) { font-size: 14px; }
 .folha-detalhe .loja-ficha-numeros dt { font-size: 12px; white-space: normal; }
 :root[data-ui-theme='light'] .folha-detalhe :is(.text-gold, .moc-ficha-valor b) { color: var(--journey-warning); }
+
+/* ---------- Pokédex em pé ---------- */
+.celular-tela [data-sticky-header] > .pilulas-de-filtro { flex-wrap: nowrap; gap: 6px; margin-inline: -12px; padding-inline: 12px; overflow-x: auto; scrollbar-width: none; }
+.celular-tela [data-sticky-header] .pilula-de-filtro { flex: 1 0 auto; justify-content: center; min-height: 44px; padding-inline: 12px; font-size: 14px; }
+.celular-tela [data-encaixe] > .journey-dex-workspace { flex: 1; min-height: 150px; display: flex; }
+.celular-tela .journey-dex-grid { flex: 1; height: auto; min-height: 0; max-height: none; gap: 6px; padding: 0; overscroll-behavior: contain; }
+.celular-tela .journey-dex-choice { grid-template-columns: 48px minmax(0, 1fr); gap: 0 8px; min-height: 68px; padding: 5px 6px; font-size: 14px; touch-action: manipulation; }
+.celular-tela .journey-dex-choice > :first-child { width: 48px !important; height: 48px !important; }
+.celular-tela .journey-dex-choice > span:last-child { font-size: 12px; line-height: 15px; }
+.celular-tela .journey-dex-tipos { min-height: 20px; }
+.folha-detalhe .journey-research-heading { position: sticky; top: -4px; z-index: 2; margin-inline: -12px; padding: 4px 12px; gap: 10px; background: var(--journey-paper); box-shadow: 0 1px 0 0 var(--journey-line); }
+.folha-detalhe .journey-research-heading h3 { display: none; }
+.folha-detalhe .journey-research-heading small { display: block; font-size: 14px; }
+.folha-detalhe .journey-research-heading .journey-poke-art { width: 60px; height: 60px; }
+.folha-detalhe .journey-research-heading ~ div { gap: 18px; padding: 0; border: 0; }
+:root[data-ui-theme='light'] :is(.celular-tela, .folha-detalhe) :is(.text-amber-200, .text-amber-400) { color: var(--journey-warning); }
+
+.folha-detalhe .journey-research-heading ~ div .grid b { white-space: normal; text-align: right; }
+@media (max-width: 374px) {
+  .celular-tela .journey-dex-choice { grid-template-columns: 40px minmax(0, 1fr); gap: 0 5px; padding-inline: 5px 3px; }
+  .celular-tela .journey-dex-choice > :first-child { width: 40px !important; height: 40px !important; }
+  .celular-tela .journey-dex-nome > :first-child { font-size: 12px; }
+}
+
+/* ---------- golpes em pé ---------- */
+.linha-golpe { border-bottom: 1px solid var(--journey-line); background: var(--journey-card); box-shadow: inset 4px 0 0 0 var(--tipo); }
+.linha-golpe[data-ativo] { background: var(--journey-wash); }
+.linha-golpe-topo { display: flex; }
+.linha-golpe-corpo { flex: 1; min-width: 0; min-height: 56px; display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 10px; text-align: left; cursor: var(--cursor-clicavel, pointer); touch-action: manipulation; }
+.linha-golpe-nivel { flex: 0 0 38px; font-size: 12px; color: var(--journey-muted); font-variant-numeric: tabular-nums; }
+.linha-golpe-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.linha-golpe-texto > b { font-size: 16px; line-height: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.linha-golpe[data-falta] .linha-golpe-texto > b { font-weight: 400; color: var(--journey-muted); }
+.linha-golpe-dados { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 13px; line-height: 18px; color: var(--journey-muted); }
+.linha-golpe-dados [data-erra] { color: var(--journey-warning); }
+.linha-golpe-ordem { flex: none; width: 30px; height: 30px; display: grid; place-items: center; font-size: 16px; font-weight: 700; box-shadow: inset 0 0 0 2px var(--journey-line); }
+.linha-golpe[data-ativo] .linha-golpe-ordem { color: var(--journey-paper); background: var(--journey-primary); box-shadow: none; }
+.linha-golpe-info { flex: none; width: 44px; display: grid; place-items: center; font-size: 20px; color: var(--journey-muted); cursor: var(--cursor-clicavel, pointer); touch-action: manipulation; }
+.linha-golpe-ficha { padding: 2px 12px 12px; font-size: 15px; }
+
+.golpes-em-pe { display: flex; flex-direction: column; gap: 10px; }
+.golpes-em-pe h3 { font: 600 16px/1 var(--font-heading); color: var(--journey-leaf); margin-top: 6px; }
+.golpes-fila { position: sticky; top: -10px; z-index: 2; margin: -10px -12px 0; padding: 10px 12px; background: var(--journey-paper); box-shadow: 0 1px 0 0 var(--journey-line); }
+.golpes-fila-topo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin-bottom: 6px; font-size: 14px; }
+.golpes-fila-topo > span { color: var(--journey-muted); font-size: 13px; }
+.golpes-fila-topo > [data-trava] { color: var(--journey-warning); font-weight: 700; }
+.golpes-fila ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.golpes-fila :is(button, .golpes-vaga) { width: 100%; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px 3px; font-size: 12px; line-height: 13px; background: var(--journey-card); }
+.golpes-fila button { box-shadow: inset 0 0 0 1px var(--journey-line), inset 0 -4px 0 0 var(--tipo); cursor: var(--cursor-clicavel, pointer); touch-action: manipulation; }
+.golpes-fila button > i { font-style: normal; font-weight: 700; font-size: 14px; }
+.golpes-fila button > span { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.golpes-vaga { color: var(--journey-muted); font-size: 14px !important; background: none !important; border: 1px dashed var(--journey-line); }
+
+/* ---------- Hunt em pé ---------- */
+.hunt-ativa-em-pe { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 10px; font-size: 15px; text-align: left; background: var(--journey-card); box-shadow: inset 4px 0 0 0 var(--journey-leaf); cursor: var(--cursor-clicavel, pointer); touch-action: manipulation; }
+.hunt-ativa-em-pe b { flex: none; font-size: 12px; color: var(--journey-leaf); }
+.hunt-ativa-em-pe span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.celular-tela [data-sticky-header] > div > button { min-width: 44px; justify-content: center; }
+.celular-tela details > summary { min-height: 44px; align-content: center; }
+/* A capa já mostra o lugar; a miniatura repetida ao lado cortava o nome. */
+.celular-tela .journey-biome-card .journey-biome-cover + div > span:first-child { display: none; }
+
+.celular-tela div:has(> .journey-biome-card) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.celular-tela .journey-biome-card [class*='text-[.86em]'] { font-size: 12px; }
+
+.trilha-rolagem { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; }
+.trilha-rolagem > * { flex: none; }
+.celular-tela .trilha-mapa { aspect-ratio: 1; border-radius: 0; }
+.celular-tela .trilha-mapa > button { width: 44px; height: 44px; min-width: 0; font-size: 16px; }
+.trilha-automaticos { display: flex; flex-direction: column; padding: 0 10px; font-size: 14px; background: var(--journey-card); box-shadow: inset 0 0 0 1px var(--journey-line); }
+.trilha-rolagem .hunt-painel { border-radius: 0; padding: 10px; }
+.trilha-barra { flex: none; margin: 0 -12px -12px; padding: 8px 12px 10px; background: var(--journey-paper); box-shadow: 0 -2px 0 0 var(--moldura-sombra); }
+.trilha-barra > div:first-child { position: relative; min-height: 48px; align-content: center; padding-right: 156px; row-gap: 0; }
+.trilha-barra .jogo-botao { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: 148px; min-height: 48px; padding-inline: 4px; letter-spacing: .04em; font-size: 15px; }
+.trilha-barra .jogo-botao:not(:disabled) { color: #fffefa; border-color: var(--moldura-tinta) !important; background: var(--journey-primary) !important; box-shadow: inset 0 -4px 0 0 #0004 !important; text-shadow: none !important; }
+:is(.celular-tela, .folha-detalhe) :is(.hunt-sala-nome, .hunt-sala-sub, .hunt-especie-nome, .hunt-especie-linha, .hunt-especie-tag, .hunt-especie-tag *) { font-size: 12px; }

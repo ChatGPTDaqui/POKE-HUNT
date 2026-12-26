@@ -23,6 +23,18 @@ export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
     ],
   },
   {
+    version: '9.68',
+    date: '2026-12-25',
+    title: 'Pokédex, Hunt e golpes redesenhados para o celular',
+    highlights: [
+      'Na Pokédex, a lista ocupa a tela toda. Tocar numa espécie abre a ficha por cima, começando por onde encontrar.',
+      'Na Hunt, o caminho do bioma ficou maior e livre de botões por cima, e Entrar fica sempre embaixo, ao alcance do polegar.',
+      'Para escolher golpes, toque na linha inteira: a fila dos quatro fica no alto, e o botão de informação conta o que cada um faz.',
+      'A seta do alto e o Voltar do aparelho agora voltam um passo, em vez de fechar a tela inteira.',
+      'Corrigido: a Pokédex mostrava golpes de Status como Especial.',
+    ],
+  },
+  {
     version: '9.67',
     date: '2026-12-25',
     title: 'Loja e Mochila redesenhadas para o celular',
