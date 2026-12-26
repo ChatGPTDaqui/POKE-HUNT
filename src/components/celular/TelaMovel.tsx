@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom'
 import { ArrowLeft } from '@phosphor-icons/react'
 import { Carteira } from '@/components/hud/Carteira'
 import { useCamadaHud } from '@/components/game/Sheet'
-import { useFecharComEsc } from '@/hooks/useFecharComEsc'
+import { fecharCamadaDoTopo, useFecharComEsc } from '@/hooks/useFecharComEsc'
 import { faceIconUrl } from '@/data/sprites'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useUiStore } from '@/stores/uiStore'
@@ -45,7 +45,8 @@ export function TelaMovel({
       style={{ zIndex, bottom: navHeight }}
     >
       <div data-panel-header className="celular-tela-topo">
-        <button type="button" aria-label="Fechar" onClick={onClose} className="celular-voltar"><ArrowLeft weight="bold" aria-hidden /></button>
+        {/* Volta um passo, igual ao Voltar do aparelho: da trilha para o mapa, da ficha para a grade. */}
+        <button type="button" aria-label="Voltar" onClick={fecharCamadaDoTopo} className="celular-voltar"><ArrowLeft weight="bold" aria-hidden /></button>
         <div className="celular-tela-titulo">{title}</div>
         {(winKey === 'panel' || winKey === 'mais') && <CantoDoTitulo />}
       </div>

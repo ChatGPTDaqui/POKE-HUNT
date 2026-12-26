@@ -35,6 +35,8 @@ import { CHANCE_DE_SALA_ESPECIAL } from '@/data/biomas'
 import { salasEspeciaisPossiveis } from '@/engine/systems/salaSystem'
 import { BlocoAuto } from '@/components/auto/BlocoAuto'
 import { useGameStateStore } from '@/stores/gameStateStore'
+import { useDeviceMode } from '@/stores/uiStore'
+import { useFecharComEsc } from '@/hooks/useFecharComEsc'
 import { useTutorialStore, TUTORIAL_ESTAGIOS } from '@/stores/tutorialStore'
 import { elencoDoEstagio, resumoDasSalas, subBiomasDoEstagio } from './elencoDoEstagio'
 import { CorredorDeSalas, FaceDoPoke, GradeDeEspecies } from './SalasDoEstagio'
@@ -708,52 +710,35 @@ function LinhaDoCaminho({
  */
 const DO_ESTAGIO = '__estagio__'
 
-function PainelDoEstagio({
-  bioma, estagio, estado, progresso, ehAtiva, entrando, pokeEmCampo, onEntrar, pesadelo = false,
-}: {
+interface CabecalhoProps {
   bioma: BiomaDef
   estagio: number
   estado: EstadoDoEstagio
   progresso: ProgressoPorBioma
   ehAtiva: boolean
   entrando: boolean
-  /** O POKE em campo, pra a coluna de efetividade. `null` a esconde. */
-  pokeEmCampo: Species | null
   onEntrar: () => void
   /** PH-523: estagio do Modo Pesadelo — mesmo bioma/estagio, mapId prefixado. */
   pesadelo?: boolean
-}) {
-  const id = estagioId(bioma.chave, estagio)
-  const mapId = pesadelo ? `${PREFIXO_DO_PESADELO}${id}` : id
+}
+
+function mapaDoEstagio(bioma: BiomaDef, estagio: number, pesadelo: boolean): string {
+  return `${pesadelo ? PREFIXO_DO_PESADELO : ''}${estagioId(bioma.chave, estagio)}`
+}
+
+/** Qual estágio é e o botão de entrar: topo do painel, ou barra fixa no celular em pé. */
+function CabecalhoDoEstagio({
+  bioma, estagio, estado, progresso, ehAtiva, entrando, onEntrar, pesadelo = false,
+}: CabecalhoProps) {
+  const mapId = mapaDoEstagio(bioma, estagio, pesadelo)
   // PH-523: a faixa exibida e a REAL do mapa (`MAPS[mapId].levelRange`), que no
   // Pesadelo esta deslocada (+100, piso 150) — `niveisDoEstagio` sozinha so vale
   // pro Mundo e mostraria "Lv 1-10" numa hunt que na verdade e Lv 150-159.
   const [lo, hi] = MAPS[mapId]?.levelRange ?? niveisDoEstagio(estagio)
-  // Qual sub-bioma o jogador esta olhando; `null` = o estagio inteiro. O
-  // componente e remontado por `key={mapId}` na trilha, entao trocar de estagio
-  // volta pro estagio inteiro sozinho — sem `useEffect` de sincronizacao.
-  const [recorte, setRecorte] = useState<string | null>(null)
-  // Qual sala (indice) o jogador esta olhando; null = todas.
-  const [sala, setSala] = useState<number | null>(null)
-  const subBiomas = useMemo(
-    () => subBiomasDoEstagio(bioma, estagio, pesadelo), [bioma, estagio, pesadelo],
-  )
-  // A conta e pesada o bastante pra memoizar: ela roda `contextoDeSpawn` uma vez
-  // por (sub-bioma x indice de sala) — ate 4 x 8 = 32 chamadas, cada uma com o
-  // recorte de janela de nivel e a apara de teto. O cache de `contextoDeSpawn`
-  // absorve a repeticao entre renders, este `useMemo` absorve a de dentro do
-  // mesmo render.
-  const elenco = useMemo(
-    () => elencoDoEstagio(bioma, estagio, recorte, pesadelo, sala), [bioma, estagio, recorte, pesadelo, sala],
-  )
-  const salas = useMemo(
-    () => resumoDasSalas(bioma, estagio, recorte, pesadelo), [bioma, estagio, recorte, pesadelo],
-  )
   const bloqueio = bloqueioDoEstagio(progresso, bioma.chave, estagio, pesadelo)
   const bloqueado = estado === 'bloqueado'
-
   return (
-    <div className="hunt-painel flex flex-col gap-[.5em] rounded-[.6em] border border-menu-line bg-menu-card p-[.55em]">
+    <>
       <div className="flex flex-wrap items-center gap-[.4em]">
         <span className="font-semibold text-menu-ink">
           {estagio > ESTAGIOS_POR_BIOMA ? `Pesadelo Profundo · grau ${estagio - ESTAGIOS_POR_BIOMA}` : `Estágio ${estagio}`}
@@ -789,6 +774,42 @@ function PainelDoEstagio({
       </div>
 
       {bloqueado && bloqueio && <div className="text-[.78em] text-warn">{bloqueio}</div>}
+    </>
+  )
+}
+
+function PainelDoEstagio({ pokeEmCampo, emPe, ...cabecalho }: CabecalhoProps & {
+  /** O POKE em campo, pra a coluna de efetividade. `null` a esconde. */
+  pokeEmCampo: Species | null
+  /** Em pé o cabeçalho mora na barra fixa de baixo (ver TrilhaDoBioma). */
+  emPe: boolean
+}) {
+  const { bioma, estagio, pesadelo = false } = cabecalho
+  const mapId = mapaDoEstagio(bioma, estagio, pesadelo)
+  // Qual sub-bioma o jogador esta olhando; `null` = o estagio inteiro. O
+  // componente e remontado por `key={mapId}` na trilha, entao trocar de estagio
+  // volta pro estagio inteiro sozinho — sem `useEffect` de sincronizacao.
+  const [recorte, setRecorte] = useState<string | null>(null)
+  // Qual sala (indice) o jogador esta olhando; null = todas.
+  const [sala, setSala] = useState<number | null>(null)
+  const subBiomas = useMemo(
+    () => subBiomasDoEstagio(bioma, estagio, pesadelo), [bioma, estagio, pesadelo],
+  )
+  // A conta e pesada o bastante pra memoizar: ela roda `contextoDeSpawn` uma vez
+  // por (sub-bioma x indice de sala) — ate 4 x 8 = 32 chamadas, cada uma com o
+  // recorte de janela de nivel e a apara de teto. O cache de `contextoDeSpawn`
+  // absorve a repeticao entre renders, este `useMemo` absorve a de dentro do
+  // mesmo render.
+  const elenco = useMemo(
+    () => elencoDoEstagio(bioma, estagio, recorte, pesadelo, sala), [bioma, estagio, recorte, pesadelo, sala],
+  )
+  const salas = useMemo(
+    () => resumoDasSalas(bioma, estagio, recorte, pesadelo), [bioma, estagio, recorte, pesadelo],
+  )
+
+  return (
+    <div className="hunt-painel flex flex-col gap-[.5em] rounded-[.6em] border border-menu-line bg-menu-card p-[.55em]">
+      {!emPe && <CabecalhoDoEstagio {...cabecalho} />}
       <ExigenciasDoGrau mapId={mapId} />
 
       {/* A COMPOSICAO DE SUB-BIOMA VIROU A FILEIRA DE ABAS (PH-470).
@@ -893,7 +914,7 @@ function PainelDoEstagio({
  * GLOBAL, e não por estágio — mesmo `autoToggles` que o servidor lê na
  * simulação (`useSincronizarAuto` em `JogoCarregado`).
  */
-function ControlesDeFimDeEstagio() {
+function ControlesDeFimDeEstagio({ emPe }: { emPe: boolean }) {
   const avancarDeEstagio = useGameStateStore((s) => s.autoToggles.avancarDeEstagio)
   const recuarSePerder = useGameStateStore((s) => s.autoToggles.recuarSePerder)
   const setAutoToggle = useGameStateStore((s) => s.setAutoToggle)
@@ -902,7 +923,8 @@ function ControlesDeFimDeEstagio() {
     // desligado nao tem fundo nenhum (so borda), e sobre uma arte de cena com
     // area clara o texto ficaria ilegivel. Mesmo tratamento da bolha de dica
     // do no (`DicaDoEstagio`) — e o mesmo problema de legibilidade sobre foto.
-    <div className="absolute right-[.5em] top-[.5em] z-[4] flex w-[9.5em] flex-col gap-[.3em] rounded-[.6em] border border-menu-line bg-menu-card/90 p-[.35em] text-[.72em] shadow-lg">
+    // Em pé eles descem para baixo do mapa: por cima, tampavam os estágios 5 a 7.
+    <div className={emPe ? 'trilha-automaticos' : 'absolute right-[.5em] top-[.5em] z-[4] flex w-[9.5em] flex-col gap-[.3em] rounded-[.6em] border border-menu-line bg-menu-card/90 p-[.35em] text-[.72em] shadow-lg'}>
       <BlocoAuto
         titulo="Avançar de estágio ao concluir"
         dica="Ao limpar a última sala do estágio, entra no estágio seguinte em vez de repetir o mesmo. Se não houver próximo — ou se ele ainda estiver bloqueado — o estágio atual repete."
@@ -1096,6 +1118,11 @@ export function TrilhaDoBioma({
     useTutorialStore.getState().abrirSeInedito(TUTORIAL_ESTAGIOS)
   }, [])
 
+  // Em pé o Voltar sobe um nível: da trilha para o mapa, e só depois para o campo.
+  // Acima do painel (31) e abaixo das folhas (34).
+  const emPe = useDeviceMode().mode === 'compacto'
+  useFecharComEsc(onVoltar, 32, emPe)
+
   const bioma = BIOMA_POR_CHAVE[biomaChave]
   if (!bioma) return null
 
@@ -1112,37 +1139,35 @@ export function TrilhaDoBioma({
     ? doAberto.estagio
     : Math.min(limpo + 1, ultimoEstagio(pesadelo))
 
-  return (
-    <div className="flex flex-col gap-[.5em]">
-      <div className="flex items-center gap-[.5em]">
-        <button
-          type="button"
-          onClick={onVoltar}
-          className="rounded-[.4em] bg-menu-wash px-[.5em] py-[.2em] text-[.8em] text-menu-ink hover:bg-menu-card"
-        >
-          ← Biomas
-        </button>
-        <span className="min-w-0 truncate font-medium text-menu-ink">{bioma.nome}</span>
-        <span className="text-[.75em] text-menu-muted">
-          {Math.min(limpo, ESTAGIOS_POR_BIOMA)} de {ESTAGIOS_POR_BIOMA} estágios
-        </span>
-      </div>
+  const mapaSelecionado = mapaDoEstagio(bioma, selecionado, pesadelo)
+  const cabecalho: CabecalhoProps = {
+    bioma,
+    estagio: selecionado,
+    estado: estadoDoEstagio(progresso, bioma.chave, selecionado, pesadelo),
+    progresso,
+    pesadelo,
+    ehAtiva: mapaAtivoId === mapaSelecionado,
+    entrando: entrandoId === mapaSelecionado,
+    onEntrar: () => onEntrar(mapaSelecionado),
+  }
 
+  const conteudo = (
+    <>
       {/* O MAPA. Proporcao FIXA pra a arte nao distorcer e pra as coordenadas
           relativas do caminho valerem em qualquer largura de tela. */}
       <div
         data-testid="mapa-da-trilha"
-        className="relative isolate aspect-[4/3] w-full overflow-hidden rounded-[.7em] border border-menu-line"
+        className="trilha-mapa relative isolate aspect-[4/3] w-full overflow-hidden rounded-[.7em] border border-menu-line"
         style={{ background: bioma.bg.primary }}
       >
         <FundoDoBioma biomaChave={bioma.chave} />
-        <ControlesDeFimDeEstagio />
+        {!emPe && <ControlesDeFimDeEstagio emPe={false} />}
         <LinhaDoCaminho pontos={pontos} limpo={Math.min(limpo, ESTAGIOS_POR_BIOMA)} cor={cor} />
         <HaloEPrevia
           bioma={bioma} estagio={selecionado} pesadelo={pesadelo} cor={cor}
           ponto={pontos[selecionado - 1]}
           bloqueado={estadoDoEstagio(progresso, bioma.chave, selecionado, pesadelo) === 'bloqueado'}
-          escondePrevia={destacado != null && destacado !== selecionado}
+          escondePrevia={emPe || destacado != null && destacado !== selecionado}
         />
         {pontos.map(([x, y], i) => {
           const estagio = i + 1
@@ -1201,23 +1226,41 @@ export function TrilhaDoBioma({
         />
       )}
 
+      {emPe && <ControlesDeFimDeEstagio emPe />}
+
       <PainelDoEstagio
         // A CHAVE E O RESET (PH-470): trocar de estagio remonta o painel, e a
         // aba de sub-bioma volta pro estagio inteiro sozinha. Sem ela, clicar no
         // estagio 7 com a aba "Praia" aberta manteria "Praia" selecionada — num
         // estagio onde a Praia pode ter peso zero, o que deixaria a lista vazia
         // sem nada explicando.
-        key={`${prefixo}${estagioId(bioma.chave, selecionado)}`}
-        bioma={bioma}
-        estagio={selecionado}
-        estado={estadoDoEstagio(progresso, bioma.chave, selecionado, pesadelo)}
-        progresso={progresso}
-        pesadelo={pesadelo}
-        ehAtiva={mapaAtivoId === `${prefixo}${estagioId(bioma.chave, selecionado)}`}
-        entrando={entrandoId === `${prefixo}${estagioId(bioma.chave, selecionado)}`}
+        key={mapaSelecionado}
+        {...cabecalho}
+        emPe={emPe}
         pokeEmCampo={pokeEmCampo}
-        onEntrar={() => onEntrar(`${prefixo}${estagioId(bioma.chave, selecionado)}`)}
       />
+    </>
+  )
+
+  return (
+    <div className="flex flex-col gap-[.5em]" data-encaixe={emPe || undefined}>
+      <div className="flex items-center gap-[.5em]">
+        {!emPe && <button
+          type="button"
+          onClick={onVoltar}
+          className="rounded-[.4em] bg-menu-wash px-[.5em] py-[.2em] text-[.8em] text-menu-ink hover:bg-menu-card"
+        >
+          ← Biomas
+        </button>}
+        <span className="min-w-0 truncate font-medium text-menu-ink">{bioma.nome}</span>
+        <span className="text-[.75em] text-menu-muted">
+          {Math.min(limpo, ESTAGIOS_POR_BIOMA)} de {ESTAGIOS_POR_BIOMA} estágios
+        </span>
+      </div>
+
+      {emPe ? <div className="trilha-rolagem">{conteudo}</div> : conteudo}
+      {/* O botão de entrar fica no polegar, com o elenco rolando acima dele. */}
+      {emPe && <div className="trilha-barra"><CabecalhoDoEstagio {...cabecalho} /></div>}
     </div>
   )
 }

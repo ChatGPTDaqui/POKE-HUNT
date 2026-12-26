@@ -6,7 +6,7 @@
 // clique expandia o card E abria o modal de perfil, que cobria justamente o
 // detalhe que tinha acabado de abrir. Abrir o perfil agora e um botao explicito
 // dentro do detalhe.
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { JourneyPokeArt } from '@/components/game/JourneyPokeArt'
 import {
   SPECIES, createPokeInstance, SPECIAL_EVOLUTION_LEVEL, SPECIAL_EVOLUTION_STONE_COUNT,
@@ -30,13 +30,15 @@ import { getEncounter } from '@/data/enemies'
 import { regionOfSpecies, REGION_LABEL, type Region } from '@/data/regions'
 import { useGameStateStore, type PokedexKillCount } from '@/stores/gameStateStore'
 import { useWorldStore } from '@/stores/worldStore'
-import { useUiStore } from '@/stores/uiStore'
+import { useDeviceMode, useUiStore } from '@/stores/uiStore'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
 import { PokeSwatch } from '@/components/shared/PokeSwatch'
 import { TypeChip } from '@/components/shared/TypeChip'
 import { Explicacao, Palavra } from '@/components/shared/Explicacao'
 import { TypeWeaknessSection } from '@/components/shared/TypeWeaknessSection'
 import { GameButton, GameInput, PilulasDeFiltro, SegmentedTabs, StickyHeader } from '@/components/game/controls'
+import { FolhaDeDetalhe } from '@/components/celular/FolhaDeDetalhe'
+import { LinhaDeGolpe } from '@/components/celular/LinhaDeGolpe'
 import { useRevelacaoIncremental } from '@/components/game/Paginacao'
 import { focusHunt } from '@/features/hunt/HuntMenu'
 import { salasEspeciaisDaEspecie } from '@/data/atlasDosBiomas'
@@ -128,6 +130,7 @@ const BASE_STAT_ROWS = [
 ] as const
 
 function SpeciesDetail({ species }: { species: Species }) {
+  const emPe = useDeviceMode().mode === 'compacto'
   const hunts = huntsForSpecies(species.id)
   const especiais = salasEspeciaisDaEspecie(species.id)
   const openScreen = useUiStore((s) => s.openScreen)
@@ -141,8 +144,64 @@ function SpeciesDetail({ species }: { species: Species }) {
     .filter((r): r is { entry: typeof r.entry; ability: NonNullable<typeof r.ability> } => r.ability != null)
     .sort((a, b) => a.entry.levelReq - b.entry.levelReq)
 
+  // Sem instancia especifica na Pokedex (visao so-de-especie) — aproxima a
+  // categoria do golpe AoE dinamico pelos stats BASE da especie, em vez dos de
+  // uma instancia real.
+  const categoriaDoGolpe = (categoria: string) => {
+    if (categoria === 'status') return 'Status'
+    const fisico = categoria === 'dynamic' ? species.base.atkFis >= species.base.atkEsp : categoria === 'physical'
+    return fisico ? 'Físico' : 'Especial'
+  }
+
+  // No celular em pé abre a ficha: é o que se vem procurar, e a lista de golpes
+  // empurrava a resposta para o fim da rolagem.
+  const ondeEncontrar = (
+    <div>
+      <div className="mb-[.4em] font-medium">Onde encontrar</div>
+      {hunts.length === 0 ? (
+        <span className="text-[.8em] text-menu-muted">
+          {especiais.length > 0 ? 'Não aparece nas salas comuns: só nas salas especiais abaixo.' : 'Nenhuma hunt conhecida ainda.'}
+        </span>
+      ) : (
+        <div className="flex flex-wrap gap-[.4em]">
+          {hunts.map((map) => (
+            <GameButton
+              key={map.id}
+              onClick={(e) => {
+                e.stopPropagation()
+                focusHunt(map)
+                openScreen('hunts')
+              }}
+            >
+              {map.name} (Lv {map.levelRange[0]}-{map.levelRange[1]})
+            </GameButton>
+          ))}
+        </div>
+      )}
+      {/* SALAS ESPECIAIS (onda 2): elas nao estao no `enemyPool` das hunts
+          (de proposito, ver huntSpawnOverrides#montarHunt), entao a lista de
+          cima nunca as mostraria. Eevee, Porygon e os iniciais de Kanto so
+          nascem nelas. */}
+      {especiais.length > 0 && (
+        <div className="mt-[.5em] flex flex-col gap-[.25em] text-[.8em]">
+          <span className="font-medium text-amber-200">✨ Salas especiais</span>
+          {especiais.map(({ sala, bioma }) => (
+            <span key={sala.sala.chave}>
+              <b>{sala.sala.nome}</b>
+              <span className="text-menu-muted">
+                {' '}— sala rara do bioma {bioma.nome}
+                {sala.sala.estagioMinimo > 1 ? `, a partir do estágio ${sala.sala.estagioMinimo}` : ''}
+              </span>
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+
   return (
     <div className="flex flex-col gap-[.55em] border-t border-menu-line p-[.55em]">
+      {emPe && ondeEncontrar}
       <div>
         <div className="mb-[.4em] font-medium">Ficha</div>
         <div className="grid grid-cols-2 gap-[.4em] sm:grid-cols-3">
@@ -255,19 +314,19 @@ function SpeciesDetail({ species }: { species: Species }) {
 
       <div>
         <div className="mb-[.4em] font-medium">Golpes aprendidos</div>
+        {emPe ? (
+          <ul>
+            {moves.map(({ entry, ability }) => (
+              <LinhaDeGolpe key={`${species.id}-${entry.key}`} ability={ability} nivel={entry.levelReq} categoria={categoriaDoGolpe(ability.category)} />
+            ))}
+          </ul>
+        ) : (
         <div className="journey-dex-moves overflow-x-auto rounded-[.4em] border border-menu-line text-[.8em]">
           <div className="grid grid-cols-[2.4em_1fr_3.4em_4em_3em_3em_2.4em] gap-[.4em] border-b border-menu-line bg-menu-wash/60 px-[.5em] py-[.3em] font-medium">
             <span>Nv</span><span>Golpe</span><span>Tipo</span><span>Cat.</span><span>Dano</span><span>Prec.</span><span>AOE</span>
           </div>
           <div className="max-h-[16em] overflow-y-auto">
             {moves.map(({ entry, ability }) => {
-              // Sem instancia especifica na Pokedex (visao so-de-especie) —
-              // aproxima a categoria do golpe AoE dinamico pelos stats BASE da
-              // especie, em vez dos de uma instancia real.
-              const category =
-                ability.category === 'dynamic'
-                  ? species.base.atkFis >= species.base.atkEsp ? 'physical' : 'special'
-                  : ability.category
               return (
                 <div
                   key={entry.key}
@@ -276,7 +335,7 @@ function SpeciesDetail({ species }: { species: Species }) {
                   <span className="text-menu-muted">{entry.levelReq}</span>
                   <span className="truncate">{ability.name}</span>
                   <span><TypeChip type={ability.type} /></span>
-                  <span className="text-menu-muted">{category === 'physical' ? 'Físico' : 'Especial'}</span>
+                  <span className="text-menu-muted">{categoriaDoGolpe(ability.category)}</span>
                   <span>{ability.power > 0 ? ability.power : '—'}</span>
                   {/* Mesma regra da ficha do POKE: precisao so pra golpe de
                       dano, e em amarelo quando erra. */}
@@ -289,49 +348,10 @@ function SpeciesDetail({ species }: { species: Species }) {
             })}
           </div>
         </div>
+        )}
       </div>
 
-      <div>
-        <div className="mb-[.4em] font-medium">Onde encontrar</div>
-        {hunts.length === 0 ? (
-          <span className="text-[.8em] text-menu-muted">
-            {especiais.length > 0 ? 'Não aparece nas salas comuns: só nas salas especiais abaixo.' : 'Nenhuma hunt conhecida ainda.'}
-          </span>
-        ) : (
-          <div className="flex flex-wrap gap-[.4em]">
-            {hunts.map((map) => (
-              <GameButton
-                key={map.id}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  focusHunt(map)
-                  openScreen('hunts')
-                }}
-              >
-                {map.name} (Lv {map.levelRange[0]}-{map.levelRange[1]})
-              </GameButton>
-            ))}
-          </div>
-        )}
-        {/* SALAS ESPECIAIS (onda 2): elas nao estao no `enemyPool` das hunts
-            (de proposito, ver huntSpawnOverrides#montarHunt), entao a lista de
-            cima nunca as mostraria. Eevee, Porygon e os iniciais de Kanto so
-            nascem nelas. */}
-        {especiais.length > 0 && (
-          <div className="mt-[.5em] flex flex-col gap-[.25em] text-[.8em]">
-            <span className="font-medium text-amber-200">✨ Salas especiais</span>
-            {especiais.map(({ sala, bioma }) => (
-              <span key={sala.sala.chave}>
-                <b>{sala.sala.nome}</b>
-                <span className="text-menu-muted">
-                  {' '}— sala rara do bioma {bioma.nome}
-                  {sala.sala.estagioMinimo > 1 ? `, a partir do estágio ${sala.sala.estagioMinimo}` : ''}
-                </span>
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
+      {!emPe && ondeEncontrar}
 
       <GameButton
         variant="primary"
@@ -424,7 +444,10 @@ export function PokedexMenu() {
   // A ficha mostra a especie escolhida mesmo que ela nao esteja na lista (as
   // setas saem do filtro de proposito, ver `navegar`). Digitar na busca e o que
   // reconcilia: ver `aoDigitarBusca`.
-  const selected = (expandedSpeciesId ? SPECIES[expandedSpeciesId] : undefined) ?? visible[0]
+  // No celular em pé a ficha é uma folha: só abre quando alguém toca numa espécie.
+  const emPe = useDeviceMode().mode === 'compacto'
+  const selected = (expandedSpeciesId ? SPECIES[expandedSpeciesId] : undefined) ?? (emPe ? undefined : visible[0])
+  const fecharFicha = useCallback(() => setExpandedSpeciesId(null), [])
   // As setas andam pela Pokedex INTEIRA, na ordem do numero, e nao pelo que o
   // filtro deixou visivel: buscar "char" e apertar → tem que ir para a proxima
   // especie da Pokedex, nao para a proxima que contem "char".
@@ -443,8 +466,22 @@ export function PokedexMenu() {
     if (termo && selected && !selected.name.toLowerCase().includes(termo)) setExpandedSpeciesId(null)
   }
 
+  // Em pé, aba e região viram uma fileira só: as duas respondem "quais espécies".
+  const recorte = escopoAtivo === 'hunt' ? 'hunt' : filtroDeRegiao
+  const recortes: { value: FiltroDeRegiao | 'hunt'; label: string; contagem?: number }[] = [
+    ...FILTROS_DE_REGIAO, ...(mapaAtual ? [{ value: 'hunt' as const, label: 'Hunt Atual' }] : []),
+  ].map((r) => (r.value === recorte ? { ...r, contagem: visible.length } : r))
+  const cabecaDaFicha = selected && (
+    <div className="journey-research-heading">
+      <GameButton variant="secondary" className="journey-dex-seta" aria-label="← Anterior" title="Pokémon anterior" onClick={() => navegar(-1)}>←</GameButton>
+      <JourneyPokeArt species={selected} />
+      <div><small>#{String(dexNumber(selected)).padStart(3, '0')}</small><h3>{selected.name}</h3><TypeChip type={selected.type} /> {selected.type2 && <TypeChip type={selected.type2} />}</div>
+      <GameButton variant="secondary" className="journey-dex-seta" aria-label="Próximo →" title="Próximo Pokémon" onClick={() => navegar(1)}>→</GameButton>
+    </div>
+  )
+
   return (
-    <div className="flex flex-col gap-[.3em]">
+    <div className="flex flex-col gap-[.3em]" data-encaixe={emPe || undefined}>
       <StickyHeader>
         {/* Busca na mesma linha dos filtros (10/12/2026): em linha propria o
             cabecalho comia quase um terco da tela do celular. */}
@@ -459,7 +496,7 @@ export function PokedexMenu() {
           <GameButton aria-pressed={shinyView} title="Mostrar só as vitórias shiny" onClick={() => setShinyView((v) => !v)}>
             ✨ Shiny
           </GameButton>
-          <SegmentedTabs
+          {!emPe && <><SegmentedTabs
             value={escopoAtivo}
             onChange={setEscopo}
             options={ESCOPOS.map((e) => (
@@ -470,9 +507,13 @@ export function PokedexMenu() {
             {escopoAtivo === 'hunt' && mapaAtual && `${mapaAtual.name} · ${visible.length}`}
             {regiaoAtual && `${REGION_LABEL[regiaoAtual]} · ${visible.length}`}
             {escopoAtivo === 'tudo' && !regiaoAtual && `${visible.length} espécies`}
-          </span>
+          </span></>}
         </div>
-        {escopoAtivo === 'tudo' && (
+        {emPe && (
+          <PilulasDeFiltro rotulo="Quais espécies" value={recorte} options={recortes}
+            onChange={(r) => { setEscopo(r === 'hunt' ? 'hunt' : 'tudo'); if (r !== 'hunt') setFiltroDeRegiao(r) }} />
+        )}
+        {!emPe && escopoAtivo === 'tudo' && (
           <PilulasDeFiltro rotulo="Região" value={filtroDeRegiao} onChange={setFiltroDeRegiao} options={FILTROS_DE_REGIAO} />
         )}
       </StickyHeader>
@@ -511,16 +552,17 @@ export function PokedexMenu() {
         )
       })}
       </div>
-      {selected && <section className="journey-dex-focus" aria-label={`Ficha de ${selected.name}`}>
-        <div className="journey-research-heading">
-          <GameButton variant="secondary" className="journey-dex-seta" aria-label="← Anterior" title="Pokémon anterior" onClick={() => navegar(-1)}>←</GameButton>
-          <JourneyPokeArt species={selected} />
-          <div><small>#{String(dexNumber(selected)).padStart(3, '0')}</small><h3>{selected.name}</h3><TypeChip type={selected.type} /> {selected.type2 && <TypeChip type={selected.type2} />}</div>
-          <GameButton variant="secondary" className="journey-dex-seta" aria-label="Próximo →" title="Próximo Pokémon" onClick={() => navegar(1)}>→</GameButton>
-        </div>
+      {selected && !emPe && <section className="journey-dex-focus" aria-label={`Ficha de ${selected.name}`}>
+        {cabecaDaFicha}
         <SpeciesDetail species={selected} />
       </section>}
       </div>
+      {emPe && (
+        <FolhaDeDetalhe winKey="ficha-dex" titulo={selected?.name ?? ''} aberta={selected != null} onFechar={fecharFicha}>
+          {cabecaDaFicha}
+          {selected && <SpeciesDetail key={selected.id} species={selected} />}
+        </FolhaDeDetalhe>
+      )}
     </div>
   )
 }

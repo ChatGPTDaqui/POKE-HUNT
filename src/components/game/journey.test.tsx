@@ -45,7 +45,7 @@ describe('fundação Jornada opt-in', () => {
     expect(tela.style.left).toBe('')
     fireEvent.pointerDown(document.body)
     expect(fechar).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
     expect(fechar).toHaveBeenCalledTimes(1)
   })
   it('no celular em pé o Auto continua folha curta, com a batalha à vista', () => {
@@ -63,7 +63,7 @@ describe('fundação Jornada opt-in', () => {
     view.rerender(<Painel {...props}>Conteúdo</Painel>)
     expect(document.querySelector('[data-window]')?.getAttribute('data-appearance')).toBe('journey')
     expect(screen.getByText('Conteúdo')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+    fireEvent.click(screen.getByRole('button', { name: width < 900 ? 'Voltar' : 'Fechar' }))
     expect(props.onClose).toHaveBeenCalledTimes(1)
   })
 
