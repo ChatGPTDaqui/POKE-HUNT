@@ -14,6 +14,15 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. As anteriores a 9.51 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.70',
+    date: '2026-12-25',
+    title: 'Cada Pokémon ganhou uma descrição',
+    highlights: [
+      'Toda ficha agora conta um pouco de quem é o Pokémon: como ele vive, o que come, do que tem medo.',
+      'A descrição aparece na Pokédex, no perfil, na Equipe, na Mochila e no Bestiário, no idioma que você joga.',
+    ],
+  },
+  {
     version: '9.68',
     date: '2026-12-25',
     title: 'Pokédex, Hunt e golpes redesenhados para o celular',

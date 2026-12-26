@@ -5355,6 +5355,9 @@ const EN: Dicionario = {
   "Para escolher golpes, toque na linha inteira: a fila dos quatro fica no alto, e o botão de informação conta o que cada um faz.": "To choose moves, tap anywhere on the row: the four in use stay at the top, and the info button tells what each one does.",
   "A seta do alto e o Voltar do aparelho agora voltam um passo, em vez de fechar a tela inteira.": "The top arrow and the device's Back button now go back one step instead of closing the whole screen.",
   "Corrigido: a Pokédex mostrava golpes de Status como Especial.": "Fixed: the Pokédex showed Status moves as Special.",
+  "Cada Pokémon ganhou uma descrição": "Every Pokémon now has a description",
+  "Toda ficha agora conta um pouco de quem é o Pokémon: como ele vive, o que come, do que tem medo.": "Every sheet now tells you a little about the Pokémon: how it lives, what it eats, what scares it.",
+  "A descrição aparece na Pokédex, no perfil, na Equipe, na Mochila e no Bestiário, no idioma que você joga.": "The description appears in the Pokédex, the profile, your Team, the Bag and the Bestiary, in the language you play in.",
 }
 
 export default EN

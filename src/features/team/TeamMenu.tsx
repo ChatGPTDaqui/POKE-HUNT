@@ -18,6 +18,7 @@ import { ListaDeOvos } from '@/features/ovos/CartaoDoOvo'
 import { cn } from '@/lib/utils'
 import { MenuScene } from '@/components/game/MenuScene'
 import { TypeChip } from '@/components/shared/TypeChip'
+import { DescricaoDaEspecie } from '@/components/shared/DescricaoDaEspecie'
 import { JourneyPokeArt } from '@/components/game/JourneyPokeArt'
 import { EquipmentArt } from '@/components/game/JourneyArtwork'
 
@@ -153,6 +154,8 @@ export function TeamMenu() {
               />
             </div>
             </div>
+
+            <DescricaoDaEspecie speciesId={species.id} />
 
             <dl className="journey-team-stats" aria-label="Atributos do Pokémon">
               {([
