@@ -43,9 +43,11 @@ import { useCommitOnLevelUp } from '../hooks/useCommitOnLevelUp'
 import { useTutorialInicial } from '../hooks/useTutorialInicial'
 import { useAvisoDeEstoqueNoChat } from '../hooks/useAvisoDeEstoqueNoChat'
 import { useSincronizarAuto } from '../hooks/useSincronizarAuto'
+import { usePrimeiraSessao } from '../usePrimeiraSessao'
 
 export function JogoCarregado() {
   const hasStarter = useHasStarter()
+  usePrimeiraSessao()
   const hudScale = useUiStore((s) => s.hudScale)
   const vidroFosco = useUiStore((s) => s.vidroFosco)
   const coarse = useUiStore((s) => s.coarsePointer)
