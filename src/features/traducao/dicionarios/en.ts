@@ -5332,6 +5332,12 @@ const EN: Dicionario = {
   "Cura sono": "Cures sleep",
   "Cura congelamento": "Cures freeze",
   "Cura confusão": "Cures confusion",
+  "🔒 Professor Carvalho": "🔒 Professor Oak",
+  "🔒 Recruta Rocket": "🔒 Rocket Grunt",
+  "🔒 Recruta Rocket (ela)": "🔒 Rocket Grunt (female)",
+  "Vinte e três roupas novas de treinador": "Twenty-three new trainer outfits",
+  "Vinte e três personagens agora têm roupa de campo, de Blue, Ash e Leaf a Giovanni, Sabrina e Steven Stone. Escolha no Perfil, em Aparência.": "Twenty-three characters now have a field outfit, from Blue, Ash and Leaf to Giovanni, Sabrina and Steven Stone. Pick one in Profile, under Appearance.",
+  "Cada roupa vem de uma conquista: a que ainda está trancada mostra ali mesmo o que falta fazer. Se você já tem a conquista, ela já está liberada.": "Each outfit comes from an achievement: a locked one shows right there what is left to do. If you already have the achievement, it is already unlocked.",
 }
 
 export default EN

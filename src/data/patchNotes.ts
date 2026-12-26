@@ -14,6 +14,15 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. As anteriores a 9.51 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.69',
+    date: '2026-12-25',
+    title: 'Vinte e três roupas novas de treinador',
+    highlights: [
+      'Vinte e três personagens agora têm roupa de campo, de Blue, Ash e Leaf a Giovanni, Sabrina e Steven Stone. Escolha no Perfil, em Aparência.',
+      'Cada roupa vem de uma conquista: a que ainda está trancada mostra ali mesmo o que falta fazer. Se você já tem a conquista, ela já está liberada.',
+    ],
+  },
+  {
     version: '9.67',
     date: '2026-12-25',
     title: 'Loja e Mochila redesenhadas para o celular',

@@ -88,5 +88,212 @@
     "bodyHeight": 115.5,
     "walkFrames": 4,
     "versao": "b93d5d5f10"
+  },
+  "blue": {
+    "frameWidth": 109,
+    "frameHeight": 135,
+    "footX": 54,
+    "footY": 121,
+    "bodyHeight": 116,
+    "walkFrames": 4,
+    "versao": "5589885a5c"
+  },
+  "giovanni": {
+    "frameWidth": 109,
+    "frameHeight": 132,
+    "footX": 54,
+    "footY": 118,
+    "bodyHeight": 114,
+    "walkFrames": 4,
+    "versao": "285a007c65"
+  },
+  "steven": {
+    "frameWidth": 111,
+    "frameHeight": 134,
+    "footX": 55,
+    "footY": 121,
+    "bodyHeight": 118,
+    "walkFrames": 4,
+    "versao": "03b79d8e04"
+  },
+  "wallace": {
+    "frameWidth": 117,
+    "frameHeight": 134,
+    "footX": 58,
+    "footY": 119,
+    "bodyHeight": 115,
+    "walkFrames": 4,
+    "versao": "50aeaa5969"
+  },
+  "maxie": {
+    "frameWidth": 109,
+    "frameHeight": 131,
+    "footX": 54,
+    "footY": 117,
+    "bodyHeight": 112,
+    "walkFrames": 4,
+    "versao": "051c8a0615"
+  },
+  "ash": {
+    "frameWidth": 111,
+    "frameHeight": 134,
+    "footX": 55,
+    "footY": 119,
+    "bodyHeight": 114,
+    "walkFrames": 4,
+    "versao": "292cda62b9"
+  },
+  "james": {
+    "frameWidth": 113,
+    "frameHeight": 132,
+    "footX": 56,
+    "footY": 119,
+    "bodyHeight": 112,
+    "walkFrames": 4,
+    "versao": "8f89b7cefb"
+  },
+  "recruta-rocket": {
+    "frameWidth": 111,
+    "frameHeight": 133,
+    "footX": 55,
+    "footY": 117,
+    "bodyHeight": 112,
+    "walkFrames": 4,
+    "versao": "8f6f1320b7"
+  },
+  "recruta-rocket-f": {
+    "frameWidth": 113,
+    "frameHeight": 134,
+    "footX": 56,
+    "footY": 119,
+    "bodyHeight": 113.5,
+    "walkFrames": 4,
+    "versao": "8d0f69354a"
+  },
+  "archer": {
+    "frameWidth": 115,
+    "frameHeight": 134,
+    "footX": 57,
+    "footY": 121,
+    "bodyHeight": 114,
+    "walkFrames": 4,
+    "versao": "d6b6231f72"
+  },
+  "ariana": {
+    "frameWidth": 109,
+    "frameHeight": 134,
+    "footX": 54,
+    "footY": 121,
+    "bodyHeight": 118,
+    "walkFrames": 4,
+    "versao": "512d528bc5"
+  },
+  "leaf": {
+    "frameWidth": 113,
+    "frameHeight": 136,
+    "footX": 56,
+    "footY": 121,
+    "bodyHeight": 115,
+    "walkFrames": 4,
+    "versao": "8dc0d30c43"
+  },
+  "ethan": {
+    "frameWidth": 113,
+    "frameHeight": 134,
+    "footX": 56,
+    "footY": 121,
+    "bodyHeight": 115,
+    "walkFrames": 4,
+    "versao": "81f8e09d49"
+  },
+  "lyra": {
+    "frameWidth": 113,
+    "frameHeight": 134,
+    "footX": 56,
+    "footY": 121,
+    "bodyHeight": 116,
+    "walkFrames": 4,
+    "versao": "1d77c01dd0"
+  },
+  "silver": {
+    "frameWidth": 111,
+    "frameHeight": 137,
+    "footX": 55,
+    "footY": 123,
+    "bodyHeight": 117,
+    "walkFrames": 4,
+    "versao": "a355625f47"
+  },
+  "sabrina": {
+    "frameWidth": 115,
+    "frameHeight": 133,
+    "footX": 57,
+    "footY": 120,
+    "bodyHeight": 114,
+    "walkFrames": 4,
+    "versao": "a938e805bc"
+  },
+  "erika": {
+    "frameWidth": 113,
+    "frameHeight": 132,
+    "footX": 56,
+    "footY": 119,
+    "bodyHeight": 112.5,
+    "walkFrames": 4,
+    "versao": "22fa0a7b8f"
+  },
+  "koga": {
+    "frameWidth": 117,
+    "frameHeight": 135,
+    "footX": 58,
+    "footY": 121,
+    "bodyHeight": 116,
+    "walkFrames": 4,
+    "versao": "a03eb37b1a"
+  },
+  "bruno": {
+    "frameWidth": 109,
+    "frameHeight": 134,
+    "footX": 54,
+    "footY": 119,
+    "bodyHeight": 115,
+    "walkFrames": 4,
+    "versao": "eaf7bfae2e"
+  },
+  "lorelei": {
+    "frameWidth": 109,
+    "frameHeight": 132,
+    "footX": 54,
+    "footY": 117,
+    "bodyHeight": 112,
+    "walkFrames": 4,
+    "versao": "c0ecc362be"
+  },
+  "whitney": {
+    "frameWidth": 113,
+    "frameHeight": 132,
+    "footX": 56,
+    "footY": 119,
+    "bodyHeight": 116,
+    "walkFrames": 4,
+    "versao": "388110b05d"
+  },
+  "morty": {
+    "frameWidth": 111,
+    "frameHeight": 138,
+    "footX": 55,
+    "footY": 123,
+    "bodyHeight": 118,
+    "walkFrames": 4,
+    "versao": "14e0d9d076"
+  },
+  "clair": {
+    "frameWidth": 129,
+    "frameHeight": 134,
+    "footX": 64,
+    "footY": 121,
+    "bodyHeight": 112,
+    "walkFrames": 4,
+    "versao": "6bc5cad633"
   }
 }
