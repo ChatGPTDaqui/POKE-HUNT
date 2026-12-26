@@ -1,0 +1,336 @@
+/* Celular em pé (HudEmPe). Medidas em px de propósito: a casca não acompanha a
+   escala em `em` da HUD, porque dedo e leitura têm tamanho fixo. Piso: alvo de
+   44px, texto de 12px. Número sempre em Atkinson (na Pixelify o 2 parece 8). */
+.hud-root { --cel-lado: min(56px, calc((100vw - 47px) / 6)); --cel-aba: 60px; --cel-topo: 56px; }
+@media (max-height: 699px) { .hud-root { --cel-lado: min(52px, calc((100vw - 47px) / 6)); --cel-aba: 56px; --cel-topo: 52px; } }
+
+/* ---------- topo ---------- */
+.celular-topo { position: absolute; inset: 0 0 auto; }
+/* O papel sobe por trás do recorte da câmera; a HUD em si para na área segura. */
+.celular-topo::before { content: ''; position: absolute; inset: calc(var(--sa-top, 0px) * -1) 0 auto; height: var(--sa-top, 0px); background: var(--journey-paper); }
+.hud-root .journey-status-mobile {
+  --journey-portrait-size: 44px;
+  z-index: 1; height: var(--cel-topo); padding: 0 6px 3px; gap: 8px; border: 0; border-radius: 0; /* z baixo: os menus cobrem o topo */
+  background: var(--journey-paper); color: var(--journey-ink);
+  box-shadow: 0 3px 0 0 var(--moldura-tinta), inset 0 -3px 0 0 var(--moldura-sombra);
+}
+.journey-status-mobile .journey-vitals { max-width: none; gap: 2px; }
+.journey-status-mobile .journey-vitals > div:first-child { max-width: none; font-size: 14px; line-height: 16px; }
+.journey-status-mobile .journey-vitals > div:first-child > * { font-size: 13px; line-height: 16px; }
+.journey-status-mobile .journey-vitals > div:first-child > :first-child { font-size: 14px; font-weight: 700; }
+.journey-status-mobile .journey-vitals-bars { width: auto; flex: 1; gap: 2px; }
+.journey-status-mobile .journey-vitals-bars > :first-child { height: 8px !important; }
+.journey-status-mobile .journey-vitals-bars > :last-child { height: 4px !important; }
+.journey-status-mobile .journey-vitals-bars + div { width: 32px; font-size: 12px; line-height: 14px; text-align: right; }
+.journey-status-mobile .journey-vitals-bars + div > :last-child,
+.journey-status-mobile .journey-vitals-bars + div > :first-child > :first-child { display: none; }
+.journey-status-mobile .journey-vitals-bars + div > :first-child { display: block; }
+.journey-status-mobile .journey-next-move { font-size: 12px; line-height: 13px; }
+:is(.journey-status-mobile .journey-trainer-inline > :first-child, .celular-saldo) * { font-size: 13px; line-height: 16px; }
+
+/* Detalhes: a seta é pequena, o alvo não. */
+.journey-status-mobile > .alvo-estendido { width: 28px; height: 44px; margin-inline: -4px; }
+
+.celular-contexto { position: absolute; top: calc(100% + 11px); left: 8px; right: 8px; z-index: 20; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.celular-contexto > * { pointer-events: auto; }
+.celular-contexto .journey-field-chip { min-height: 32px; border-radius: 0; padding: 0 10px; }
+.celular-contexto .journey-field-chip :is(span, div, b) { font-size: 13px; }
+.celular-placar { position: absolute; top: calc(100% + 60px); left: 8px; right: 8px; z-index: 20; display: flex; justify-content: center; }
+/* Detalhes, evolução e baú: abaixo do local, sem cobrir o atalho de Missões. */
+.celular-topo .journey-status-extra { --journey-side-clearance: 8px; --journey-details-offset: 44px; }
+
+/* ---------- botões do campo ---------- */
+.celular-botao {
+  position: relative; flex: none; width: 44px; height: 44px; display: grid; place-items: center;
+  font-size: 24px; color: var(--journey-ink); background: var(--journey-paper);
+  cursor: var(--cursor-clicavel, pointer); touch-action: manipulation; pointer-events: auto;
+  box-shadow: var(--moldura-botao-anel), inset 0 -3px 0 0 var(--moldura-sombra);
+}
+.celular-botao[aria-pressed='true'] { background: var(--journey-wash); color: var(--journey-primary); }
+:is(.celular-botao, .celular-aba, .celular-comando, .celular-destino):active { transform: translateY(1px); }
+
+/* ---------- rodapé ---------- */
+.celular-base { position: absolute; inset: auto 0 0; z-index: 20; display: flex; flex-direction: column; gap: 8px; }
+.celular-base > :not(nav) { margin-inline: 8px; }
+.celular-base > [data-faixa-do-passo] { max-width: none; align-self: stretch; font-size: 13px; }
+.celular-base > [data-faixa-do-passo] :is(span, button) { font-size: 13px; }
+.celular-flutua { position: relative; height: 0; margin-bottom: -8px; pointer-events: none; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.celular-flutua > :last-child { margin-bottom: 8px; }
+.celular-aviso { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 10px; font-size: 13px; line-height: 18px; background: #15181de6; animation: celular-aviso 4s both; }
+@keyframes celular-aviso { 0% { opacity: 0; translate: 0 6px; } 5%, 88% { opacity: 1; translate: 0; } to { opacity: 0; } }
+
+.celular-equipe { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: 44px; }
+.celular-equipe > .journey-reserves { flex: 1; }
+.hud-root .journey-reserves-row.celular-reservas { display: flex; gap: 5px; padding: 0; background: none; box-shadow: none; }
+.celular-reservas > * { flex: none; width: 44px; }
+.hud-root .celular-reservas .journey-reserve { width: 44px; height: 44px; min-height: 44px; border-radius: 0; background: var(--journey-paper); box-shadow: var(--moldura-botao-anel); }
+
+/* Retrato quase do tamanho do botão, com a vida num fio embaixo. */
+.celular-reservas .journey-reserve > span:has(.moldura-raridade) { width: 36px !important; height: 36px !important; }
+.celular-reservas .journey-reserve > span:last-child > span:last-child { width: 38px; height: 4px; margin-top: 1px; }
+.celular-reservas [data-ko] { font-size: 12px; line-height: 14px; }
+
+.celular-golpes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 400px; width: calc(100% - 16px); align-self: center; pointer-events: auto; }
+.celular-golpes button { flex: none; width: var(--cel-lado); height: var(--cel-lado); }
+.celular-golpes button > div { border-radius: 0 !important; }
+.celular-golpes [data-poder] { font-size: 13px; line-height: 15px; }
+.celular-sem-golpe { flex-basis: 100%; justify-content: center; font-size: 13px; border-radius: 0; }
+.celular-turno { flex: 1 0 100%; height: 3px; background: #15181d99; }
+.celular-turno i { display: block; height: 100%; background: #fffefa; }
+.celular-turno i[data-pronto] { background: var(--journey-leaf); }
+.celular-comando {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  font-size: 22px; color: var(--journey-ink); background: var(--journey-paper);
+  cursor: var(--cursor-clicavel, pointer); touch-action: manipulation;
+  box-shadow: var(--moldura-botao-anel), inset 0 -3px 0 0 var(--moldura-sombra);
+}
+.celular-comando > span { font-size: 12px; line-height: 14px; font-weight: 700; }
+.celular-comando > svg + svg { position: absolute; top: 3px; right: 3px; font-size: 16px; }
+.celular-comando[aria-pressed='true'] { background: var(--journey-wash); box-shadow: var(--moldura-botao-anel), inset 0 -4px 0 0 var(--journey-leaf); }
+
+/* ---------- abas ---------- */
+.celular-abas {
+  position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: var(--cel-aba); pointer-events: auto;
+  color: var(--journey-ink); background: var(--journey-paper);
+  box-shadow: 0 -3px 0 0 var(--moldura-tinta), inset 0 3px 0 0 var(--moldura-luz);
+}
+.celular-abas::after { content: ''; position: absolute; inset: 100% 0 auto; height: var(--sa-bottom, 0px); background: var(--journey-paper); }
+.celular-aba { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: var(--cursor-clicavel, pointer); touch-action: manipulation; }
+.celular-aba > span:not([role='status']) { font-size: 12px; line-height: 14px; font-weight: 700; }
+.celular-aba .equipment-art { width: 32px; height: 32px; }
+.celular-aba[data-journey-hunt] .equipment-art { width: 40px; height: 40px; margin-top: -8px; }
+.celular-aba[aria-pressed='true'] { background: var(--journey-wash); box-shadow: inset 0 4px 0 0 var(--journey-primary); }
+.celular-aba > [role='status'] { top: 4px; right: 12px; }
+
+/* ---------- telas ---------- */
+.hud-root .celular-tela[data-tela-movel] {
+  position: absolute; inset: 0; max-width: none; display: flex; flex-direction: column; font-size: 16px;
+  color: var(--journey-ink); background: var(--journey-paper); box-shadow: 0 -3px 0 0 var(--moldura-tinta);
+}
+.celular-tela::before { content: ''; position: absolute; inset: calc(var(--sa-top, 0px) * -1) 0 auto; height: var(--sa-top, 0px); background: var(--journey-paper); }
+.celular-tela-topo { flex: none; display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 12px 0 4px; }
+.celular-voltar { flex: none; width: 44px; height: 44px; display: grid; place-items: center; font-size: 22px; cursor: var(--cursor-clicavel, pointer); }
+.celular-tela-titulo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 22px/1.2 var(--font-heading); }
+@media (max-width: 374px) { .celular-tela-titulo { font-size: 20px; } .celular-tela-topo > .celular-minivida { width: 84px; } }
+.celular-tela-titulo .equipment-art { width: 30px; height: 30px; }
+.celular-tela [data-panel-body] { padding: 10px 12px 12px; scrollbar-gutter: auto; }
+.celular-minivida { flex: none; display: flex; align-items: center; gap: 6px; width: 104px; }
+.celular-minivida img { width: 28px; height: 28px; image-rendering: pixelated; }
+.celular-minivida > span { flex: 1; height: 8px; padding: 1px; background: #1d1a16; }
+.celular-minivida i { display: block; height: 100%; background: var(--color-hp); }
+.celular-minivida i[data-baixa] { background: var(--color-hp-low); }
+/* A folha (Auto, ficha do golpe) encosta nas abas e fica opaca: os golpes atrás
+   dela não podem aparecer no meio do texto. */
+@media (max-width: 819px) and (orientation: portrait) {
+  .hud-root .sheet-entrada[data-appearance='journey'] { background: var(--journey-paper); }
+}
+/* iOS dá zoom na página ao focar campo com letra menor que 16px. */
+.hud-root[data-toque] :is(input:not([type='checkbox'], [type='range'], [type='radio']), select, textarea) { font-size: 16px; }
+
+.celular-seg { display: flex; height: 44px; background: var(--journey-wash); box-shadow: inset 0 -2px 0 0 var(--moldura-sombra); }
+.celular-seg button { flex: 1; font-size: 14px; cursor: var(--cursor-clicavel, pointer); }
+.celular-seg [aria-pressed='true'] { background: var(--journey-card); font-weight: 700; box-shadow: inset 0 -4px 0 0 var(--journey-primary); }
+.celular-tela [data-panel-body].celular-chat { padding: 0; font-size: 19px; }
+
+.celular-grupo + .celular-grupo { margin-top: 16px; }
+.celular-grupo h3 { margin-bottom: 8px; font: 600 16px/1 var(--font-heading); color: var(--journey-leaf); }
+.celular-destinos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.celular-destino {
+  position: relative; min-width: 0; height: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  font-size: 13px; font-weight: 700; background: var(--journey-card); cursor: var(--cursor-clicavel, pointer);
+  box-shadow: inset 0 0 0 1px var(--journey-line), inset 0 -3px 0 0 var(--moldura-sombra);
+}
+.celular-destino > svg { width: 30px; height: 30px; }
+.celular-destino > .equipment-art { width: 38px; height: 38px; margin: -4px 0; }
+.celular-destino[data-locked] > :is(svg, .equipment-art) { opacity: .5; }
+.celular-destino > span[class*='absolute'] { font-size: 12px; }
+
+/* ---------- piso de leitura: 12px ----------
+   As telas foram escritas em `em` para o desktop; no celular nada desce de 12px. */
+:is(.celular-tela, .folha-detalhe) [class*='text-[.5em]'] { font-size: max(12px, .5em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.55em]'] { font-size: max(12px, .55em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.6em]'] { font-size: max(12px, .6em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.62em]'] { font-size: max(12px, .62em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.64em]'] { font-size: max(12px, .64em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.65em]'] { font-size: max(12px, .65em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.66em]'] { font-size: max(12px, .66em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.68em]'] { font-size: max(12px, .68em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.7em]'] { font-size: max(12px, .7em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.72em]'] { font-size: max(12px, .72em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.74em]'] { font-size: max(12px, .74em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.75em]'] { font-size: max(12px, .75em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.76em]'] { font-size: max(12px, .76em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.78em]'] { font-size: max(12px, .78em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.8em]'] { font-size: max(12px, .8em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.82em]'] { font-size: max(12px, .82em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.85em]'] { font-size: max(12px, .85em); }
+
+.celular-tela :is(.loja-prateleira-titulo, .loja-produto-qtd, .loja-produto-preco, .loja-valor, .loja-valor b, .sc-titulo, dt, small,
+  .pf-xp-texto, .pf-numero-rotulo, .pf-bloco-titulo, .pf-bloco-detalhe) { font-size: max(12px, .75em); }
+:is(.celular-tela, .folha-detalhe) [class*='text-[.9em]'] { font-size: max(12px, .9em); }
+:is(.celular-tela, .folha-detalhe) :is(.inline-block.rounded-full, [class*='max(.68em,10px)']) { font-size: 12px; }
+.celular-golpes [class*='top-0'][style*='font-size'] { font-size: 12px !important; }
+
+@media (prefers-reduced-motion: reduce) { .celular-aviso { animation: none; } }
+
+/* No papel claro o dourado puro some: preço usa o mesmo tom de aviso dos menus. */
+:root[data-ui-theme='light'] .celular-tela :is(.loja-produto-preco, .loja-valor b, .text-gold) { color: var(--journey-warning); }
+.celular-tela .grade-da-venda span.tabular-nums { background: var(--color-menu-ink); color: var(--color-menu-card); }
+.celular-tela :is(.mc-cartao-de, .mc-cartao-info) { font-size: max(12px, .7em); }
+/* Na tira da equipe o "Em campo" é um ponto, não texto. */
+.celular-tela .journey-team-choice .journey-team-copy small { font-size: 0; }
+
+/* Abaixo de 360px as cinco reservas encolhem, em vez de cobrir o chat. */
+@media (max-width: 359px) {
+  .hud-root .celular-equipe > .journey-reserves { min-width: 0; }
+  .celular-reservas > * { flex: 0 1 44px; min-width: 0; }
+  .hud-root .celular-reservas .journey-reserve { width: 100%; min-width: 0; }
+  .celular-reservas .journey-reserve > span:has(.moldura-raridade) { width: 30px !important; height: 30px !important; }
+}
+
+/* ---------- Loja e Mochila em pé ----------
+   Encaixe: cabeçalho e filtros fixos, a grade fica com o resto da tela e é a
+   única coisa que rola. Com o teclado aberto ela tem um mínimo e a tela rola. */
+.celular-tela [data-panel-body]:has([data-encaixe]) { display: flex; flex-direction: column; }
+.celular-tela [data-encaixe] { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.celular-tela [data-encaixe] > [data-sticky-header] { flex: none; }
+.celular-tela [data-encaixe] :is(.encaixe-coluna, .loja-lado, .loja-lado > .shop-counter) { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.celular-tela .encaixe-coluna > * { flex: none; }
+.celular-tela .encaixe-coluna > .inventory-workspace { flex: 1; min-height: 150px; display: flex; align-items: stretch; }
+.celular-tela .trainer-menu[data-layout='compacto'] .inventory-grid.inventory-grid { flex: 1; min-width: 0; min-height: 150px; max-height: none !important; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)) !important; gap: 6px !important; padding: 6px; scrollbar-gutter: auto; overscroll-behavior: contain; }
+.celular-tela .inventory-slot[data-com-legenda] { flex-direction: column; justify-content: flex-start; gap: 2px; min-height: 76px; padding: 6px 0 3px; touch-action: manipulation; }
+.celular-tela .inventory-slot [data-contador] { top: 0; right: 0; bottom: auto; padding: 0 4px; font-size: 12px; line-height: 16px; border-radius: 0; background: var(--color-menu-ink); color: var(--color-menu-card); }
+.celular-tela .inventory-slot[data-com-legenda] > :is(img, .h-full) { width: 44px; height: 44px; flex: none; }
+.celular-tela .trainer-menu.trainer-menu .inventory-slot[aria-checked='true'] { background: color-mix(in srgb, var(--menu-accent) 20%, var(--journey-card)); border-color: var(--menu-accent); box-shadow: inset 0 0 0 2px var(--menu-accent); }
+.celular-tela .inventory-slot[data-com-legenda]:not(:has(.legenda-poke)) { min-height: 90px; }
+.inventory-legenda { flex: none; max-width: 100%; margin-top: auto; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; font-size: 12px; line-height: 14px; color: var(--color-menu-ink); }
+.legenda-poke { display: flex; justify-content: center; gap: 3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.legenda-poke i { display: inline-block; width: 6px; height: 6px; margin-right: 2px; border-radius: 50%; }
+
+.celular-tela .abas-cheias { display: flex; width: 100%; }
+.celular-tela .abas-cheias button { flex: 1 0 auto; min-width: 44px; min-height: 44px; padding-inline: 4px; font-size: 14px; }
+.celular-tela .trainer-menu.trainer-menu :is(.inventory-toolbar, .moc-gavetas) { padding: 0; border: 0; background: none; gap: 8px; }
+.celular-tela .inventory-toolbar > :is(input, select) { flex: 1 1 38%; min-width: 0; width: auto; }
+.celular-tela .inventory-toolbar > button { flex: none; min-width: 44px; }
+.celular-tela .inventory-toolbar > .jogo-botão[aria-expanded] { flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto; font-size: 14px; }
+.celular-tela .trainer-menu.trainer-menu .moc-gavetas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -12px; padding-inline: 12px; }
+.celular-tela .moc-gavetas > input { flex: 0 0 132px; }
+.celular-tela .moc-gaveta { min-height: 44px; padding-inline: 12px; font-size: 14px; }
+.celular-tela .moc-resumo { font-size: 13px; }
+
+.celular-tela .shop-counter { padding: 0; border: 0; background: none; }
+.loja-atalhos { position: sticky; top: 46px; z-index: 4; display: flex; gap: 6px; margin-inline: -12px; padding: 6px 12px; background: var(--journey-paper); }
+.loja-atalhos button { flex: 1 1 auto; min-height: 44px; font-size: 13px; font-weight: 700; background: var(--journey-card); box-shadow: inset 0 0 0 1px var(--journey-line), inset 0 -4px 0 0 var(--prateleira); cursor: var(--cursor-clicavel, pointer); touch-action: manipulation; }
+.celular-tela .loja-prateleira { gap: 6px; padding-top: 6px; scroll-margin-top: 104px; }
+.celular-tela .loja-prateleira-titulo { flex-wrap: wrap; font-size: 14px; }
+.celular-tela .loja-prateleira-para { font-size: 13px; }
+.celular-tela .loja-lista { gap: 6px; }
+.celular-tela .loja-produto[data-estreito] { min-height: 60px; padding: 6px 12px 6px 8px; gap: 12px; touch-action: manipulation; }
+.celular-tela .loja-produto-icone img { width: 44px !important; height: 44px !important; }
+.celular-tela .loja-produto-texto { flex: 1; gap: 1px; }
+.celular-tela .loja-produto-nome { font-size: 16px; }
+.celular-tela .loja-produto-beneficio { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.loja-produto-lado { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.celular-tela .loja-produto-lado .loja-produto-preco { font-size: 16px; font-weight: 700; }
+.loja-produto-tem { font-size: 13px; color: var(--color-menu-muted); font-variant-numeric: tabular-nums; }
+.loja-vender-tudo { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--color-menu-ink); }
+.loja-vender-tudo b { color: var(--journey-warning); }
+.loja-vender-tudo > button { flex: none; min-height: 44px; }
+
+.celular-tela .barra-do-lote { flex-wrap: nowrap; gap: 8px; }
+.celular-tela .barra-do-lote > label { flex: 0 1 100px; line-height: 1.15; }
+.celular-tela .barra-do-lote > div { display: flex; flex: 1; gap: 8px; }
+.celular-tela .barra-do-lote > div > button { flex: 1 1 0; min-width: 0; min-height: 48px; padding-inline: 6px; justify-content: center; white-space: normal; line-height: 1.15; font-size: 13px; }
+
+/* ---------- folha de detalhe ---------- */
+[data-folha-movel] .folha-detalhe { padding: 4px 12px 12px; font-size: 16px; }
+.folha-detalhe .trainer-menu { display: flex; flex-direction: column; gap: 10px; }
+.folha-detalhe .trainer-menu.trainer-menu .inventory-detail { border: 0; background: none; box-shadow: none; padding: 0; gap: 12px; }
+.folha-detalhe .moc-ficha-nome { display: none; }
+.folha-detalhe .detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.folha-detalhe .detail-actions > * { flex: 1 1 40%; min-height: 48px; justify-content: center; }
+.folha-detalhe .detail-actions > button { box-shadow: inset 0 0 0 1px var(--journey-line); }
+.folha-detalhe .detail-actions > .trava-do-slot { flex: 0 0 52px; }
+.folha-detalhe .loja-transacao { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.folha-detalhe .loja-transacao > span { display: flex; gap: 8px; }
+.folha-detalhe .loja-transacao > span > * { flex: 1; min-height: 48px; justify-content: center; font-size: 16px; }
+.folha-detalhe .loja-transacao > button { width: 100%; min-height: 48px; font-size: 16px; }
+.folha-detalhe :is(.loja-ficha-efeitos, .moc-ficha-efeitos, .moc-ficha-valor, .moc-medidor) { font-size: 14px; }
+.folha-detalhe .loja-ficha-numeros dt { font-size: 12px; white-space: normal; }
+:root[data-ui-theme='light'] .folha-detalhe :is(.text-gold, .moc-ficha-valor b) { color: var(--journey-warning); }
+
+/* ---------- Pokédex em pé ---------- */
+.celular-tela [data-sticky-header] > .pilulas-de-filtro { flex-wrap: nowrap; gap: 6px; margin-inline: -12px; padding-inline: 12px; overflow-x: auto; scrollbar-width: none; }
+.celular-tela [data-sticky-header] .pilula-de-filtro { flex: 1 0 auto; justify-content: center; min-height: 44px; padding-inline: 12px; font-size: 14px; }
+.celular-tela [data-encaixe] > .journey-dex-workspace { flex: 1; min-height: 150px; display: flex; }
+.celular-tela .journey-dex-grid { flex: 1; height: auto; min-height: 0; max-height: none; gap: 6px; padding: 0; overscroll-behavior: contain; }
+.celular-tela .journey-dex-choice { grid-template-columns: 48px minmax(0, 1fr); gap: 0 8px; min-height: 68px; padding: 5px 6px; font-size: 14px; touch-action: manipulation; }
+.celular-tela .journey-dex-choice > :first-child { width: 48px !important; height: 48px !important; }
+.celular-tela .journey-dex-choice > span:last-child { font-size: 12px; line-height: 15px; }
+.celular-tela .journey-dex-tipos { min-height: 20px; }
+.folha-detalhe .journey-research-heading { position: sticky; top: -4px; z-index: 2; margin-inline: -12px; padding: 4px 12px; gap: 10px; background: var(--journey-paper); box-shadow: 0 1px 0 0 var(--journey-line); }
+.folha-detalhe .journey-research-heading h3 { display: none; }
+.folha-detalhe .journey-research-heading small { display: block; font-size: 14px; }
+.folha-detalhe .journey-research-heading .journey-poke-art { width: 60px; height: 60px; }
+.folha-detalhe .journey-research-heading ~ div { gap: 18px; padding: 0; border: 0; }
+:root[data-ui-theme='light'] :is(.celular-tela, .folha-detalhe) :is(.text-amber-200, .text-amber-400) { color: var(--journey-warning); }
+
+.folha-detalhe .journey-research-heading ~ div .grid b { white-space: normal; text-align: right; }
+@media (max-width: 374px) {
+  .celular-tela .journey-dex-choice { grid-template-columns: 40px minmax(0, 1fr); gap: 0 5px; padding-inline: 5px 3px; }
+  .celular-tela .journey-dex-choice > :first-child { width: 40px !important; height: 40px !important; }
+  .celular-tela .journey-dex-nome > :first-child { font-size: 12px; }
+}
+
+/* ---------- golpes em pé ---------- */
+.linha-golpe { border-bottom: 1px solid var(--journey-line); background: var(--journey-card); box-shadow: inset 4px 0 0 0 var(--tipo); }
+.linha-golpe[data-ativo] { background: var(--journey-wash); }
+.linha-golpe-topo { display: flex; }
+.linha-golpe-corpo { flex: 1; min-width: 0; min-height: 56px; display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 10px; text-align: left; cursor: var(--cursor-clicavel, pointer); touch-action: manipulation; }
+.linha-golpe-nivel { flex: 0 0 38px; font-size: 12px; color: var(--journey-muted); font-variant-numeric: tabular-nums; }
+.linha-golpe-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.linha-golpe-texto > b { font-size: 16px; line-height: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.linha-golpe[data-falta] .linha-golpe-texto > b { font-weight: 400; color: var(--journey-muted); }
+.linha-golpe-dados { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 13px; line-height: 18px; color: var(--journey-muted); }
+.linha-golpe-dados [data-erra] { color: var(--journey-warning); }
+.linha-golpe-ordem { flex: none; width: 30px; height: 30px; display: grid; place-items: center; font-size: 16px; font-weight: 700; box-shadow: inset 0 0 0 2px var(--journey-line); }
+.linha-golpe[data-ativo] .linha-golpe-ordem { color: var(--journey-paper); background: var(--journey-primary); box-shadow: none; }
+.linha-golpe-info { flex: none; width: 44px; display: grid; place-items: center; font-size: 20px; color: var(--journey-muted); cursor: var(--cursor-clicavel, pointer); touch-action: manipulation; }
+.linha-golpe-ficha { padding: 2px 12px 12px; font-size: 15px; }
+
+.golpes-em-pe { display: flex; flex-direction: column; gap: 10px; }
+.golpes-em-pe h3 { font: 600 16px/1 var(--font-heading); color: var(--journey-leaf); margin-top: 6px; }
+.golpes-fila { position: sticky; top: -10px; z-index: 2; margin: -10px -12px 0; padding: 10px 12px; background: var(--journey-paper); box-shadow: 0 1px 0 0 var(--journey-line); }
+.golpes-fila-topo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin-bottom: 6px; font-size: 14px; }
+.golpes-fila-topo > span { color: var(--journey-muted); font-size: 13px; }
+.golpes-fila-topo > [data-trava] { color: var(--journey-warning); font-weight: 700; }
+.golpes-fila ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.golpes-fila :is(button, .golpes-vaga) { width: 100%; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px 3px; font-size: 12px; line-height: 13px; background: var(--journey-card); }
+.golpes-fila button { box-shadow: inset 0 0 0 1px var(--journey-line), inset 0 -4px 0 0 var(--tipo); cursor: var(--cursor-clicavel, pointer); touch-action: manipulation; }
+.golpes-fila button > i { font-style: normal; font-weight: 700; font-size: 14px; }
+.golpes-fila button > span { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.golpes-vaga { color: var(--journey-muted); font-size: 14px !important; background: none !important; border: 1px dashed var(--journey-line); }
+
+/* ---------- Hunt em pé ---------- */
+.hunt-ativa-em-pe { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 10px; font-size: 15px; text-align: left; background: var(--journey-card); box-shadow: inset 4px 0 0 0 var(--journey-leaf); cursor: var(--cursor-clicavel, pointer); touch-action: manipulation; }
+.hunt-ativa-em-pe b { flex: none; font-size: 12px; color: var(--journey-leaf); }
+.hunt-ativa-em-pe span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.celular-tela [data-sticky-header] > div > button { min-width: 44px; justify-content: center; }
+.celular-tela details > summary { min-height: 44px; align-content: center; }
+/* A capa já mostra o lugar; a miniatura repetida ao lado cortava o nome. */
+.celular-tela .journey-biome-card .journey-biome-cover + div > span:first-child { display: none; }
+
+.celular-tela div:has(> .journey-biome-card) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.celular-tela .journey-biome-card [class*='text-[.86em]'] { font-size: 12px; }
+
+.trilha-rolagem { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; }
+.trilha-rolagem > * { flex: none; }
+.celular-tela .trilha-mapa { aspect-ratio: 1; border-radius: 0; }
+.celular-tela .trilha-mapa > button { width: 44px; height: 44px; min-width: 0; font-size: 16px; }
+.trilha-automaticos { display: flex; flex-direction: column; padding: 0 10px; font-size: 14px; background: var(--journey-card); box-shadow: inset 0 0 0 1px var(--journey-line); }
+.trilha-rolagem .hunt-painel { border-radius: 0; padding: 10px; }
+.trilha-barra { flex: none; margin: 0 -12px -12px; padding: 8px 12px 10px; background: var(--journey-paper); box-shadow: 0 -2px 0 0 var(--moldura-sombra); }
+.trilha-barra > div:first-child { position: relative; min-height: 48px; align-content: center; padding-right: 156px; row-gap: 0; }
+.trilha-barra .jogo-botao { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: 148px; min-height: 48px; padding-inline: 4px; letter-spacing: .04em; font-size: 15px; }
+.trilha-barra .jogo-botao:not(:disabled) { color: #fffefa; border-color: var(--moldura-tinta) !important; background: var(--journey-primary) !important; box-shadow: inset 0 -4px 0 0 #0004 !important; text-shadow: none !important; }
+:is(.celular-tela, .folha-detalhe) :is(.hunt-sala-nome, .hunt-sala-sub, .hunt-especie-nome, .hunt-especie-linha, .hunt-especie-tag, .hunt-especie-tag *) { font-size: 12px; }

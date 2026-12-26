@@ -8,7 +8,7 @@
 // pedem uma conquista. A trancada aparece em silhueta, com o requisito escrito
 // embaixo, e nao troca. Quem decide de verdade e o servidor
 // (`definir_skin_treinador` recusa); a tela so evita o pedido inutil.
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SKINS_DO_TREINADOR, folhaDaSkin, quadroDaSkin, skinDesbloqueada } from '@/data/skinsDoTreinador'
 import { skinDe, useSkinDoTreinadorStore } from '@/stores/skinDoTreinadorStore'
 import { useConquistasStore } from '@/stores/conquistasStore'
@@ -65,7 +65,7 @@ export function SeletorDeSkin({ userId }: Props) {
           >
             {novos.has(s.id) && <SeloDeNovo aoVer={() => aoVer(s.id)} className="absolute right-[.25em] top-[.25em]" />}
             <PreviaDaSkin id={s.id} trancada={!livre} />
-            <span className="max-w-full truncate text-[.7em] text-menu-ink">
+            <span className="max-w-full text-center text-[.7em] leading-tight text-menu-ink">
               {livre ? s.nome : `🔒 ${s.nome}`}
             </span>
             {!livre && dica && (
@@ -78,10 +78,27 @@ export function SeletorDeSkin({ userId }: Props) {
   )
 }
 
+/** Vira true quando o elemento chega perto da tela: sao ~100 KB por folha, e a lista e longa. */
+function usePertoDaTela() {
+  const ref = useRef<SVGSVGElement>(null)
+  const [perto, setPerto] = useState(() => typeof IntersectionObserver === 'undefined')
+  useEffect(() => {
+    const el = ref.current
+    if (perto || !el) return
+    const olho = new IntersectionObserver((entradas) => {
+      if (entradas.some((e) => e.isIntersecting)) setPerto(true)
+    }, { rootMargin: '200px' })
+    olho.observe(el)
+    return () => olho.disconnect()
+  }, [perto])
+  return { ref, perto }
+}
+
 /** O viewport recorta um único quadro; a imagem não é esticada nem mostra o vizinho. */
 function PreviaDaSkin({ id, trancada = false }: { id: string; trancada?: boolean }) {
   const { frameWidth, frameHeight } = quadroDaSkin(id)
-  return <svg aria-hidden="true" focusable="false" className="block h-[4em] w-full overflow-hidden"
+  const { ref, perto } = usePertoDaTela()
+  return <svg ref={ref} aria-hidden="true" focusable="false" className="block h-[4em] w-full overflow-hidden"
     viewBox={`0 0 ${frameWidth} ${frameHeight}`}
     // Silhueta: o mesmo quadro, so que preto e meio apagado — mostra QUEM e,
     // sem entregar a roupa.
@@ -90,7 +107,7 @@ function PreviaDaSkin({ id, trancada = false }: { id: string; trancada?: boolean
         com a caixa mais larga que o quadro, o "meet" sobra espaco dos lados e
         o quadro vizinho da folha aparecia ali (skins "cortadas", 23/10). */}
     <svg width={frameWidth} height={frameHeight} viewBox={`0 0 ${frameWidth} ${frameHeight}`} overflow="hidden">
-      <image href={folhaDaSkin(id, 'Idle')} width={frameWidth * 2} height={frameHeight * 8} />
+      {perto && <image href={folhaDaSkin(id, 'Idle')} width={frameWidth * 2} height={frameHeight * 8} />}
     </svg>
   </svg>
 }

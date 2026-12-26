@@ -12,12 +12,13 @@ import { HudLayer } from './HudLayer'
 
 vi.mock('@/hooks/useMedirAltura', () => ({ useMedirAltura: () => {} }))
 vi.mock('@/features/arena/PlacarDoDuelo', () => ({ PlacarDoDuelo: () => <div>Placar contextual</div> }))
-vi.mock('@/components/hud/ActionDock', () => ({ ActionDock: () => null, SheetMais: () => null }))
+vi.mock('@/components/hud/ActionDock', () => ({ ActionDock: () => null, SheetMais: () => null, BotaoAuto: () => null }))
 vi.mock('@/components/hud/ColunaDeAtalhos', () => ({ ColunaDeAtalhos: () => null }))
 vi.mock('@/components/hud/TaxasNoCanto', () => ({ TaxasNoCanto: () => null }))
 vi.mock('@/components/toasts/ChatLog', () => ({ ChatLog: () => null }))
 vi.mock('@/components/toasts/ChatMobile', () => ({ ChatMobile: () => null }))
 vi.mock('@/components/auto/AutoFloatingPanel', () => ({ AutoWindow: () => null }))
+vi.mock('@/components/celular/MaisEmPe', () => ({ MaisEmPe: () => null, usePendenciasDoMais: () => ({ total: 0, por: {}, doSocial: null }) }))
 vi.mock('@/features/primeirosPassos/Diario', () => ({ useCarregarDiario: () => {}, usePremiosProntosDoDiario: () => 0 }))
 
 beforeEach(() => {
@@ -65,13 +66,13 @@ describe('retratos e âncora permanente da equipe', () => {
     expect(poke.style.width).toBe('var(--journey-portrait-size, 2.5em)')
     expect(treinador.style.width).toBe(poke.style.width)
     expect(treinador.style.height).toBe(poke.style.height)
-    expect(document.querySelector('.journey-party')!.className).not.toContain('max-w-')
+    if (width !== 390) expect(document.querySelector('.journey-party')!.className).not.toContain('max-w-')
     const header = document.querySelector('.journey-status-rail')!
     expect(header.lastElementChild!.contains(treinador)).toBe(true)
     expect(width === 390 ? treinador === treinador.parentElement!.lastElementChild : treinador.classList.contains('order-last')).toBe(true)
   })
-  it.each([390, 1366])('reservas não saem do cabeçalho com detalhes, placar ou gestão em %ipx', width => {
-    useUiStore.setState({ viewportWidth: width })
+  it.each([844, 1366])('reservas não saem do cabeçalho com detalhes, placar ou gestão em %ipx', width => {
+    useUiStore.setState({ viewportWidth: width, viewportHeight: width === 844 ? 390 : 844 })
     const view = render(<HudLayer />)
     const party = document.querySelector('.journey-party')!
     const trilho = party.firstElementChild!

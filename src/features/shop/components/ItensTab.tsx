@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { pedirAcao, pedirAcaoComLocal } from '@/data/remote/autoridade'
 import { getItem, ITEMS } from '@/data/items'
 import { buyItem, sellItem, sellAllItems } from '@/engine/systems/economySystem'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useDeviceMode } from '@/stores/uiStore'
+import { useConfirmDialogStore } from '@/stores/confirmDialogStore'
 import { useAcaoPendente } from '@/hooks/useAcaoPendente'
 import { LockSimple } from '@phosphor-icons/react'
 import { GameButton, GameCard, SectionLabel } from '@/components/game/controls'
@@ -17,7 +18,8 @@ import { vitrine, valorDaMochila } from '../vitrine'
 import { ItemCompraCard, FichaCompra, type AcoesCompra } from './ItemCompraCard'
 import { FichaVenda, type AcoesVenda } from './ItemVendaCard'
 
-export function ItensTab() {
+/** `lado`: no celular em pé comprar e vender são abas; na tela larga aparecem juntos. */
+export function ItensTab({ lado = 'ambos' }: { lado?: 'ambos' | 'comprar' | 'vender' } = {}) {
   const gold = useGameStateStore((s) => s.wallet.gold)
   const items = useGameStateStore((s) => s.items)
   const lockedItems = useGameStateStore((s) => s.lockedItems)
@@ -25,6 +27,8 @@ export function ItensTab() {
   // Ver a nota em `ItemCompraCard`: quem decide a forma e a largura da coluna.
   const estreito = useDeviceMode().mode === 'compacto'
   const acao = useAcaoPendente()
+  const askConfirm = useConfirmDialogStore((s) => s.confirm)
+  const prateleiras = useRef<Partial<Record<string, HTMLElement | null>>>({})
 
   const [buyQty, setBuyQty] = useState<Record<string, number>>({})
   const [sellQty, setSellQty] = useState<Record<string, number>>({})
@@ -78,6 +82,18 @@ export function ItensTab() {
     if (!ok || !local) return
     if (local.success) toast(`Vendeu ${nome} x${qty}.`)
     else toast(local.reason === 'locked' ? 'Item trancado.' : 'Não foi possível vender.', 'error')
+  }
+
+  function venderTudo() {
+    void acao.run('sell-all-items', async () => {
+      const { ok, local } = await pedirAcaoComLocal(
+        { tipo: 'venderTodosItens' },
+        () => sellAllItems(useGameStateStore.getState()),
+      )
+      if (!ok || !local) return
+      if (local.itemCount > 0) toast(`Vendeu ${local.itemCount} itens por ${fmt.format(local.gold)} ouro.`)
+      else toast('Nada para vender (itens trancados são poupados).', 'info')
+    })
   }
 
   function acoesCompra(itemId: string): AcoesCompra | null {
@@ -135,24 +151,31 @@ export function ItensTab() {
 
   return (
     <>
-      {/* DUAS COLUNAS EM TODO REGIME (pedido explicito). No celular elas eram
-          abas — "Comprar" ou "Vender", nunca os dois — e a troca custava um
-          toque justamente no momento em que o jogador compara: acabou de
-          esvaziar a mochila e quer saber se da pra repor as balls. O que paga a
-          conta e a linha compacta: em ~170px de coluna nao cabe transacao
-          inline, entao ali a linha e so identidade e os controles abrem num
-          sheet (ver `ItemCompraCard`).
+      {/* Duas colunas na tela larga, para comparar comprar e vender. No celular em
+          pé cada lado tem a tela toda (`lado`), escolhido nas abas do ShopMenu.
 
           `min-w-0` nas duas colunas: sem isso um nome longo estica a coluna e o
           grid de 1fr 1fr vira duas colunas de larguras diferentes. */}
-      <div className="grid grid-cols-2 items-start gap-[.4em]">
-        <div className="shop-counter flex min-w-0 flex-col gap-[.4em]">
+      <div className={lado === 'ambos' ? 'grid grid-cols-2 items-start gap-[.4em]' : 'loja-lado'}>
+        {lado !== 'vender' && <div className="shop-counter flex min-w-0 flex-col gap-[.4em]">
           {/* `min-h` igual nas duas colunas: o botao "Tudo" da venda e mais alto
               que um rotulo de texto, e sem o piso a primeira linha de uma coluna
               comecava abaixo da outra. */}
-          <div className="flex min-h-[2em] items-center">
-            <SectionLabel>COMPRAR</SectionLabel>
-          </div>
+          {lado === 'ambos' ? (
+            <div className="flex min-h-[2em] items-center">
+              <SectionLabel>COMPRAR</SectionLabel>
+            </div>
+          ) : (
+            <div className="loja-atalhos">
+              {grupos.map(({ prateleira }) => (
+                <button key={prateleira.id} type="button" style={{ '--prateleira': prateleira.cor } as CSSProperties}
+                  aria-label={`Ir para: ${prateleira.nome}`}
+                  onClick={() => prateleiras.current[prateleira.id]?.scrollIntoView({ block: 'start' })}>
+                  {prateleira.nome}
+                </button>
+              ))}
+            </div>
+          )}
           {!estreito && fichaCompra && (
             <GameCard className="loja-ficha-fixa p-[.55em]">
               <FichaCompra {...fichaCompra} />
@@ -162,13 +185,14 @@ export function ItensTab() {
           {grupos.map(({ prateleira, itens }) => (
             <section
               key={prateleira.id}
+              ref={(el) => { prateleiras.current[prateleira.id] = el }}
               className="loja-prateleira"
               aria-label={prateleira.nome}
               style={{ '--prateleira': prateleira.cor } as CSSProperties}
             >
               <div className="loja-prateleira-titulo">
                 {prateleira.nome}
-                {!estreito && <span className="loja-prateleira-para">{prateleira.para}</span>}
+                <span className="loja-prateleira-para">{prateleira.para}</span>
               </div>
               <div className={estreito ? 'loja-lista' : 'loja-vitrine'}>
                 {itens.map(({ item, beneficio, forcaRelativa }) => (
@@ -186,34 +210,38 @@ export function ItensTab() {
               </div>
             </section>
           ))}
-        </div>
+        </div>}
 
-        <div className="shop-counter flex min-w-0 flex-col gap-[.4em]">
-          <div className="flex min-h-[2em] items-center justify-between gap-[.3em]">
+        {lado !== 'comprar' && <div className="shop-counter flex min-w-0 flex-col gap-[.4em]">
+          {lado === 'vender' && valorVendavel > 0 && (
+            <div className="loja-vender-tudo">
+              <span>Vender tudo rende <b>{fmtCurto(valorVendavel)}</b> de ouro{Object.values(lockedItems).some(Boolean) ? ' (trancados ficam)' : ''}.</span>
+              <GameButton disabled={acao.pendingKey != null}
+                onClick={() => askConfirm({
+                  title: 'Vender tudo?',
+                  message: `Os itens da mochila serão vendidos por ${fmt.format(valorVendavel)} de ouro. Trancados e seguráveis ficam. Essa ação não pode ser desfeita.`,
+                  confirmLabel: 'Vender tudo',
+                  onConfirm: venderTudo,
+                })}>
+                Vender tudo
+              </GameButton>
+            </div>
+          )}
+          {lado === 'ambos' && <div className="flex min-h-[2em] items-center justify-between gap-[.3em]">
             <SectionLabel className="truncate">VENDER</SectionLabel>
             <GameButton
               variant="ghost"
               disabled={acao.pendingKey != null}
               title="Vender TODOS os itens da mochila (os trancados são poupados)"
-              onClick={() =>
-                void acao.run('sell-all-items', async () => {
-                  const { ok, local } = await pedirAcaoComLocal(
-                    { tipo: 'venderTodosItens' },
-                    () => sellAllItems(useGameStateStore.getState()),
-                  )
-                  if (!ok || !local) return
-                  if (local.itemCount > 0) toast(`Vendeu ${local.itemCount} itens por ${fmt.format(local.gold)} ouro.`)
-                  else toast('Nada para vender (itens trancados são poupados).', 'info')
-                })
-              }
+              onClick={venderTudo}
               className="shrink-0 px-[.4em] text-[.8em]"
             >
               Tudo
             </GameButton>
-          </div>
+          </div>}
 
           {ownedItemIds.length === 0 && <p className="text-menu-muted">Nenhum item para vender.</p>}
-          {valorVendavel > 0 && (
+          {lado === 'ambos' && valorVendavel > 0 && (
             <div className="loja-valor">
               Vender tudo rende <b>{fmtCurto(valorVendavel)}</b> de ouro{Object.values(lockedItems).some(Boolean) ? ' (trancados ficam)' : ''}.
             </div>
@@ -249,11 +277,7 @@ export function ItensTab() {
           {ownedItemIds.length > 0 && (
             <GradeDeInventario
               rotuloDoGrupo="Item para vender"
-              // No celular a coluna so cabe um slot: lado limitado, para o
-              // sprite ter o porte do icone da coluna COMPRAR, e mais altura,
-              // para a coluna acompanhar a lista de compra ao lado.
-              alturaMaxEm={estreito ? 24 : 11}
-              ladoMaxEm={estreito ? 3.4 : undefined}
+              alturaMaxEm={11}
               className="grade-da-venda"
               selecionado={vendaAberta}
               onSelecionar={setVendaAberta}
@@ -264,6 +288,7 @@ export function ItensTab() {
                   id: itemId,
                   rotulo: `${item.name} (x${items[itemId]})${travado ? ' — trancado' : ''}`,
                   contador: items[itemId],
+                  legenda: estreito ? item.name : undefined,
                   aro: travado ? 'border-gold/50' : undefined,
                   marca: travado ? <LockSimple weight="fill" className="text-gold" /> : undefined,
                   conteudo: <IconeDeItemNaGrade itemId={itemId} nome={item.name} />,
@@ -273,7 +298,7 @@ export function ItensTab() {
           )}
 
           <Paginacao estado={paginadoVenda} rotulo="itens" />
-        </div>
+        </div>}
       </div>
 
       {/* As fichas ficam FORA do grid: sao irmas das colunas, nao filhas de uma
@@ -283,6 +308,8 @@ export function ItensTab() {
           winKey={`compra:${compraAberta}`}
           snap="conteudo"
           zIndex={34}
+          backdrop={false}
+          bodyClassName="folha-detalhe"
           title={`Comprar ${fichaCompra.item.name}`}
           onClose={() => setCompraAberta(null)}
         >
@@ -295,6 +322,8 @@ export function ItensTab() {
           winKey={`venda:${vendaAberta}`}
           snap="conteudo"
           zIndex={34}
+          backdrop={false}
+          bodyClassName="folha-detalhe"
           title={`Vender ${fichaVenda.item.name}`}
           onClose={() => setVendaAberta(null)}
         >

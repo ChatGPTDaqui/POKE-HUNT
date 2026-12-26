@@ -93,6 +93,16 @@ export function useFecharComEsc(fechar: () => void, prioridade: number, ativo = 
   }, [fechar, prioridade, ativo])
 }
 
+/**
+ * Fecha a camada de cima, se houver. É o Voltar do celular: as folhas de detalhe
+ * (ficha do item, compra) não moram em store nenhuma, só nesta pilha.
+ */
+export function fecharCamadaDoTopo(): boolean {
+  const topo = camadaDoTopo()
+  topo?.fechar()
+  return topo != null
+}
+
 /** So pro teste: a pilha nao vaza entre casos. */
 export function _limparCamadasDoEsc(): void {
   camadas.length = 0

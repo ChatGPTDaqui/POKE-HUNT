@@ -35,6 +35,7 @@ import { Exploracao } from './exploracao'
 import { bloqueadoNoHospital } from '@/data/chaoDoHospital'
 import { itemIconUrl } from '@/data/sprites'
 import { colisaoDaArenaDeDuelo } from '@/data/arenasDeDuelo'
+import { ANCORA_DO_JOGADOR } from './ancoraDaCamera'
 import { enquadrarDuelo, type AreaCoberta } from './cameraDoDuelo'
 import { LuzDeSurgimento } from './luzDeSurgimento'
 import { CorposDoDuelo } from './corposDoDuelo'
@@ -78,7 +79,6 @@ function deslocarPraFaixa(p: number, min: number, max: number): number {
 
 const ZOOM_SENSITIVITY = 0.0015
 const ZOOM_STEP = 0.1
-const PLAYER_ANCHOR_Y = 0.58
 
 export interface ScreenPoint {
   x: number
@@ -158,6 +158,8 @@ export class Renderer {
   private readonly fala = new FalaDoTreinador()
   /** O que a HUD cobre no duelo, em px de canvas. O GameCanvas mede e escreve. */
   areaCoberta: AreaCoberta = { topo: 0, base: 0 }
+  /** Altura da tela em que fica o pé do POKE na hunt (ver ancoraDaCamera.ts). */
+  ancoraY = ANCORA_DO_JOGADOR
   /** So no duelo de treinadores: a camera fixa, o zoom do jogador por cima dela e o zoom da hunt guardado. */
   private duelo: { camera: ScreenPoint; ajuste: number; zoomDaHunt: number } | null = null
 
@@ -184,6 +186,10 @@ export class Renderer {
 
   adjustZoom(deltaY: number): void {
     this._mudarZoom(this.zoom - deltaY * ZOOM_SENSITIVITY)
+  }
+
+  zoomPara(pedido: number): void {
+    this._mudarZoom(pedido)
   }
 
   zoomStep(direction: number): number {
@@ -892,7 +898,7 @@ export class Renderer {
     const foco = player ? this.exploracao.foco(player, this.treinador) : null
     const px = foco ? foco.x : mapDef.bounds.width / 2
     const py = foco ? foco.y : mapDef.bounds.height / 2
-    return { x: px - this.width / 2 / this.zoom, y: py - (this.height * PLAYER_ANCHOR_Y) / this.zoom }
+    return { x: px - this.width / 2 / this.zoom, y: py - (this.height * this.ancoraY) / this.zoom }
   }
 
   /**

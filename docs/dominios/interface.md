@@ -102,6 +102,13 @@ derrota. Nunca sobre a luta, e nunca na demo. Textos e ordem em `src/data/dicas.
 situação do jogador primeiro (um por visita), depois a menos vista neste aparelho. Número citado
 entra em `dicas.test.ts`; frase nova precisa de EN e ES.
 
+## Descrição da espécie
+
+`components/shared/DescricaoDaEspecie` é o único lugar que mostra a descrição; toda ficha de POKE nova o usa.
+Os textos são próprios do projeto (os oficiais têm direitos autorais e não entram no repositório), em
+`scripts/pokedex/descricoes-*.txt`, uma linha `chave|pt|en|es`. `npm run pokedex:descricoes` gera um JSON por
+idioma em `src/data/descricoesDaPokedex/`, baixado só quando a primeira ficha abre. Espécie nova sem texto reprova no teste.
+
 ## Espaço útil
 
 Menu inferior mantém uma única fileira: Equipe, Mochila, Pokédex, Social, Hunt,
@@ -116,6 +123,23 @@ Durante consultas, `useGestaoAberta` recolhe controles de campo e chat mobile pa
 liberar altura. Auto não participa desse recolhimento: precisa acompanhar a batalha.
 Compactar espaçamentos e duplicações, não reduzir tipografia nem alvos de toque.
 Evidência e limites da varredura: [auditoria de densidade](../planos/2026-10-11-espaco-util-interface.md).
+
+## Celular em pé
+
+Largura abaixo de 820px (`compacto`) usa outra casca, `src/components/celular/HudEmPe.tsx`; deitado
+e tela larga seguem em `HudLarga`. Regras: cinco abas (Equipe, Mochila, Hunt, Loja, Mais), uma fileira
+de golpes, Hospital, Missões e chat sobre o campo, e menu em tela inteira (`TelaMovel`) acima das abas.
+Auto continua folha curta, com a batalha à vista. Pisos: texto 12px, campo de digitar 16px, toque 44px.
+`ancoraDaCamera.ts` centra o POKE na área livre. Os `data-alvo` das abas são contrato com o roteiro da demo.
+Todo destino novo da tela larga precisa de lugar no Mais (`GRUPOS_DO_MAIS`); o teste cobra.
+Loja e Mochila: comprar e vender são abas (na tela larga, colunas); `MenuScene encaixe` faz a grade ocupar
+o que sobra e só ela rolar; slot com `legenda` mostra nome ou nível/IV e não tem bolha, que no dedo engole o
+primeiro toque; a ficha do escolhido usa `FolhaDeDetalhe`. O Voltar fecha a camada de cima da pilha do ESC.
+Pokédex: a ficha é folha e só abre no toque. Hunt: na trilha do bioma o mapa e o elenco rolam e a barra com
+Entrar fica fixa embaixo; `focusHunt` abre a trilha do estágio pedido. Golpes: `LinhaDeGolpe`, a linha inteira é o
+botão. A seta do topo faz o mesmo que o Voltar; tela com nível interno registra o dela em `useFecharComEsc`.
+Para medir e fotografar no Brave: `scripts/harness/medir-celular.mjs` (menus), `loja-mochila-celular.mjs`
+(mochila cheia, fichas e Voltar), `pokedex-hunt-celular.mjs` e `percorrer-celular.mjs` (demo real, com toque e pinça).
 
 ## Idiomas (inglês e espanhol)
 

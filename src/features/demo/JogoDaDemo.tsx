@@ -14,6 +14,7 @@ import { ConfirmDialog } from '@/components/modals/ConfirmDialog'
 import { CutsceneDeEntrada } from '@/components/modals/CutsceneDeEntrada'
 import { PokeProfileModal } from '@/components/modals/PokeProfileModal'
 import { AutoWindow } from '@/components/auto/AutoFloatingPanel'
+import { HudEmPe } from '@/components/celular/HudEmPe'
 import { ActionDock } from '@/components/hud/ActionDock'
 import { ReservasRail } from '@/components/hud/ReservasRail'
 import { StatusRail } from '@/components/hud/StatusRail'
@@ -35,6 +36,10 @@ import { bateuNoTeto, medirAlvo, nomesDaCena, useDiretor, type Cena } from './us
 import { prepararJogo } from './jogoLocal'
 
 function HudDaDemo() {
+  return useDeviceMode().mode === 'compacto' ? <HudEmPe /> : <HudLargaDaDemo />
+}
+
+function HudLargaDaDemo() {
   const { mode } = useDeviceMode()
   const trilho = useRef<HTMLDivElement>(null)
   const reservas = useRef<HTMLDivElement>(null)

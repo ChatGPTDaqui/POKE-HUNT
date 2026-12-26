@@ -13,6 +13,7 @@
 //    mais — ver "Decisao de implementacao: estado do motor" no plano.
 import { useEffect, useRef } from 'react'
 import { Renderer } from '@/render/renderer'
+import { ANCORA_DO_JOGADOR, ancoraNaAreaLivre } from '@/render/ancoraDaCamera'
 import { ouvirDirecao, painelAberto } from '@/render/direcaoDoTeclado'
 import { desenharVfx, registrarPintor } from '@/render/camadaVfx'
 import { converterRecompensasNovas, pintorDeRecompensa } from '@/render/vooDeRecompensa'
@@ -26,7 +27,8 @@ import { idDoJogador } from '@/lib/modoDemo'
 import { skinDe, useSkinDoTreinadorStore } from '@/stores/skinDoTreinadorStore'
 import { useArenaStore } from '@/features/arena/arena'
 import { useRendererStore } from '@/stores/rendererStore'
-import { useUiStore } from '@/stores/uiStore'
+import { deviceModeDe, useUiStore } from '@/stores/uiStore'
+import { gestaoAberta } from '@/hooks/useGestaoAberta'
 import { useCampoApontadoStore } from '@/stores/campoApontadoStore'
 import { InfoDoCampo } from './InfoDoCampo'
 import { controller } from '@/engine/controller'
@@ -138,6 +140,15 @@ export function GameCanvas() {
     // O toque fora de um painel serve pra fecha-lo, e ele ja sumiu quando o
     // `click` chega: a pergunta tem que ser feita no `pointerdown`.
     let toqueFechouPainel = false
+    // Pinça de dois dedos = zoom. O `click` que sobra ao soltar não manda andar.
+    const dedos = new Map<number, { x: number; y: number }>()
+    let pinca: { distancia: number; zoom: number } | null = null
+    let pincou = false
+    const distanciaDosDedos = () => { const [a, b] = [...dedos.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }
+    function soltarDedo(event: PointerEvent) {
+      dedos.delete(event.pointerId)
+      if (dedos.size < 2) pinca = null
+    }
     // Bolha do campo (InfoDoCampo): a seta parada continua apontando enquanto os
     // POKEs andam, entao guarda-se o ponto e pergunta-se de novo no desenho. No
     // dedo nao ha seta: o toque fixa o alvo ate tocar fora.
@@ -146,10 +157,22 @@ export function GameCanvas() {
     let ultimoApontar = 0
     function handlePointerDown(event: PointerEvent) {
       toqueFechouPainel = painelAberto()
+      pincou = event.pointerType === 'touch' && dedos.size > 0
+      if (event.pointerType === 'touch') {
+        dedos.set(event.pointerId, { x: event.clientX, y: event.clientY })
+        if (dedos.size === 2) pinca = { distancia: Math.max(1, distanciaDosDedos()), zoom: renderer.zoom }
+      }
       if (event.pointerType !== 'mouse') { seta = null; return }
       fixado = null
     }
     function handlePointerMove(event: PointerEvent) {
+      if (dedos.has(event.pointerId)) {
+        dedos.set(event.pointerId, { x: event.clientX, y: event.clientY })
+        if (pinca && dedos.size === 2) {
+          renderer.zoomPara(pinca.zoom * distanciaDosDedos() / pinca.distancia)
+          useRendererStore.getState().setZoomPercent(Math.round(renderer.zoom * 100))
+        }
+      }
       if (event.pointerType !== 'mouse') return
       seta = canvasPointFromEvent(event)
       fixado = null
@@ -169,6 +192,7 @@ export function GameCanvas() {
     }
 
     function handleClick(event: MouseEvent) {
+      if (pincou) return
       const { mapDef, player, arena } = useWorldStore.getState()
       const { x, y } = canvasPointFromEvent(event)
       if (mapDef) {
@@ -219,6 +243,8 @@ export function GameCanvas() {
     canvas.addEventListener('pointerdown', handlePointerDown)
     canvas.addEventListener('pointermove', handlePointerMove)
     canvas.addEventListener('pointerleave', handlePointerLeave)
+    window.addEventListener('pointerup', soltarDedo)
+    window.addEventListener('pointercancel', soltarDedo)
     canvas.addEventListener('click', handleClick)
     canvas.addEventListener('mousemove', handleMouseMove)
     canvas.addEventListener('mouseleave', handleMouseLeave)
@@ -234,6 +260,20 @@ export function GameCanvas() {
       const placar = document.querySelector('[data-testid="placar-do-duelo"]')?.getBoundingClientRect()
       const topo = placar ? placar.bottom - rect.top : trilhoHeight
       renderer.areaCoberta = { topo: Math.max(0, topo) * escala, base: footerHeight * escala }
+    }
+
+    // Celular em pé: o POKE fica no meio do que a HUD deixa à vista. Com um menu
+    // de tela inteira aberto a câmera não se mexe; a folha do Auto deixa a luta
+    // aparecer em cima dela, então conta como rodapé.
+    let ancoraAlvo = ANCORA_DO_JOGADOR
+    let ultimaAncora = -Infinity
+    function medirAncora() {
+      const ui = useUiStore.getState()
+      if (deviceModeDe(ui.viewportWidth, ui.viewportHeight, ui.coarsePointer, ui.tecladoPx).mode !== 'compacto') { ancoraAlvo = ANCORA_DO_JOGADOR; return }
+      if (gestaoAberta()) return
+      const rect = canvas!.getBoundingClientRect()
+      const folha = ui.autoOpen ? document.querySelector('[data-window="auto"]')?.getBoundingClientRect() : null
+      ancoraAlvo = ancoraNaAreaLivre(rect.height, ui.trilhoHeight, folha ? rect.bottom - folha.top : ui.footerHeight)
     }
 
     // Instante do quadro anterior, pra o `dt` da camada de VFX. O laco de
@@ -275,6 +315,8 @@ export function GameCanvas() {
         renderer.treinadorRival.titulo = rivalId ? tituloPorId(useTitulosPublicosStore.getState().porUsuario[rivalId]) : null
         renderer.treinadorRival.skin = skinDe(skins.porUsuario, rivalId)
       }
+      if (agora - ultimaAncora > 200) { ultimaAncora = agora; medirAncora() }
+      renderer.ancoraY += (ancoraAlvo - renderer.ancoraY) * (renderer.movimentoReduzido ? 1 : 1 - Math.exp(-dt * 8))
       if (world.mapDef) renderer.renderMap(world.mapDef, world)
       else renderer.renderHospital(world.player, emFoco)
       if (agora - ultimoApontar > 80) { ultimoApontar = agora; atualizarApontado(!!world.mapDef) }
@@ -312,6 +354,8 @@ export function GameCanvas() {
       canvas.removeEventListener('pointerdown', handlePointerDown)
       canvas.removeEventListener('pointermove', handlePointerMove)
       canvas.removeEventListener('pointerleave', handlePointerLeave)
+      window.removeEventListener('pointerup', soltarDedo)
+      window.removeEventListener('pointercancel', soltarDedo)
       useCampoApontadoStore.getState().apontar(null)
       canvas.removeEventListener('click', handleClick)
       canvas.removeEventListener('mousemove', handleMouseMove)
@@ -328,7 +372,7 @@ export function GameCanvas() {
 
   return (
     <>
-      <canvas ref={canvasRef} id="game-canvas" className="block h-full w-full" />
+      <canvas ref={canvasRef} id="game-canvas" className="block h-full w-full touch-none" />
       <InfoDoCampo />
     </>
   )

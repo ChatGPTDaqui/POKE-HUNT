@@ -14,6 +14,58 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. As anteriores a 9.51 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.70',
+    date: '2026-12-25',
+    title: 'Cada Pokémon ganhou uma descrição',
+    highlights: [
+      'Toda ficha agora conta um pouco de quem é o Pokémon: como ele vive, o que come, do que tem medo.',
+      'A descrição aparece na Pokédex, no perfil, na Equipe, na Mochila e no Bestiário, no idioma que você joga.',
+    ],
+  },
+  {
+    version: '9.69',
+    date: '2026-12-25',
+    title: 'Vinte e três roupas novas de treinador',
+    highlights: [
+      'Vinte e três personagens agora têm roupa de campo, de Blue, Ash e Leaf a Giovanni, Sabrina e Steven Stone. Escolha no Perfil, em Aparência.',
+      'Cada roupa vem de uma conquista: a que ainda está trancada mostra ali mesmo o que falta fazer. Se você já tem a conquista, ela já está liberada.',
+    ],
+  },
+  {
+    version: '9.68',
+    date: '2026-12-25',
+    title: 'Pokédex, Hunt e golpes redesenhados para o celular',
+    highlights: [
+      'Na Pokédex, a lista ocupa a tela toda. Tocar numa espécie abre a ficha por cima, começando por onde encontrar.',
+      'Na Hunt, o caminho do bioma ficou maior e livre de botões por cima, e Entrar fica sempre embaixo, ao alcance do polegar.',
+      'Para escolher golpes, toque na linha inteira: a fila dos quatro fica no alto, e o botão de informação conta o que cada um faz.',
+      'A seta do alto e o Voltar do aparelho agora voltam um passo, em vez de fechar a tela inteira.',
+      'Corrigido: a Pokédex mostrava golpes de Status como Especial.',
+    ],
+  },
+  {
+    version: '9.67',
+    date: '2026-12-25',
+    title: 'Loja e Mochila redesenhadas para o celular',
+    highlights: [
+      'Na Loja, comprar e vender agora têm telas separadas: cada item mostra o que faz, o preço e quantos você já tem.',
+      'Na Mochila, a grade ocupa a tela toda e mostra o nome dos itens e o nível e os atributos de cada POKE. Tocar em um abre a ficha por cima, sem perder o lugar.',
+      'Vender tudo pelo celular agora pede confirmação.',
+      'Corrigido: depois de trocar de menu, o botão Voltar do aparelho podia fechar o jogo.',
+    ],
+  },
+  {
+    version: '9.66',
+    date: '2026-12-25',
+    title: 'Jogo refeito para o celular em pé',
+    highlights: [
+      'O campo de batalha ganhou muito mais espaço: a equipe, os golpes e os botões agora ficam numa faixa única embaixo, ao alcance do polegar.',
+      'Os menus abrem em tela cheia, com textos e botões maiores, e você troca de um para outro direto pela barra de baixo.',
+      'A câmera mantém seu POKE no meio da parte livre da tela, e dois dedos sobre o campo aproximam ou afastam a vista.',
+      'O chat abre em tela própria, e a última novidade da caçada aparece por alguns segundos acima dos golpes.',
+    ],
+  },
+  {
     version: '9.65',
     date: '2026-12-25',
     title: 'Batalhas mais leves',

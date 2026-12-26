@@ -3,7 +3,7 @@
 //
 // O cabecalho fica FORA do corpo trocado pelas abas (ver PokeProfileModal): se
 // fosse remontado a cada clique de aba, a animacao do GIF reiniciaria do zero.
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { expProgressForInstance } from '@/engine/systems/progressionSystem'
 import { getAbility } from '@/data/abilities'
 import { golpesUtilizaveis, MAX_ACTIVE_ABILITIES, nivelDeAprendizado } from '@/data/activeAbilities'
@@ -31,6 +31,10 @@ import type { PokeInstance, Species } from '@/data/pokes'
 import { PokeNameTag } from './PokeNameTag'
 import { StatusBadge } from './StatusBadge'
 import { TypeChip } from './TypeChip'
+import { DescricaoDaEspecie } from './DescricaoDaEspecie'
+import { LinhaDeGolpe } from '@/components/celular/LinhaDeGolpe'
+import { colorForType } from '@/data/typeColors'
+import { useDeviceMode } from '@/stores/uiStore'
 import { AbilityTooltip } from './AbilityTooltip'
 import { Palavra } from './Explicacao'
 import { ProximoGolpe } from './ProximoGolpe'
@@ -228,6 +232,7 @@ function TracosIndividuais({ poke }: { poke: PokeInstance }) {
 export function StatDetail({ poke, weaknessSection }: { poke: PokeInstance; weaknessSection: ReactNode }) {
   return (
     <div className="flex flex-col gap-[.5em]">
+      <DescricaoDaEspecie speciesId={poke.speciesId} />
       <TracosIndividuais poke={poke} />
       {/* Ausente em POKE anterior a coluna `original_trainer` que o backfill
           nao alcancou (nenhum hoje) — a linha some em vez de mostrar vazio. */}
@@ -395,6 +400,7 @@ export function MovesetTable({ poke, species }: { poke: PokeInstance; species: S
   // decide de verdade (`definir_golpes_ativos`/`alternar_habilidade`, ambas
   // recusando com sessao viva — migration 20260815190000). A tela so espelha.
   const podeEscolher = meu && !emHunt
+  const emPe = useDeviceMode().mode === 'compacto'
   const desabilitados = poke.disabledAbilities ?? {}
 
   function alternar(key: string): void {
@@ -416,6 +422,65 @@ export function MovesetTable({ poke, species }: { poke: PokeInstance; species: S
       )
     }
     controller.setActiveAbilities(poke.uid, ja ? ativos.filter((k) => k !== key) : [...ativos, key])
+  }
+
+  if (emPe) {
+    const linha = ({ entry, ability }: (typeof rows)[number]) => {
+      const porTm = poke.golpesDeMaquina?.includes(entry.key) ?? false
+      const aprendido = porTm || entry.levelReq <= poke.level
+      const lugar = ativos.indexOf(entry.key)
+      return (
+        <LinhaDeGolpe
+          key={entry.key}
+          ability={ability}
+          poke={poke}
+          categoria={ROTULO_CATEGORIA[resolveAbilityCategory(ability, poke)]}
+          nivel={porTm ? 'TM' : entry.levelReq}
+          aprendido={aprendido}
+          ordem={meu && lugar >= 0 ? lugar + 1 : null}
+          desligado={meu && lugar >= 0 && Boolean(desabilitados[entry.key])}
+          onUsar={podeEscolher && aprendido ? () => alternar(entry.key) : undefined}
+        />
+      )
+    }
+    const sabe = (r: (typeof rows)[number]) => r.entry.levelReq <= poke.level || (poke.golpesDeMaquina?.includes(r.entry.key) ?? false)
+    const depois = rows.filter((r) => !sabe(r))
+    return (
+      <div className="golpes-em-pe">
+        {meu && (
+          <div className="golpes-fila">
+            <div className="golpes-fila-topo">
+              <b>{`Golpes ativos ${ativos.length}/${MAX_ACTIVE_ABILITIES}`}</b>
+              {/* O aviso flutuante sai no campo, atrás desta tela: o motivo de o toque
+                  não fazer nada precisa estar aqui. */}
+              <span data-trava={emHunt || ativos.length === 0 || undefined}>
+                {emHunt ? 'Saia da hunt para trocar de golpe.'
+                  : ativos.length === 0 ? 'Sem golpe na fila, seu POKE não ataca.'
+                    : ativos.length >= MAX_ACTIVE_ABILITIES ? 'Fila cheia: tire um para trocar.'
+                      : 'Toque para pôr ou tirar da fila.'}
+              </span>
+            </div>
+            <ol aria-label="Fila de golpes">
+              {Array.from({ length: MAX_ACTIVE_ABILITIES }, (_, i) => {
+                const golpe = ativos[i] ? getAbility(ativos[i]) : undefined
+                return (
+                  <li key={ativos[i] ?? i}>
+                    {golpe ? (
+                      <button type="button" disabled={!podeEscolher} aria-label={`Tirar ${golpe.name} da fila`}
+                        onClick={() => alternar(ativos[i])} style={{ '--tipo': colorForType(golpe.type) } as CSSProperties}>
+                        <i>{i + 1}</i><span>{golpe.name}</span>
+                      </button>
+                    ) : <span className="golpes-vaga">{i + 1}</span>}
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
+        )}
+        <ul>{rows.filter(sabe).map(linha)}</ul>
+        {depois.length > 0 && <><h3>Aprende depois</h3><ul>{depois.map(linha)}</ul></>}
+      </div>
+    )
   }
 
   return (
