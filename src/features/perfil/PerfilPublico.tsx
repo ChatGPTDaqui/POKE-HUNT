@@ -23,13 +23,15 @@
 // Painel de Amigos — que só lista quem já é amigo, ou seja, exatamente quem não
 // é o caso aqui.
 import { useQuery } from '@tanstack/react-query'
-import { ChatCircle, Clock, Package, Storefront, Trophy, User } from '@phosphor-icons/react'
+import { ArrowsLeftRight, ChatCircle, Clock, Package, Storefront, Trophy, User, UserPlus } from '@phosphor-icons/react'
 import { EstojoDeInsignias } from '@/features/ginasios/EstojoDeInsignias'
 
 import { Painel } from '@/components/game/Painel'
 import { Carregando, GameButton } from '@/components/game/controls'
 import { perfilPublico } from '@/data/remote/rankingRpc'
-import { useUiStore } from '@/stores/uiStore'
+import { useDeviceMode, useUiStore } from '@/stores/uiStore'
+import { usePedirAmizade } from '@/features/social/usePedirAmizade'
+import { useConvidarTroca } from '@/features/troca/useConvidarTroca'
 import { useAuthStore } from '@/stores/authStore'
 import { cn } from '@/lib/utils'
 import { AvatarDoTreinador } from '@/components/shared/AvatarDoTreinador'
@@ -61,6 +63,7 @@ export function PerfilPublico() {
   const corDaMoldura = useCorDaMoldura(alvo?.userId ?? null)
   const { data: conquistas } = useConquistasPublicas(alvo?.userId ?? null)
 
+  const emPe = useDeviceMode().mode === 'compacto'
   const { data, isLoading, isError } = useQuery({
     queryKey: ['perfil-publico', alvo?.userId],
     queryFn: () => perfilPublico(alvo!.userId),
@@ -170,6 +173,7 @@ export function PerfilPublico() {
               >
                 <ChatCircle className="text-[1.1em]" /> Conversar
               </GameButton>
+              {emPe && <AcoesDoPerfil userId={data.userId} nick={data.nome} />}
               <p className="px-[.2em] text-[.7em] leading-snug text-menu-muted">
                 Abre o Social já na conversa com {data.nome}. Não precisa ser amigo.
               </p>
@@ -178,6 +182,18 @@ export function PerfilPublico() {
         </div>
       )}
     </Painel>
+  )
+}
+
+/** Em pé o Ranking manda para cá: amizade e troca não cabem na linha da lista. */
+function AcoesDoPerfil({ userId, nick }: { userId: string; nick: string }) {
+  const { pedir, enviando } = usePedirAmizade()
+  const troca = useConvidarTroca()
+  return (
+    <div className="grid grid-cols-2 gap-[8px]">
+      <GameButton disabled={enviando} onClick={() => pedir(nick)}><UserPlus aria-hidden /> Adicionar</GameButton>
+      <GameButton disabled={troca.enviando} onClick={() => troca.convidar(userId)}><ArrowsLeftRight aria-hidden /> Trocar</GameButton>
+    </div>
   )
 }
 

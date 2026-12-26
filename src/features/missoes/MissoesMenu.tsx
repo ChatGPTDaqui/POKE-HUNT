@@ -6,7 +6,7 @@ import { VitrineTrancada } from '@/features/primeirosPassos/VitrineTrancada'
 // abaixo. Cada aba reusa o menu que já existia.
 import { CaretRight } from '@phosphor-icons/react'
 import { SegmentedTabs } from '@/components/game/controls'
-import { useUiStore } from '@/stores/uiStore'
+import { useDeviceMode, useUiStore } from '@/stores/uiStore'
 import {
   ABAS_DE_MISSOES, GRUPOS_DE_MISSOES, grupoDaAba, grupoTemSubmenu, type AbaDeMissoes, type GrupoDeMissoes,
 } from '@/data/abasDeMissoes'
@@ -47,7 +47,9 @@ export function MissoesMenu() {
     setAba(abas[0].aba)
   }
 
-  const submenu = grupoTemSubmenu(grupo)
+  // Em pé as quatro abas cabem numa linha: sem submenu e sem a borda que ele pede.
+  const emPe = useDeviceMode().mode === 'compacto'
+  const submenu = !emPe && grupoTemSubmenu(grupo)
   const rotuloDoGrupo = GRUPOS_DE_MISSOES.find((g) => g.value === grupo)!.label
   const rotuloDaAba = ABAS_DE_MISSOES.find((x) => x.aba === aba)!.rotulo
   const passoQueTranca = tranca(aba)
@@ -55,11 +57,15 @@ export function MissoesMenu() {
 
   return (
     <div className="flex flex-col gap-[.6em]">
-      <SegmentedTabs
+      {emPe ? (
+        <SegmentedTabs value={aba} onChange={escolher} options={ABAS_DE_MISSOES.map((x) => ({
+          value: x.aba, label: tranca(x.aba) ? `${x.rotulo} 🔒` : comContagem(x.rotulo, pendencias[x.aba] ?? 0),
+        }))} />
+      ) : <SegmentedTabs
         value={grupo}
         onChange={escolherGrupo}
         options={GRUPOS_DE_MISSOES.map((g) => ({ value: g.value, label: comContagem(g.label, contagemDoGrupo(g.value)) }))}
-      />
+      />}
       {submenu && (
         <nav aria-label={`Seções de ${rotuloDoGrupo}`}
           className="-mt-[.35em] rounded-b-[.6em] rounded-tr-[.6em] border-l-[3px] border-menu-brand bg-menu-wash/60 px-[.55em] pt-[.35em] pb-[.45em]">

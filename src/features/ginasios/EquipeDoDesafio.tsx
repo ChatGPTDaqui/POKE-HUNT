@@ -80,7 +80,7 @@ export function EquipeDoDesafio({ tipo, teto, rivais, bloqueios, taxas, ocupado,
   }
 
   return (
-    <section className="flex flex-col gap-[.45em] rounded-[.6em] border border-menu-line p-[.5em]" aria-label="Equipe do desafio">
+    <section className="equipe-do-desafio flex flex-col gap-[.45em] rounded-[.6em] border border-menu-line p-[.5em]" aria-label="Equipe do desafio">
       <SegmentedTabs<TipoDeDuelo> value={duelo} onChange={setDuelo}
         options={[
           { value: 'insignia', label: 'Pela insígnia', icone: <Medal className="mr-[.25em] inline" aria-hidden /> },
@@ -109,11 +109,13 @@ export function EquipeDoDesafio({ tipo, teto, rivais, bloqueios, taxas, ocupado,
         textoDoFiltro={duelo === 'destronar' ? `Só POKEs ${tipo} no nível ${teto} ou acima. Máximo de 2 da mesma espécie.` : 'Máximo de 2 da mesma espécie.'}
       />
 
+      <div className="acao-fixa flex flex-col gap-[.45em]">
       <GameButton variant="primary" disabled={ocupado || motivo != null} carregando={ocupado} onClick={() => aoDesafiar(duelo, slots)}>
         {duelo === 'insignia' ? <Medal aria-hidden /> : <Sword aria-hidden />} {duelo === 'insignia' ? 'Desafiar pela insígnia' : 'Desafiar para destronar'}
         <span className="text-gold">{fmt.format(taxas[duelo])}</span>
       </GameButton>
       {motivo && <span className="text-[.72em] text-menu-muted">{motivo}</span>}
+      </div>
     </section>
   )
 }

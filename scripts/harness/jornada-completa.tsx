@@ -67,6 +67,9 @@ queryClient.setQueryData(['mercado', 'meus'], { anuncios: [], ordens: [] })
 queryClient.setQueryData(['mercado', 'historico'], { historico: [] })
 queryClient.setQueryData(['social'], { conversas: [], avisos: [], amigos: [], bloqueados: [] })
 
+// ?cheio: PvP, Ginasios, Contratos, Troca, perfil e capturas respondidos por fixture.
+if (new URLSearchParams(location.search).has('cheio')) (await import('./servidor-ficticio')).ligar(pokes, queryClient)
+
 function Bancada() {
   useVoltarFechaPainel()
   const [scale, setScale] = useState(1)

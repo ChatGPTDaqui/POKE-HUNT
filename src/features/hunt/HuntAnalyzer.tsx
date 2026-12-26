@@ -156,9 +156,9 @@ export function HuntAnalyzer() {
         <div>
           <SectionLabel>POR VITÓRIA</SectionLabel>
           <div className="mt-[.25em] grid grid-cols-3 gap-[.3em]">
-            <Metrica icone={<Coin />} rotulo="Ouro medio" valor={ouroPorAbate.toFixed(1)} cor="var(--color-gold)" />
-            <Metrica icone={<Lightning />} rotulo="XP medio" valor={xpPorAbate.toFixed(1)} />
-            <Metrica icone={<Clock />} rotulo="Tempo medio" valor={duracao(segundosPorAbate)} />
+            <Metrica icone={<Coin />} rotulo="Ouro médio" valor={ouroPorAbate.toFixed(1)} cor="var(--color-gold)" />
+            <Metrica icone={<Lightning />} rotulo="XP médio" valor={xpPorAbate.toFixed(1)} />
+            <Metrica icone={<Clock />} rotulo="Tempo médio" valor={duracao(segundosPorAbate)} />
           </div>
         </div>
 
@@ -190,7 +190,7 @@ export function HuntAnalyzer() {
         {odds && (
           <div>
             <SectionLabel>O QUE NASCE AQUI</SectionLabel>
-            <div className="mt-[.35em] max-h-[14em] overflow-y-auto rounded-[.5em] border border-menu-line">
+            <div className="lista-do-que-nasce mt-[.35em] max-h-[14em] overflow-y-auto rounded-[.5em] border border-menu-line">
               {odds.species.map(({ id, species: sp, pct }) => (
                 <div key={id} className="flex items-center gap-[.5em] border-b border-menu-line px-[.6em] py-[.3em] text-[.82em] last:border-b-0">
                   {faceIconUrl(sp.id) && (

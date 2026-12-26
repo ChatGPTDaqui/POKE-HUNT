@@ -7,7 +7,7 @@
 // numerada, porque a ordem e a ordem de entrada na luta. Reordena arrastando
 // pelo numero ou pelas setas (dedo, mouse e teclado), e escolher um POKE ja pula
 // pra proxima vaga vazia.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowsClockwise, ArrowUp, Brain, DotsSixVertical, Lock, MagicWand, Strategy, Sword, Trash, Warning, X } from '@phosphor-icons/react'
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent, type Modifier } from '@dnd-kit/core'
 import { SortableContext, arrayMove, verticalListSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
@@ -17,6 +17,8 @@ import { PokeSwatch } from '@/components/shared/PokeSwatch'
 import { TypeChip } from '@/components/shared/TypeChip'
 import { Explicacao } from '@/components/shared/Explicacao'
 import { EXPLICA_TATICA } from '@/components/hud/BotaoTatica'
+import { FolhaDeDetalhe } from '@/components/celular/FolhaDeDetalhe'
+import { useDeviceMode } from '@/stores/uiStore'
 import './montador.css'
 import { bestOffensiveMultiplier } from '@/data/typeMatchups'
 import { SPECIES, averageIvPercent, type PokeInstance, type Species } from '@/data/pokes'
@@ -83,6 +85,9 @@ export function MontadorDeEquipe({
   const ultimo = useRef<number | null>(null)
 
   const [aviso, setAviso] = useState('')
+  // Em pé a escolha sobe numa folha própria (35: pode nascer dentro da folha do ginásio).
+  const emPe = useDeviceMode().mode === 'compacto'
+  const fecharPainel = useCallback(() => { setEscolhendo(null); setEditando(null) }, [])
 
   useEffect(() => {
     if (escolhendo != null) {
@@ -148,7 +153,8 @@ export function MontadorDeEquipe({
   const slotEditado = editando != null ? slots[editando] : undefined
   const pokeEditado = slotEditado ? candidatos.get(slotEditado.pokemonId) : undefined
 
-  const painelAberto = escolhendo != null || (editando != null && pokeEditado != null)
+  const painelAberto = !emPe && (escolhendo != null || (editando != null && pokeEditado != null))
+  const folhaAberta = escolhendo != null || (editando != null && pokeEditado != null)
 
   return (
     <div ref={raiz} className="montador">
@@ -224,6 +230,8 @@ export function MontadorDeEquipe({
           </DndContext>
         </div>
 
+        <FolhaDeDetalhe winKey="montador" zIndex={35} aberta={folhaAberta} onFechar={fecharPainel}
+          titulo={escolhendo != null ? `Vaga ${escolhendo + 1}` : pokeEditado ? `Golpes do POKE: ${nomeDe(pokeEditado.uid)}` : ''}>
         {escolhendo != null && (
           <section className="montador-painel" aria-label={`Escolher POKE para a vaga ${escolhendo + 1}`}
             onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setEscolhendo(null) } }}>
@@ -283,6 +291,7 @@ export function MontadorDeEquipe({
           onMudar={(patch) => onMudar(slots.map((s, i) => (i === editando ? { ...s, ...patch } : s)))}
         />
       )}
+      </FolhaDeDetalhe>
       </div>
     </div>
   )

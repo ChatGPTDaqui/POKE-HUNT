@@ -14,6 +14,18 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. As anteriores a 9.51 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.71',
+    date: '2026-12-25',
+    title: 'Equipe, ficha do POKE e todos os outros menus redesenhados para o celular',
+    highlights: [
+      'Na Equipe, os seis POKEs aparecem com vida, tipos e avisos. Toque em um para escolher e use os botões do pé da tela.',
+      'A ficha do POKE mostra cada atributo com a barra do IV, os traços e as forças e fraquezas em seções separadas.',
+      'No Social, a conversa ocupa a tela inteira. Em Ginásios, tocar numa insígnia abre o desafio por cima, com o botão sempre à vista.',
+      'Missões, Contratos, Especialidades, PvP, Mercado, Troca e Ranking ganharam letras maiores, nomes sem corte e botões do tamanho do dedo.',
+      'No perfil de outro treinador, agora dá para adicionar e convidar para trocar.',
+    ],
+  },
+  {
     version: '9.70',
     date: '2026-12-25',
     title: 'Cada Pokémon ganhou uma descrição',

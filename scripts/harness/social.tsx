@@ -10,7 +10,11 @@ import { supabase } from '@/lib/supabase'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useUiStore } from '@/stores/uiStore'
 import { useAuthStore } from '@/stores/authStore'
+import { ThemeProvider } from '@/components/game/ThemeProvider'
+import { useVoltarFechaPainel } from '@/features/game/hooks/useVoltarFechaPainel'
 import { ScreenOverlay } from '@/features/screens/ScreenOverlay'
+import { PokeProfileModal } from '@/components/modals/PokeProfileModal'
+import { ConfirmDialog } from '@/components/modals/ConfirmDialog'
 
 const fetchLocal = window.fetch.bind(window)
 window.fetch = (input, init) => {
@@ -120,11 +124,13 @@ useUiStore.setState({ currentScreen: 'social' })
 if (new URLSearchParams(location.search).get('fio')) useUiStore.setState({ socialContatoInicial: { userId: U.misty, nick: 'Misty_BR' } })
 if (location.hash === '#escuro') document.documentElement.dataset.uiTheme = 'dark'
 
+function VoltarDoAparelho() { useVoltarFechaPainel(); return null }
 const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 createRoot(document.getElementById('root')!).render(
-  <QueryClientProvider client={cliente}>
-    <div data-appearance="journey" className="journey-surface" style={{ minHeight: '100vh', fontSize: 16 }}>
-      <ScreenOverlay />
+  <ThemeProvider><QueryClientProvider client={cliente}><VoltarDoAparelho />
+    <div data-appearance="journey" className="hud-root journey-surface" data-toque={innerWidth < 900 ? '1' : undefined} style={{ position: 'fixed', inset: 0, fontSize: 16 }}>
+      <div id="camada-hud" className="hud-safe" />
+      <ScreenOverlay /><PokeProfileModal /><ConfirmDialog />
     </div>
-  </QueryClientProvider>,
+  </QueryClientProvider></ThemeProvider>,
 )

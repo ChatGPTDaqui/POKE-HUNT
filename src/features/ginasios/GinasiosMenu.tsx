@@ -18,7 +18,8 @@ import { useGameStateStore } from '@/stores/gameStateStore'
 import { useAuthStore } from '@/stores/authStore'
 import { useToastStore } from '@/stores/toastStore'
 import { useConfirmDialogStore } from '@/stores/confirmDialogStore'
-import { useUiStore } from '@/stores/uiStore'
+import { useDeviceMode, useUiStore } from '@/stores/uiStore'
+import { FolhaDeDetalhe } from '@/components/celular/FolhaDeDetalhe'
 import {
   desafiarGinasio, lerEstadoDosGinasios, resolverDesafio,
   type EstadoDosGinasios, type GinasioNoEstado,
@@ -56,6 +57,8 @@ export function GinasiosMenu() {
   const [mural, setMural] = useState(false)
   const meuId = useAuthStore((s) => s.user?.id ?? null)
 
+  const fecharGinasio = useCallback(() => setSelecionado(null), [])
+
   const recarregar = useCallback(async () => {
     try {
       const e = await lerEstadoDosGinasios()
@@ -90,7 +93,7 @@ export function GinasiosMenu() {
     <div className="relative flex flex-col gap-[.6em]">
       <div className="flex flex-wrap items-center justify-between gap-[.4em] text-[.8em] text-menu-muted">
         <span>Desafios hoje: <b className="text-menu-ink">{estado.desafiosHoje}/{estado.desafiosPorDia ?? DESAFIOS_POR_DIA}</b></span>
-        <span style={{ color: METAL_DA_LIGA[faixa].cor }}><Medal className="inline" weight="fill" aria-hidden /> Insígnias: <b>{estado.insignias.length}/90</b></span>
+        <span className="cor-da-liga" style={{ color: METAL_DA_LIGA[faixa].cor }}><Medal className="inline" weight="fill" aria-hidden /> Insígnias: <b>{estado.insignias.length}/90</b></span>
       </div>
       <div className="flex gap-[.35em] overflow-x-auto [scrollbar-width:none]" role="group" aria-label="Ligas">
         {/* Mural primeiro: no fim da fileira ficava fora da tela no celular. */}
@@ -135,9 +138,10 @@ export function GinasiosMenu() {
         })}
       </div>
 
-      {atual
-        ? <DetalheDoGinasio g={atual} meuId={meuId} desafiosHoje={estado.desafiosHoje} porDia={estado.desafiosPorDia ?? DESAFIOS_POR_DIA} temInsignia={insignias.has(atual.id)} aoMudar={recarregar} />
-        : <p className="text-[.8em] text-menu-muted">Escolha um ginásio para ver o líder, a equipe e desafiar.</p>}
+      <FolhaDeDetalhe winKey="ginasio-detalhe" titulo={atual ? nomeDoGinasio(atual.tipo as ElementType) : ''} aberta={atual != null} onFechar={fecharGinasio}
+        vazio={<p className="text-[.8em] text-menu-muted">Escolha um ginásio para ver o líder, a equipe e desafiar.</p>}>
+        {atual && <DetalheDoGinasio g={atual} meuId={meuId} desafiosHoje={estado.desafiosHoje} porDia={estado.desafiosPorDia ?? DESAFIOS_POR_DIA} temInsignia={insignias.has(atual.id)} aoMudar={recarregar} />}
+      </FolhaDeDetalhe>
       </>}
       {comemorando && <Comemoracao id={comemorando} />}
     </div>
@@ -148,6 +152,7 @@ function DetalheDoGinasio({ g, meuId, desafiosHoje, porDia, temInsignia, aoMudar
   g: GinasioNoEstado; meuId: string | null; desafiosHoje: number; porDia: number; temInsignia: boolean; aoMudar: () => Promise<void>
 }) {
   const ouro = useGameStateStore((s) => s.wallet.gold)
+  const emPe = useDeviceMode().mode === 'compacto'
   const [ocupado, setOcupado] = useState(false)
   const faixa = FAIXAS_DE_GINASIO.find((f) => f.nivel === g.faixa)!
   const tipo = g.tipo as ElementType
@@ -216,7 +221,7 @@ function DetalheDoGinasio({ g, meuId, desafiosHoje, porDia, temInsignia, aoMudar
         <BrasaoDeGinasio tipo={tipo} faixa={g.faixa} className="w-[4.2em] shrink-0" />
         <div className="flex min-w-0 flex-col">
           <b className="text-[1.05em]">{nomeDoGinasio(tipo)}</b>
-          <span className="text-[.8em]" style={{ color: METAL_DA_LIGA[g.faixa].cor }}>{faixa.liga} · nível {g.faixa}</span>
+          <span className="cor-da-liga text-[.8em]" style={{ color: METAL_DA_LIGA[g.faixa].cor }}>{faixa.liga} · nível {g.faixa}</span>
           {temInsignia && <span className="flex items-center gap-[.2em] text-[.8em] text-gold"><Medal weight="fill" aria-hidden /> Insígnia sua</span>}
         </div>
       </div>
@@ -232,7 +237,7 @@ function DetalheDoGinasio({ g, meuId, desafiosHoje, porDia, temInsignia, aoMudar
       </div>
       <div>
         <div className="mb-[.25em] text-[.75em] text-menu-muted">{souLider ? 'Sua defesa salva' : 'Equipe do líder'} (POKEs acima de {g.faixa} lutam com os atributos do nível {g.faixa})</div>
-        <div className="flex flex-wrap gap-[.3em]">
+        <div className="equipe-do-lider flex flex-wrap gap-[.3em]">
           {g.equipe.map((p, i) => {
             const url = faceIconUrl(p.species_id, p.is_shiny)
             return (
@@ -245,10 +250,11 @@ function DetalheDoGinasio({ g, meuId, desafiosHoje, porDia, temInsignia, aoMudar
           })}
         </div>
       </div>
-      <HistoricoDoGinasio ginasioId={g.id} />
+      {!emPe && <HistoricoDoGinasio ginasioId={g.id} />}
       {souLider
         ? <DefesaDoGinasio g={g} aoSalvar={aoMudar} />
         : <EquipeDoDesafio tipo={tipo} teto={g.faixa} rivais={rivais} bloqueios={{ insignia: bloqueioDoDuelo('insignia'), destronar: bloqueioDoDuelo('destronar') }} taxas={taxas} ocupado={ocupado} aoDesafiar={confirmar} />}
+      {emPe && <HistoricoDoGinasio ginasioId={g.id} />}
     </section>
   )
 }

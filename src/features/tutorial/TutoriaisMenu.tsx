@@ -11,9 +11,9 @@ export function TutoriaisMenu() {
 
   return (
     <div className="flex flex-col gap-[.5em]">
-      <SectionLabel>Explicacoes do jogo</SectionLabel>
+      <SectionLabel>Explicações do jogo</SectionLabel>
       {TUTORIAIS.map((tutorial) => (
-        <GameCard key={tutorial.id}>
+        <GameCard key={tutorial.id} className="p-[.7em]">
           <div className="flex items-start gap-[.5em]">
             <GraduationCap className="mt-[.15em] shrink-0 text-[1.4em] text-menu-ink" />
             <div className="flex min-w-0 flex-1 flex-col gap-[.3em]">

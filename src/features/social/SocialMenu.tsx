@@ -28,6 +28,7 @@ import { INTERVALO_PENDENCIAS_MS, recarregarSocial, recarregarSocialEmLote } fro
 import { useToastStore, type ToastErroDetalhe } from '@/stores/toastStore'
 import { useDeviceMode, useUiStore } from '@/stores/uiStore'
 import { Carregando, EstadoVazio, GameButton, GameInput, SegmentedTabs } from '@/components/game/controls'
+import { useFecharComEsc } from '@/hooks/useFecharComEsc'
 import { useConfirmDialogStore } from '@/stores/confirmDialogStore'
 import { BotaoConvidarTroca } from '@/features/troca/BotaoConvidarTroca'
 import { ComporMensagem } from './ComporMensagem'
@@ -65,7 +66,8 @@ function quando(iso: string): string {
 export function SocialMenu() {
   const qc = useQueryClient()
   const confirmar = useConfirmDialogStore((s) => s.confirm)
-  const { compacto } = useDeviceMode()
+  const { compacto, mode } = useDeviceMode()
+  const emPe = mode === 'compacto'
   const [nick, setNick] = useState('')
   const [aba, setAba] = useState<Aba>('conversas')
   const [compondo, setCompondo] = useState<{ nickInicial?: string } | null>(null)
@@ -406,7 +408,7 @@ export function SocialMenu() {
           >
             <Trash />
           </button>
-          <button
+          {!emPe && <button
             type="button"
             className="sc-btn"
             aria-label="Fechar conversa"
@@ -414,19 +416,26 @@ export function SocialMenu() {
             onClick={() => setContatoAberto(null)}
           >
             <X />
-          </button>
+          </button>}
         </>
       )}
     />
   ) : null
 
+  // Em pé a conversa é uma tela: a seta do topo volta para a lista.
+  const fecharFio = useCallback(() => setContatoAberto(null), [])
+  useFecharComEsc(fecharFio, 32, emPe && painelDireito != null)
+
   const enviarPedido = () => { if (nick.trim()) adicionar.mutate(nick.trim()) }
+
+  if (emPe && painelDireito) return <div data-encaixe="" className="sc-tela-do-fio">{painelDireito}</div>
 
   return (
     <div className="flex flex-col gap-[.6em]">
+      {emPe && <SegmentedTabs value={aba} options={abas} onChange={setAba} />}
       {/* Um campo só pra achar alguém pelo nick: daqui sai o pedido de amizade
           ou a primeira mensagem. */}
-      <div className="sc-busca">
+      {(!emPe || (aba === 'amigos' && !compondo)) && <div className="sc-busca">
         <label className="sc-busca-campo">
           <MagnifyingGlass aria-hidden />
           <GameInput
@@ -450,9 +459,9 @@ export function SocialMenu() {
             <ChatCircleDots /> Conversar
           </GameButton>
         </div>
-      </div>
+      </div>}
 
-      <SegmentedTabs value={aba} options={abas} onChange={setAba} />
+      {!emPe && <SegmentedTabs value={aba} options={abas} onChange={setAba} />}
 
       {/* Dois paineis so quando ha conversa aberta E espaco. No compacto a
           conversa OCUPA a tela: dividir 374px uteis em dois deixaria as duas

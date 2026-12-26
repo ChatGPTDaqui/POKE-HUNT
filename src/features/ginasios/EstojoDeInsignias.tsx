@@ -35,7 +35,7 @@ export function EstojoDeInsignias({ userId }: { userId: string | null }) {
       </div>
       {FAIXAS_DE_GINASIO.map((f) => (
         <div key={f.nivel} className="flex items-center gap-[.35em]">
-          <span className="w-[4.6em] shrink-0 truncate text-[.65em]" style={{ color: METAL_DA_LIGA[f.nivel].cor }}>{f.liga.replace('Liga ', '')}</span>
+          <span className="cor-da-liga w-[4.6em] shrink-0 truncate text-[.65em]" style={{ color: METAL_DA_LIGA[f.nivel].cor }}>{f.liga.replace('Liga ', '')}</span>
           <div className="grid flex-1 grid-cols-[repeat(18,minmax(0,1fr))] gap-0">
             {TIPOS_DE_GINASIO.map((t) => {
               const tem = data.has(idDoGinasio(t, f.nivel))

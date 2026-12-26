@@ -63,7 +63,7 @@ export function SettingsScreen() {
 
       <GameCard className="flex flex-col gap-[.4em] p-[.6em]">
         <div className="text-[.8em] text-menu-muted">
-          Apaga todo o progresso (equipe, itens, ouro, mapas) e comeca do zero.
+          Apaga todo o progresso (equipe, itens, ouro, mapas) e começa do zero.
         </div>
         <GameButton
           variant="danger"
@@ -73,7 +73,7 @@ export function SettingsScreen() {
               title: 'Apagar todo o progresso?',
               message:
                 'Equipe, itens, ouro e mapas desbloqueados serão perdidos. Essa ação não pode ser desfeita.',
-              confirmLabel: 'Apagar e recomecar',
+              confirmLabel: 'Apagar e recomeçar',
               onConfirm: () => controller.resetGame(),
             })
           }

@@ -243,7 +243,7 @@ export function VenderPokes() {
             ganhar precisa cobrir de verdade em vez de esperar o último instante.
           </p>
         )}
-        <p className="mc-nota">O POKE sai da sua mochila enquanto o anuncio estiver de pe.</p>
+        <p className="mc-nota">O POKE sai da sua mochila enquanto o anúncio estiver de pé.</p>
 
         <GameButton
           variant="primary"

@@ -89,7 +89,7 @@ export function PvpRankedTab() {
           <Shield weight="duotone" className="text-[1.3em] text-menu-ink" />
           <SectionLabel>SUA DEFESA</SectionLabel>
           {pvp.defesasRecentes.length > 0 && (
-            <span className="ml-auto text-[.75em] text-menu-muted">defendeu {defendidas} de {pvp.defesasRecentes.length}</span>
+            <span className="ml-auto text-[.75em] text-menu-muted">{`defendeu ${defendidas} de ${pvp.defesasRecentes.length}`}</span>
           )}
         </div>
         {!mochilaCarregada ? (
