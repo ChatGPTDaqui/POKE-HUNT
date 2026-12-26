@@ -1,6 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react'
 import { textoDoRequisito } from '@/data/desbloqueios'
-import { MarcaDeCadeado } from './MarcaDeCadeado'
+import { LockSimple } from '@phosphor-icons/react'
 import { avisarTrancado } from './useDesbloqueio'
 
 /**
@@ -25,8 +25,8 @@ export function VitrineTrancada({ passoId, children }: { passoId: string; childr
   }
   return (
     <div className="flex flex-col gap-[.6em]">
-      <div role="status" className="flex items-center gap-[.5em] rounded-[.5em] border border-menu-line bg-menu-brand/10 p-[.6em] text-menu-muted">
-        <MarcaDeCadeado passoId={passoId} />
+      <div role="status" className="flex items-center gap-[.5em] rounded-[.5em] border border-menu-line bg-menu-brand/10 p-[.6em] text-[.9em] text-menu-muted">
+        <LockSimple weight="fill" aria-hidden className="shrink-0" />
         <span>{textoDoRequisito(passoId, false, true)}</span>
       </div>
       <div onClickCapture={engolir} onSubmitCapture={(e) => { e.preventDefault(); e.stopPropagation(); avisarTrancado(passoId) }}>

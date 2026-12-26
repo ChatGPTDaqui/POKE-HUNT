@@ -143,7 +143,7 @@ function PvpConteudo() {
 
       <div className="arena-surface">
         <SectionLabel>HISTÓRICO PVP</SectionLabel>
-        <div className="mt-[.45em] flex max-h-[15em] flex-col gap-[.3em] overflow-y-auto">
+        <div className="pvp-historico mt-[.45em] flex max-h-[15em] flex-col gap-[.3em] overflow-y-auto">
           {pvp.historico.length === 0 ? (
             <span className="text-[.82em] text-menu-muted">Nenhum duelo registrado ainda.</span>
           ) : pvp.historico.map((h) => {

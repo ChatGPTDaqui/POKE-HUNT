@@ -62,6 +62,7 @@ export function ProfileHero({ poke, species }: { poke: PokeInstance; species: Sp
   const hpPct = Math.max(0, (poke.hp / poke.stats.hp) * 100)
   const progress = expProgressForInstance(poke, species)
   const expPct = Math.max(0, Math.min(100, (progress.into / progress.needed) * 100))
+  const emPe = useDeviceMode().mode === 'compacto'
 
   return (
     <div className="journey-profile-hero flex items-start gap-[.5em] border-b border-menu-line p-[.5em] pr-[3.5em]">
@@ -105,6 +106,7 @@ export function ProfileHero({ poke, species }: { poke: PokeInstance; species: Sp
         </Palavra>
         <div className="flex items-center gap-[.4em] text-[.75em] text-menu-muted">
           <span>HP {Math.floor(poke.hp)}/{poke.stats.hp}</span>
+          {emPe && <span>EXP {Math.max(0, Math.floor(progress.into))}/{progress.needed}</span>}
           {/* So o nao-volatil aqui: a ficha abre pra qualquer POKE da equipe ou
               da mochila, e confusao so existe pra quem esta em campo. */}
           <StatusBadge status={poke.status} />
@@ -229,7 +231,43 @@ function TracosIndividuais({ poke }: { poke: PokeInstance }) {
   )
 }
 
+const ATRIBUTOS = [
+  ['HP', 'hp'], ['Ataque', 'atkFis'], ['Defesa', 'def'],
+  ['At. especial', 'atkEsp'], ['Def. especial', 'defEsp'], ['Velocidade', 'speed'],
+] as const
+
+/** Em pé, valor e IV de cada atributo dividem a mesma linha, com a barra do IV até 31. */
+function AtributosEmPe({ poke }: { poke: PokeInstance }) {
+  return (
+    <section className="ficha-atributos">
+      <div className="ficha-cabeca"><h3>Atributos</h3><Palavra verbete="iv">IVs</Palavra></div>
+      {ATRIBUTOS.map(([rotulo, chave]) => {
+        const iv = poke.ivs[chave]
+        return (
+          <div key={chave} className="ficha-atributo" data-perfeito={iv >= IV_MAX || undefined}>
+            <Palavra verbete={verbeteDoStat(chave)} className="no-underline">{rotulo}</Palavra>
+            <b>{poke.stats[chave]}</b>
+            <span aria-hidden><i style={{ width: `${(iv / IV_MAX) * 100}%` }} /></span>
+            <span>{iv}/{IV_MAX}</span>
+          </div>
+        )
+      })}
+      <div className="ficha-total"><span>Total base</span><b>{baseStatTotal(poke.speciesId)}</b></div>
+    </section>
+  )
+}
+
 export function StatDetail({ poke, weaknessSection }: { poke: PokeInstance; weaknessSection: ReactNode }) {
+  const emPe = useDeviceMode().mode === 'compacto'
+  if (emPe) return (
+    <div className="ficha-em-pe">
+      <DescricaoDaEspecie speciesId={poke.speciesId} />
+      <AtributosEmPe poke={poke} />
+      <section><h3>Traços</h3><TracosIndividuais poke={poke} /></section>
+      <section><h3>Forças e fraquezas</h3>{weaknessSection}</section>
+      {poke.originalTrainer && <div className="ficha-total"><span>Treinador original</span><b>{poke.originalTrainer}</b></div>}
+    </div>
+  )
   return (
     <div className="flex flex-col gap-[.5em]">
       <DescricaoDaEspecie speciesId={poke.speciesId} />

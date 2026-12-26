@@ -42,6 +42,8 @@ export function useConvidarTroca(): ConviteDeTroca {
       // Leva pra mesa: o convite abre uma sessao que ja tem prazo correndo, e
       // deixar o jogador na lista faria o relogio andar numa tela que nao
       // mostra relogio nenhum.
+      // A ficha pública fica por cima dos menus: sem fechar, a mesa abre atrás dela.
+      useUiStore.getState().fecharPerfilPublico()
       abrirTela('troca')
     },
     onError: (e: unknown) => useToastStore.getState().pushToast(

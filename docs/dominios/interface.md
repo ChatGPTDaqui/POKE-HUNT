@@ -106,7 +106,7 @@ entra em `dicas.test.ts`; frase nova precisa de EN e ES.
 
 `components/shared/DescricaoDaEspecie` é o único lugar que mostra a descrição; toda ficha de POKE nova o usa.
 Os textos são próprios do projeto (os oficiais têm direitos autorais e não entram no repositório), em
-`scripts/pokedex/descricoes-*.txt`, uma linha `chave|pt|en|es`. `npm run pokedex:descricoes` gera um JSON por
+`scripts/pokedex/descricoes-*.txt`, uma linha `chave|categoria pt/en/es|pt|en|es`, em tom de registro. `npm run pokedex:descricoes` gera um JSON por
 idioma em `src/data/descricoesDaPokedex/`, baixado só quando a primeira ficha abre. Espécie nova sem texto reprova no teste.
 
 ## Espaço útil
@@ -138,8 +138,11 @@ primeiro toque; a ficha do escolhido usa `FolhaDeDetalhe`. O Voltar fecha a cama
 Pokédex: a ficha é folha e só abre no toque. Hunt: na trilha do bioma o mapa e o elenco rolam e a barra com
 Entrar fica fixa embaixo; `focusHunt` abre a trilha do estágio pedido. Golpes: `LinhaDeGolpe`, a linha inteira é o
 botão. A seta do topo faz o mesmo que o Voltar; tela com nível interno registra o dela em `useFecharComEsc`.
+Equipe: `EquipeEmPe` (tocar escolhe, tocar de novo abre a ficha; a barra fixa age sobre o escolhido). Ginásio e
+montador de equipe abrem em `FolhaDeDetalhe`; a conversa do Social ocupa a tela e registra o próprio Voltar.
+Ação principal de tela longa fica em `.acao-fixa`. Texto pequeno novo de classe própria entra no piso de `celular.css`.
 Para medir e fotografar no Brave: `scripts/harness/medir-celular.mjs` (menus), `loja-mochila-celular.mjs`
-(mochila cheia, fichas e Voltar), `pokedex-hunt-celular.mjs` e `percorrer-celular.mjs` (demo real, com toque e pinça).
+(mochila cheia, fichas e Voltar), `pokedex-hunt-celular.mjs`, `restante-celular.mjs` (as demais telas) e `percorrer-celular.mjs` (demo real, com toque e pinça).
 
 ## Idiomas (inglês e espanhol)
 

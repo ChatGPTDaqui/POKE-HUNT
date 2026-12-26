@@ -17,6 +17,7 @@ import { semGolpeDeDano } from '@/data/activeAbilities'
 import { ListaDeOvos } from '@/features/ovos/CartaoDoOvo'
 import { cn } from '@/lib/utils'
 import { MenuScene } from '@/components/game/MenuScene'
+import { EquipeEmPe } from './EquipeEmPe'
 import { TypeChip } from '@/components/shared/TypeChip'
 import { DescricaoDaEspecie } from '@/components/shared/DescricaoDaEspecie'
 import { JourneyPokeArt } from '@/components/game/JourneyPokeArt'
@@ -36,7 +37,7 @@ export function TeamMenu() {
   const pokeEmCampoPreso = useWorldStore((s) => (s.player?.presoAte ?? 0) > 0)
   const showProfile = usePokeProfileStore((s) => s.showProfile)
   const acao = useAcaoPendente()
-  const { compacto } = useDeviceMode()
+  const { compacto, mode } = useDeviceMode()
   // PH-139: uid do POKE cuja escolha de evolucao esta aberta, ou null.
   const [escolhendo, setEscolhendo] = useState<string | null>(null)
   const [selectedUid, setSelectedUid] = useState<string | null>(null)
@@ -47,6 +48,8 @@ export function TeamMenu() {
   if (team.length === 0) {
     return <div className="journey-empty"><EquipmentArt kind="team" className="journey-empty-art" /><p>Você ainda não tem nenhum POKE.</p></div>
   }
+
+  if (mode === 'compacto') return <EquipeEmPe motivoPreso={pokeEmCampoPreso ? MOTIVO_PRESO : null} />
 
   const pokeEscolhendo = team.find((p) => p.uid === escolhendo)
   const especieEscolhendo = pokeEscolhendo ? SPECIES[pokeEscolhendo.speciesId] : null

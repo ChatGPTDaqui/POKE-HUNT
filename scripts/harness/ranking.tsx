@@ -12,7 +12,12 @@ import { supabase } from '@/lib/supabase'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useUiStore } from '@/stores/uiStore'
 import { useAuthStore } from '@/stores/authStore'
+import { ThemeProvider } from '@/components/game/ThemeProvider'
+import { useVoltarFechaPainel } from '@/features/game/hooks/useVoltarFechaPainel'
 import { ScreenOverlay } from '@/features/screens/ScreenOverlay'
+import { PokeProfileModal } from '@/components/modals/PokeProfileModal'
+import { PerfilPublico } from '@/features/perfil/PerfilPublico'
+import { ConfirmDialog } from '@/components/modals/ConfirmDialog'
 
 const fetchLocal = window.fetch.bind(window)
 window.fetch = (input, init) => {
@@ -70,7 +75,7 @@ const sb = supabase as unknown as Record<string, unknown> & { auth: Record<strin
 sb.from = (t: string) => new Consulta(t)
 sb.rpc = (nome: string) => ({
   then: <T,>(ok: (v: unknown) => T, erro?: (e: unknown) => T) => new Promise((r) => setTimeout(r, 150))
-    .then(() => ok({ data: nome === 'ranking_conquistas' ? CONQUISTAS : { ok: true, mensagem: 'Feito.' }, error: null }), erro),
+    .then(() => ok({ data: nome === 'ranking_conquistas' ? CONQUISTAS : nome === 'perfil_publico' ? { existe: true, userId: 'u-3', nome: 'Lorelai', nivel: 80, exp: 8010000, rank: 4, totalJogadores: 2417, segundosJogados: 412000, contaCriadaEm: '2026-08-20T00:00:00Z', noHallDaFama: true, capturas: 214, anunciosAtivos: 3 } : { ok: true, mensagem: 'Feito.' }, error: null }), erro),
 })
 sb.auth.getSession = async () => ({ data: { session: { user: { id: EU } } }, error: null })
 
@@ -87,11 +92,13 @@ window.addEventListener('resize', viewport)
 useUiStore.setState({ currentScreen: 'ranking' })
 if (location.hash === '#escuro') document.documentElement.dataset.uiTheme = 'dark'
 
+function VoltarDoAparelho() { useVoltarFechaPainel(); return null }
 const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 createRoot(document.getElementById('root')!).render(
-  <QueryClientProvider client={cliente}>
-    <div data-appearance="journey" className="journey-surface" style={{ minHeight: '100vh', fontSize: 16 }}>
-      <ScreenOverlay />
+  <ThemeProvider><QueryClientProvider client={cliente}><VoltarDoAparelho />
+    <div data-appearance="journey" className="hud-root journey-surface" data-toque={innerWidth < 900 ? '1' : undefined} style={{ position: 'fixed', inset: 0, fontSize: 16 }}>
+      <div id="camada-hud" className="hud-safe" />
+      <ScreenOverlay /><PokeProfileModal /><PerfilPublico /><ConfirmDialog />
     </div>
-  </QueryClientProvider>,
+  </QueryClientProvider></ThemeProvider>,
 )
