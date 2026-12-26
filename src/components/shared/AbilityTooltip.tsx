@@ -117,6 +117,109 @@ export function descricaoDoGolpe(ability: Ability): string {
   return 'Sem descrição.'
 }
 
+/** O que o golpe faz, com os números. Na bolha do mouse e na linha aberta do celular. */
+export function FichaDoGolpe({ ability, poke, desligado, semTitulo = false }: {
+  ability: Ability
+  poke?: PokeInstance | null
+  desligado?: boolean
+  /** Quem chama já mostra nome, tipo e categoria. */
+  semTitulo?: boolean
+}) {
+  const categoria = poke ? resolveAbilityCategory(ability, poke) : ability.category
+  const cor = colorForType(ability.type)
+  const descricao = descricaoDoGolpe(ability)
+  const efeitos = efeitosDoGolpe(ability)
+  const semDano = ability.power <= 0 && !golpeTemEfeitoReal(ability)
+  // Golpe de regra propria: `power` 0 no catalogo, dano real vindo de
+  // combatSystem#specialDamageFor. "Dano base 0" sozinho le como golpe fraco.
+  const danoPorRegraPropria = DANO_SEM_PODER_BASE.has(ability.id)
+  const ohkoDesligado = OHKO_DESLIGADO.has(ability.id)
+
+  return (
+    <div className="flex flex-col gap-[.3em] text-left">
+      {!semTitulo && (
+        <div className="flex flex-wrap items-center gap-[.4em]">
+          <b>{ability.name}</b>
+          <span className="rounded-[.3em] px-[.35em] text-[.85em] text-white" style={{ background: cor }}>
+            {ability.type}
+          </span>
+          <span className="text-[.85em] opacity-80">
+            {ROTULO_CATEGORIA[String(categoria)] ?? String(categoria)}
+          </span>
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-x-[.55em] text-[.9em] opacity-85">
+        <span>Dano base {danoPorRegraPropria ? '—' : ability.power}</span>
+        {/* Precisao so pra golpe de DANO: golpe de status passa pelo mesmo
+            sorteio no motor, mas mostrar "100%" nele sugere um teste de
+            acerto que na pratica nunca falha.
+            `isDamagingAbility` e nao `power > 0`: os 12 de
+            DANO_SEM_PODER_BASE tem poder 0 e causam dano, e com o teste
+            antigo a precisao deles nunca aparecia — Earthquake mostrava
+            "Precisão 100%" e Magnitude, ao lado, nada. */}
+        {isDamagingAbility(ability) && (
+          <span className={(ability.accuracy ?? 100) < 100 ? 'text-warn' : undefined}>
+            Precisão {ability.accuracy ?? 100}%
+          </span>
+        )}
+        {/* PH-512: o PP saiu. Ver a nota em AbilityHud — ele nunca foi
+            recurso gasto aqui, so a variavel de onde a Recarga abaixo e
+            derivada, e mostrar os dois pedia que o jogador refizesse uma
+            conta que o motor ja fez. */}
+        {/* PH-493: a recarga REAL, e nao mais `ability.cooldown` cru.
+            Aquele campo e a recarga nominal derivada do PP, antes de a
+            Velocidade dividir e antes do piso do turno — e era ele que
+            fazia a bolha prometer "1.4s" num golpe que sai de 3 em 3
+            segundos. Ver `recargaEfetivaDoGolpe`.
+
+            `poke.stats.speed`, e nao a Velocidade efetiva: aqui nao ha
+            entidade em campo, e a bolha e lida ANTES de escolher o golpe —
+            mesma leitura neutra que `efeitosDoGolpe` acima ja adota. */}
+        {ability.cooldown != null && (
+          <span>
+            Recarga {recargaEfetivaDoGolpe(ability, poke?.stats.speed ?? VELOCIDADE_DE_REFERENCIA).toFixed(1)}s
+          </span>
+        )}
+        {ability.target === 'aoe' && <span>Área (raio {ability.radius ?? AOE_RADIUS})</span>}
+      </div>
+
+      <span className="opacity-85">{descricao}</span>
+
+      {/* Efeitos COM NUMERO, do proprio dado do golpe — ver efeitosDoGolpe.
+          Ficam depois da prosa de proposito: a prosa diz o que o golpe e, e
+          estas linhas dizem o que ele faz de fato neste jogo. */}
+      {efeitos.length > 0 && (
+        <div className="flex flex-wrap gap-[.3em]">
+          {efeitos.map((efeito) => (
+            <span key={efeito} className="rounded-[.3em] bg-menu-wash px-[.4em] py-[.05em] text-[.8em]">
+              {efeito}
+            </span>
+          ))}
+        </div>
+      )}
+      {/* So golpe SEM efeito real nenhum implementado aqui (nem dano, nem
+          status/estagio/clima/escudo/etc) — ver golpeTemEfeitoReal. */}
+      {semDano && <span className="text-[.85em] text-warn">{AVISO_SEM_DANO}</span>}
+      {danoPorRegraPropria && (
+        <span className="text-[.85em] opacity-70">{AVISO_DANO_POR_REGRA_PROPRIA}</span>
+      )}
+      {ohkoDesligado && <span className="text-[.85em] text-warn">{AVISO_OHKO_DESLIGADO}</span>}
+      {/* PH-165: o duplo clique. Por ultimo de proposito — e instrucao de
+          interface, e as linhas acima sao o golpe. O texto diz o estado
+          ATUAL e o que o gesto faz com ele, porque so "duplo clique
+          desliga" num golpe ja desligado seria mentira. */}
+      {desligado != null && (
+        <span className={cn('text-[.85em]', desligado ? 'text-warn' : 'opacity-70')}>
+          {desligado
+            ? 'Fora da rotação — duplo clique religa.'
+            : 'Duplo clique desliga da rotação.'}
+        </span>
+      )}
+    </div>
+  )
+}
+
 export function AbilityTooltip({
   ability, poke, desligado, children,
 }: {
@@ -134,101 +237,8 @@ export function AbilityTooltip({
   desligado?: boolean
   children: ReactNode
 }) {
-  const categoria = poke ? resolveAbilityCategory(ability, poke) : ability.category
-  const cor = colorForType(ability.type)
-  const descricao = descricaoDoGolpe(ability)
-  const efeitos = efeitosDoGolpe(ability)
-  const semDano = ability.power <= 0 && !golpeTemEfeitoReal(ability)
-  // Golpe de regra propria: `power` 0 no catalogo, dano real vindo de
-  // combatSystem#specialDamageFor. "Dano base 0" sozinho le como golpe fraco.
-  const danoPorRegraPropria = DANO_SEM_PODER_BASE.has(ability.id)
-  const ohkoDesligado = OHKO_DESLIGADO.has(ability.id)
-
   return (
-    <Explicacao
-      envolve="bloco"
-      conteudo={
-        <div className="flex flex-col gap-[.3em] text-left">
-          <div className="flex flex-wrap items-center gap-[.4em]">
-            <b>{ability.name}</b>
-            <span className="rounded-[.3em] px-[.35em] text-[.85em] text-white" style={{ background: cor }}>
-              {ability.type}
-            </span>
-            <span className="text-[.85em] opacity-80">
-              {ROTULO_CATEGORIA[String(categoria)] ?? String(categoria)}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap gap-x-[.55em] text-[.9em] opacity-85">
-            <span>Dano base {danoPorRegraPropria ? '—' : ability.power}</span>
-            {/* Precisao so pra golpe de DANO: golpe de status passa pelo mesmo
-                sorteio no motor, mas mostrar "100%" nele sugere um teste de
-                acerto que na pratica nunca falha.
-                `isDamagingAbility` e nao `power > 0`: os 12 de
-                DANO_SEM_PODER_BASE tem poder 0 e causam dano, e com o teste
-                antigo a precisao deles nunca aparecia — Earthquake mostrava
-                "Precisão 100%" e Magnitude, ao lado, nada. */}
-            {isDamagingAbility(ability) && (
-              <span className={(ability.accuracy ?? 100) < 100 ? 'text-warn' : undefined}>
-                Precisão {ability.accuracy ?? 100}%
-              </span>
-            )}
-            {/* PH-512: o PP saiu. Ver a nota em AbilityHud — ele nunca foi
-                recurso gasto aqui, so a variavel de onde a Recarga abaixo e
-                derivada, e mostrar os dois pedia que o jogador refizesse uma
-                conta que o motor ja fez. */}
-            {/* PH-493: a recarga REAL, e nao mais `ability.cooldown` cru.
-                Aquele campo e a recarga nominal derivada do PP, antes de a
-                Velocidade dividir e antes do piso do turno — e era ele que
-                fazia a bolha prometer "1.4s" num golpe que sai de 3 em 3
-                segundos. Ver `recargaEfetivaDoGolpe`.
-
-                `poke.stats.speed`, e nao a Velocidade efetiva: aqui nao ha
-                entidade em campo, e a bolha e lida ANTES de escolher o golpe —
-                mesma leitura neutra que `efeitosDoGolpe` acima ja adota. */}
-            {ability.cooldown != null && (
-              <span>
-                Recarga {recargaEfetivaDoGolpe(ability, poke?.stats.speed ?? VELOCIDADE_DE_REFERENCIA).toFixed(1)}s
-              </span>
-            )}
-            {ability.target === 'aoe' && <span>Área (raio {ability.radius ?? AOE_RADIUS})</span>}
-          </div>
-
-          <span className="opacity-85">{descricao}</span>
-
-          {/* Efeitos COM NUMERO, do proprio dado do golpe — ver efeitosDoGolpe.
-              Ficam depois da prosa de proposito: a prosa diz o que o golpe e, e
-              estas linhas dizem o que ele faz de fato neste jogo. */}
-          {efeitos.length > 0 && (
-            <div className="flex flex-wrap gap-[.3em]">
-              {efeitos.map((efeito) => (
-                <span key={efeito} className="rounded-[.3em] bg-menu-wash px-[.4em] py-[.05em] text-[.8em]">
-                  {efeito}
-                </span>
-              ))}
-            </div>
-          )}
-          {/* So golpe SEM efeito real nenhum implementado aqui (nem dano, nem
-              status/estagio/clima/escudo/etc) — ver golpeTemEfeitoReal. */}
-          {semDano && <span className="text-[.85em] text-warn">{AVISO_SEM_DANO}</span>}
-          {danoPorRegraPropria && (
-            <span className="text-[.85em] opacity-70">{AVISO_DANO_POR_REGRA_PROPRIA}</span>
-          )}
-          {ohkoDesligado && <span className="text-[.85em] text-warn">{AVISO_OHKO_DESLIGADO}</span>}
-          {/* PH-165: o duplo clique. Por ultimo de proposito — e instrucao de
-              interface, e as linhas acima sao o golpe. O texto diz o estado
-              ATUAL e o que o gesto faz com ele, porque so "duplo clique
-              desliga" num golpe ja desligado seria mentira. */}
-          {desligado != null && (
-            <span className={cn('text-[.85em]', desligado ? 'text-warn' : 'opacity-70')}>
-              {desligado
-                ? 'Fora da rotação — duplo clique religa.'
-                : 'Duplo clique desliga da rotação.'}
-            </span>
-          )}
-        </div>
-      }
-    >
+    <Explicacao envolve="bloco" conteudo={<FichaDoGolpe ability={ability} poke={poke} desligado={desligado} />}>
       {children}
     </Explicacao>
   )

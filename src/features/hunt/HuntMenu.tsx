@@ -3,8 +3,8 @@
 // O tooltip `?` que duplicava a lista de especies foi removido (item 7 da
 // auditoria): a MESMA lista aparecia em duas superficies, e a versao expandida
 // no card e a que da pra ler com calma e rolar.
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { ListBullets, MapTrifold } from '@phosphor-icons/react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { CaretRight, ListBullets, MapTrifold } from '@phosphor-icons/react'
 import { JornadaDoTreinador } from './JornadaDoTreinador'
 import { MapaDoMundo } from './MapaDoMundo'
 import { PONTOS_DO_MAPA, type IdDoPonto, type PontoDoMapa } from '@/data/mapaDoMundo'
@@ -36,7 +36,7 @@ import type { ElementType } from '@/data/generated/types'
 import { unlockMap } from '@/engine/systems/economySystem'
 import { controller } from '@/engine/controller'
 import { useGameStateStore } from '@/stores/gameStateStore'
-import { useUiStore } from '@/stores/uiStore'
+import { deviceModeDe, useDeviceMode, useUiStore } from '@/stores/uiStore'
 import { useWorldStore } from '@/stores/worldStore'
 import { useToastStore } from '@/stores/toastStore'
 import { useAcaoPendente } from '@/hooks/useAcaoPendente'
@@ -45,6 +45,7 @@ import { GameButton, GameCard, GameInput, GameSelect, SectionLabel, SegmentedTab
 import { Explicacao } from '@/components/shared/Explicacao'
 import { GinasiosMenu } from '@/features/ginasios/GinasiosMenu'
 import { IconeDeGinasio } from '@/features/ginasios/IconeDeGinasio'
+import { FolhaDeDetalhe } from '@/components/celular/FolhaDeDetalhe'
 import { cn } from '@/lib/utils'
 // As abas do menu de hunts. `continent` deixou de ser regiao e virou o grupo de
 // gate; com a PH-432 sobraram DOIS (ver data/biomas.ts): o que nasce aberto e o
@@ -155,6 +156,15 @@ async function acionarHunt(
 // nota la), nao no useState local daqui.
 export function focusHunt(map: HuntMapDef) {
   const ui = useUiStore.getState()
+  // Em pé o estágio abre direto na trilha: a vista fica como estava, para o
+  // Voltar cair no mapa ou na lista de onde o jogador saiu.
+  if (parseEstagioIdOuEspelho(map.id) && deviceModeDe(ui.viewportWidth, ui.viewportHeight, ui.coarsePointer, ui.tecladoPx).mode === 'compacto') {
+    ui.setHuntContinent(map.continent ?? GRUPOS_INICIAIS[0])
+    ui.setHuntSearchTerm('')
+    ui.setHuntType('all')
+    ui.pedirEstagio(map.id)
+    return
+  }
   // A busca filtra a LISTA; no mapa ela so apagaria as regioes, e quem chega
   // pela Pokedex quer ver o cartao da hunt.
   ui.setHuntVista('lista')
@@ -401,7 +411,23 @@ export function HuntMenu() {
   // Pokedex, que e o unico caminho externo pra ca, aponta pra hunt especial ou
   // pro bioma pelo uiStore.
   const [biomaAberto, setBiomaAberto] = useState<string | null>(null)
+  const [pontoAberto, setPontoAberto] = useState<IdDoPonto | null>(null)
+  const fecharPonto = useCallback(() => setPontoAberto(null), [])
   const acao = useAcaoPendente()
+  const emPe = useDeviceMode().mode === 'compacto'
+
+  // Quem pede um estágio cai nele. A lista só tem os 12 biomas: chegar nela com
+  // "Marinho 4" na busca deixava o jogador procurando o que ele tinha acabado de tocar.
+  const pedido = useUiStore((s) => s.huntEstagioPedido)
+  useEffect(() => {
+    if (!pedido) return
+    useUiStore.getState().pedirEstagio(null)
+    const estagio = parseEstagioIdOuEspelho(pedido)
+    if (!estagio) return
+    setPontoAberto(null)
+    setExpandedMapId(pedido)
+    setBiomaAberto(estagio.bioma)
+  }, [pedido])
 
   // PH-244: qual hunt esta rodando AGORA.
   //
@@ -420,7 +446,8 @@ export function HuntMenu() {
   const abas = (
     <SegmentedTabs
       value={continent}
-      onChange={setContinent}
+      onChange={(aba) => { if (emPe) setPontoAberto(null); setContinent(aba) }}
+      className="abas-cheias"
       options={continents.map((c) => (c === ABA_GINASIOS
         ? { value: c, label: 'Ginásios', icone: <IconeDeGinasio className="mr-[.3em] inline align-[-.3em]" /> }
         : { value: c, label: CONTINENT_LABELS[c] || c }))}
@@ -483,7 +510,6 @@ export function HuntMenu() {
   // ------------------------------------------------------------------------
   const vista = useUiStore((s) => s.huntVista)
   const setVista = useUiStore((s) => s.setHuntVista)
-  const [pontoAberto, setPontoAberto] = useState<IdDoPonto | null>(null)
   const detalheRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     // `?.` na chamada: o jsdom dos testes nao implementa scrollIntoView.
@@ -562,7 +588,6 @@ export function HuntMenu() {
   // bioma sao dez estagios em ordem, e filtrar dez itens nao ajuda ninguem.
   if (biomaAberto) {
     return (
-      <div className="flex flex-col gap-[.5em]">
         <TrilhaDoBioma
           biomaChave={biomaAberto}
           progresso={biomaProgress}
@@ -590,7 +615,6 @@ export function HuntMenu() {
           }}
           onVoltar={() => { setBiomaAberto(null); setExpandedMapId(null) }}
         />
-      </div>
     )
   }
 
@@ -759,7 +783,7 @@ export function HuntMenu() {
     if (id === 'cidade') {
       return (
         <GameCard className="flex flex-col gap-[.5em] p-[.6em]">
-          <div className="font-medium text-menu-ink">Cidade</div>
+          {!emPe && <div className="font-medium text-menu-ink">Cidade</div>}
           <p className="text-[.8em] text-menu-muted">
             Cura grátis no Hospital, compras na Loja e trocas no Mercado.
           </p>
@@ -789,7 +813,7 @@ export function HuntMenu() {
       : []
     return (
       <>
-        {ponto && hunts.length > 1 && <SectionLabel>{ponto.nome}</SectionLabel>}
+        {ponto && !emPe && hunts.length > 1 && <SectionLabel>{ponto.nome}</SectionLabel>}
         {hunts.map(cardDeHunt)}
       </>
     )
@@ -814,7 +838,13 @@ export function HuntMenu() {
           setPontoAberto((atual) => (atual === id ? null : id))
         }}
       />
-      {pontoAberto && pontosVisiveis.includes(pontoAberto) ? (
+      {emPe && (
+        <FolhaDeDetalhe winKey="ponto-do-mapa" titulo={PONTOS_DO_MAPA.find((p) => p.id === pontoAberto)?.nome ?? ''}
+          aberta={pontoAberto != null && pontosVisiveis.includes(pontoAberto)} onFechar={fecharPonto}>
+          {pontoAberto && cartaoDoPonto(pontoAberto)}
+        </FolhaDeDetalhe>
+      )}
+      {!emPe && pontoAberto && pontosVisiveis.includes(pontoAberto) ? (
         <div ref={detalheRef} className="flex flex-col gap-[.5em]">
           {cartaoDoPonto(pontoAberto)}
         </div>
@@ -873,13 +903,13 @@ export function HuntMenu() {
         <div className="flex flex-nowrap gap-[.5em]">
           <GameInput
             className="min-w-0 flex-1"
-            placeholder="Buscar local ou POKE..."
+            placeholder={emPe ? 'Local ou POKE' : 'Buscar local ou POKE...'}
             aria-label="Buscar local ou POKE"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
           <GameSelect aria-label="Elemento" className="shrink-0" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value || 'all')}>
-            <option value="all">Elemento: todos</option>
+            <option value="all">{emPe ? 'Elemento' : 'Elemento: todos'}</option>
             {TYPE_LIST.map((type) => (
               <option key={type} value={type}>{type}</option>
             ))}
@@ -903,7 +933,12 @@ export function HuntMenu() {
             linha aqui responde "onde eu estou" sem depender de nada disso.
             O botao leva ate o card (mesmo `focusHunt` que a Pokedex usa), senao
             o aviso diz onde voce esta e nao ajuda a chegar la. */}
-        {mapaAtivo && (
+        {mapaAtivo && emPe && (
+          <button type="button" className="hunt-ativa-em-pe" onClick={() => focusHunt(mapaAtivo)}>
+            <b>EM CAÇADA</b><span>{mapaAtivo.name}</span><CaretRight weight="bold" aria-hidden />
+          </button>
+        )}
+        {mapaAtivo && !emPe && (
           <div className="flex flex-wrap items-center gap-[.4em] text-[.8em]">
             <span className="rounded-[.3em] bg-ok/20 px-[.35em] py-[.05em] text-[.85em] font-bold text-ok">
               EM CAÇADA
@@ -923,7 +958,7 @@ export function HuntMenu() {
           fim de jogo antes de achar onde caçar. O "o que fazer agora" mora no
           cartão de Primeiros Passos da HUD; aqui fica o mapa do longo prazo. */}
       <JornadaDoTreinador
-        onBioma={(chave, pesadeloDaJornada) => { setContinent(pesadeloDaJornada ? 'nightmare' : 'biomas'); setSearch(''); setTypeFilter('all'); setBiomaAberto(chave); setExpandedMapId(null) }}
+        onBioma={(chave, pesadeloDaJornada) => { setContinent(pesadeloDaJornada ? 'nightmare' : 'biomas'); setSearch(''); setTypeFilter('all'); if (emPe) setPontoAberto(null); setBiomaAberto(chave); setExpandedMapId(null) }}
         onLance={() => { const lance = MAPS[LANCE_MAP_ID]; if (lance) { focusHunt(lance); setExpandedMapId(lance.id) } }}
       />
     </div>
