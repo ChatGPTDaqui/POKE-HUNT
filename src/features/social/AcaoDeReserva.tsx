@@ -77,7 +77,7 @@ export function AcaoDeReserva({ ctx, paraId, nick }: Props) {
           <CampoNumerico
             className="w-[7.5em]"
             min={1}
-            max={100_000_000}
+            max={2_147_483_647}
             aria-label={`Preço da reserva para ${nick}`}
             valor={preco || undefined}
             aoMudar={setPreco}
