@@ -4040,7 +4040,6 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      mural_das_dicas: { Args: never; Returns: Json }
       ativar_bonus_retorno: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -4407,6 +4406,7 @@ export type Database = {
         Args: { p_ovo: string; p_para_equipe: boolean }
         Returns: Json
       }
+      mural_das_dicas: { Args: Record<PropertyKey, never>; Returns: Json }
       mural_de_contratos: { Args: { p_uso?: boolean }; Returns: Json }
       mural_de_lideres: { Args: Record<PropertyKey, never>; Returns: Json }
       nome_de_treinador_disponivel: { Args: { nome: string }; Returns: boolean }
@@ -8909,7 +8909,6 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      mural_das_dicas: { Args: never; Returns: Json }
       ativar_bonus_retorno: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -9286,6 +9285,7 @@ export type Database = {
         Args: { p_ovo: string; p_para_equipe: boolean }
         Returns: Json
       }
+      mural_das_dicas: { Args: Record<PropertyKey, never>; Returns: Json }
       mural_de_contratos: { Args: { p_uso?: boolean }; Returns: Json }
       mural_de_lideres: { Args: Record<PropertyKey, never>; Returns: Json }
       nome_de_treinador_disponivel: { Args: { nome: string }; Returns: boolean }
