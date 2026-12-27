@@ -621,6 +621,6 @@
 @keyframes anuncio-shiny-entra { from { opacity: 0; transform: scale(.6) } to { opacity: 1; transform: none } }
 .anuncio-shiny-poke { animation: anuncio-shiny-brilho 1.2s ease-in-out infinite; filter: drop-shadow(0 0 .5em #fde68a) }
 @keyframes anuncio-shiny-brilho { 50% { transform: translateY(-.25em) scale(1.06); filter: drop-shadow(0 0 1em #fde68a) } }
-.anuncio-shiny-tempo { animation: anuncio-shiny-tempo 5s linear both }
+.anuncio-shiny-tempo { animation: anuncio-shiny-tempo 10s linear both }
 @keyframes anuncio-shiny-tempo { from { width: 100% } to { width: 0 } }
 @media (prefers-reduced-motion: reduce) { .anuncio-shiny, .anuncio-shiny-poke { animation: none } }
