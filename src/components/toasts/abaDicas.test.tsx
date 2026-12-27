@@ -22,6 +22,17 @@ describe('aba Dicas', () => {
     render(<AbaDicas />)
     expect(useDicasStore.getState().novas).toBe(false)
   })
+  it('mostra o histórico de chegadas e shinies sem repetir o que veio ao vivo', () => {
+    useDicasStore.getState().capturouShiny('Bia', 'pikachu')
+    useDicasStore.getState().carregarMural([
+      { tipo: 'chegada', nome: 'Ana' },
+      { tipo: 'shiny', nome: 'Bia', especie: 'pikachu' },
+    ])
+    expect(useDicasStore.getState().itens.map((i) => i.tipo)).toEqual(['shiny', 'chegada'])
+    render(<AbaDicas />)
+    expect(screen.getByText('capturou um shiny:')).toBeTruthy()
+    expect(screen.getByText('acabou de chegar')).toBeTruthy()
+  })
   it('boas-vindas preenche o Mundo sem enviar', () => {
     useDicasStore.getState().chegou('Ana')
     useDicasStore.getState().chegou('Ana')

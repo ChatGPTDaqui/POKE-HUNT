@@ -4406,6 +4406,7 @@ export type Database = {
         Args: { p_ovo: string; p_para_equipe: boolean }
         Returns: Json
       }
+      mural_das_dicas: { Args: Record<PropertyKey, never>; Returns: Json }
       mural_de_contratos: { Args: { p_uso?: boolean }; Returns: Json }
       mural_de_lideres: { Args: Record<PropertyKey, never>; Returns: Json }
       nome_de_treinador_disponivel: { Args: { nome: string }; Returns: boolean }
@@ -9284,6 +9285,7 @@ export type Database = {
         Args: { p_ovo: string; p_para_equipe: boolean }
         Returns: Json
       }
+      mural_das_dicas: { Args: Record<PropertyKey, never>; Returns: Json }
       mural_de_contratos: { Args: { p_uso?: boolean }; Returns: Json }
       mural_de_lideres: { Args: Record<PropertyKey, never>; Returns: Json }
       nome_de_treinador_disponivel: { Args: { nome: string }; Returns: boolean }
