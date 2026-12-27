@@ -40,20 +40,19 @@ describe('dicas', () => {
       expect(especiais.has(id)).toBe(true)
     }
   })
-  it('aviso da situacao vem primeiro, uma vez por visita', () => {
+  it('nas pausas so o aviso urgente, uma vez por visita', () => {
     const semBola = { ...S, bolas: 0 }
-    expect(proximaDica(semBola, 'pausa', {}, new Set(), 0).id).toBe('sem-pokebola')
-    expect(proximaDica(semBola, 'pausa', {}, new Set(['sem-pokebola']), 0).tipo).not.toBe('aviso')
-    expect(proximaDica(S, 'pausa', {}, new Set(), 0).tipo).not.toBe('aviso')
+    expect(proximaDica(semBola, 'pausa', {}, new Set(), 0)?.id).toBe('sem-pokebola')
+    expect(proximaDica(semBola, 'pausa', {}, new Set(['sem-pokebola']), 0)).toBeUndefined()
+    expect(proximaDica(S, 'pausa', {}, new Set(), 0)).toBeUndefined()
   })
-  it('passa por todas antes de repetir, e a derrota tem as dela', () => {
+  it('a derrota passa por todas as dela antes de repetir', () => {
     const vistas: Record<string, number> = {}
-    const total = DICAS.filter((d) => (d.tipo === 'dica' || d.tipo === 'curiosidade') && (!d.quando || d.quando(S))).length
-    for (let i = 0; i < total; i++) { const d = proximaDica(S, 'pausa', vistas, new Set(), 0.5); expect(vistas[d.id]).toBeUndefined(); vistas[d.id] = 1 }
-    expect(proximaDica(S, 'derrota', vistas, new Set(), 0).tipo).toBe('derrota')
+    const total = DICAS.filter((d) => d.tipo === 'derrota').length
+    for (let i = 0; i < total; i++) { const d = proximaDica(S, 'derrota', vistas, new Set(), 0.5)!; expect(vistas[d.id]).toBeUndefined(); vistas[d.id] = 1 }
   })
-  it('conta nova nao le sobre o que ainda nao tem', () => {
+  it('conta nova nao e avisada do que ainda nao tem', () => {
     const novo = { ...S, nivel: 1, bolas: 0, revives: 0, autoCatch: false, equipe: 1, mochila: 0 }
-    for (let i = 0; i < 40; i++) expect(['lance', 'ginasios', 'especialidades', 'sem-revive']).not.toContain(proximaDica(novo, 'pausa', {}, new Set(), i / 40).id)
+    expect(proximaDica(novo, 'pausa', {}, new Set(), 0)?.id).not.toBe('sem-revive')
   })
 })

@@ -1,6 +1,7 @@
 // O chat do celular em pé: uma tela, aberta pelo botão do campo. A conversa, o
 // rascunho e a aba vivem nas stores, então fechar não perde nada.
 import { AbaCapturas } from '@/components/toasts/AbaCapturas'
+import { AbaDicas } from '@/components/toasts/AbaDicas'
 import { AbaMundo, LinhasDaAba, TABS } from '@/components/toasts/ChatLog'
 import { useUiStore } from '@/stores/uiStore'
 import { TelaMovel } from './TelaMovel'
@@ -22,7 +23,7 @@ export function ChatEmTela() {
         </div>
       )}
     >
-      {aba === 'mundo' ? <AbaMundo /> : aba === 'capturas' ? <AbaCapturas /> : <LinhasDaAba tab={aba} />}
+      {aba === 'mundo' ? <AbaMundo /> : aba === 'capturas' ? <AbaCapturas /> : aba === 'dicas' ? <AbaDicas /> : <LinhasDaAba tab={aba} />}
     </TelaMovel>
   )
 }

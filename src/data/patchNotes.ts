@@ -23,6 +23,8 @@ export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
       'Shiny agora só aparece na raridade Ultra para cima, e ficou bem mais raro. Os contratos de shiny pararam de ser sorteados; os ovos shiny que você já tem continuam valendo.',
       'O balão de um efeito de batalha fica na tela até você mover o mouse, mesmo que o POKE ande ou caia.',
       'Ouro, EXP e diamantes aparecem coloridos no Log e nos avisos.',
+      'A tela de boas-vindas mostra o que mudou desde a sua última visita.',
+      'Quem recebe o convite de retorno pode ativar EXP ×1,5 por 25 horas, para o POKE e o Treinador.',
     ],
   },
   {

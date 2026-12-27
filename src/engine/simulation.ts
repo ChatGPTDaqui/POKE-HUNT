@@ -57,6 +57,7 @@ import { updateAnimations, tickAttackAnimTimers, tickCuraTimers } from './system
 import { updateAutoHeal, maybeAutoCatch, bolaDoAutoCatch, temSubstitutoDeEquipe } from './systems/autoSystem'
 import { bonusDeCaptura } from './systems/captureSystem'
 import { impulsoDoNovato } from '@/data/impulsoDoNovato'
+import { multiplicadorDoRetorno } from '@/data/bonusDeRetorno'
 import { decairCampo, limparEfeitosTemporarios } from './systems/efeitosTemporarios'
 /** Arremesso sem resultado: quadros do comeco da tira (voo + balanco), antes de abrir. */
 import { efeitoDoItem } from './systems/itemSegurado'
@@ -1426,7 +1427,7 @@ export function handleEnemyDefeated(
   }
 
   const efeitoNaMao = efeitoDoItem(player)
-  const expBase = Math.round(expRewardForEnemy(enemy.poke, poke.level) * (opts.offline ? 1 : impulsoDoNovato(gameState.trainer.level)) * (profundoDoMapa(world.mapDef!.id)?.exp ?? 1))
+  const expBase = Math.round(expRewardForEnemy(enemy.poke, poke.level) * (opts.offline ? 1 : impulsoDoNovato(gameState.trainer.level) * multiplicadorDoRetorno(gameState.bonusExpAte)) * (profundoDoMapa(world.mapDef!.id)?.exp ?? 1))
   const expDoTreinador = gameState.trainer.level >= (world.tetoDeNivel?.treinador ?? Infinity) ? 0 : expBase
   // Lucky Egg: so a EXP do POKE; a do treinador segue a tabela.
   const expGain = poke.level >= (world.tetoDeNivel?.poke ?? Infinity) ? 0 : Math.round(expBase * (efeitoNaMao?.expDoPoke ?? 1))

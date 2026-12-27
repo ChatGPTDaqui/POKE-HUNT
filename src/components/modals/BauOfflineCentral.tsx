@@ -11,6 +11,7 @@ import { XpDoBau, type XpAntesDepois } from './XpDoBau'
 import type { OfflineSimSummary } from '@/engine/systems/offlineSimSystem'
 import { CorpoResumoOffline } from '@/components/modals/OfflineFarmModal'
 import { GameButton } from '@/components/game/controls'
+import { RetornoDoJogador, SEGUNDOS_PARA_NOVIDADES, useConviteDeRetorno } from './RetornoDoJogador'
 
 const fmt = new Intl.NumberFormat('pt-BR')
 
@@ -91,8 +92,17 @@ export function BauOfflineCentral() {
   const ouro = useContador(resumo?.gold ?? 0, fase === 'aberto')
   const xp = useContador(resumo?.xp ?? 0, fase === 'aberto')
 
-  const visivel = !dispensado && (resumo != null || (bau != null && bau.creditadoSegundos > 0))
-  if (!visivel) return null
+  const convite = useConviteDeRetorno()
+  // Sem presente no e-mail, so quem ficou uma semana fora ve as novidades.
+  const [desdeDoBau, setDesdeDoBau] = useState<string | null>(null)
+  const ausencia = bau?.ausenciaSegundos ?? 0
+  useEffect(() => {
+    if (ausencia >= SEGUNDOS_PARA_NOVIDADES) setDesdeDoBau(new Date(Date.now() - ausencia * 1000).toISOString())
+  }, [ausencia])
+  const temBau = resumo != null || (bau != null && bau.creditadoSegundos > 0)
+
+  if (dispensado || (!temBau && !convite)) return null
+  const desde = convite?.desde ?? desdeDoBau
 
   const abrir = async () => {
     setErro(false)
@@ -112,18 +122,23 @@ export function BauOfflineCentral() {
     <div className="bau-fundo pointer-events-auto fixed inset-0 z-[52] flex items-center justify-center overflow-y-auto p-[1em]" role="dialog" aria-modal="true" aria-label="Baú do farm offline">
       <div className="flex w-full max-w-[24em] flex-col items-center gap-[.7em] text-center">
         <div className="bau-entra text-[1.25em] font-semibold text-gold">Bem-vindo de volta!</div>
-        <div className="bau-entra text-[.9em] text-n200" style={{ animationDelay: '120ms' }}>
-          Você ficou fora por <b className="text-n100">{duracao(tempoFora)}</b>
-          {creditado > 0 && creditado < tempoFora - 60 && <> · farm de <b className="text-n100">{duracao(creditado)}</b></>}
-        </div>
+        {temBau && (
+          <div className="bau-entra text-[.9em] text-n200" style={{ animationDelay: '120ms' }}>
+            Você ficou fora por <b className="text-n100">{duracao(tempoFora)}</b>
+            {creditado > 0 && creditado < tempoFora - 60 && <> · farm de <b className="text-n100">{duracao(creditado)}</b></>}
+          </div>
+        )}
 
-        <div className={`bau-palco relative h-[9em] w-[10em] ${fase === 'fechado' ? 'bau-flutua' : ''} ${fase === 'abrindo' ? 'bau-treme' : ''}`}>
+        <RetornoDoJogador convite={convite} desde={desde} />
+        {!temBau && <GameButton onClick={() => setDispensado(true)}>Continuar</GameButton>}
+
+        {temBau && <div className={`bau-palco relative h-[9em] w-[10em] ${fase === 'fechado' ? 'bau-flutua' : ''} ${fase === 'abrindo' ? 'bau-treme' : ''}`}>
           <div className={`bau-luz ${fase === 'aberto' ? 'bau-luz-acesa' : ''}`} aria-hidden="true" />
           {fase === 'aberto' && <Moedas />}
           <DesenhoDoBau aberto={fase === 'aberto'} />
-        </div>
+        </div>}
 
-        {fase !== 'aberto' && (
+        {temBau && fase !== 'aberto' && (
           <>
             {erro && <div className="text-[.8em] text-bad">Não deu para abrir agora. Tente de novo.</div>}
             <div className="flex gap-[.5em]">

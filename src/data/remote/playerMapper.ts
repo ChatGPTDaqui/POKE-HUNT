@@ -401,6 +401,7 @@ export function snapshotToGameState(snap: PlayerSnapshot, defaults: GameStateDat
     // propria de `grupoLiberado`, mas linha limpa aqui e o que impede o lixo de
     // voltar pro banco no flush seguinte.
     unlockedContinents: traduzirGruposLiberados(p.unlocked_continents),
+    bonusExpAte: p.bonus_exp_ate ?? null,
     // PH-429: mapId de faixa antiga (`mata_faixa1`) vira o estagio equivalente,
     // e mapId desconhecido cai na hunt inicial. Sem isto o `buildMapWorld`
     // estoura com "Mapa desconhecido" e a sessao inteira nao abre — o jogador
