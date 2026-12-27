@@ -4400,6 +4400,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      marcar_presenca: { Args: Record<PropertyKey, never>; Returns: undefined }
       marcar_passo_da_demo: { Args: { p_passo: string }; Returns: undefined }
       meu_perfil: { Args: Record<PropertyKey, never>; Returns: Json }
       meu_rank_pvp: {
@@ -4717,6 +4718,7 @@ export type Database = {
         Returns: number
       }
       taxa_do_mercado: { Args: Record<PropertyKey, never>; Returns: Json }
+      tem_outro_aparelho_online: { Args: Record<PropertyKey, never>; Returns: boolean }
       tem_outra_sessao_de_auth_ativa: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -9329,6 +9331,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      marcar_presenca: { Args: Record<PropertyKey, never>; Returns: undefined }
       marcar_passo_da_demo: { Args: { p_passo: string }; Returns: undefined }
       meu_perfil: { Args: Record<PropertyKey, never>; Returns: Json }
       meu_rank_pvp: {
@@ -9646,6 +9649,7 @@ export type Database = {
         Returns: number
       }
       taxa_do_mercado: { Args: Record<PropertyKey, never>; Returns: Json }
+      tem_outro_aparelho_online: { Args: Record<PropertyKey, never>; Returns: boolean }
       tem_outra_sessao_de_auth_ativa: {
         Args: Record<PropertyKey, never>
         Returns: boolean

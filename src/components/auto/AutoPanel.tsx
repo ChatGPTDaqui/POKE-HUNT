@@ -247,7 +247,7 @@ function AbaDeAutomacoes() {
 
         <div className="flex items-center gap-[.4em] font-medium">
           Regras por espécie
-          <InfoIcon text="Define uma bola especifica pra uma espécie da hunt atual. Tem prioridade sobre a bola padrão/shiny. Se a bola da regra acabar, o bot só derrota aquela espécie em vez de gastar outra bola nela." />
+          <InfoIcon text="Define uma bola especifica pra uma espécie da hunt atual. Tem prioridade sobre a bola padrão/shiny. Se a bola escolhida acabar, o bot usa a próxima inferior que você tiver." />
         </div>
 
         {huntSpecies.length === 0 && (
@@ -319,7 +319,7 @@ function AbaDeAutomacoes() {
         titulo="Auto-pot"
         alerta={autoPotRules.some(r => opcoesPocao.find(o => o.id === r.itemId)?.alerta)}
         resumo={autoPotRules.map(r => `HP ≤ ${r.hpPercent}% · ${r.itemId === BEST_POTION_OPTION ? 'Melhor poção' : ITEMS[r.itemId]?.name ?? r.itemId}`).join(' / ') || 'Nenhuma regra'}
-        dica="Usa poção quando o HP cai do limite. A primeira regra que casar (na ordem da lista) e usada."
+        dica="Usa poção quando o HP cai do limite. A primeira regra que casar (na ordem da lista) e usada. Se a poção da regra acabar, usa a próxima inferior que você tiver."
         ligado={autoToggles.autoPot}
         aoLigar={(v) => setAutoToggle('autoPot', v)}
       >

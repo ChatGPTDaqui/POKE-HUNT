@@ -153126,8 +153126,21 @@ function bonusDeCaptura(traitDoAtivo, tiposDoAlvo, alvoPreso) {
 //#region src/engine/systems/autoSystem.ts
 var COOLDOWN_DO_TREINADOR = TURNO_SEGUNDOS;
 var HP_CRITICO = .25;
+/**
+* O item escolhido ou, se acabou, o melhor INFERIOR em estoque (27/12/2026,
+* pedido do dono): Premier -> Ultra -> Great -> Poke; Max -> Hyper -> Super ->
+* Potion. Nunca sobe: quem escolheu a Poke Ball nao quer gastar Premier.
+*/
+function itemOuInferior(gameState, itemId) {
+	if (!itemId) return null;
+	if (gameState.hasItem(itemId, 1)) return itemId;
+	const escolhido = getItem(itemId);
+	if (!escolhido || escolhido.kind !== "ball" && escolhido.kind !== "potion") return null;
+	const forca = (i) => (i.kind === "ball" ? i.captureRate : i.healAmount) ?? 0;
+	return Object.values(ITEMS).filter((i) => i.kind === escolhido.kind && forca(i) < forca(escolhido) && gameState.hasItem(i.id, 1)).sort((a, b) => forca(b) - forca(a))[0]?.id ?? null;
+}
 function resolveRulePotionId(gameState, rule) {
-	if (rule.itemId !== "best") return rule.itemId;
+	if (rule.itemId !== "best") return itemOuInferior(gameState, rule.itemId);
 	return Object.values(ITEMS).filter((item) => item.kind === "potion" && gameState.hasItem(item.id, 1)).sort((a, b) => (b.healAmount ?? 0) - (a.healAmount ?? 0))[0]?.id || null;
 }
 /**
@@ -153308,21 +153321,13 @@ function updateAutoHeal(world, gameState, dt) {
 function bolaDoAutoCatch(gameState, defeatedPoke) {
 	if (!gameState.autoToggles.autoCatch) return null;
 	const rule = gameState.autoCatchRules.find((r) => r.speciesId === defeatedPoke.speciesId);
-	if (rule) return rule.ballItemId && gameState.hasItem(rule.ballItemId, 1) ? rule.ballItemId : null;
+	if (rule) return itemOuInferior(gameState, rule.ballItemId);
 	const config = gameState.autoCatchConfig;
-	const ballId = defeatedPoke.isShiny && config.catchShinyEnabled ? config.shinyBallId : config.ballId;
-	return ballId && gameState.hasItem(ballId, 1) ? ballId : null;
+	return itemOuInferior(gameState, defeatedPoke.isShiny && config.catchShinyEnabled ? config.shinyBallId : config.ballId);
 }
 function maybeAutoCatch(rng, gameState, defeatedPoke, ehProtetor = false, multiplicadorDeCaptura = 1) {
-	if (!gameState.autoToggles.autoCatch) return null;
-	const rule = gameState.autoCatchRules.find((r) => r.speciesId === defeatedPoke.speciesId);
-	if (rule) {
-		if (!rule.ballItemId || !gameState.hasItem(rule.ballItemId, 1)) return null;
-		return attemptCapture(rng, gameState, defeatedPoke, rule.ballItemId, ehProtetor, multiplicadorDeCaptura);
-	}
-	const config = gameState.autoCatchConfig;
-	const ballId = Boolean(defeatedPoke.isShiny) && config.catchShinyEnabled ? config.shinyBallId : config.ballId;
-	if (!ballId || !gameState.hasItem(ballId, 1)) return null;
+	const ballId = bolaDoAutoCatch(gameState, defeatedPoke);
+	if (!ballId) return null;
 	return attemptCapture(rng, gameState, defeatedPoke, ballId, ehProtetor, multiplicadorDeCaptura);
 }
 //#endregion
