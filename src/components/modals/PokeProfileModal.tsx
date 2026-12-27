@@ -5,13 +5,14 @@
 // O cabecalho (ProfileHero, com a sprite gen5 animada) fica FORA do corpo
 // trocado pelas abas: se ele fosse remontado a cada clique de aba, a animacao
 // do GIF reiniciaria do zero. Ele tambem e a alca de arraste da janela.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { Painel } from '@/components/game/Painel'
 import { ProfileHero, StatDetail, MovesetTable } from '@/components/shared/PokeStatDetail'
 import { TypeWeaknessSection } from '@/components/shared/TypeWeaknessSection'
 import { usePokeProfileStore, type AbaDoPerfil, type PokeProfileTarget } from '@/stores/pokeProfileStore'
 import { usePokeVivo } from '@/hooks/usePokeVivo'
-import { SegmentedTabs } from '@/components/game/controls'
+import { GameButton, SegmentedTabs } from '@/components/game/controls'
 import { useDeviceMode } from '@/stores/uiStore'
 import { cn } from '@/lib/utils'
 
@@ -48,6 +49,30 @@ function PokeProfileModalBody(
   // ficar pra tras de novo.
   const poke = usePokeVivo(open.poke)
   const emPe = useDeviceMode().mode === 'compacto'
+  const irPara = usePokeProfileStore((s) => s.irPara)
+  const total = open.vizinhos?.length ?? 0
+  const posicao = open.vizinhos?.findIndex((p) => p.uid === open.poke.uid) ?? -1
+
+  useEffect(() => {
+    function aoTeclar(e: KeyboardEvent) {
+      const alvo = e.target as HTMLElement | null
+      if (alvo?.closest('input, textarea, select')) return
+      if (e.key === 'ArrowLeft') irPara(-1, activeTab)
+      if (e.key === 'ArrowRight') irPara(1, activeTab)
+    }
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [irPara, activeTab])
+
+  const setas = total > 1 && posicao >= 0 && (
+    <nav className="flex items-center justify-between gap-[.5em] px-[.7em] pt-[.4em] text-[.85em]" aria-label="Trocar de POKE">
+      <GameButton variant="ghost" className="min-h-[36px] min-w-[44px] justify-center" aria-label="POKE anterior"
+        disabled={posicao === 0} onClick={() => irPara(-1, activeTab)}><CaretLeft weight="bold" /></GameButton>
+      <span className="text-menu-muted">{posicao + 1} de {total}</span>
+      <GameButton variant="ghost" className="min-h-[36px] min-w-[44px] justify-center" aria-label="Próximo POKE"
+        disabled={posicao === total - 1} onClick={() => irPara(1, activeTab)}><CaretRight weight="bold" /></GameButton>
+    </nav>
+  )
 
   return (
     <Painel
@@ -59,7 +84,7 @@ function PokeProfileModalBody(
       onClose={close}
       title={emPe ? 'Ficha do POKE' : undefined}
       header={<ProfileHero poke={poke} species={species} />}
-      subheader={emPe ? (
+      subheader={<>{setas}{emPe ? (
         <div className="px-[12px] pt-[10px]">
           <SegmentedTabs<AbaDoPerfil> value={activeTab} onChange={setActiveTab}
             options={[{ value: 'status', label: 'Status' }, { value: 'golpes', label: 'Golpes' }]} />
@@ -82,7 +107,7 @@ function PokeProfileModalBody(
             </button>
           ))}
         </div>
-      )}
+      )}</>}
     >
       {activeTab === 'status' ? (
         <StatDetail poke={poke} weaknessSection={<TypeWeaknessSection species={species} />} />

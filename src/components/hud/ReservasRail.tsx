@@ -316,7 +316,7 @@ export function ReservasRail({ emPe = false }: { emPe?: boolean } = {}) {
                   <button
                     type="button"
                     className="flex w-full items-center gap-[.4em] rounded-[.35em] px-[.5em] py-[.3em] text-left text-[.78em] hover:bg-n800"
-                    onClick={() => { setMenuAberto(null); showProfile(poke, especie) }}
+                    onClick={() => { setMenuAberto(null); showProfile(poke, especie, undefined, team) }}
                   >
                     <IdentificationCard /> Perfil
                   </button>

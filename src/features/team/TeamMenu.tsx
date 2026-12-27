@@ -168,7 +168,7 @@ export function TeamMenu() {
             </dl>
 
             <div className="flex shrink-0 flex-wrap gap-[.3em]">
-              <GameButton variant="ghost" onClick={() => showProfile(poke, species)}>Ver perfil completo</GameButton>
+              <GameButton variant="ghost" onClick={() => showProfile(poke, species, undefined, team)}>Ver perfil completo</GameButton>
               {/* Caminho VISIVEL ate os 4 golpes. Antes a gestao existia so
                   dentro do perfil, atras de um clique no card e de uma aba que
                   nada anunciava — o jogador que quisesse trocar de golpe tinha
@@ -180,7 +180,7 @@ export function TeamMenu() {
                 title="Escolher os 4 golpes"
                 onClick={(e) => {
                   e.stopPropagation()
-                  showProfile(poke, species, 'golpes')
+                  showProfile(poke, species, 'golpes', team)
                 }}
               >
                 Golpes

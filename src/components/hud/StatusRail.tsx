@@ -199,7 +199,7 @@ function MenuDoPokeEmCampo({ onFechar }: { onFechar: () => void }) {
   return (
     <div ref={ref} role="menu" data-appearance="journey" data-keep-open
       className="absolute top-full left-[.4em] z-[61] w-max rounded-[.5em] border border-menu-line bg-menu-paper p-[.3em] shadow-xl">
-      <button type="button" role="menuitem" className={item} onClick={() => { onFechar(); showProfile(poke, species) }}>
+      <button type="button" role="menuitem" className={item} onClick={() => { onFechar(); showProfile(poke, species, undefined, useGameStateStore.getState().team) }}>
         <IdentificationCard /> Perfil
       </button>
       <button type="button" role="menuitem" disabled={unico} className={cn(item, 'text-bad')}
