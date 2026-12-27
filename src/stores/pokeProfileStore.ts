@@ -6,7 +6,7 @@
 // Contrato compartilhado com o componente PokeProfileModal (construido em
 // paralelo): exatamente estes 3 campos.
 import { create } from 'zustand'
-import type { PokeInstance, Species } from '@/data/pokes'
+import { SPECIES, type PokeInstance, type Species } from '@/data/pokes'
 
 /**
  * As abas do perfil. Mora aqui, e nao no componente, porque quem ABRE o perfil
@@ -21,16 +21,27 @@ export interface PokeProfileTarget {
   species: Species
   /** Aba em que o perfil abre. Ausente = Status, o padrao de sempre. */
   aba?: AbaDoPerfil
+  /** A lista de onde o perfil foi aberto, na ordem da tela: as setas andam nela. */
+  vizinhos?: PokeInstance[]
 }
 
 interface PokeProfileState {
   open: PokeProfileTarget | null
-  showProfile: (poke: PokeInstance, species: Species, aba?: AbaDoPerfil) => void
+  showProfile: (poke: PokeInstance, species: Species, aba?: AbaDoPerfil, vizinhos?: PokeInstance[]) => void
+  /** Anterior (-1) ou proximo (1) da lista, mantendo a aba. Nas pontas, nada. */
+  irPara: (passo: -1 | 1, aba: AbaDoPerfil) => void
   close: () => void
 }
 
 export const usePokeProfileStore = create<PokeProfileState>((set) => ({
   open: null,
-  showProfile: (poke, species, aba) => set({ open: { poke, species, aba } }),
+  showProfile: (poke, species, aba, vizinhos) => set({ open: { poke, species, aba, vizinhos } }),
+  irPara: (passo, aba) => set(({ open }) => {
+    const lista = open?.vizinhos
+    if (!open || !lista) return {}
+    const poke = lista[lista.findIndex((p) => p.uid === open.poke.uid) + passo]
+    const species = poke && SPECIES[poke.speciesId]
+    return species ? { open: { poke, species, aba, vizinhos: lista } } : {}
+  }),
   close: () => set({ open: null }),
 }))

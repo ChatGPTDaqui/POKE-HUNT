@@ -50,7 +50,7 @@ export function EquipeEmPe({ motivoPreso }: { motivoPreso: string | null }) {
             const escolhido = p.uid === poke.uid
             return (
               <button key={p.uid} type="button" className="equipe-linha" aria-label={`Selecionar ${s.name}`} aria-pressed={escolhido}
-                onClick={() => (escolhido && uid ? showProfile(p, s) : setUid(p.uid))}>
+                onClick={() => (escolhido && uid ? showProfile(p, s, undefined, validos) : setUid(p.uid))}>
                 <span {...molduraDaRaridade(p, 'var(--color-menu-card)')} className="moldura-raridade equipe-retrato [--mr-largura:3px]">
                   <span data-raridade={rarityOf(p).key} className="fundo-raridade">
                     <img src={gen5SpriteUrl(p.speciesId, p.isShiny)} alt="" onError={(e) => e.currentTarget.remove()} />
@@ -92,10 +92,10 @@ export function EquipeEmPe({ motivoPreso }: { motivoPreso: string | null }) {
           </GameButton>
         )}
         <div className="equipe-comandos">
-          <button type="button" className="celular-comando" onClick={() => showProfile(poke, species)}>
+          <button type="button" className="celular-comando" onClick={() => showProfile(poke, species, undefined, validos)}>
             <IdentificationCard aria-hidden /><span>Ver ficha</span>
           </button>
-          <button type="button" className="celular-comando" onClick={() => showProfile(poke, species, 'golpes')}>
+          <button type="button" className="celular-comando" onClick={() => showProfile(poke, species, 'golpes', validos)}>
             <Sword aria-hidden /><span>Golpes</span>
           </button>
           <button type="button" className="celular-comando" data-principal="" disabled={emCampo || ocupado || motivoPreso != null}

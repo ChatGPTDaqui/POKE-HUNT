@@ -287,7 +287,8 @@ export function MontadorDeEquipe({
           species={SPECIES[pokeEditado.speciesId]}
           slot={slotEditado}
           onFechar={() => setEditando(null)}
-          onFicha={() => showProfile(pokeEditado, SPECIES[pokeEditado.speciesId], 'golpes')}
+          onFicha={() => showProfile(pokeEditado, SPECIES[pokeEditado.speciesId], 'golpes',
+            slots.flatMap((s) => candidatos.get(s.pokemonId) ?? []))}
           onMudar={(patch) => onMudar(slots.map((s, i) => (i === editando ? { ...s, ...patch } : s)))}
         />
       )}

@@ -19,7 +19,7 @@ const FOLGA = 8
 
 export function InfoDoCampo() {
   const apontado = useCampoApontadoStore((s) => s.apontado)
-  return apontado ? <Bolha apontado={apontado} /> : null
+  return apontado ? <Bolha key={`${apontado.donoId}:${apontado.efeitoId}`} apontado={apontado} /> : null
 }
 
 function Bolha({ apontado }: { apontado: Apontado }) {
@@ -47,12 +47,15 @@ function Bolha({ apontado }: { apontado: Apontado }) {
     setLugar((v) => (v && v.left === novo.left && v.top === novo.top ? v : novo))
   }, [caixa, efeitoId, donoId, dono])
 
-  const especie = dono && SPECIES[dono.poke.speciesId]
-  if (!dono || !especie) return null
-  const lista = efeitosVisiveis(dono, contextoDoEfeito(dono, cenaDoMundo(useWorldStore.getState())))
+  const lista = dono ? efeitosVisiveis(dono, contextoDoEfeito(dono, cenaDoMundo(useWorldStore.getState()))) : []
   const efeito = efeitoId ? lista.find((e) => e.id === efeitoId) : undefined
-  // O efeito acabou com a seta em cima: some, em vez de virar a ficha do POKE.
-  if (efeitoId && !efeito) return null
+  // O balao de um simbolo guarda o ultimo que viu: se o POKE cair ou o efeito
+  // acabar com a seta parada, o texto continua ate ela mexer.
+  const memoria = useRef<{ dono: WorldEntity; efeito: EfeitoVisivel } | null>(null)
+  if (dono && efeito) memoria.current = { dono, efeito }
+  const visto = efeitoId ? memoria.current : null
+  const especie = dono && SPECIES[dono.poke.speciesId]
+  if (efeitoId ? !visto : !dono || !especie) return null
   return (
     <div
       ref={ref}
@@ -61,7 +64,7 @@ function Bolha({ apontado }: { apontado: Apontado }) {
       className="pointer-events-none absolute z-[26] w-max max-w-[min(18em,calc(100%-16px))] rounded-[.5em] border border-menu-line bg-popover px-[.7em] py-[.55em] text-[.8em] leading-snug text-popover-foreground shadow-lg"
       style={lugar ?? { left: 0, top: 0, visibility: 'hidden' }}
     >
-      {efeito ? <DoEfeito dono={dono} efeito={efeito} /> : <DoPoke dono={dono} nome={especie.name} lista={lista} />}
+      {visto ? <DoEfeito dono={visto.dono} efeito={visto.efeito} /> : <DoPoke dono={dono!} nome={especie!.name} lista={lista} />}
     </div>
   )
 }

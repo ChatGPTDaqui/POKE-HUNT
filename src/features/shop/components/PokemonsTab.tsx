@@ -335,7 +335,7 @@ export function PokemonsTab() {
             onClick={(e) => {
               const species = SPECIES[pokeEmFoco.poke.speciesId]
               if (tratouComoLink(e, () => linkarPoke(pokeEmFoco.poke, species))) return
-              showProfile(pokeEmFoco.poke, species)
+              showProfile(pokeEmFoco.poke, species, undefined, filtered.map((f) => f.poke))
             }}
             className="cursor-pointer"
           >

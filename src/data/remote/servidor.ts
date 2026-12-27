@@ -13,6 +13,7 @@
 // Foi feito como interruptor, e nao como troca definitiva, porque a hospedagem
 // ainda nao foi decidida (ver CLAUDE.md, Fase D). Apontar a variavel pro
 // servico e literalmente o unico passo que falta.
+import type { LinhaLidaDePoke } from './playerMapper'
 import { supabase } from '@/lib/supabase'
 import { demoAtiva } from '@/lib/modoDemo'
 import { BASE_DO_SERVIDOR, ROTA_DO_ESTADO, urlDoServidor } from './urlDoServidor'
@@ -340,6 +341,8 @@ export interface OrdemMercado {
 
 export interface AnuncioMercado {
   id: string
+  /** A linha inteira do POKE, para a ficha completa antes de comprar. */
+  poke?: LinhaLidaDePoke | null
   seller_id: string
   poke_uid: string
   /** `null` em anuncio "somente lance": nao existe compra direta. */
@@ -453,9 +456,11 @@ export interface ResumoItemMercado {
 }
 
 export interface AnexoChat {
-  kind: 'item' | 'poke'
+  /** `resposta`: citação da mensagem respondida (id dela, autor em `nome`). */
+  kind: 'item' | 'poke' | 'resposta'
   id: string
   nome: string
+  texto?: string
   quantidade?: number
   speciesId?: string
   level?: number

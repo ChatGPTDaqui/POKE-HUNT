@@ -178,8 +178,13 @@ export function GameCanvas() {
       fixado = null
     }
     function handlePointerLeave() { seta = null }
+    // A posicao da seta que abriu o balao de um simbolo: enquanto ela nao mexer,
+    // o balao fica, mesmo que o POKE ande ou caia (26/12/2026, pedido do dono).
+    let setaDoSimbolo: { x: number; y: number } | null = null
     function atualizarApontado(noCampo: boolean) {
+      if (noCampo && !fixado && seta && seta === setaDoSimbolo) return
       const alvo = !noCampo ? null : fixado ?? (seta && renderer.apontar(seta.x, seta.y))
+      setaDoSimbolo = alvo && alvo.efeitoId && !fixado ? seta : null
       const caixa = alvo && renderer.caixaDoPoke(alvo.donoId)
       if (!alvo || !caixa) {
         // O POKE fixado caiu ou saiu de cena: a ficha nao volta sozinha depois.

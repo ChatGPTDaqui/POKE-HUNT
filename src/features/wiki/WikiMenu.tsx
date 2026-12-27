@@ -421,8 +421,8 @@ function RaridadesTab() {
       </div>
 
       <WikiCard title="Shiny — um eixo separado">
-        Além da raridade, todo POKE selvagem tem uma chance independente de nascer <b>Shiny</b> (aparência alternativa, ✨ no nome).{' '}
-        {`A chance é a mesma para todas as espécies: 1 em ${CHANCE_DE_SHINY}. Algumas salas especiais aumentam essa chance para uma espécie.`}{' '}
+        Todo POKE selvagem de raridade Ultra, Lendário ou Mítico pode nascer <b>Shiny</b> (aparência alternativa, ✨ no nome).{' '}
+        {`O sorteio é de 1 em ${CHANCE_DE_SHINY}, igual para todas as espécies, e só vale quando a raridade é Ultra ou acima. Algumas salas especiais aumentam essa chance para uma espécie.`}{' '}
         {`Um shiny tem atributos ${SHINY_STAT_MULTIPLIER}x maiores, e isso se soma à raridade.`}{' '}
         O preço na Loja não muda.
         <br />

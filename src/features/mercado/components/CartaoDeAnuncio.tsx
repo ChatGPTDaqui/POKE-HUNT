@@ -14,6 +14,7 @@ import { RARITIES, type RarityKey, textoDaCor, rarityOf } from '@/data/rarity'
 import { useUiStore } from '@/stores/uiStore'
 import { useAuthStore } from '@/stores/authStore'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
+import { rowToPoke } from '@/data/remote/playerMapper'
 import { GameButton } from '@/components/game/controls'
 import { cn } from '@/lib/utils'
 import { useAcaoMercado } from '../hooks/useAcaoMercado'
@@ -22,32 +23,6 @@ import { Moeda } from './shared'
 import { TempoRestante } from './TempoRestante'
 import { useSegundosRestantes, proximoLanceMinimo } from '../tempoDeLeilao'
 import { ComBolhaDePoke } from './BolhasDoMercado'
-
-/**
- * O cartao de perfil espera um POKE completo, e o anuncio so guarda o resumo
- * da vitrine (especie, nivel, raridade, shiny, IV medio).
- *
- * Os atributos exibidos sao entao os da especie NAQUELE nivel — o que e
- * verdade sobre o que esta a venda — mas os IVs individuais nao vem no anuncio,
- * so a media. Preencher os seis com a media seria inventar numero: aqui eles
- * vao zerados e o cartao mostra a media real na linha do anuncio.
- */
-function anuncioComoPoke(a: AnuncioMercado) {
-  const species = SPECIES[a.species_id]
-  const ivs = { hp: 0, atkFis: 0, atkEsp: 0, def: 0, defEsp: 0, speed: 0 }
-  return {
-    uid: `anuncio-${a.id}`,
-    speciesId: a.species_id,
-    level: a.level,
-    exp: 0,
-    hp: species?.base.hp ?? 1,
-    isShiny: a.is_shiny,
-    rarity: a.rarity as RarityKey,
-    ivs,
-    stats: { hp: 1, atkFis: 1, atkEsp: 1, def: 1, defEsp: 1, speed: 1 },
-    unlockedAbilities: [],
-  }
-}
 
 /**
  * A linha de um LEILAO na vitrine (PH-101).
@@ -112,7 +87,7 @@ function LinhaDeLeilao({
   )
 }
 
-export function CartaoDeAnuncio({ anuncio: a }: { anuncio: AnuncioMercado }) {
+export function CartaoDeAnuncio({ anuncio: a, lista }: { anuncio: AnuncioMercado; lista?: AnuncioMercado[] }) {
   const abrirPerfilPublico = useUiStore((s) => s.abrirPerfilPublico)
   const abrirSocialCom = useUiStore((s) => s.abrirSocialCom)
   const meuId = useAuthStore((s) => s.user?.id ?? null)
@@ -250,9 +225,10 @@ export function CartaoDeAnuncio({ anuncio: a }: { anuncio: AnuncioMercado }) {
           </GameButton>
         </>
       )}
-      {species && (
-        <GameButton variant="ghost" onClick={() => showProfile(anuncioComoPoke(a), species)}>
-          Ver
+      {species && a.poke && (
+        <GameButton variant="ghost" onClick={() => showProfile(rowToPoke(a.poke!), species, undefined,
+          (lista ?? [a]).flatMap((x) => (x.poke ? [rowToPoke(x.poke)] : [])))}>
+          Ver ficha
         </GameButton>
       )}
       </div>
