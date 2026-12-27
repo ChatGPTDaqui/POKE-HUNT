@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { ROTULO_DA_DICA } from '@/data/dicas'
+import { SPECIES } from '@/data/pokes'
 import { useChatStore } from '@/stores/chatStore'
 import { useDicasStore } from '@/stores/dicasStore'
 import { useUiStore } from '@/stores/uiStore'
@@ -27,6 +28,11 @@ export function AbaDicas() {
         <p key={item.id} className="break-words">
           <b className="mr-[.35em] text-gold">{ROTULO_DA_DICA[item.dica.tipo]}</b>
           <span className="text-n300">{item.dica.texto}</span>
+        </p>
+      ) : item.tipo === 'shiny' ? (
+        <p key={item.id} className="break-words">
+          <b translate="no" className="text-n200">{item.nome}</b> <span className="text-n300">capturou um shiny:</span>{' '}
+          <b translate="no" className="text-gold">✦ {SPECIES[item.especie]?.name ?? item.especie}</b>
         </p>
       ) : (
         <div key={item.id} className="flex flex-wrap items-center gap-[.4em]">

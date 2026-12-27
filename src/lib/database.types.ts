@@ -4040,6 +4040,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      mural_das_dicas: { Args: never; Returns: Json }
       ativar_bonus_retorno: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -8908,6 +8909,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      mural_das_dicas: { Args: never; Returns: Json }
       ativar_bonus_retorno: {
         Args: Record<PropertyKey, never>
         Returns: string
