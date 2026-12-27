@@ -39,10 +39,20 @@ function compilarPadrao(chave: string, destino: string): Padrao | null {
   const grupos: number[] = []
   let fonte = '^'
   let ancora = ''
+  const ultima = partes.filter(Boolean).at(-1)
+  let anterior = ''
   for (const p of partes) {
     if (!p) continue
     const m = /^\{(\d+)\}$/.exec(p)
-    if (m) { grupos.push(Number(m[1])); fonte += '(.+?)'; continue }
+    if (m) {
+      grupos.push(Number(m[1]))
+      // Lacuna final colada na pontuação ("{0} desmaiou!{1}") é um complemento
+      // opcional: pode vir vazia.
+      fonte += p === ultima && /[!.?)]$/.test(anterior) ? '(.*?)' : '(.+?)'
+      anterior = p
+      continue
+    }
+    anterior = p
     if (p === '#') { grupos.push(-1); fonte += '(\\d+(?:[.,]\\d+)*)'; continue }
     if (p.length > ancora.length) ancora = p
     fonte += escapar(p)

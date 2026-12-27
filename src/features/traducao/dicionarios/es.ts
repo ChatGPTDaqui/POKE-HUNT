@@ -4363,6 +4363,7 @@ const ES: Dicionario = {
   "{0}x casou na hora, o resto ({1}x) ficou no livro esperando.{2}": "{0}x coincidió al instante, el resto ({1}x) quedó en el libro esperando.{2}",
   "{0}{1} Lv{2} · {3} · IV {4}%": "{0}{1} Nv{2} · {3} · IV {4}%",
   "{0}{1} [{2}] capturado! Foi para a {3}.": "¡{0}{1} [{2}] capturado! Fue a la {3}.",
+  "{0}{1} [{2}] capturado! Foi para a equipe.": "¡{0}{1} [{2}] capturado! Fue al equipo.",
   "{0}{1} [{2}] derrotado! +{3} EXP, +{4} ouro": "¡{0}{1} [{2}] derrotado! +{3} EXP, +{4} oro",
   "{0}{1} entrou em campo!": "¡{0}{1} entró al campo!",
   "{0}{1} foi retirado da equipe.": "{0}{1} fue retirado del equipo.",
@@ -5323,6 +5324,11 @@ const ES: Dicionario = {
   "Próximo POKE": "Siguiente POKE",
   "Trocar de POKE": "Cambiar de POKE",
   "# de #": "# de #",
+  "mochila": "Mochila",
+  "equipe": "equipo",
+  "Def": "Def",
+  "{0} aumentado — {1}": "{0} aumentado — {1}",
+  "{0} diminuído — {1}": "{0} reducido — {1}",
 }
 
 export default ES
