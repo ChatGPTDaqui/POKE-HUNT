@@ -97,6 +97,26 @@ const year = new Date().getFullYear()
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   </head>
   <body>
+    {/* Leva ao jogo o NOME do site de onde a pessoa veio (ou a etiqueta utm_source),
+        em `?de=`. Fica só nesta aba; sem cookie e sem identificar ninguém. */}
+    <script is:inline define:vars={{ jogo: GAME_URL }}>
+      try {
+        var q = new URLSearchParams(location.search)
+        var de = q.get('utm_source') || q.get('de')
+        if (!de) {
+          var host = document.referrer ? new URL(document.referrer).hostname : ''
+          if (host !== location.hostname) de = host.replace(/^www\./, '') || 'direto'
+        }
+        if (de) sessionStorage.setItem('poke.de', de)
+        document.addEventListener('click', function (e) {
+          var a = e.target.closest && e.target.closest('a[href]')
+          if (!a || a.href.indexOf(jogo) !== 0) return
+          var u = new URL(a.href)
+          u.searchParams.set('de', sessionStorage.getItem('poke.de') || 'site')
+          a.href = u.href
+        }, true)
+      } catch (e) {}
+    </script>
     <a class="pular" href="#conteudo">{t.skip}</a>
     <header class="top">
       <div class="wrap">

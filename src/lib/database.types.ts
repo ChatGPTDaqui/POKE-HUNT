@@ -4354,6 +4354,7 @@ export type Database = {
       }
       marcar_conversa_lida: { Args: { p_contato_id: string }; Returns: Json }
       marcar_correio_lido: { Args: { p_mensagem_id: string }; Returns: Json }
+      marcar_origem: { Args: { p_aparelho: string; p_modo: string; p_origem: string; p_passo: string }; Returns: undefined }
       marcar_passo_da_demo: { Args: { p_passo: string }; Returns: undefined }
       meu_perfil: { Args: Record<PropertyKey, never>; Returns: Json }
       meu_rank_pvp: {
@@ -4563,6 +4564,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      registrar_origem_da_sessao: { Args: { p_aparelho: string; p_modo: string; p_origem: string }; Returns: undefined }
       registrar_primeira_sessao: {
         Args: { p_marcos: string[]; p_segundos: number; p_tela: string }
         Returns: undefined
@@ -9233,6 +9235,7 @@ export type Database = {
       }
       marcar_conversa_lida: { Args: { p_contato_id: string }; Returns: Json }
       marcar_correio_lido: { Args: { p_mensagem_id: string }; Returns: Json }
+      marcar_origem: { Args: { p_aparelho: string; p_modo: string; p_origem: string; p_passo: string }; Returns: undefined }
       marcar_passo_da_demo: { Args: { p_passo: string }; Returns: undefined }
       meu_perfil: { Args: Record<PropertyKey, never>; Returns: Json }
       meu_rank_pvp: {
@@ -9442,6 +9445,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      registrar_origem_da_sessao: { Args: { p_aparelho: string; p_modo: string; p_origem: string }; Returns: undefined }
       registrar_primeira_sessao: {
         Args: { p_marcos: string[]; p_segundos: number; p_tela: string }
         Returns: undefined
