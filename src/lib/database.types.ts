@@ -2251,6 +2251,25 @@ export type Database = {
           },
         ]
       }
+      presenca_de_aparelho: {
+        Row: {
+          session_id: string
+          user_id: string
+          visto_em: string
+        }
+        ComputedFields: never
+        Insert: {
+          session_id: string
+          user_id: string
+          visto_em?: string
+        }
+        Update: {
+          session_id?: string
+          user_id?: string
+          visto_em?: string
+        }
+        Relationships: []
+      }
       primeira_sessao: {
         Row: {
           aparelho: string | null
@@ -4401,6 +4420,7 @@ export type Database = {
         Returns: undefined
       }
       marcar_passo_da_demo: { Args: { p_passo: string }; Returns: undefined }
+      marcar_presenca: { Args: Record<PropertyKey, never>; Returns: undefined }
       meu_perfil: { Args: Record<PropertyKey, never>; Returns: Json }
       meu_rank_pvp: {
         Args: Record<PropertyKey, never>
@@ -4718,6 +4738,10 @@ export type Database = {
       }
       taxa_do_mercado: { Args: Record<PropertyKey, never>; Returns: Json }
       tem_outra_sessao_de_auth_ativa: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      tem_outro_aparelho_online: {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
@@ -7170,6 +7194,25 @@ export type Database = {
           },
         ]
       }
+      presenca_de_aparelho: {
+        Row: {
+          session_id: string
+          user_id: string
+          visto_em: string
+        }
+        ComputedFields: never
+        Insert: {
+          session_id: string
+          user_id: string
+          visto_em?: string
+        }
+        Update: {
+          session_id?: string
+          user_id?: string
+          visto_em?: string
+        }
+        Relationships: []
+      }
       primeira_sessao: {
         Row: {
           aparelho: string | null
@@ -9330,6 +9373,7 @@ export type Database = {
         Returns: undefined
       }
       marcar_passo_da_demo: { Args: { p_passo: string }; Returns: undefined }
+      marcar_presenca: { Args: Record<PropertyKey, never>; Returns: undefined }
       meu_perfil: { Args: Record<PropertyKey, never>; Returns: Json }
       meu_rank_pvp: {
         Args: Record<PropertyKey, never>
@@ -9647,6 +9691,10 @@ export type Database = {
       }
       taxa_do_mercado: { Args: Record<PropertyKey, never>; Returns: Json }
       tem_outra_sessao_de_auth_ativa: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      tem_outro_aparelho_online: {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }

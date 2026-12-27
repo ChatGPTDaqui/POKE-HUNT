@@ -23,6 +23,7 @@ import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { DeviceTakeoverPage } from '@/features/auth/DeviceTakeoverPage'
 import { RequireAdmin } from '@/features/admin/RequireAdmin'
 import { useAuthStore } from '@/stores/authStore'
+import { usePresencaDoAparelho } from '@/features/auth/usePresencaDoAparelho'
 
 // O jogo e o painel de admin em CHUNKS PROPRIOS. Com tudo num bundle so, a Home
 // e o Login baixavam o motor, o catalogo e o Canvas inteiros (2,9 MB, ~730 kB
@@ -55,6 +56,7 @@ function App() {
   // "outro aparelho conectado" precisa interceptar antes do roteamento
   // normal decidir pra onde ir — nao so na rota /jogo.
   const precisaConfirmarDispositivo = useAuthStore((s) => s.precisaConfirmarDispositivo)
+  usePresencaDoAparelho()
 
   return (
     <BrowserRouter>
