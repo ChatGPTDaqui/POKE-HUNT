@@ -9,7 +9,7 @@ import { FORMULAS } from './generated/formulas.generated'
 import { SPECIES_DATA } from './generated/pokes.generated'
 import { colorForType } from './typeColors'
 import { randInt, rollChance } from '@/core/random'
-import { RARITIES, rollRarity, type RarityKey } from './rarity'
+import { RARITIES, rarityRank, rollRarity, type RarityKey } from './rarity'
 import { LEGENDARY_SPECIES_IDS } from './legendaries'
 import { multiplicadorDeNatureza, NATURE_LIST, type NatureKey } from './natures'
 import { sortearTrait } from './traits'
@@ -493,7 +493,9 @@ export function createPokeInstance(rng: Rng, speciesId: string, level = 1, { ivs
   const ivs = fixedIvs || rollIvs(rng, speciesId)
   const rarity = fixedRarity || rollRarity(rng, multiplicadorDeRaridade)
   const shinyChance = Math.min(1, SHINY_CHANCE_BASE * multiplicadorDeShiny)
-  const isShiny = fixedIsShiny ?? rollChance(rng, shinyChance)
+  // Shiny so de Ultra para cima (26/12/2026). O sorteio roda sempre, para a
+  // sequencia do RNG nao depender da raridade.
+  const isShiny = fixedIsShiny ?? (rollChance(rng, shinyChance) && rarityRank(rarity) >= rarityRank('ultra'))
   // Os TRES tracos individuais dos jogos, sorteados aqui e so aqui:
   // NATUREZA (uniforme entre as 25, como nos jogos), HABILIDADE (entre os slots
   // normais da especie, com chance pequena de oculta) e CARACTERISTICA — esta

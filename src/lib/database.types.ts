@@ -3300,6 +3300,7 @@ export type Database = {
           modo: string | null
           nature: string | null
           ofertas: number | null
+          poke: Json | null
           poke_uid: string | null
           price: number | null
           rarity: Database["dev"]["Enums"]["rarity_tier"] | null
@@ -8121,6 +8122,7 @@ export type Database = {
           modo: string | null
           nature: string | null
           ofertas: number | null
+          poke: Json | null
           poke_uid: string | null
           price: number | null
           rarity: Database["public"]["Enums"]["rarity_tier"] | null

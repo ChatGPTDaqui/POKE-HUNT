@@ -230,7 +230,7 @@ export function ProgressoTab() {
       <WikiCard title="Contratos e ovos">
         No atalho <b>Contratos</b>, um mural traz <b>{CONTRATOS_POR_DIA} contratos por dia</b>, renovados à
         meia-noite (horário de Brasília). Cada contrato pede vitórias de uma espécie dos biomas que você já
-        liberou — ou, nos contratos <b>shiny</b>, derrotar um shiny dela — e paga um <b>ovo</b> da forma base
+        liberou e paga um <b>ovo</b> da forma base
         dessa espécie. Só contam as vitórias feitas depois que o contrato aparece. Dá para trocar os contratos
         ainda não entregues por diamantes; o preço dobra a cada troca no mesmo dia.
         <br />
@@ -241,7 +241,7 @@ export function ProgressoTab() {
         A raridade do contrato é a do ovo, e ovo mais raro tem mais chance de chocar um POKE de raridade
         alta, até Lendário e Mítico. O ovo só choca <b>na equipe</b> (ocupa uma das {MAX_TEAM_SIZE} vagas),
         com as vitórias da caçada; na Mochila ele espera. O POKE nasce no nível 1 com IVs de pelo menos
-        {' '}{IV_MINIMO_DO_OVO}, e o ovo de contrato shiny tem 25% de chance de nascer shiny.
+        {' '}{IV_MINIMO_DO_OVO}. O ovo de contrato shiny já ganho mantém 25% de chance de nascer shiny, sempre de raridade Ultra ou acima.
         <ul className="mt-[.4em] flex flex-col gap-[.2em] pl-[1.1em]" style={{ listStyleType: 'disc' }}>
           {RARIDADES_DO_OVO.map((r) => (
             <li key={r}>

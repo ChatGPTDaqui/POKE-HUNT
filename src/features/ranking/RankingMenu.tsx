@@ -318,7 +318,7 @@ function AbaPokemon({ criterio }: { criterio: CriterioPoke }) {
       nome,
       shiny: e.poke.isShiny,
       // POKE abre o cartão do POKE, não o perfil do treinador.
-      aoAbrir: () => { if (species) showProfile(e.poke, species) },
+      aoAbrir: () => { if (species) showProfile(e.poke, species, undefined, entradas.map((x) => x.poke)) },
       sub: <><span>Capturado por</span> <b>{e.treinadorOriginal ?? e.treinador}</b> · Nv {e.poke.level}</>,
       valor: fmt.format(e.valor),
       valorRotulo: criterio === 'level' ? 'nível' : rotulo,

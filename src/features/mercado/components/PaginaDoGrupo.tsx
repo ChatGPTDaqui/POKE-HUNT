@@ -132,7 +132,7 @@ export function PaginaDoGrupo({ grupo }: { grupo: GrupoAberto }) {
         {!isLoading && daMoeda.length === 0 && (
           <p className="text-[.85em] text-menu-muted">Ninguém está vendendo este grupo agora.</p>
         )}
-        {daMoeda.map((a) => <CartaoDeAnuncio key={a.id} anuncio={a} />)}
+        {daMoeda.map((a) => <CartaoDeAnuncio key={a.id} anuncio={a} lista={daMoeda} />)}
       </div>
     </div>
   )

@@ -26,11 +26,13 @@ it('no POKE: HP total, os dois tipos e a soma dos status base', () => {
   expect(t).toContain('Provocado')
 })
 
-it('no simbolo: nome, prazo e o que faz; some quando o efeito acaba', () => {
+it('no simbolo: nome, prazo e o que faz; fica mesmo se o efeito acabar, ate a seta sair', () => {
   render(<InfoDoCampo />)
   apontar('provocado')
   const t = screen.getByTestId('info-do-campo').textContent!
   expect(t).toContain('Provocado'); expect(t).toContain('acaba em 7s'); expect(t).toContain('Só usa golpes de dano.')
-  act(() => useWorldStore.setState({ enemies: [{ ...alvo, silenciadoAte: 0 }] } as never))
+  act(() => useWorldStore.setState({ enemies: [] } as never))
+  expect(screen.getByTestId('info-do-campo').textContent).toContain('Provocado')
+  act(() => useCampoApontadoStore.getState().apontar(null))
   expect(screen.queryByTestId('info-do-campo')).toBeNull()
 })
