@@ -4040,7 +4040,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      ativar_bonus_retorno: { Args: never; Returns: string }
+      ativar_bonus_retorno: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       ativar_preset_pvp: {
         Args: { p_posicao: number; p_tipo: string }
         Returns: {
@@ -4116,7 +4119,7 @@ export type Database = {
         Returns: number
       }
       conversas: { Args: Record<PropertyKey, never>; Returns: Json }
-      convite_de_retorno: { Args: never; Returns: Json }
+      convite_de_retorno: { Args: Record<PropertyKey, never>; Returns: Json }
       creditar_drop_tm: {
         Args: {
           p_item_id: string
@@ -8905,7 +8908,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      ativar_bonus_retorno: { Args: never; Returns: string }
+      ativar_bonus_retorno: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       ativar_preset_pvp: {
         Args: { p_posicao: number; p_tipo: string }
         Returns: {
@@ -8981,7 +8987,7 @@ export type Database = {
         Returns: number
       }
       conversas: { Args: Record<PropertyKey, never>; Returns: Json }
-      convite_de_retorno: { Args: never; Returns: Json }
+      convite_de_retorno: { Args: Record<PropertyKey, never>; Returns: Json }
       creditar_drop_tm: {
         Args: {
           p_item_id: string
@@ -9215,7 +9221,7 @@ export type Database = {
         Returns: Json
       }
       lista_de_retorno: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           email: string
           faixa: string
