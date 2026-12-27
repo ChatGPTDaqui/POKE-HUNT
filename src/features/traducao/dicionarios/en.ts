@@ -13,6 +13,7 @@ const EN: Dicionario = {
   "Entrar": "Enter",
   "Na demo, a caçada é na Rota #. Salve seu progresso para abrir as outras.": "In the demo, you hunt on Route #. Save your progress to open the others.",
   "Responder": "Reply",
+  "capturou um shiny:": "caught a shiny:",
   "acabou de chegar": "just arrived",
   "{0} ouro + {1}": "{0} gold + {1}",
   "# diamantes + {0}": "# diamonds + {0}",

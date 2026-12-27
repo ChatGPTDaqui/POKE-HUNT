@@ -25,7 +25,7 @@ it('a camada dos avisos fica entre os efeitos (25) e o fundo dos paineis (30)', 
 })
 
 it('todo aviso de batalha usa a camada, sem z proprio na frente dos menus', () => {
-  const avisos = ['AvisoDoChefe', 'AnuncioDoChefe', 'AnuncioDeShiny', 'CampoOverlay', 'TituloDoDuelo',
+  const avisos = ['AvisoDoChefe', 'AnuncioDoChefe', 'CampoOverlay', 'TituloDoDuelo',
     'LanceModals', 'VoltaDoCovil', 'SalaCountdownModal', 'SplashDeSala', 'CamadaDeCelebracao']
   const existentes = readdirSync('src/components/modals')
   for (const nome of avisos) {
@@ -34,6 +34,11 @@ it('todo aviso de batalha usa a camada, sem z proprio na frente dos menus', () =
     expect(codigo, nome).toContain('CAMADA_DOS_AVISOS')
     for (const [, z] of codigo.matchAll(/z-\[(\d+)\]/g)) expect(Number(z), nome).toBeLessThan(FUNDO_DOS_PAINEIS)
   }
+})
+
+it('o banner de shiny e a excecao: fica na frente de tudo', () => {
+  const codigo = readFileSync('src/components/modals/AnuncioDeShiny.tsx', 'utf8')
+  expect(Number(/z-\[(\d+)\]/.exec(codigo)![1])).toBeGreaterThan(1000)
 })
 
 it('a vinheta do chefe continua desenhada, so que atras', () => {
