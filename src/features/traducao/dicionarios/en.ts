@@ -4,11 +4,14 @@ import type { Dicionario } from '../tradutor'
 
 const EN: Dicionario = {
   "Cancelar resposta": "Cancel reply",
+  "Dar boas-vindas": "Say welcome",
+  "Dicas": "Tips",
   "Emojis": "Emojis",
   "Não foi possível abrir esta tela. Confira sua conexão.": "This screen couldn't be opened. Check your connection.",
   "Entrar": "Enter",
   "Na demo, a caçada é na Rota #. Salve seu progresso para abrir as outras.": "In the demo, you hunt on Route #. Save your progress to open the others.",
   "Responder": "Reply",
+  "acabou de chegar": "just arrived",
   "{0} ouro + {1}": "{0} gold + {1}",
   "# diamantes + {0}": "# diamonds + {0}",
   "Jornada do Novato": "Rookie Journey",

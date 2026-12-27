@@ -73,11 +73,11 @@ export type OndeMostrar = 'pausa' | 'derrota'
  * A proxima dica: aviso que vale agora e ainda nao apareceu nesta visita; senao,
  * a menos vista neste aparelho, sorteada entre as empatadas.
  */
-export function proximaDica(s: SituacaoDaDica, onde: OndeMostrar, vistas: Readonly<Record<string, number>>, nestaVisita: ReadonlySet<string>, sorteio: number): Dica {
+export function proximaDica(s: SituacaoDaDica, onde: OndeMostrar, vistas: Readonly<Record<string, number>>, nestaVisita: ReadonlySet<string>, sorteio: number): Dica | undefined {
   const cabem = DICAS.filter((d) => (d.tipo === 'derrota') === (onde === 'derrota') && (!d.quando || d.quando(s)))
-  const aviso = cabem.find((d) => d.tipo === 'aviso' && !nestaVisita.has(d.id))
-  if (aviso) return aviso
-  const resto = cabem.filter((d) => d.tipo !== 'aviso')
+  // Nas pausas só o aviso urgente; dica e curiosidade moram na aba Dicas do chat.
+  if (onde === 'pausa') return cabem.find((d) => d.tipo === 'aviso' && !nestaVisita.has(d.id))
+  const resto = cabem
   const menos = Math.min(...resto.map((d) => vistas[d.id] ?? 0))
   const empate = resto.filter((d) => (vistas[d.id] ?? 0) === menos)
   return empate[Math.min(empate.length - 1, Math.floor(sorteio * empate.length))]

@@ -27,12 +27,15 @@ import { TextoComRealce } from '@/components/shared/TextoComRealce'
 import { usePedirAmizade } from '@/features/social/usePedirAmizade'
 import { cn } from '@/lib/utils'
 import { AbaCapturas } from './AbaCapturas'
+import { AbaDicas } from './AbaDicas'
+import { useDicasStore } from '@/stores/dicasStore'
 
 export const TABS: { key: ChatTab; label: string }[] = [
   { key: 'log', label: 'Log' },
   { key: 'mundo', label: 'Mundo' },
   { key: 'trade', label: 'Comércio' },
   { key: 'capturas', label: 'Capturas' },
+  { key: 'dicas', label: 'Dicas' },
 ]
 
 const TYPE_COLOR: Record<ToastType, string> = {
@@ -263,7 +266,7 @@ export function AbaMundo() {
  * fonte propria). Extraida da janela porque o chat do celular mostra o mesmo
  * conteudo dentro de um sheet — duas molduras, um corpo so.
  */
-export function LinhasDaAba({ tab }: { tab: Exclude<ChatTab, 'mundo' | 'capturas'> }) {
+export function LinhasDaAba({ tab }: { tab: Exclude<ChatTab, 'mundo' | 'capturas' | 'dicas'> }) {
   const chatLines = useToastStore((s) => s.chatLines)
   // Avisos do sistema continuam visíveis, em ordem de chegada, junto ao Log.
   const lines = tab === 'log'
@@ -304,6 +307,7 @@ export function ChatLog({ embedded = false }: { embedded?: boolean }) {
   const footerHeight = useUiStore((s) => s.footerHeight)
   const { pos, onPointerDown } = useWindowDrag('chat')
   const [expanded, setExpanded] = useState(false)
+  const dicaNova = useDicasStore((s) => s.novas)
   const tabAtual = activeTab === 'sistema' ? 'log' : activeTab
   const style: CSSProperties = embedded
     ? { position: 'relative', width: 'calc(100% - 56px)', height: expanded ? 'min(24em, 35dvh)' : 'min(10em, 24dvh)' }
@@ -325,6 +329,7 @@ export function ChatLog({ embedded = false }: { embedded?: boolean }) {
             onClick={() => setActiveTab(tab.key)}
             className={cn('journey-chat-tab', tabAtual === tab.key && 'is-active')}>
             {tab.label}
+            {tab.key === 'dicas' && dicaNova && <span aria-hidden className="journey-chat-novidade" />}
           </button>
         )) : <span className="px-[.55em] text-[.8em]">Chat</span>}
         <span className="flex-1" />
@@ -335,7 +340,7 @@ export function ChatLog({ embedded = false }: { embedded?: boolean }) {
           aria-label={open ? 'Recolher chat' : 'Expandir chat'} onClick={() => setOpen(!open)}
           className="journey-chat-control">{open ? <Minus /> : <Plus />}</button>
       </div>
-      {open && (tabAtual === 'mundo' ? <AbaMundo /> : tabAtual === 'capturas' ? <AbaCapturas /> : <LinhasDaAba tab={tabAtual} />)}
+      {open && (tabAtual === 'mundo' ? <AbaMundo /> : tabAtual === 'capturas' ? <AbaCapturas /> : tabAtual === 'dicas' ? <AbaDicas /> : <LinhasDaAba tab={tabAtual} />)}
     </div>
   )
 }

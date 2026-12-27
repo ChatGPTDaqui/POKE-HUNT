@@ -20,7 +20,7 @@ function lerVistas(): Record<string, number> {
   } catch { return {} }
 }
 
-function sortear(onde: OndeMostrar): Dica {
+function sortear(onde: OndeMostrar): Dica | undefined {
   const g = useGameStateStore.getState()
   const quantos = (kind: string) => Object.entries(g.items).reduce((t, [id, n]) => {
     const item = ITEMS[id as keyof typeof ITEMS]
@@ -39,13 +39,13 @@ export function DicaDaVez({ onde = 'pausa' }: { onde?: OndeMostrar }) {
     return () => clearInterval(id)
   }, [onde])
   useEffect(() => {
-    if (demoAtiva()) return
+    if (!dica || demoAtiva()) return
     nestaVisita.add(dica.id)
     const vistas = lerVistas()
     try { localStorage.setItem(CHAVE, JSON.stringify({ ...vistas, [dica.id]: (vistas[dica.id] ?? 0) + 1 })) } catch { /* privado: repete */ }
   }, [dica])
   // Na demo quem ensina e o roteiro.
-  if (demoAtiva()) return null
+  if (!dica || demoAtiva()) return null
   return (
     <p key={dica.id} className="dica-da-vez" data-tipo={dica.tipo} data-testid="dica-da-vez">
       <b>{ROTULO_DA_DICA[dica.tipo]}</b>

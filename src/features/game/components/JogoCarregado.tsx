@@ -1,3 +1,5 @@
+import { useDicasStore } from '@/stores/dicasStore'
+import { useEffect } from 'react'
 import { AvisoDoChefe } from '@/components/modals/AvisoDoChefe'
 import { CamadaDeCena } from '@/features/cenas/CamadaDeCena'
 import { GameCanvas } from '@/components/GameCanvas'
@@ -44,6 +46,13 @@ import { useTutorialInicial } from '../hooks/useTutorialInicial'
 import { useAvisoDeEstoqueNoChat } from '../hooks/useAvisoDeEstoqueNoChat'
 import { useSincronizarAuto } from '../hooks/useSincronizarAuto'
 import { usePrimeiraSessao } from '../usePrimeiraSessao'
+
+/** As dicas do chat contam o tempo enquanto o jogo está aberto. */
+function DicasAoVivo() {
+  const iniciar = useDicasStore((s) => s.iniciar)
+  useEffect(() => iniciar(), [iniciar])
+  return null
+}
 
 export function JogoCarregado() {
   const hasStarter = useHasStarter()
@@ -166,6 +175,7 @@ export function JogoCarregado() {
       {hasStarter && <BauOfflineCentral />}
       {/* Avisos e últimas atualizações, uma vez por entrada no jogo. Espera o
           relatório do farm offline fechar (`bloqueado`). */}
+      <DicasAoVivo />
       <BannerDeAvisos hasStarter={hasStarter} bloqueado={summary != null || daDemo} />
       {saudando && hasStarter && <BoasVindasDaDemo aoTerminar={() => {
         esquecerBoasVindas()
