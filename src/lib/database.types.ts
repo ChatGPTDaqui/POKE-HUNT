@@ -14,6 +14,34 @@ export type Database = {
   }
   dev: {
     Tables: {
+      acesso_origem: {
+        Row: {
+          aparelho: string
+          dia: string
+          modo: string
+          origem: string
+          passo: string
+          total: number
+        }
+        ComputedFields: never
+        Insert: {
+          aparelho: string
+          dia?: string
+          modo: string
+          origem: string
+          passo: string
+          total?: number
+        }
+        Update: {
+          aparelho?: string
+          dia?: string
+          modo?: string
+          origem?: string
+          passo?: string
+          total?: number
+        }
+        Relationships: []
+      }
       admin_actions: {
         Row: {
           action: string
@@ -2225,23 +2253,32 @@ export type Database = {
       }
       primeira_sessao: {
         Row: {
+          aparelho: string | null
           atualizado_em: string
           marcos: NonNullable<Json>
+          modo: string | null
+          origem: string | null
           segundos: number
           ultima_tela: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          aparelho?: string | null
           atualizado_em?: string
           marcos?: NonNullable<Json>
+          modo?: string | null
+          origem?: string | null
           segundos?: number
           ultima_tela: string
           user_id: string
         }
         Update: {
+          aparelho?: string | null
           atualizado_em?: string
           marcos?: NonNullable<Json>
+          modo?: string | null
+          origem?: string | null
           segundos?: number
           ultima_tela?: string
           user_id?: string
@@ -4354,7 +4391,15 @@ export type Database = {
       }
       marcar_conversa_lida: { Args: { p_contato_id: string }; Returns: Json }
       marcar_correio_lido: { Args: { p_mensagem_id: string }; Returns: Json }
-      marcar_origem: { Args: { p_aparelho: string; p_modo: string; p_origem: string; p_passo: string }; Returns: undefined }
+      marcar_origem: {
+        Args: {
+          p_aparelho: string
+          p_modo: string
+          p_origem: string
+          p_passo: string
+        }
+        Returns: undefined
+      }
       marcar_passo_da_demo: { Args: { p_passo: string }; Returns: undefined }
       meu_perfil: { Args: Record<PropertyKey, never>; Returns: Json }
       meu_rank_pvp: {
@@ -4564,7 +4609,10 @@ export type Database = {
         }
         Returns: undefined
       }
-      registrar_origem_da_sessao: { Args: { p_aparelho: string; p_modo: string; p_origem: string }; Returns: undefined }
+      registrar_origem_da_sessao: {
+        Args: { p_aparelho: string; p_modo: string; p_origem: string }
+        Returns: undefined
+      }
       registrar_primeira_sessao: {
         Args: { p_marcos: string[]; p_segundos: number; p_tela: string }
         Returns: undefined
@@ -4866,6 +4914,34 @@ export type Database = {
   }
   public: {
     Tables: {
+      acesso_origem: {
+        Row: {
+          aparelho: string
+          dia: string
+          modo: string
+          origem: string
+          passo: string
+          total: number
+        }
+        ComputedFields: never
+        Insert: {
+          aparelho: string
+          dia?: string
+          modo: string
+          origem: string
+          passo: string
+          total?: number
+        }
+        Update: {
+          aparelho?: string
+          dia?: string
+          modo?: string
+          origem?: string
+          passo?: string
+          total?: number
+        }
+        Relationships: []
+      }
       admin_actions: {
         Row: {
           action: string
@@ -7096,23 +7172,32 @@ export type Database = {
       }
       primeira_sessao: {
         Row: {
+          aparelho: string | null
           atualizado_em: string
           marcos: NonNullable<Json>
+          modo: string | null
+          origem: string | null
           segundos: number
           ultima_tela: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          aparelho?: string | null
           atualizado_em?: string
           marcos?: NonNullable<Json>
+          modo?: string | null
+          origem?: string | null
           segundos?: number
           ultima_tela: string
           user_id: string
         }
         Update: {
+          aparelho?: string | null
           atualizado_em?: string
           marcos?: NonNullable<Json>
+          modo?: string | null
+          origem?: string | null
           segundos?: number
           ultima_tela?: string
           user_id?: string
@@ -9235,7 +9320,15 @@ export type Database = {
       }
       marcar_conversa_lida: { Args: { p_contato_id: string }; Returns: Json }
       marcar_correio_lido: { Args: { p_mensagem_id: string }; Returns: Json }
-      marcar_origem: { Args: { p_aparelho: string; p_modo: string; p_origem: string; p_passo: string }; Returns: undefined }
+      marcar_origem: {
+        Args: {
+          p_aparelho: string
+          p_modo: string
+          p_origem: string
+          p_passo: string
+        }
+        Returns: undefined
+      }
       marcar_passo_da_demo: { Args: { p_passo: string }; Returns: undefined }
       meu_perfil: { Args: Record<PropertyKey, never>; Returns: Json }
       meu_rank_pvp: {
@@ -9445,7 +9538,10 @@ export type Database = {
         }
         Returns: undefined
       }
-      registrar_origem_da_sessao: { Args: { p_aparelho: string; p_modo: string; p_origem: string }; Returns: undefined }
+      registrar_origem_da_sessao: {
+        Args: { p_aparelho: string; p_modo: string; p_origem: string }
+        Returns: undefined
+      }
       registrar_primeira_sessao: {
         Args: { p_marcos: string[]; p_segundos: number; p_tela: string }
         Returns: undefined
