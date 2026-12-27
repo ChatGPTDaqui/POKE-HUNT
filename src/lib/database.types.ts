@@ -1999,6 +1999,7 @@ export type Database = {
           auto_toggles: NonNullable<Json>
           avatar: string | null
           bioma_progress: NonNullable<Json>
+          bonus_exp_ate: string | null
           created_at: string
           current_map_id: string | null
           diamonds: number
@@ -2026,6 +2027,7 @@ export type Database = {
           auto_toggles?: NonNullable<Json>
           avatar?: string | null
           bioma_progress?: NonNullable<Json>
+          bonus_exp_ate?: string | null
           created_at?: string
           current_map_id?: string | null
           diamonds?: number
@@ -2052,6 +2054,7 @@ export type Database = {
           auto_toggles?: NonNullable<Json>
           avatar?: string | null
           bioma_progress?: NonNullable<Json>
+          bonus_exp_ate?: string | null
           created_at?: string
           current_map_id?: string | null
           diamonds?: number
@@ -2740,6 +2743,44 @@ export type Database = {
         Update: {
           id?: boolean
           reset_em?: string
+        }
+        Relationships: []
+      }
+      retorno_contatos: {
+        Row: {
+          ativado_em: string | null
+          enviado_em: string
+          faixa: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativado_em?: string | null
+          enviado_em?: string
+          faixa: string
+          user_id: string
+        }
+        Update: {
+          ativado_em?: string | null
+          enviado_em?: string
+          faixa?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      retorno_saida: {
+        Row: {
+          saiu_em: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          saiu_em?: string
+          user_id: string
+        }
+        Update: {
+          saiu_em?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -3999,6 +4040,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      ativar_bonus_retorno: { Args: never; Returns: string }
       ativar_preset_pvp: {
         Args: { p_posicao: number; p_tipo: string }
         Returns: {
@@ -4074,6 +4116,7 @@ export type Database = {
         Returns: number
       }
       conversas: { Args: Record<PropertyKey, never>; Returns: Json }
+      convite_de_retorno: { Args: never; Returns: Json }
       creditar_drop_tm: {
         Args: {
           p_item_id: string
@@ -6821,6 +6864,7 @@ export type Database = {
           auto_toggles: NonNullable<Json>
           avatar: string | null
           bioma_progress: NonNullable<Json>
+          bonus_exp_ate: string | null
           created_at: string
           current_map_id: string | null
           diamonds: number
@@ -6848,6 +6892,7 @@ export type Database = {
           auto_toggles?: NonNullable<Json>
           avatar?: string | null
           bioma_progress?: NonNullable<Json>
+          bonus_exp_ate?: string | null
           created_at?: string
           current_map_id?: string | null
           diamonds?: number
@@ -6874,6 +6919,7 @@ export type Database = {
           auto_toggles?: NonNullable<Json>
           avatar?: string | null
           bioma_progress?: NonNullable<Json>
+          bonus_exp_ate?: string | null
           created_at?: string
           current_map_id?: string | null
           diamonds?: number
@@ -7562,6 +7608,44 @@ export type Database = {
         Update: {
           id?: boolean
           reset_em?: string
+        }
+        Relationships: []
+      }
+      retorno_contatos: {
+        Row: {
+          ativado_em: string | null
+          enviado_em: string
+          faixa: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativado_em?: string | null
+          enviado_em?: string
+          faixa: string
+          user_id: string
+        }
+        Update: {
+          ativado_em?: string | null
+          enviado_em?: string
+          faixa?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      retorno_saida: {
+        Row: {
+          saiu_em: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          saiu_em?: string
+          user_id: string
+        }
+        Update: {
+          saiu_em?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -8821,6 +8905,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      ativar_bonus_retorno: { Args: never; Returns: string }
       ativar_preset_pvp: {
         Args: { p_posicao: number; p_tipo: string }
         Returns: {
@@ -8896,6 +8981,7 @@ export type Database = {
         Returns: number
       }
       conversas: { Args: Record<PropertyKey, never>; Returns: Json }
+      convite_de_retorno: { Args: never; Returns: Json }
       creditar_drop_tm: {
         Args: {
           p_item_id: string
@@ -9127,6 +9213,16 @@ export type Database = {
           p_user: string
         }
         Returns: Json
+      }
+      lista_de_retorno: {
+        Args: never
+        Returns: {
+          email: string
+          faixa: string
+          nick: string
+          user_id: string
+          visto_em: string
+        }[]
       }
       marcar_conversa_lida: { Args: { p_contato_id: string }; Returns: Json }
       marcar_correio_lido: { Args: { p_mensagem_id: string }; Returns: Json }
