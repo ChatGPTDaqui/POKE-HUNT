@@ -11,6 +11,7 @@
 // caiam na aba "Mundo" foram pra aba "Sistema" (ver toastStore#CHANNEL_TO_TAB).
 import { create } from 'zustand'
 import { ErroServidor, type AnexoChat, type MensagemChat } from '@/data/remote/servidor'
+import { LIMITE_DA_MENSAGEM } from '@/data/chat'
 import { lerChat, enviarChat, assinarChatAoVivo, mensagemAindaVisivel } from '@/data/remote/chatRealtime'
 
 interface ChatState {
@@ -24,12 +25,19 @@ interface ChatState {
   /** Links de item/POKE ja anexados ao rascunho. */
   anexos: AnexoChat[]
   setRascunho: (texto: string) => void
+  /** Mensagem sendo respondida. */
+  resposta: AnexoChat | null
+  responder: (mensagem: MensagemChat | null) => void
+  /** Põe um emoji no fim do rascunho, sem passar do limite do banco. */
+  inserirEmoji: (emoji: string) => void
   anexar: (anexo: AnexoChat, rotulo: string) => void
   enviar: () => Promise<void>
   /** Carrega o historico e assina o canal ao vivo. Devolve a funcao de parar —
    *  quem liga e o componente do chat, que ja sabe quando some da tela. */
   iniciarAoVivo: () => () => void
 }
+
+const TAMANHO_DA_CITACAO = 80
 
 export const useChatStore = create<ChatState>((set, get) => ({
   mensagens: [],
@@ -39,6 +47,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
   anexos: [],
 
   setRascunho: (rascunho) => set({ rascunho }),
+  resposta: null,
+
+  responder: (m) => set({
+    resposta: m ? { kind: 'resposta', id: m.id, nome: m.trainer_name, texto: m.body.slice(0, TAMANHO_DA_CITACAO) } : null,
+  }),
+
+  inserirEmoji: (emoji) => set((s) => (
+    s.rascunho.length + emoji.length > LIMITE_DA_MENSAGEM ? s : { rascunho: s.rascunho + emoji }
+  )),
 
   anexar: (anexo, rotulo) => {
     set((s) => {
@@ -52,7 +69,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   },
 
   enviar: async () => {
-    const { rascunho, anexos } = get()
+    const { rascunho, anexos, resposta } = get()
     const corpo = rascunho.trim()
     if (!corpo) return
     set({ carregando: true })
@@ -61,11 +78,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
       // "[Charmander Lv12]" do input e mandar outra frase enviaria o POKE
       // colado numa mensagem que nao fala dele.
       const vivos = anexos.filter((a) => corpo.includes(a.nome))
-      await enviarChat(corpo, vivos)
+      await enviarChat(corpo, resposta ? [resposta, ...vivos] : vivos)
       // Sem `set({mensagens: [...]})` aqui: o proprio remetente tambem esta
       // assinado no canal ao vivo, a mensagem volta por ele — mesmo caminho
       // pra "eu mandei" e "outro jogador mandou", sem duplicar logica.
-      set({ rascunho: '', anexos: [], erro: null })
+      set({ rascunho: '', anexos: [], resposta: null, erro: null })
     } catch (erro) {
       set({ erro: erro instanceof ErroServidor ? erro.message : 'não foi possível enviar' })
     } finally {

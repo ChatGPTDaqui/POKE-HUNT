@@ -249,6 +249,11 @@
 .journey-chat :is(input, button[type='submit']) { min-height: 44px; }
 .journey-chat button[type='submit'] { min-width: 44px; }
 .journey-chat form { padding-block: .15em; }
+.journey-chat-responder { display: inline-grid; place-items: center; width: 28px; height: 20px; margin-left: .2em; vertical-align: middle; color: var(--color-n600); cursor: var(--cursor-clicavel, pointer); }
+.journey-chat-responder:is(:hover, :focus-visible) { color: var(--color-gold); }
+.journey-chat-emojis { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); flex-shrink: 0; max-height: 45%; overflow-y: auto; border-top: 1px solid #ffffff24; }
+.journey-chat-emojis button { min-height: 36px; font-size: 1.1em; cursor: var(--cursor-clicavel, pointer); }
+@media (pointer: coarse) { .journey-chat-responder { width: 36px; height: 28px; } .journey-chat-emojis button { min-height: 44px; } }
 .journey-chat-embedded .journey-chat-tab { flex: 1; padding-inline: .15em; font-size: .7em; }
 
 .journey-moveset > :is(.grid, .overflow-y-auto) { min-width: max(36em, 440px); }

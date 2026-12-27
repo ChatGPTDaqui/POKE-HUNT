@@ -453,9 +453,11 @@ export interface ResumoItemMercado {
 }
 
 export interface AnexoChat {
-  kind: 'item' | 'poke'
+  /** `resposta`: citação da mensagem respondida (id dela, autor em `nome`). */
+  kind: 'item' | 'poke' | 'resposta'
   id: string
   nome: string
+  texto?: string
   quantidade?: number
   speciesId?: string
   level?: number
