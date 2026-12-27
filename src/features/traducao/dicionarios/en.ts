@@ -5323,6 +5323,11 @@ const EN: Dicionario = {
   "Próximo POKE": "Next POKE",
   "Trocar de POKE": "Switch POKE",
   "# de #": "# of #",
+  "mochila": "Bag",
+  "equipe": "team",
+  "Def": "Def",
+  "{0} aumentado — {1}": "{0} raised — {1}",
+  "{0} diminuído — {1}": "{0} lowered — {1}",
 }
 
 export default EN
