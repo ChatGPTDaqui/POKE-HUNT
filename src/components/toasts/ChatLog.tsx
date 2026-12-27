@@ -14,12 +14,13 @@
 // encostar no menu central, e em <780 ela sobe pra cima do menu inferior.
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { AvatarDoTreinador } from '@/components/shared/AvatarDoTreinador'
-import { ArrowsOutSimple, Minus, PaperPlaneRight, Plus } from '@phosphor-icons/react'
+import { ArrowBendUpLeft, ArrowsOutSimple, Minus, PaperPlaneRight, Plus, Smiley, X } from '@phosphor-icons/react'
 import { useToastStore, type ToastType } from '@/stores/toastStore'
 import { useChatStore } from '@/stores/chatStore'
+import { LIMITE_DA_MENSAGEM } from '@/data/chat'
 import { useUiStore, type ChatTab } from '@/stores/uiStore'
 import { useWindowDrag } from '@/hooks/useWindowDrag'
-import type { AnexoChat } from '@/data/remote/servidor'
+import type { AnexoChat, MensagemChat } from '@/data/remote/servidor'
 import { RARITIES, type RarityKey, bordaDaCor, textoDaCor } from '@/data/rarity'
 import { Explicacao } from '@/components/shared/Explicacao'
 import { TextoComRealce } from '@/components/shared/TextoComRealce'
@@ -117,6 +118,22 @@ function NomeNoChat({ nick }: { nick: string }) {
   )
 }
 
+const EMOJIS = ['😀', '😂', '🤣', '😅', '😉', '😊', '😎', '🤔', '😮', '😢', '😭', '😡',
+  '👍', '👎', '👏', '🙏', '💪', '🤝', '🔥', '✨', '⭐', '🎉', '❤️', '💔',
+  '⚡', '💧', '🌿', '❄️', '🐉', '👻', '🥚', '💎', '💰', '🏆', '🎯', '👀']
+
+/**
+ * A mensagem respondida, em cima de quem respondeu. Se a original ainda está na
+ * tela vale o texto dela: a cópia vem do cliente de quem respondeu.
+ */
+function Citacao({ citada, original }: { citada: AnexoChat; original?: MensagemChat }) {
+  return (
+    <div translate="no" className="ml-[.4em] truncate border-l-2 border-n700 pl-[.4em] text-[.9em] text-n500">
+      <b>{original?.trainer_name ?? citada.nome}: </b>{original?.body ?? citada.texto}
+    </div>
+  )
+}
+
 export function AbaMundo() {
   const pontoGrosso = useUiStore((s) => s.coarsePointer)
   const mensagens = useChatStore((s) => s.mensagens)
@@ -126,6 +143,11 @@ export function AbaMundo() {
   const carregando = useChatStore((s) => s.carregando)
   const erro = useChatStore((s) => s.erro)
   const iniciarAoVivo = useChatStore((s) => s.iniciarAoVivo)
+  const resposta = useChatStore((s) => s.resposta)
+  const responder = useChatStore((s) => s.responder)
+  const inserirEmoji = useChatStore((s) => s.inserirEmoji)
+  const [emojis, setEmojis] = useState(false)
+  const campoRef = useRef<HTMLInputElement>(null)
   const fimRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => iniciarAoVivo(), [iniciarAoVivo])
@@ -137,8 +159,12 @@ export function AbaMundo() {
         {mensagens.length === 0 ? (
           <div className="text-n500">Ninguém falou nada ainda. Diga oi.</div>
         ) : (
-          mensagens.map((m) => (
+          mensagens.map((m) => {
+            const citada = m.anexos?.find((a) => a.kind === 'resposta')
+            const links = m.anexos?.filter((a) => a.kind !== 'resposta') ?? []
+            return (
             <div key={m.id} className="break-words">
+              {citada && <Citacao citada={citada} original={mensagens.find((x) => x.id === citada.id)} />}
               <span className="text-n600">{horaDe(m.created_at)} </span>
               {/* PH-214: o NOME e o gatilho de pedir amizade, e nao um icone ao
                   lado. Aqui ele ja e texto no meio de uma linha corrida, e
@@ -149,27 +175,65 @@ export function AbaMundo() {
               <AvatarDoTreinador userId={m.user_id} tamanho={1.1} className="mr-[.25em] align-[-.2em]" />
               <NomeNoChat nick={m.trainer_name} />
               <span className="text-n300">{m.body}</span>
-              {m.anexos?.length > 0 && (
+              {links.length > 0 && (
                 <span className="ml-[.3em] inline-flex flex-wrap gap-[.25em]">
-                  {m.anexos.map((a, i) => <LinkAnexo key={`${m.id}-${i}`} anexo={a} />)}
+                  {links.map((a, i) => <LinkAnexo key={`${m.id}-${i}`} anexo={a} />)}
                 </span>
               )}
+              <button
+                type="button"
+                title="Responder"
+                aria-label={`Responder ${m.trainer_name}`}
+                onClick={() => { responder(m); campoRef.current?.focus() }}
+                className="journey-chat-responder"
+              >
+                <ArrowBendUpLeft aria-hidden />
+              </button>
             </div>
-          ))
+            )
+          })
         )}
         <div ref={fimRef} />
       </div>
 
       {erro && <div className="px-[.55em] pb-[.2em] text-[.7em] text-bad">{erro}</div>}
 
+      {resposta && (
+        <div className="flex shrink-0 items-center gap-[.3em] border-t border-n800 px-[.55em] py-[.2em] text-[.7em] text-n400">
+          <ArrowBendUpLeft aria-hidden className="shrink-0" />
+          <span translate="no" className="min-w-0 flex-1 truncate"><b>{resposta.nome}: </b>{resposta.texto}</span>
+          <button type="button" aria-label="Cancelar resposta" title="Cancelar resposta" onClick={() => responder(null)}
+            className="journey-chat-control"><X aria-hidden /></button>
+        </div>
+      )}
+
+      {emojis && (
+        <div className="journey-chat-emojis" role="group" aria-label="Emojis">
+          {EMOJIS.map((e) => (
+            <button key={e} type="button" onClick={() => { inserirEmoji(e); setEmojis(false); campoRef.current?.focus() }}>{e}</button>
+          ))}
+        </div>
+      )}
+
       <form
         className="flex shrink-0 items-center gap-[.3em] border-t border-n800 px-[.5em] py-[.4em]"
         onSubmit={(e) => { e.preventDefault(); void enviar() }}
       >
+        <button
+          type="button"
+          aria-label="Emojis"
+          title="Emojis"
+          aria-expanded={emojis}
+          onClick={() => setEmojis(!emojis)}
+          className="journey-chat-control"
+        >
+          <Smiley aria-hidden />
+        </button>
         <input
+          ref={campoRef}
           name="chat-mundo"
           value={rascunho}
-          maxLength={240}
+          maxLength={LIMITE_DA_MENSAGEM}
           // O "Shift+clique pra linkar" so existe com teclado; no celular era
           // uma instrucao morta ocupando a unica linha de dica do campo.
           placeholder={pontoGrosso ? 'Falar no mundo' : 'Falar no mundo (Shift+clique num item/POKE pra linkar)'}

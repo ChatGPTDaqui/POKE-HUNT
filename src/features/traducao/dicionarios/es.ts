@@ -3,9 +3,12 @@
 import type { Dicionario } from '../tradutor'
 
 const ES: Dicionario = {
+  "Cancelar resposta": "Cancelar respuesta",
+  "Emojis": "Emojis",
   "Não foi possível abrir esta tela. Confira sua conexão.": "No se pudo abrir esta pantalla. Revisa tu conexión.",
   "Entrar": "Entrar",
   "Na demo, a caçada é na Rota #. Salve seu progresso para abrir as outras.": "En la demo, la caza es en la Ruta #. Guarda tu progreso para abrir las demás.",
+  "Responder": "Responder",
   "{0} ouro + {1}": "{0} oro + {1}",
   "# diamantes + {0}": "# diamantes + {0}",
   "Jornada do Novato": "Aventura del Novato",
