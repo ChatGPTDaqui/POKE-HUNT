@@ -39,10 +39,27 @@ const HP_CRITICO = 0.25
 export const BEST_POTION_OPTION = 'best'
 export const AUTO_REVIVE_DELAY = 5.0 // segundos que um POKE desmaiado espera antes do Auto-Revive disparar de verdade
 
+/**
+ * O item escolhido ou, se acabou, o melhor INFERIOR em estoque (27/12/2026,
+ * pedido do dono): Premier -> Ultra -> Great -> Poke; Max -> Hyper -> Super ->
+ * Potion. Nunca sobe: quem escolheu a Poke Ball nao quer gastar Premier.
+ */
+export function itemOuInferior(gameState: GameStateStore, itemId: string): string | null {
+  if (!itemId) return null
+  if (gameState.hasItem(itemId, 1)) return itemId
+  const escolhido = getItem(itemId)
+  if (!escolhido || (escolhido.kind !== 'ball' && escolhido.kind !== 'potion')) return null
+  const forca = (i: GeneratedItem) => (i.kind === 'ball' ? i.captureRate : i.healAmount) ?? 0
+  const inferiores = Object.values(ITEMS)
+    .filter((i): i is GeneratedItem => i.kind === escolhido.kind && forca(i as GeneratedItem) < forca(escolhido as GeneratedItem) && gameState.hasItem(i.id, 1))
+    .sort((a, b) => forca(b) - forca(a))
+  return inferiores[0]?.id ?? null
+}
+
 // Resolve a pocao escolhida numa regra pro itemId concreto. `best` escolhe
 // a pocao de maior healAmount que o jogador possui agora.
 function resolveRulePotionId(gameState: GameStateStore, rule: { itemId: string }): string | null {
-  if (rule.itemId !== BEST_POTION_OPTION) return rule.itemId
+  if (rule.itemId !== BEST_POTION_OPTION) return itemOuInferior(gameState, rule.itemId)
   const owned = Object.values(ITEMS)
     .filter((item): item is GeneratedItem & { kind: 'potion' } => item.kind === 'potion' && gameState.hasItem(item.id, 1))
     .sort((a, b) => (b.healAmount ?? 0) - (a.healAmount ?? 0))
@@ -312,8 +329,8 @@ export function updateAutoHeal(world: WorldState, gameState: GameStateStore, dt:
 
 // Chamado logo depois de uma derrota quando gameState.autoToggles.autoCatch
 // esta ligado. Precedencia: uma regra por-especie (gameState.autoCatchRules)
-// ganha da config de bola shiny, que ganha da bola padrao. Uma regra
-// combinada NAO tem fallback pra outra bola quando a sua propria acaba.
+// ganha da config de bola shiny, que ganha da bola padrao. Se a escolhida
+// acabar, vale a proxima inferior (`itemOuInferior`).
 /**
  * A bola que o auto-catch JOGARIA neste POKE, sem sortear nem gastar nada.
  * Sob autoridade o cliente nao captura (11/12/2026), mas o treinador continua
@@ -322,10 +339,9 @@ export function updateAutoHeal(world: WorldState, gameState: GameStateStore, dt:
 export function bolaDoAutoCatch(gameState: GameStateStore, defeatedPoke: PokeInstance): string | null {
   if (!gameState.autoToggles.autoCatch) return null
   const rule = gameState.autoCatchRules.find((r) => r.speciesId === defeatedPoke.speciesId)
-  if (rule) return rule.ballItemId && gameState.hasItem(rule.ballItemId, 1) ? rule.ballItemId : null
+  if (rule) return itemOuInferior(gameState, rule.ballItemId)
   const config = gameState.autoCatchConfig
-  const ballId = defeatedPoke.isShiny && config.catchShinyEnabled ? config.shinyBallId : config.ballId
-  return ballId && gameState.hasItem(ballId, 1) ? ballId : null
+  return itemOuInferior(gameState, defeatedPoke.isShiny && config.catchShinyEnabled ? config.shinyBallId : config.ballId)
 }
 
 export function maybeAutoCatch(
@@ -339,17 +355,7 @@ export function maybeAutoCatch(
   ehProtetor = false,
   multiplicadorDeCaptura = 1,
 ): CaptureResult | null {
-  if (!gameState.autoToggles.autoCatch) return null
-
-  const rule = gameState.autoCatchRules.find((r) => r.speciesId === defeatedPoke.speciesId)
-  if (rule) {
-    if (!rule.ballItemId || !gameState.hasItem(rule.ballItemId, 1)) return null
-    return attemptCapture(rng, gameState, defeatedPoke, rule.ballItemId, ehProtetor, multiplicadorDeCaptura)
-  }
-
-  const config = gameState.autoCatchConfig
-  const isShiny = Boolean(defeatedPoke.isShiny)
-  const ballId = isShiny && config.catchShinyEnabled ? config.shinyBallId : config.ballId
-  if (!ballId || !gameState.hasItem(ballId, 1)) return null
+  const ballId = bolaDoAutoCatch(gameState, defeatedPoke)
+  if (!ballId) return null
   return attemptCapture(rng, gameState, defeatedPoke, ballId, ehProtetor, multiplicadorDeCaptura)
 }

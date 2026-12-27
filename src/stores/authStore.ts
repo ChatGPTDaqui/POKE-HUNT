@@ -56,7 +56,7 @@ type RpcSemArgs = (nome: string) => Promise<{ data: unknown; error: { message: s
 const rpcSemArgs = ((nome: string) => supabase.rpc(nome as never)) as unknown as RpcSemArgs
 
 async function temOutraSessaoAtiva(): Promise<boolean> {
-  const { data, error } = await rpcSemArgs('tem_outra_sessao_de_auth_ativa')
+  const { data, error } = await rpcSemArgs('tem_outro_aparelho_online')
   if (error) return false // rede ruim aqui nao pode travar login — so pula o aviso
   return data === true
 }
@@ -112,6 +112,10 @@ export const useAuthStore = create<AuthState>(() => ({
     const outraViva = await temOutraSessaoAtiva()
     if (outraViva) {
       useAuthStore.setState({ precisaConfirmarDispositivo: true })
+    } else {
+      // Ninguém online: derruba os logins antigos sem perguntar, mantendo um
+      // aparelho por vez.
+      await supabase.auth.signOut({ scope: 'others' }).catch(() => {})
     }
     return { error: null }
   },

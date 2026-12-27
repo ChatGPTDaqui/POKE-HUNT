@@ -130,8 +130,11 @@ export function ProgressoTab() {
         <br />
         <br />
         Dá pra criar <b>regra por espécie</b> ("capturar Dratini com Ultra Ball"). Ela tem prioridade sobre a
-        bola padrão e sobre a bola de shiny — e se a bola daquela regra acabar, o Bot <b>não</b> troca por
-        outra: ele simplesmente não tenta.
+        bola padrão e sobre a bola de shiny.
+        <br />
+        <br />
+        Se a bola ou a poção escolhida acabar, o Bot usa a próxima inferior que você tiver, uma de cada vez. Ele
+        nunca troca por uma superior.
         <br />
         <br />
         <b>O chefe da sala é mais difícil de capturar</b>: Guardião e Lord têm metade da chance normal de
