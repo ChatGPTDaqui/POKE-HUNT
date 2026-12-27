@@ -148214,6 +148214,7 @@ function defaultGameStateData() {
 		},
 		pokedexKills: {},
 		unlockedContinents: [...GRUPOS_INICIAIS],
+		bonusExpAte: null,
 		missoesReivindicadas: {},
 		ovos: [],
 		contratosEntregues: 0,
@@ -153337,6 +153338,12 @@ function impulsoDoNovato(nivelDoTreinador) {
 	return DEGRAUS.find(([ate]) => nivelDoTreinador <= ate)?.[1] ?? 1;
 }
 DEGRAUS[DEGRAUS.length - 1][0];
+//#endregion
+//#region src/data/bonusDeRetorno.ts
+var BONUS_DE_RETORNO = 1.5;
+function multiplicadorDoRetorno(ate, agora = Date.now()) {
+	return ate && Date.parse(ate) > agora ? BONUS_DE_RETORNO : 1;
+}
 function comForca(poke, forca) {
 	if (forca === 1) return poke;
 	const s = poke.stats;
@@ -155341,7 +155348,7 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 		};
 	}
 	const efeitoNaMao = efeitoDoItem(player);
-	const expBase = Math.round(expRewardForEnemy(enemy.poke, poke.level) * (opts.offline ? 1 : impulsoDoNovato(gameState.trainer.level)) * (profundoDoMapa(world.mapDef.id)?.exp ?? 1));
+	const expBase = Math.round(expRewardForEnemy(enemy.poke, poke.level) * (opts.offline ? 1 : impulsoDoNovato(gameState.trainer.level) * multiplicadorDoRetorno(gameState.bonusExpAte)) * (profundoDoMapa(world.mapDef.id)?.exp ?? 1));
 	const expDoTreinador = gameState.trainer.level >= (world.tetoDeNivel?.treinador ?? Infinity) ? 0 : expBase;
 	const expGain = poke.level >= (world.tetoDeNivel?.poke ?? Infinity) ? 0 : Math.round(expBase * (efeitoNaMao?.expDoPoke ?? 1));
 	const nivelDoTreinadorAntes = gameState.trainer.level;
@@ -156049,6 +156056,7 @@ function snapshotToGameState(snap, defaults) {
 		},
 		unlockedMaps: p.unlocked_maps,
 		unlockedContinents: traduzirGruposLiberados(p.unlocked_continents),
+		bonusExpAte: p.bonus_exp_ate ?? null,
 		currentMapId: traduzirMapIdLegado(p.current_map_id),
 		autoToggles: sanearAutoToggles(p.auto_toggles),
 		autoPotRules: fromJson(p.auto_pot_rules, defaults.autoPotRules),

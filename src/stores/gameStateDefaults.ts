@@ -245,6 +245,8 @@ export interface GameStateData {
   trainer: TrainerInfo
   pokedexKills: Record<string, PokedexKillCount>
   unlockedContinents: string[]
+  /** Prazo do bonus de EXP de quem voltou (data/bonusDeRetorno.ts). */
+  bonusExpAte?: string | null
   // Chave `${tipo}:${speciesId}` (ver data/missoes.ts#chaveDaMissao) —
   // presente e `true` = reivindicada. A mesma especie pode estar em DUAS
   // cadeias (dual-type), e reivindicar numa nao reivindica a outra.
@@ -294,6 +296,7 @@ export function defaultGameStateData(): GameStateData {
     trainer: { name: 'Treinador', level: 1, exp: 0 },
     pokedexKills: {},
     unlockedContinents: [...GRUPOS_INICIAIS],
+    bonusExpAte: null,
     missoesReivindicadas: {},
     ovos: [],
     contratosEntregues: 0,
