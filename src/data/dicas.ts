@@ -50,7 +50,7 @@ export const DICAS: readonly Dica[] = [
   { id: 'derrota-estagio', tipo: 'derrota', texto: 'Está difícil? Volte um estágio e suba uns níveis. O progresso não se perde.' },
   { id: 'derrota-exp', tipo: 'derrota', texto: 'Desmaiar não tira EXP nem nível do seu POKE.' },
   { id: 'derrota-recuar', tipo: 'derrota', texto: '"Recuar se perder" volta um estágio após 3 derrotas em 15 segundos.' },
-  { id: 'shiny-chance', tipo: 'curiosidade', texto: 'A chance de um selvagem nascer Shiny é de 1 em 4096, igual para toda espécie.' },
+  { id: 'shiny-chance', tipo: 'curiosidade', texto: 'Shiny só nasce em raridade Ultra, Lendário ou Mítico: nesses, a chance é de 1 em 4096.' },
   { id: 'shiny-forca', tipo: 'curiosidade', texto: 'Shiny não é só bonito: os atributos dele são 50% maiores.' },
   { id: 'shiny-venda', tipo: 'curiosidade', texto: 'A venda automática nunca vende um Shiny, seja qual for a configuração.' },
   { id: 'shiny-alvo', tipo: 'curiosidade', texto: 'Com um Shiny em campo, seu POKE larga tudo e vai direto nele.' },

@@ -161,7 +161,7 @@ describe('shiny e Pedra da sala especial', () => {
     const contar = (mult: number) => {
       const rng = createRng(9)
       let n = 0
-      for (let i = 0; i < 60000; i++) if (createPokeInstance(rng, 'gyarados', 40, { multiplicadorDeShiny: mult }).isShiny) n++
+      for (let i = 0; i < 60000; i++) if (createPokeInstance(rng, 'gyarados', 40, { multiplicadorDeShiny: mult, rarity: 'ultra' }).isShiny) n++
       return n
     }
     const normal = contar(1)

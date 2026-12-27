@@ -9,12 +9,12 @@ const { lang = 'pt' } = Astro.props
 <PostLayout lang={lang} slug="como-cacar-shiny">
   <p>
     Shiny é o troféu mais cobiçado do Poke Inspiration. Ele é a versão de cor diferente da espécie e vem com atributos
-    <b>{SHINY.atributos}× maiores</b>. É raro de verdade: <b>1 em {SHINY.umEm}</b>, a chance clássica da franquia.
+    <b>{SHINY.atributos}× maiores</b>. É raro de verdade: <b>1 em {SHINY.umEm}</b>, e só nas raridades mais altas.
   </p>
 
   <h2>De onde vem a chance</h2>
   <ul class="rules">
-    <li>A chance de shiny é <b>independente da raridade</b>: um shiny pode ser Comum ou Mítico.</li>
+    <li>Só nasce shiny quem é <b>Ultra, Lendário ou Mítico</b>: Comum, Incomum e Raro nunca são.</li>
     <li>Ela é <b>igual para todas as espécies</b>, e algumas salas especiais aumentam a chance de uma delas.</li>
     <li>Na prática, o que conta é quantos POKEs você derrota: caçar rápido, onde a espécie vive em grande número, é o que mais ajuda.</li>
   </ul>
@@ -44,8 +44,8 @@ const { lang = 'pt' } = Astro.props
   <h2>Atalho: contratos com ovo</h2>
   <p>
     No atalho Contratos aparecem {PROGRESSO.contratosPorDia} contratos por dia, renovados à meia-noite (horário de Brasília). Cada um pede abates de uma
-    espécie, ou derrotar um shiny dela, e paga um <b>ovo</b>. O ovo choca na equipe, com os abates da caçada, e nasce com IVs de pelo menos
-    {PROGRESSO.ivMinimoOvo}. Ovo de <b>contrato shiny tem 25% de chance de nascer shiny</b>.
+    espécie e paga um <b>ovo</b>. O ovo choca na equipe, com os abates da caçada, e nasce com IVs de pelo menos
+    {PROGRESSO.ivMinimoOvo}. Ovo de <b>contrato shiny já ganho mantém 25% de chance de nascer shiny</b>.
   </p>
 
   <h2>Resumo</h2>

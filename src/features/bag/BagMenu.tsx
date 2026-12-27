@@ -272,7 +272,7 @@ export function PokemonsTab({ autoVenda, autoVendaAberta = false, aoEscolher }: 
               onClick={(e) => {
                 const species = SPECIES[pokeEmFoco.speciesId]
                 if (tratouComoLink(e, () => linkarPoke(pokeEmFoco, species))) return
-                showProfile(pokeEmFoco, species)
+                showProfile(pokeEmFoco, species, undefined, visible)
               }}
               className="inventory-detail"
             >
@@ -299,7 +299,7 @@ export function PokemonsTab({ autoVenda, autoVendaAberta = false, aoEscolher }: 
                 <LinhaDePrecoNoMercado chave={chaveDePoke(pokeEmFoco.speciesId, !!pokeEmFoco.isShiny, ivPercentDoPoke(pokeEmFoco.ivs))} />
               </div>
               <div className="detail-actions">
-              <GameButton onClick={(e) => { e.stopPropagation(); showProfile(pokeEmFoco, SPECIES[pokeEmFoco.speciesId]) }}>Ver perfil</GameButton>
+              <GameButton onClick={(e) => { e.stopPropagation(); showProfile(pokeEmFoco, SPECIES[pokeEmFoco.speciesId], undefined, visible) }}>Ver perfil</GameButton>
               {/* "Ver no mercado" (28/10/2026): abre o Mercado na pagina do grupo
                   deste POKE (espécie + shiny + faixa de IV). Vale tambem pro
                   travado — ver o preco nao e anunciar. */}

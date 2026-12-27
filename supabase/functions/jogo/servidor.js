@@ -31118,6 +31118,18 @@ function realceDaRaridade(poke) {
 		cor: def.color
 	};
 }
+var RARITY_ORDER = [
+	"comum",
+	"incomum",
+	"raro",
+	"ultra",
+	"legendary",
+	"mythic"
+];
+function rarityRank(key) {
+	const idx = RARITY_ORDER.indexOf(key);
+	return idx === -1 ? 0 : idx;
+}
 //#endregion
 //#region src/data/legendaries.ts
 var LEGENDARY_SPECIES_IDS = [
@@ -40359,7 +40371,7 @@ function createPokeInstance(rng, speciesId, level = 1, { ivs: fixedIvs, rarity: 
 	const ivs = fixedIvs || rollIvs(rng, speciesId);
 	const rarity = fixedRarity || rollRarity(rng, multiplicadorDeRaridade);
 	const shinyChance = Math.min(1, SHINY_CHANCE_BASE * multiplicadorDeShiny);
-	const isShiny = fixedIsShiny ?? rollChance(rng, shinyChance);
+	const isShiny = fixedIsShiny ?? (rollChance(rng, shinyChance) && rarityRank(rarity) >= rarityRank("ultra"));
 	const nature = fixedNature ?? NATURE_LIST[randInt(rng, 0, NATURE_LIST.length - 1)].key;
 	const trait = fixedTrait ?? sortearTrait(rng, speciesId) ?? void 0;
 	const stats = computeStatsAtLevel(species, level, ivs, rarity, isShiny, nature);
