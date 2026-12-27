@@ -1,12 +1,12 @@
 // Card central, chamativo, quando QUALQUER jogador captura um shiny
-// (12/12/2026, pedido do dono). 5 s na tela; clicar fecha antes.
+// (12/12/2026, pedido do dono). 10 s na tela, na FRENTE de menus e janelas
+// (27/12/2026, pedido do dono: exceção à camada dos avisos); clicar fecha antes.
 import { useEffect } from 'react'
-import { CAMADA_DOS_AVISOS } from '@/components/camadaDosAvisos'
 import { SPECIES } from '@/data/pokes'
 import { spriteUrl } from '@/data/sprites'
 import { useAnuncioShinyStore } from '@/stores/anuncioShinyStore'
 
-export const DURACAO_DO_ANUNCIO_MS = 5000
+export const DURACAO_DO_ANUNCIO_MS = 10_000
 
 export function AnuncioDeShiny() {
   const atual = useAnuncioShinyStore((s) => s.atual)
@@ -20,7 +20,7 @@ export function AnuncioDeShiny() {
   const nome = SPECIES[atual.especieId]?.name ?? atual.especieId
   const url = spriteUrl(atual.especieId, true)
   return (
-    <div className={`pointer-events-none fixed inset-0 ${CAMADA_DOS_AVISOS} flex items-center justify-center p-[1em]`}>
+    <div className={`pointer-events-none fixed inset-0 z-[1001] flex items-center justify-center p-[1em]`}>
       <button
         key={atual.id}
         type="button"
@@ -32,7 +32,7 @@ export function AnuncioDeShiny() {
         {url && <img src={url} alt="" className="anuncio-shiny-poke h-[6em] w-[6em] [image-rendering:pixelated]" />}
         <div className="text-[1.3em] font-bold text-gold">{nome}</div>
         <div className="text-[.9em] text-n100">por <b>{atual.treinador}</b></div>
-        <div className="anuncio-shiny-tempo absolute bottom-0 left-0 h-[.2em] rounded-b-[1em] bg-amber-300" />
+        <div style={{ animationDuration: `${DURACAO_DO_ANUNCIO_MS}ms` }} className="anuncio-shiny-tempo absolute bottom-0 left-0 h-[.2em] rounded-b-[1em] bg-amber-300" />
       </button>
     </div>
   )
