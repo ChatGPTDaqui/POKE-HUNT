@@ -19,6 +19,9 @@ import { iniciarTraducao } from '@/features/traducao/traducaoNaTela'
 import { verificarResetGlobal } from '@/lib/resetGlobal'
 import { adiantarJogo } from '@/features/game/baixarJogo'
 import { adiantarEstado } from '@/data/remote/estadoAdiantado'
+import { anotarOrigem } from '@/features/metricas/origem'
+
+anotarOrigem()
 
 /**
  * DUAS condicoes, e cada uma responde por uma coisa diferente (PH-127):

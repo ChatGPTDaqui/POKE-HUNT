@@ -4,6 +4,7 @@
 import { useEffect } from 'react'
 import { ITEMS } from '@/data/items'
 import { demoAtiva } from '@/lib/modoDemo'
+import { lerAcesso } from '@/features/metricas/origem'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/stores/authStore'
 import { useGameStateStore } from '@/stores/gameStateStore'
@@ -48,6 +49,7 @@ export function usePrimeiraSessao(): void {
     const enviados = new Set<string>()
     let telaEnviada = ''
     let segundos = 0
+    let comOrigem = false
     // A RPC e mais nova que alguns clientes de teste; falha aqui nunca chega ao jogo.
     const enviar = () => {
       const { tela, marcos } = lerAgora()
@@ -57,6 +59,13 @@ export function usePrimeiraSessao(): void {
       const delta = segundos
       segundos = 0
       void Promise.resolve(supabase.rpc('registrar_primeira_sessao', { p_tela: tela, p_segundos: delta, p_marcos: novos }))
+        .then(() => {
+          // Uma vez, e só depois de a linha existir.
+          if (comOrigem) return undefined
+          comOrigem = true
+          const a = lerAcesso()
+          return supabase.rpc('registrar_origem_da_sessao', { p_origem: a.origem, p_aparelho: a.aparelho, p_modo: a.modo })
+        })
         .catch(() => {})
     }
     const passo = () => {
