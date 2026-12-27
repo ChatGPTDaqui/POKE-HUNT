@@ -1,11 +1,12 @@
 // Onde os visitantes param na demo. Sem isto o funil comecava na conta criada e
 // quem desistia antes era invisivel (a perda que motivou a demo).
 //
-// Anonimo de verdade: vai so o NOME do passo, sem id, sem navegador, sem nada do
-// visitante, e o banco guarda um contador por dia. Cada passo conta uma vez por
+// Anonimo de verdade: vai so o NOME do passo (na chegada e na conta criada, tambem
+// a origem e o tipo de aparelho), sem id, e o banco guarda um contador por dia. Cada passo conta uma vez por
 // navegador.
 import { supabase } from '@/lib/supabase'
 import type { IdDoPasso } from './roteiro'
+import { lerAcesso } from '@/features/metricas/origem'
 
 export type MarcoDaDemo = IdDoPasso | 'abriu' | 'visual' | 'inicial' | 'conta-criada'
 
@@ -22,4 +23,7 @@ export function marcarPasso(marco: MarcoDaDemo): void {
   const rpc = supabase.rpc.bind(supabase) as unknown as
     (nome: string, args: object) => PromiseLike<unknown>
   void Promise.resolve(rpc('marcar_passo_da_demo', { p_passo: marco })).catch(() => {})
+  if (marco !== 'abriu' && marco !== 'conta-criada') return
+  const a = lerAcesso()
+  void Promise.resolve(rpc('marcar_origem', { p_passo: marco, p_origem: a.origem, p_aparelho: a.aparelho, p_modo: a.modo })).catch(() => {})
 }
