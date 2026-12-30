@@ -100,10 +100,10 @@ describe('navegação Jornada', () => {
   })
   it('coloca Missões antes dos atalhos, com nomes acessíveis e sem textos visíveis', () => {
     render(<ColunaDeAtalhos />)
-    expect(TELAS_NA_COLUNA.map(d => d.screen)).toEqual(['calc', 'pvp', 'tasks', 'especialidades'])
+    expect(TELAS_NA_COLUNA.map(d => d.screen)).toEqual(['calc', 'pvp', 'tasks', 'especialidades', 'profissoes'])
     const coluna = document.querySelector<HTMLElement>('[data-journey-shortcuts]')!
     expect(within(coluna).getAllByRole('button').map(b => b.getAttribute('aria-label')))
-      .toEqual(['Missões', 'Calculadora', 'PvP', 'Contratos', 'Especialidades'])
+      .toEqual(['Missões', 'Calculadora', 'PvP', 'Contratos', 'Especialidades', 'Profissões'])
     expect(within(coluna).queryByRole('button', { name: /Perfil do treinador/ })).toBeNull()
     expect(coluna.textContent).not.toContain('Missões')
     fireEvent.click(screen.getByRole('button', { name: 'Missões' }))

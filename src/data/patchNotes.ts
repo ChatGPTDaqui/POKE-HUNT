@@ -14,6 +14,19 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. Uma por dia; as anteriores a 9.38 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.73',
+    date: '2026-12-29',
+    title: 'Profissões: Mentor, Criador e Pesquisador',
+    highlights: [
+      'Três árvores de talentos compradas com ouro. Cada ponto custa mais que o anterior, contando as três árvores juntas.',
+      'Mentor: um segundo POKE anda atrás do seu treinador e aprende só de assistir, com até 25% da EXP de cada vitória.',
+      'Criador: ovos mais rápidos, IVs e raridades melhores. No caminho, você escolhe a natureza e um IV no máximo.',
+      'Pesquisador: mais captura e mais itens, uma isca para a espécie que você quer e o dobro da chance de shiny.',
+      'Os marcos de 35%, 60% e 100% pedem uma prova e dão títulos. As provas contam a partir do seu primeiro ponto na árvore.',
+      'Dá para refazer uma árvore quando quiser: 70% do ouro volta e as provas concluídas ficam.',
+    ],
+  },
+  {
     version: '9.72',
     date: '2026-12-26',
     title: 'Ficha completa no Mercado e setas no perfil',

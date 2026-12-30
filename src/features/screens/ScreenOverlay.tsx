@@ -40,6 +40,7 @@ const TITLES: Record<ScreenName, string> = {
   conquistas: 'Conquistas',
   missoes: 'Missões',
   patch: 'Patch notes',
+  profissoes: 'Profissões',
   herbalista: 'Herbalista',
 }
 
@@ -53,7 +54,7 @@ const TITULOS_EM_PE: Partial<Record<ScreenName, string>> = { calc: 'Calculadora'
 const DEFAULT_WIDTH = 36
 const ART: Partial<Record<ScreenName, ArtKind>> = {
   equipe: 'team', mochila: 'bag', loja: 'shop', hunts: 'map', pokedex: 'dex', bestiario: 'dex',
-  especialidades: 'dex', tasks: 'guide', wiki: 'guide', tutoriais: 'guide', calc: 'guide',
+  especialidades: 'dex', profissoes: 'guide', tasks: 'guide', wiki: 'guide', tutoriais: 'guide', calc: 'guide',
   social: 'guide', troca: 'team', mercado: 'market', ranking: 'team', pvp: 'team', config: 'guide', conquistas: 'guide', missoes: 'guide', patch: 'guide',
 }
 const WIDTHS: Partial<Record<ScreenName, number>> = {
@@ -73,6 +74,7 @@ const WIDTHS: Partial<Record<ScreenName, number>> = {
   ranking: 46,
   // Grade de 18 tipos + painel de detalhe lado a lado, mesmo raciocinio do Bestiario.
   especialidades: 56,
+  profissoes: 54,
   conquistas: 44,
   // Abriga Especialidades e Bestiario (grade + detalhe), os mais largos das abas.
   missoes: 56,

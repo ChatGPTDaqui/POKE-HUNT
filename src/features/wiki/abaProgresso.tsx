@@ -21,6 +21,7 @@ import {
   ESPECIALIDADE_TYPES, ESPECIALIDADE_NIVEL_MAX, ESPECIALIDADE_BONUS_POR_NIVEL,
   custosDoTipo,
 } from '@/data/especialidades'
+import { ARVORES, PONTOS_POR_ARVORE, precoDoPonto } from '@/data/profissoes'
 import { SPECIES, SPECIAL_EVOLUTION_LEVEL, SPECIAL_EVOLUTION_STONE_COUNT } from '@/data/pokes'
 import { FIM_DO_IMPULSO, impulsoDoNovato } from '@/data/impulsoDoNovato'
 import { MAX_TEAM_SIZE } from '@/stores/gameStateDefaults'
@@ -51,6 +52,8 @@ const ESPECIES_QUE_EVOLUEM = Object.values(SPECIES)
  * grande, que ninguem le. O jogador quer saber o custo do tipo que ELE esta
  * subindo.
  */
+const CUSTO_DA_PRIMEIRA_ARVORE = Array.from({ length: PONTOS_POR_ARVORE }, (_, i) => precoDoPonto(i + 1)).reduce((s, n) => s + n, 0)
+
 function CustoDaEspecialidade() {
   const [tipo, setTipo] = useState<ElementType>('FIRE')
   const custos = custosDoTipo(tipo)
@@ -230,6 +233,16 @@ export function ProgressoTab() {
         </div>
       </WikiCard>
 
+      <WikiCard title="Profissões">
+        {`Três árvores de talentos, com ${PONTOS_POR_ARVORE} pontos cada, compradas com ouro. O preço sobe a cada ponto e conta as três árvores juntas: a primeira completa custa cerca de ${fmt.format(Math.round(CUSTO_DA_PRIMEIRA_ARVORE / 1e6))} milhões, e a segunda, bem mais.`}
+        <ul className="mt-[.4em] flex flex-col gap-[.3em] pl-[1.1em]" style={{ listStyleType: 'disc' }}>
+          {ARVORES.map((a) => <li key={a.id}><b>{a.nome}</b> — <span>{a.lema}</span></li>)}
+          <li>Os marcos de 35%, 60% e 100% pedem a etapa completa e uma prova, e dão um título cada.</li>
+          <li>Refazer uma árvore devolve 70% do ouro pago. Título de profissão vale enquanto o marco estiver ativo.</li>
+          <li>Nenhum talento muda batalhas de PvP ou de ginásio.</li>
+        </ul>
+      </WikiCard>
+
       <WikiCard title="Contratos e ovos">
         No atalho <b>Contratos</b>, um mural traz <b>{CONTRATOS_POR_DIA} contratos por dia</b>, renovados à
         meia-noite (horário de Brasília). Cada contrato pede vitórias de uma espécie dos biomas que você já
@@ -287,7 +300,7 @@ export function ProgressoTab() {
             <b>Nível de treinador</b> — {`ouro, bolas e revives em marcos a cada 5 níveis até o 100, e a cada 25 até o ${fmt.format(NIVEL_MAXIMO_DOS_MARCOS)}.`}
           </li>
           <li>
-            <b>Conquistas</b> — {`${CONQUISTAS.length} no total, de bronze a platina. Conquistas e Especialidades liberam títulos, que aparecem ao lado do seu nome.`}
+            <b>Conquistas</b> — {`${CONQUISTAS.length} no total, de bronze a platina. Conquistas, Especialidades e Profissões liberam títulos, que aparecem ao lado do seu nome.`}
           </li>
         </ul>
       </WikiCard>

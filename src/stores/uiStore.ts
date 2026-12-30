@@ -53,7 +53,7 @@ export type ScreenName =
   // Ginasios (23/10/2026).
   // Janela Missoes (18/10/2026). 'tasks', 'especialidades', 'conquistas' e
   // 'bestiario' continuam aceitos e viram ABA dela (ver `openScreen`).
-  | 'missoes' | 'patch'
+  | 'missoes' | 'patch' | 'profissoes'
   // Melissa, no Hospital (23/12/2026): so abre pelo NPC ou pela ficha da Menta.
   | 'herbalista'
 
