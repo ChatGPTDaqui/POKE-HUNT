@@ -159,7 +159,7 @@ for (const bot of alvos) {
 
   await rest(`/players?user_id=eq.${userId}`, {
     method: 'PATCH',
-    body: JSON.stringify({ trainer_name: bot.nome }),
+    body: JSON.stringify({ trainer_name: bot.nome, skin_treinador: bot.slug }),
     headers: { Prefer: 'return=minimal' },
   })
 
