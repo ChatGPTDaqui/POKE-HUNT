@@ -1,6 +1,6 @@
 // Farm offline por taxa (bau) — as travas anti-exploit da regra aprovada em
 // 08/12/2026 (docs/planos/2026-12-08-farm-offline-brainstorm.md, secao 4b).
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PerfStats, TaxaDoFarm } from '#engine'
 import {
   taxaDaAmostra, tempoDoBau, somarAoBau, preverTaxa, sessaoFoiAusencia,
@@ -98,6 +98,7 @@ describe('somarAoBau', () => {
 })
 
 describe('preverTaxa mede o POKE em campo, e nao outro do time', () => {
+  afterEach(() => { vi.restoreAllMocks() })
   function time() {
     const e = defaultGameStateData()
     const forte = createPokeInstance(createRng(7), 'crobat', 114, {})
@@ -107,6 +108,8 @@ describe('preverTaxa mede o POKE em campo, e nao outro do time', () => {
     return { e, forte, fraco }
   }
   it('POKE fraco rende menos que o forte na mesma hunt, sem mexer no estado', () => {
+    // Semente fixa: em ~1% delas o POKE cai antes da primeira vitoria e nao ha previsao.
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((buf) => { (buf as Uint32Array)[0] = 7; return buf })
     const { e, forte, fraco } = time()
     const antes = structuredClone(e)
     const a = preverTaxa(e, 'mata_e8', forte.uid)!
