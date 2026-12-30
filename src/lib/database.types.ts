@@ -3118,6 +3118,31 @@ export type Database = {
         }
         Relationships: []
       }
+      talento_catalogo: {
+        Row: {
+          arvore: string
+          camada: number
+          id: string
+          marco: boolean
+          max_nivel: number
+        }
+        ComputedFields: never
+        Insert: {
+          arvore: string
+          camada: number
+          id: string
+          marco?: boolean
+          max_nivel: number
+        }
+        Update: {
+          arvore?: string
+          camada?: number
+          id?: string
+          marco?: boolean
+          max_nivel?: number
+        }
+        Relationships: []
+      }
       tempo_jogado_arquivado: {
         Row: {
           atualizado_em: string
@@ -3641,6 +3666,10 @@ export type Database = {
       }
     }
     Functions: {
+      _alvo_da_prova_de_profissao: {
+        Args: { p_arvore: string; p_camada: number }
+        Returns: number
+      }
       _aplicar_resultado_ginasio: {
         Args: { p_desafio: string; p_resultado: string; p_ticks: number }
         Returns: Json
@@ -3797,6 +3826,10 @@ export type Database = {
       _preencher_mural: {
         Args: { p_dia: string; p_user: string; p_uso: boolean }
         Returns: undefined
+      }
+      _prova_de_profissao: {
+        Args: { p_arvore: string; p_camada: number; p_user: string }
+        Returns: number
       }
       _rotacionar_mandatos: {
         Args: Record<PropertyKey, never>
@@ -4070,6 +4103,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      aprender_talento: { Args: { p_talento: string }; Returns: Json }
       atacar_ranqueado: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4149,6 +4183,10 @@ export type Database = {
       }
       concluir_demo: { Args: { p_payload: Json }; Returns: Json }
       configurar_auto: { Args: { p_patch: Json }; Returns: Json }
+      configurar_profissao: {
+        Args: { p_chave: string; p_valor: Json }
+        Returns: Json
+      }
       confirmar_troca: {
         Args: { p_sessao_id: string; p_versao: number }
         Returns: {
@@ -4471,6 +4509,7 @@ export type Database = {
         Returns: Json
       }
       minhas_pendencias: { Args: Record<PropertyKey, never>; Returns: Json }
+      minhas_profissoes: { Args: Record<PropertyKey, never>; Returns: Json }
       mover_ovo: {
         Args: { p_ovo: string; p_para_equipe: boolean }
         Returns: Json
@@ -4687,6 +4726,7 @@ export type Database = {
         Args: { p_anuncio_id: string; p_para_id?: string; p_price?: number }
         Returns: Json
       }
+      resetar_profissao: { Args: { p_arvore: string }; Returns: Json }
       resolver_ivs: {
         Args: { p_aceitar: boolean; p_poke_id: string }
         Returns: Json
@@ -8064,6 +8104,31 @@ export type Database = {
         }
         Relationships: []
       }
+      talento_catalogo: {
+        Row: {
+          arvore: string
+          camada: number
+          id: string
+          marco: boolean
+          max_nivel: number
+        }
+        ComputedFields: never
+        Insert: {
+          arvore: string
+          camada: number
+          id: string
+          marco?: boolean
+          max_nivel: number
+        }
+        Update: {
+          arvore?: string
+          camada?: number
+          id?: string
+          marco?: boolean
+          max_nivel?: number
+        }
+        Relationships: []
+      }
       tempo_jogado_arquivado: {
         Row: {
           atualizado_em: string
@@ -8587,6 +8652,10 @@ export type Database = {
       }
     }
     Functions: {
+      _alvo_da_prova_de_profissao: {
+        Args: { p_arvore: string; p_camada: number }
+        Returns: number
+      }
       _aplicar_resultado_ginasio: {
         Args: { p_desafio: string; p_resultado: string; p_ticks: number }
         Returns: Json
@@ -8743,6 +8812,10 @@ export type Database = {
       _preencher_mural: {
         Args: { p_dia: string; p_user: string; p_uso: boolean }
         Returns: undefined
+      }
+      _prova_de_profissao: {
+        Args: { p_arvore: string; p_camada: number; p_user: string }
+        Returns: number
       }
       _rotacionar_mandatos: {
         Args: Record<PropertyKey, never>
@@ -9016,6 +9089,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      aprender_talento: { Args: { p_talento: string }; Returns: Json }
       atacar_ranqueado: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -9095,6 +9169,10 @@ export type Database = {
       }
       concluir_demo: { Args: { p_payload: Json }; Returns: Json }
       configurar_auto: { Args: { p_patch: Json }; Returns: Json }
+      configurar_profissao: {
+        Args: { p_chave: string; p_valor: Json }
+        Returns: Json
+      }
       confirmar_troca: {
         Args: { p_sessao_id: string; p_versao: number }
         Returns: {
@@ -9427,6 +9505,7 @@ export type Database = {
         Returns: Json
       }
       minhas_pendencias: { Args: Record<PropertyKey, never>; Returns: Json }
+      minhas_profissoes: { Args: Record<PropertyKey, never>; Returns: Json }
       mover_ovo: {
         Args: { p_ovo: string; p_para_equipe: boolean }
         Returns: Json
@@ -9643,6 +9722,7 @@ export type Database = {
         Args: { p_anuncio_id: string; p_para_id?: string; p_price?: number }
         Returns: Json
       }
+      resetar_profissao: { Args: { p_arvore: string }; Returns: Json }
       resolver_ivs: {
         Args: { p_aceitar: boolean; p_poke_id: string }
         Returns: Json
