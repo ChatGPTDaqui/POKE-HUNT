@@ -6,6 +6,7 @@ import { Calculator, CheckSquare, Flag, Sparkle, Sword, TreeStructure, type Icon
 import { usePendenciasDosAtalhos } from '@/features/missoes/pendenciasDeMissoes'
 import { useAbrirMissoes } from '@/features/missoes/useAbrirMissoes'
 import { NotificationBadge } from '@/components/game/NotificationBadge'
+import { SeloNovo, useSeloNovoDeProfissoes } from '@/components/game/SeloNovo'
 import { Explicacao } from '@/components/shared/Explicacao'
 import type { ReactNode } from 'react'
 import { useUiStore, useDeviceMode, type ScreenName } from '@/stores/uiStore'
@@ -33,6 +34,7 @@ export function ColunaDeAtalhos() {
   const currentScreen = useUiStore((s) => s.currentScreen)
   const toggleScreen = useUiStore((s) => s.toggleScreen)
   const tranca = useTrancas()
+  const profissoes = useSeloNovoDeProfissoes()
   // O passo atual que aponta pra uma aba de Missoes acende o atalho unico.
   const destaqueTasks = useDestaqueDoPasso('tasks')
   const destaqueEspecialidades = useDestaqueDoPasso('especialidades')
@@ -88,6 +90,7 @@ export function ColunaDeAtalhos() {
           )}
         >
           {tranca(screen) && <MarcaDeCadeado passoId={tranca(screen)!} />}
+          {screen === 'profissoes' && profissoes.novo && <SeloNovo />}
           <Icon className="shrink-0 text-[1.15em]" weight={estaAberta(screen) ? 'fill' : 'regular'} />
           <NotificationBadge count={pendenciasDosAtalhos[screen] ?? 0} titulo={`${pendenciasDosAtalhos[screen] ?? 0} novidade(s) em ${label}`} />
         </button></ShortcutHint>
