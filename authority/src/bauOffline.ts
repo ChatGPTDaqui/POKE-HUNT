@@ -21,7 +21,7 @@
 //  4. TETO DO MAPA — a taxa da amostra nunca passa da previsao, e se o POKE cai
 //     nela sem ter como levantar o bau para ali.
 import {
-  ITEMS, grantExp, buildMapWorld, stepWorld, simulateWorldSeconds, createRng, randomSeed,
+  ITEMS, grantExp, efeitosDasProfissoes, buildMapWorld, stepWorld, simulateWorldSeconds, createRng, randomSeed,
   createEmptySummary, MAPS, grauDoProfundo, OFFLINE_SIM_STEP_SECONDS,
   type GameStateData, type GameStateStore, type PerfStats, type OfflineSimSummary,
   type TaxaDoFarm, type BauPendente,
@@ -123,7 +123,7 @@ function criarMundo(estado: GameStateData, mapId: string): ReturnType<typeof bui
   return buildMapWorld(
     mapId, estado.team[estado.activeIndex],
     { rng: createRng(semente), seed: semente, counters: { entity: 1, effect: 1, pendingHit: 1 } },
-    undefined, estado.especialidades, estado.biomaProgress,
+    undefined, estado.especialidades, estado.biomaProgress, estado.profissoes,
   )
 }
 
@@ -341,7 +341,10 @@ export function coletarBau(
     // sorteio contar so a favor.)
     const porTaxa = Math.max(0, segundos - simulado / BAU_FRACAO_DA_TAXA)
     const ouro = Math.floor(ouroAlvoPorSeg * porTaxa)
-    const xp = Math.floor(xpAlvoPorSeg * porTaxa)
+    // Estudo em casa (Mentor) paga a mais; a taxa medida ja traz os outros bonus.
+    const prof = efeitosDasProfissoes(estado.profissoes)
+    const xpDaTaxa = xpAlvoPorSeg * porTaxa
+    const xp = Math.floor(xpDaTaxa * (prof?.expDoPokeNoBau ?? 1))
     if (ouro > 0) store.addGold(ouro)
     resumo.gold += ouro
     const pokeAgora = estado.team.find((p) => p.uid === taxa.pokeUid)
@@ -349,6 +352,12 @@ export function coletarBau(
       const g = grantExp(pokeAgora, xp)
       store.updatePokeInstance(pokeAgora.uid, () => g.poke)
       resumo.xp += xp
+    }
+    // Caderno de campo (Mentor): os aprendizes tambem aprendem no trecho por taxa.
+    const xpDoAprendiz = prof ? Math.floor(xpDaTaxa / prof.expDoPoke * prof.expDoAprendiz * prof.aprendizNoBau) : 0
+    for (const uid of prof?.aprendizes ?? []) {
+      const aluno = estado.team.find((p) => p.uid === uid)
+      if (xpDoAprendiz > 0 && aluno && uid !== taxa.pokeUid) store.updatePokeInstance(uid, () => grantExp(aluno, xpDoAprendiz).poke)
     }
     // Consumo do resto do tempo (a simulacao ja debitou o dela).
     const resto = Math.max(0, segundos - simulado)

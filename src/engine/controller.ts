@@ -199,6 +199,7 @@ export const controller = {
       sessao.sala ? { sala: sessao.sala, clima: sessao.clima ?? null } : undefined,
       gameState.especialidades,
       gameState.biomaProgress,
+      gameState.profissoes,
     )
     // Com sessao aberta no servidor, a sala seguinte tambem e DELE (ver
     // engine/systems/salaSystem.ts#registrarAbate): a simulacao local para de

@@ -130,3 +130,4 @@ export {
 export type { PlayerSnapshot, PokemonRow, OvoRow } from '@/data/remote/playerMapper'
 export { COLUNAS_DE_OVO } from '@/data/remote/playerMapper'
 export { descontarAbatesDosOvos } from '@/data/ovos'
+export { arredondarPorSorteio, contadoresDasProvas, efeitosDasProfissoes } from '@/data/profissoes'

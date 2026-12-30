@@ -13,6 +13,7 @@ import { GRUPOS_INICIAIS } from '@/data/biomas'
 import { progressoPorBiomaDefault, type ProgressoPorBioma } from '@/data/progressoDeBioma'
 import type { Ovo } from '@/data/ovos'
 import { especialidadeNiveisDefault, type EspecialidadeNiveis } from '@/data/especialidades'
+import { profissoesVazias, type EstadoDasProfissoes } from '@/data/profissoes'
 
 // Limite de POKEs em campo — no vanilla so aparecia como comentario em
 // GameState.js ("poke instances, max 6") e como `team.length < 6` inline no
@@ -256,6 +257,8 @@ export interface GameStateData {
   /** Contratos do mural ja entregues (0 ou mais; so importa se e > 0 — Primeiro Passo). */
   contratosEntregues: number
   especialidades: EspecialidadeNiveis
+  /** Talentos de Profissao. So as RPCs escrevem; o flush le e devolve igual. */
+  profissoes: EstadoDasProfissoes
   /**
    * PH-429: um numero por BIOMA ("maior estagio ja limpo", 0 a 10), e nao mais
    * tres inteiros por faixa. O NOME DO CAMPO ficou como estava de proposito —
@@ -301,6 +304,7 @@ export function defaultGameStateData(): GameStateData {
     ovos: [],
     contratosEntregues: 0,
     especialidades: especialidadeNiveisDefault(),
+    profissoes: profissoesVazias(),
     biomaProgress: progressoPorBiomaDefault(),
   }
 }

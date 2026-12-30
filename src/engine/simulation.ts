@@ -37,6 +37,7 @@ import { ESPERA_DE_TROCA_SEGUNDOS } from '@/data/huntTypes'
 import { stepArena } from './arena'
 import { formatStatGains } from '@/data/statLabels'
 import type { EspecialidadeNiveis } from '@/data/especialidades'
+import { PESO_DA_ISCA, efeitosDasProfissoes, type EfeitosDeProfissao, type EstadoDasProfissoes } from '@/data/profissoes'
 import { SUB_BIOMA_POR_CHAVE } from '@/data/biomas'
 import { parseEstagioIdOuEspelho, quantidadeDeSalas } from '@/data/estagios'
 import type { ProgressoPorBioma } from '@/data/progressoDeBioma'
@@ -860,7 +861,7 @@ function avancarBiomaProgressSeForOProximo(world: WorldState, gameState: GameSta
 }
 
 function spawnEnemyAt(
-  world: SequenciaDeSorteio,
+  world: SequenciaDeSorteio & { profissao?: EfeitosDeProfissao | null },
   mapDef: MapDef,
   // O CONTEXTO INTEIRO, e nao `pool` e `janela` soltos: o peso de sorteio
   // depende do pool ATIVO (ver salaSystem#ContextoDeSpawn.peso), entao passar so
@@ -905,7 +906,12 @@ function spawnEnemyAt(
   // de milhares de sorteios nao desvia o bastante pra passar o jogo ao vivo.
   // `pool` e o da SALA atual quando a hunt tem salas, e o da hunt inteira
   // quando nao tem (inicial, BOSS, Lance) — ver systems/salaSystem.ts.
-  const encounterId = weightedPick(rng, ctx.pool, ctx.peso)
+  const prof = world.profissao
+  const isca = prof?.isca
+  const peso = isca
+    ? (id: string) => ctx.peso(id) * (getEncounter(id)?.speciesId === isca ? PESO_DA_ISCA : 1)
+    : ctx.peso
+  const encounterId = weightedPick(rng, ctx.pool, peso)
   const encounter = getEncounter(encounterId)
   if (!encounter) throw new Error(`Encontro desconhecido: ${encounterId}`)
   // `levelWeights` (ver data/huntTypes.ts) troca o sorteio uniforme por um
@@ -921,11 +927,9 @@ function spawnEnemyAt(
   const level = encounter.levelWeights?.length
     ? weightedPick(rng, encounter.levelWeights, (entry) => entry.weight).level
     : randInt(rng, Math.min(lo, hi), Math.max(lo, hi))
-  const multiplicadorDeShiny = ctx.multiplicadorDeShiny?.(encounter.speciesId)
-  const sorteado = createPokeInstance(rng, encounter.speciesId, level, {
-    ...(multiplicadorDeShiny ? { multiplicadorDeShiny } : {}),
-    ...(profundoDoMapa(mapDef.id) ? { multiplicadorDeRaridade: RARIDADE_DO_PROFUNDO } : {}),
-  })
+  const multiplicadorDeShiny = (ctx.multiplicadorDeShiny?.(encounter.speciesId) ?? 1) * (prof?.shiny ?? 1)
+  const multiplicadorDeRaridade = (profundoDoMapa(mapDef.id) ? RARIDADE_DO_PROFUNDO : 1) * (prof?.raridade ?? 1)
+  const sorteado = createPokeInstance(rng, encounter.speciesId, level, { multiplicadorDeShiny, multiplicadorDeRaridade })
   const poke = comForca(sorteado, forcaDoInimigo(mapDef.id, Boolean(encounter.chefe)))
   return createEnemyEntity(counters, { poke, x: point.x, y: point.y, encounterId })
 }
@@ -1196,8 +1200,12 @@ export function buildMapWorld(
    * `especialidadeNiveis` acima.
    */
   progressoDeBioma?: ProgressoPorBioma,
+  /** Talentos de Profissao do jogador (data/profissoes.ts). */
+  profissoes?: EstadoDasProfissoes | null,
 ): WorldState {
   const base = novoMundo(carry)
+  // Antes do primeiro spawn: Faro, Isca e Amuleto valem ja na leva de abertura.
+  base.profissao = efeitosDasProfissoes(profissoes)
   // PH-428: decidido UMA VEZ aqui. `protetorDaSala` continua PURA (ela responde
   // a forma da sala) e quem sabe a verdade do jogador e o mundo — o renderer e
   // o desenho de sprite chamam aquela sem ter estado de jogador em maos.
@@ -1392,6 +1400,44 @@ export function buildMapWorld(
 
 // ---------- Resolucao de combate (EXP, loot, captura) ----------
 
+/**
+ * Mentor (data/profissoes.ts): cada aprendiz da equipe aprende assistindo. A EXP
+ * e EXTRA, nada sai do POKE em campo. Aprendiz que esta lutando nao assiste.
+ */
+function ensinarAprendizes(
+  world: WorldState, gameState: GameStateStore, emCampo: string, expBase: number, nivelDoInimigo: number,
+  { silent, offline }: { silent: boolean; offline: boolean },
+): void {
+  const prof = world.profissao
+  if (!prof || prof.expDoAprendiz <= 0) return
+  const exp = Math.round(expBase * prof.expDoAprendiz * (offline ? prof.aprendizNoBau : 1))
+  const jaContados = new Set(tiposDaEspecie(world.player!.poke.speciesId))
+  const familias = new Set([familiaDaEspecie(world.player!.poke.speciesId)])
+  for (const uid of prof.aprendizes) {
+    if (uid === emCampo) continue
+    const aluno = gameState.team.find((p) => p.uid === uid)
+    if (!aluno) continue
+    contarFeito(world, 'aprendiz_vitoria')
+    if (exp > 0 && aluno.level < (world.tetoDeNivel?.poke ?? Infinity)) {
+      const r = grantExp(aluno, exp)
+      gameState.updatePokeInstance(uid, () => r.poke)
+      if (r.leveledUp) {
+        contarFeito(world, 'aprendiz_nivel', r.level - aluno.level)
+        if (!silent) toastStore.getState().pushToast(`${SPECIES[aluno.speciesId].name} aprendeu assistindo e subiu para o nível ${r.level}!`, 'levelup', 'combat')
+      }
+    }
+    // Uma vitoria conta uma vez por tipo e por familia, mesmo com dois aprendizes.
+    if (prof.aprendizNosTipos) {
+      for (const tipo of tiposDaEspecie(aluno.speciesId)) if (!jaContados.has(tipo)) { jaContados.add(tipo); contarFeito(world, `abate_tipo:${tipo}`) }
+    }
+    const familia = familiaDaEspecie(aluno.speciesId)
+    if (prof.aprendizNoDominio && !familias.has(familia) && !ehLendaria(aluno.speciesId) && contaParaODominio(aluno.level, nivelDoInimigo)) {
+      familias.add(familia)
+      contarFeito(world, `dominio:${familia}`)
+    }
+  }
+}
+
 // `silent` e usado pelos 2 sistemas headless de catch-up — as chamadas
 // reais de XP/ouro/loot/captura sempre rodam de qualquer jeito, so os
 // Effects visuais e os toasts sao pulados quando silent. Sempre devolve um
@@ -1430,7 +1476,7 @@ export function handleEnemyDefeated(
   const expBase = Math.round(expRewardForEnemy(enemy.poke, poke.level) * (opts.offline ? 1 : impulsoDoNovato(gameState.trainer.level) * multiplicadorDoRetorno(gameState.bonusExpAte)) * (profundoDoMapa(world.mapDef!.id)?.exp ?? 1))
   const expDoTreinador = gameState.trainer.level >= (world.tetoDeNivel?.treinador ?? Infinity) ? 0 : expBase
   // Lucky Egg: so a EXP do POKE; a do treinador segue a tabela.
-  const expGain = poke.level >= (world.tetoDeNivel?.poke ?? Infinity) ? 0 : Math.round(expBase * (efeitoNaMao?.expDoPoke ?? 1))
+  const expGain = poke.level >= (world.tetoDeNivel?.poke ?? Infinity) ? 0 : Math.round(expBase * (efeitoNaMao?.expDoPoke ?? 1) * (world.profissao?.expDoPoke ?? 1))
   // O nivel do TREINADOR antes da concessao. `grantTrainerExp` devolve so o
   // nivel final, e o cartao dele CONTINUA coalescendo (PH-398) — entao o
   // intervalo importa. O do POKE nao esta mais aqui: `grantExp` passou a
@@ -1441,8 +1487,9 @@ export function handleEnemyDefeated(
   player.poke = grantResult.poke
   gameState.updatePokeInstance(grantResult.poke.uid, () => grantResult.poke)
 
-  const trainerResult = grantTrainerExp(gameState.trainer, expDoTreinador)
+  const trainerResult = grantTrainerExp(gameState.trainer, Math.round(expDoTreinador * (world.profissao?.expDoTreinador ?? 1)))
   gameState.setTrainer(trainerResult.trainer)
+  ensinarAprendizes(world, gameState, poke.uid, expBase, enemy.poke.level, { silent, offline: Boolean(opts.offline) })
 
   // REGENERATOR / NATURAL CURE (relidas, leva 12/2026): aqui o POKE so sai de
   // campo desmaiado, entao o "ao sair" vira "ao vencer um inimigo".
@@ -1453,7 +1500,7 @@ export function handleEnemyDefeated(
   if (traitDoAtivo === 'natural_cure' && player.poke.status) curarStatus(player)
   const loot = awardKillLoot(world.rng, gameState, enemy, world.mapDef!, lootAtivo(world.sala, world.mapDef!.itemDrops), pedraTematicaDaSala(world.sala), Boolean(world.salaSobAutoridade),
     // Item seguravel so cai jogando: o bau offline nao sorteia.
-    { sala: opts.offline ? null : world.sala?.chave, ouro: efeitoNaMao?.ouro, profundo: profundoDoMapa(world.mapDef!.id) != null, evento: !opts.offline, trait: traitDoPoke(player.poke) })
+    { sala: opts.offline ? null : world.sala?.chave, ouro: efeitoNaMao?.ouro, profundo: profundoDoMapa(world.mapDef!.id) != null, evento: !opts.offline, trait: traitDoPoke(player.poke), itens: world.profissao?.itens })
   // Champion Lance (data/nightmareMaps.ts) proibe captura explicitamente —
   // seu `noCatch` e o unico lugar que isso e setado.
   //
@@ -1475,7 +1522,7 @@ export function handleEnemyDefeated(
       traitDoAtivo,
       [SPECIES[enemy.poke.speciesId]?.type ?? null, SPECIES[enemy.poke.speciesId]?.type2 ?? null],
       (enemy.efeitosTemporarios?.sem_fuga ?? 0) > 0,
-    ) * (world.capturaFacilitada ?? 1))
+    ) * (world.capturaFacilitada ?? 1) * (world.profissao?.captura ?? 1), world.profissao)
   recordPokedexKill(gameState, enemy.poke.speciesId, Boolean(enemy.poke.isShiny))
 
   // Ouro que a auto-venda gerou neste abate. Ja esta na carteira (creditado

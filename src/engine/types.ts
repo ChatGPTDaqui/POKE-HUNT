@@ -20,6 +20,7 @@ import type { NatureKey } from '@/data/natures'
 import type { MapDef } from '@/data/maps'
 import type { ElementType } from '@/data/generated/types'
 import type { EspecialidadeNiveis } from '@/data/especialidades'
+import type { EfeitosDeProfissao } from '@/data/profissoes'
 import type { Ability } from '@/data/abilities'
 import type { ResolvedBattleAnim } from '@/data/battleSprites'
 import type { AnimName } from '@/data/battleSpriteAnims'
@@ -1358,6 +1359,8 @@ export interface WorldState {
    * flush/entrada de mapa), nunca no meio dela.
    */
   especialidadeNiveis: EspecialidadeNiveis | null
+  /** Talentos de Profissao em numeros. Ausente = nenhum (PvP, ginasio, jogo sem talento). */
+  profissao?: EfeitosDeProfissao | null
   /** Feitos de Especialidade contados nesta simulacao (engine/feitos.ts). */
   feitos?: Record<string, number>
   /**

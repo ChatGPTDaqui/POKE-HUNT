@@ -72,6 +72,7 @@ export function criarEstadoDoJogador(dados: GameStateData): EstadoDoJogador {
     get ovos() { return s.ovos ?? [] },
     get contratosEntregues() { return s.contratosEntregues ?? 0 },
     get especialidades() { return s.especialidades },
+    get profissoes() { return s.profissoes },
     // PH-224/236: leitura pro gate de bioma (PH-227). A simulacao nunca
     // chama isto — avancar o indice e side-effect de vencer o Lord
     // (PH-226), nao de combate comum, entao nao ganha setter aqui.

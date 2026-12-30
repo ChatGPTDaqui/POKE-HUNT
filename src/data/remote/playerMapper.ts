@@ -9,6 +9,7 @@ import type { Database } from '@/lib/database.types'
 import type { GameStateData, AutoPotRule, AutoCatchConfig, AutoCatchRule, LureConfig, PerfStats, TrainerInfo, PokedexKillCount } from '@/stores/gameStateStore'
 import type { ElementType } from '@/data/generated/types'
 import { especialidadeNiveisDefault, type EspecialidadeNiveis } from '@/data/especialidades'
+import { lerProfissoes } from '@/data/profissoes'
 import { sanearAutoToggles } from '@/stores/gameStateDefaults'
 import { SPECIES, computeStatsAtLevel, type PokeInstance, type StatBlock } from '@/data/pokes'
 import type { RarityKey } from '@/data/rarity'
@@ -402,6 +403,7 @@ export function snapshotToGameState(snap: PlayerSnapshot, defaults: GameStateDat
     // voltar pro banco no flush seguinte.
     unlockedContinents: traduzirGruposLiberados(p.unlocked_continents),
     bonusExpAte: p.bonus_exp_ate ?? null,
+    profissoes: lerProfissoes(p.profissoes),
     // PH-429: mapId de faixa antiga (`mata_faixa1`) vira o estagio equivalente,
     // e mapId desconhecido cai na hunt inicial. Sem isto o `buildMapWorld`
     // estoura com "Mapa desconhecido" e a sessao inteira nao abre — o jogador

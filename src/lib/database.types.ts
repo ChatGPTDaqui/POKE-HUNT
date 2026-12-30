@@ -2033,6 +2033,7 @@ export type Database = {
           diamonds: number
           gold: number
           perf_stats: NonNullable<Json>
+          profissoes: NonNullable<Json>
           skin_treinador: string | null
           titulo: string | null
           trainer_exp: number
@@ -2061,6 +2062,7 @@ export type Database = {
           diamonds?: number
           gold?: number
           perf_stats?: NonNullable<Json>
+          profissoes?: NonNullable<Json>
           skin_treinador?: string | null
           titulo?: string | null
           trainer_exp?: number
@@ -2088,6 +2090,7 @@ export type Database = {
           diamonds?: number
           gold?: number
           perf_stats?: NonNullable<Json>
+          profissoes?: NonNullable<Json>
           skin_treinador?: string | null
           titulo?: string | null
           trainer_exp?: number
@@ -6976,6 +6979,7 @@ export type Database = {
           diamonds: number
           gold: number
           perf_stats: NonNullable<Json>
+          profissoes: NonNullable<Json>
           skin_treinador: string | null
           titulo: string | null
           trainer_exp: number
@@ -7004,6 +7008,7 @@ export type Database = {
           diamonds?: number
           gold?: number
           perf_stats?: NonNullable<Json>
+          profissoes?: NonNullable<Json>
           skin_treinador?: string | null
           titulo?: string | null
           trainer_exp?: number
@@ -7031,6 +7036,7 @@ export type Database = {
           diamonds?: number
           gold?: number
           perf_stats?: NonNullable<Json>
+          profissoes?: NonNullable<Json>
           skin_treinador?: string | null
           titulo?: string | null
           trainer_exp?: number

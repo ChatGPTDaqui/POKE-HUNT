@@ -148142,6 +148142,244 @@ function traduzirMapIdLegado(mapId) {
 	return `${bioma}_e${(faixa - 1) * 3 + 1}`;
 }
 //#endregion
+//#region src/data/profissoes.ts
+var t = (id, nome, camada, max, efeito) => ({
+	id,
+	nome,
+	camada,
+	max,
+	efeito
+});
+var marco = (id, nome, camada, texto) => ({
+	id,
+	nome,
+	camada,
+	max: 1,
+	marco: true,
+	efeito: () => texto
+});
+var ARVORES = [
+	{
+		id: "mentor",
+		nome: "Mentor",
+		lema: "Um segundo POKE aprende só de assistir.",
+		talentos: [
+			t("m_licao", "Lição", 1, 8, (n) => `O aprendiz recebe ${4 + n}% da EXP de cada vitória.`),
+			t("m_caderno", "Caderno de campo", 1, 6, (n) => `O aprendiz recebe ${n * 15}% da parte dele no baú offline.`),
+			t("m_exemplo", "Exemplo", 1, 6, (n) => `+${n}% de EXP para o POKE em campo.`),
+			marco("m_pratica", "Aula prática", 1, "As vitórias também contam para o Domínio da família do aprendiz."),
+			t("m_licao2", "Lição avançada", 2, 7, (n) => `+${n}% da EXP para o aprendiz.`),
+			t("m_tutoria", "Tutoria", 2, 7, (n) => `+${n * 2}% de EXP para o Treinador.`),
+			marco("m_olhar", "Olhar atento", 2, "As vitórias também contam para os tipos do aprendiz, em Contratos de Uso e Especialidades."),
+			t("m_licao3", "Lição de mestre", 3, 6, (n) => `+${n}% da EXP para o aprendiz.`),
+			t("m_exemplo2", "Exemplo vivo", 3, 9, (n) => `+${n}% de EXP para o POKE em campo.`),
+			t("m_estudo", "Estudo em casa", 3, 8, (n) => `+${n * 2}% de EXP no baú offline para o POKE em campo.`),
+			marco("m_turma", "Turma", 3, "Um segundo aprendiz, com a mesma EXP do primeiro.")
+		],
+		provas: [
+			{
+				texto: "Vença 300 batalhas com um aprendiz",
+				alvo: 300
+			},
+			{
+				texto: "Faça os aprendizes ganharem 40 níveis",
+				alvo: 40
+			},
+			{
+				texto: "Em 7 dias diferentes, vença 150 batalhas com um aprendiz",
+				alvo: 7
+			}
+		],
+		titulos: [
+			"Monitor",
+			"Mentor",
+			"Mestre da Academia"
+		]
+	},
+	{
+		id: "criador",
+		nome: "Criador",
+		lema: "Ovos melhores, mais rápidos e do seu jeito.",
+		talentos: [
+			t("c_ninho", "Ninho aquecido", 1, 8, (n) => `Cada vitória adianta os ovos da equipe em mais ${n * 5}%.`),
+			t("c_linhagem", "Boa linhagem", 1, 6, (n) => `IV mínimo do POKE que nasce: ${15 + n}.`),
+			t("c_oculta", "Dom raro", 1, 6, (n) => `Chance de nascer com a habilidade oculta: ${5 + n * 3}%.`),
+			marco("c_temperamento", "Temperamento", 1, "Você escolhe a natureza do POKE que nasce."),
+			t("c_nobreza", "Nobreza", 2, 7, (n) => `+${n * 5}% de chance de nascer em cada raridade mais alta.`),
+			t("c_sorte", "Ovo da sorte", 2, 7, (n) => `+${n * 5}% na chance de nascer shiny.`),
+			marco("c_heranca", "Herança", 2, "Você escolhe um IV que nasce no máximo (31)."),
+			t("c_ninho2", "Berçário", 3, 8, (n) => `Cada vitória adianta os ovos da equipe em mais ${n * 5}%.`),
+			t("c_nobreza2", "Sangue nobre", 3, 8, (n) => `+${n * 5}% de chance de nascer em cada raridade mais alta.`),
+			t("c_sorte2", "Estrela da sorte", 3, 7, (n) => `+${n * 5}% na chance de nascer shiny.`),
+			marco("c_pura", "Linhagem pura", 3, "O primeiro ovo de cada dia nasce com três IVs no máximo (31).")
+		],
+		provas: [
+			{
+				texto: "Choque 1 ovo",
+				alvo: 1
+			},
+			{
+				texto: "Choque 5 ovos",
+				alvo: 5
+			},
+			{
+				texto: "Em 7 dias diferentes, vença 150 batalhas com um ovo na equipe",
+				alvo: 7
+			}
+		],
+		titulos: [
+			"Cuidador",
+			"Criador",
+			"Guardião da Linhagem"
+		]
+	},
+	{
+		id: "pesquisador",
+		nome: "Pesquisador",
+		lema: "Capture mais, encontre o que é raro.",
+		talentos: [
+			t("p_arremesso", "Arremesso estudado", 1, 8, (n) => `+${n * 2}% na chance de captura.`),
+			t("p_bola", "Bola recuperada", 1, 6, (n) => `${n * 5}% de chance de recuperar a bola que falhou.`),
+			t("p_coleta", "Coleta de campo", 1, 6, (n) => `+${n * 3}% na chance de itens caírem.`),
+			marco("p_segunda", "Segunda chance", 1, "Se a captura falhar, joga outra bola igual na hora."),
+			t("p_faro", "Faro", 2, 7, (n) => `+${n}% de selvagens de raridade maior.`),
+			t("p_arremesso2", "Mão firme", 2, 7, (n) => `+${n * 2}% na chance de captura.`),
+			marco("p_isca", "Isca", 2, "Escolha uma espécie: ela aparece 3 vezes mais onde vive."),
+			t("p_faro2", "Faro apurado", 3, 8, (n) => `+${n}% de selvagens de raridade maior.`),
+			t("p_coleta2", "Expedição", 3, 8, (n) => `+${n * 3}% na chance de itens caírem.`),
+			t("p_bola2", "Bolsa de campo", 3, 7, (n) => `+${n * 5}% de chance de recuperar a bola que falhou.`),
+			marco("p_amuleto", "Amuleto Shiny", 3, "Selvagens têm o dobro da chance de ser shiny.")
+		],
+		provas: [
+			{
+				texto: "Capture 40 POKEs",
+				alvo: 40
+			},
+			{
+				texto: "Capture 200 POKEs",
+				alvo: 200
+			},
+			{
+				texto: "Em 7 dias diferentes, capture 15 POKEs",
+				alvo: 7
+			}
+		],
+		titulos: [
+			"Assistente",
+			"Pesquisador",
+			"Professor"
+		]
+	}
+];
+var ARVORE_POR_ID = Object.fromEntries(ARVORES.map((a) => [a.id, a]));
+new Map(ARVORES.flatMap((a) => a.talentos.map((x) => [x.id, a])));
+var ATRIBUTOS_DE_IV = [
+	"hp",
+	"atk_fis",
+	"atk_esp",
+	"def",
+	"def_esp",
+	"speed"
+];
+function profissoesVazias() {
+	return {
+		talentos: {},
+		pago: {},
+		concluidas: [],
+		aprendizes: [],
+		natureza: null,
+		iv: null,
+		isca: null
+	};
+}
+/** O jsonb do banco (qualquer formato) vira um estado que o motor pode usar sem conferir de novo. */
+function lerProfissoes(bruto) {
+	const v = profissoesVazias();
+	if (!bruto || typeof bruto !== "object") return v;
+	const b = bruto;
+	const talentos = b.talentos ?? {};
+	for (const a of ARVORES) {
+		for (const x of a.talentos) {
+			const n = Math.floor(Number(talentos[x.id] ?? 0));
+			if (n > 0) v.talentos[x.id] = Math.min(x.max, n);
+		}
+		const pago = Number(b.pago?.[a.id] ?? 0);
+		if (pago > 0) v.pago[a.id] = pago;
+	}
+	if (Array.isArray(b.concluidas)) v.concluidas = ARVORES.map((a) => a.id).filter((id) => b.concluidas.includes(id));
+	if (Array.isArray(b.aprendizes)) v.aprendizes = b.aprendizes.filter((x) => typeof x === "string").slice(0, 2);
+	if (typeof b.natureza === "string") v.natureza = b.natureza;
+	if (ATRIBUTOS_DE_IV.includes(b.iv)) v.iv = b.iv;
+	if (typeof b.isca === "string") v.isca = b.isca;
+	return v;
+}
+var nivelDoTalento = (e, id) => e.talentos[id] ?? 0;
+function pontosNaArvore(e, arvore) {
+	return ARVORE_POR_ID[arvore].talentos.reduce((s, x) => s + nivelDoTalento(e, x.id), 0);
+}
+var pontosNoTotal = (e) => ARVORES.reduce((s, a) => s + pontosNaArvore(e, a.id), 0);
+var marcoDaCamada = (a, camada) => a.talentos.find((x) => x.marco && x.camada === camada);
+function camadaAberta(e, a, camada) {
+	return camada === 1 || nivelDoTalento(e, marcoDaCamada(a, camada - 1).id) > 0;
+}
+var vagasDeAprendiz = (e) => nivelDoTalento(e, "m_licao") === 0 ? 0 : nivelDoTalento(e, "m_turma") > 0 ? 2 : 1;
+/** `null` = nenhum talento: o motor segue identico ao de antes. */
+function efeitosDasProfissoes(e) {
+	if (!e || pontosNoTotal(e) === 0) return null;
+	const n = (id) => nivelDoTalento(e, id);
+	return {
+		arvores: ARVORES.map((a) => a.id).filter((id) => pontosNaArvore(e, id) > 0),
+		aprendizes: e.aprendizes.slice(0, vagasDeAprendiz(e)),
+		expDoAprendiz: n("m_licao") === 0 ? 0 : (4 + n("m_licao") + n("m_licao2") + n("m_licao3")) / 100,
+		aprendizNoBau: n("m_caderno") * 15 / 100,
+		aprendizNoDominio: n("m_pratica") > 0,
+		aprendizNosTipos: n("m_olhar") > 0,
+		expDoPoke: 1 + (n("m_exemplo") + n("m_exemplo2")) / 100,
+		expDoPokeNoBau: 1 + n("m_estudo") * .02,
+		expDoTreinador: 1 + n("m_tutoria") * .02,
+		ovos: 1 + (n("c_ninho") + n("c_ninho2")) * .05,
+		captura: 1 + (n("p_arremesso") + n("p_arremesso2")) * .02,
+		recuperaBola: (n("p_bola") + n("p_bola2")) * .05,
+		itens: 1 + (n("p_coleta") + n("p_coleta2")) * .03,
+		segundaBola: n("p_segunda") > 0,
+		raridade: 1 + (n("p_faro") + n("p_faro2")) / 100,
+		isca: n("p_isca") > 0 ? e.isca : null,
+		shiny: n("p_amuleto") > 0 ? 2 : 1,
+		provaDiaria: ARVORES.filter((a) => camadaAberta(e, a, 3) && n(marcoDaCamada(a, 3).id) === 0).map((a) => a.id)
+	};
+}
+/** Arredonda por sorteio, para um bonus de 5% nao sumir em janelas curtas. */
+function arredondarPorSorteio(valor, sorteio) {
+	const base = Math.floor(valor);
+	return base + (sorteio < valor - base ? 1 : 0);
+}
+var diaDaProva = (agoraMs) => new Intl.DateTimeFormat("en-CA", {
+	timeZone: "America/Sao_Paulo",
+	year: "numeric",
+	month: "2-digit",
+	day: "2-digit"
+}).format(agoraMs);
+/**
+* O que uma janela de hunt soma nas provas (chaves de `player_contador`). So conta
+* a arvore em que o jogador ja tem ponto, entao o passado nao vale.
+*/
+function contadoresDasProvas(p, janela, agoraMs) {
+	const c = {};
+	if (!p) return c;
+	const doDia = {
+		mentor: janela.comAprendiz ? janela.vitorias : 0,
+		criador: janela.comOvo ? janela.vitorias : 0,
+		pesquisador: janela.capturas
+	};
+	if (p.arvores.includes("mentor")) {
+		if (doDia.mentor > 0) c["prof:mentor:1"] = doDia.mentor;
+		if (janela.niveisDoAprendiz > 0) c["prof:mentor:2"] = janela.niveisDoAprendiz;
+	}
+	if (p.arvores.includes("pesquisador") && doDia.pesquisador > 0) c["prof:pesquisador:1"] = doDia.pesquisador;
+	for (const id of p.provaDiaria) if (doDia[id] > 0) c[`prof_dia:${id}:${diaDaProva(agoraMs)}`] = doDia[id];
+	return c;
+}
+//#endregion
 //#region src/stores/gameStateDefaults.ts
 var STARTING_ITEMS = {
 	poke_ball: 500,
@@ -148219,6 +148457,7 @@ function defaultGameStateData() {
 		ovos: [],
 		contratosEntregues: 0,
 		especialidades: especialidadeNiveisDefault(),
+		profissoes: profissoesVazias(),
 		biomaProgress: progressoPorBiomaDefault()
 	};
 }
@@ -152949,14 +153188,14 @@ function awardKillLoot(rng, gameState, enemy, mapDef, drops = mapDef.itemDrops, 
 	};
 	const trait = seguraveis.trait ?? null;
 	const tabela = dropsComTrait(drops, trait);
-	for (const drop of tabela) if (rollChance(rng, drop.chance)) creditar(drop.itemId);
+	for (const drop of tabela) if (rollChance(rng, drop.chance * (seguraveis.itens ?? 1))) creditar(drop.itemId);
 	if (trait === "pickup" && tabela.length > 0 && rollChance(rng, .1)) creditar(tabela[Math.floor(nextFloat(rng) * tabela.length)].itemId);
 	if (trait === "honey_gather" && rollChance(rng, .1)) creditar(HONEY_GATHER_ITEM);
 	if (trait === "pickpocket" && rollChance(rng, .15)) {
 		const roubado = droppedItems[0] ?? tabela[0]?.itemId;
 		if (roubado) creditar(roubado);
 	}
-	if (rollChance(rng, STONE_DROP_CHANCE)) creditar(stoneItemId(species.type2 && rollChance(rng, .5) ? species.type2 : species.type));
+	if (rollChance(rng, STONE_DROP_CHANCE * (seguraveis.itens ?? 1))) creditar(stoneItemId(species.type2 && rollChance(rng, .5) ? species.type2 : species.type));
 	if (pedraTematica && rollChance(rng, .05)) creditar(stoneItemId(pedraTematica));
 	const tm = sortearTm(enemy.poke.speciesId, rng.state);
 	if (tm) creditar(tm.id);
@@ -153325,10 +153564,17 @@ function bolaDoAutoCatch(gameState, defeatedPoke) {
 	const config = gameState.autoCatchConfig;
 	return itemOuInferior(gameState, defeatedPoke.isShiny && config.catchShinyEnabled ? config.shinyBallId : config.ballId);
 }
-function maybeAutoCatch(rng, gameState, defeatedPoke, ehProtetor = false, multiplicadorDeCaptura = 1) {
+function maybeAutoCatch(rng, gameState, defeatedPoke, ehProtetor = false, multiplicadorDeCaptura = 1, profissao = null) {
 	const ballId = bolaDoAutoCatch(gameState, defeatedPoke);
 	if (!ballId) return null;
-	return attemptCapture(rng, gameState, defeatedPoke, ballId, ehProtetor, multiplicadorDeCaptura);
+	const jogar = () => {
+		const r = attemptCapture(rng, gameState, defeatedPoke, ballId, ehProtetor, multiplicadorDeCaptura);
+		if (!r.success && r.reason === "roll_failed" && profissao?.recuperaBola && rollChance(rng, profissao.recuperaBola)) gameState.addItem(ballId, 1);
+		return r;
+	};
+	const primeira = jogar();
+	if (primeira.success || primeira.reason !== "roll_failed" || !profissao?.segundaBola || !gameState.hasItem(ballId, 1)) return primeira;
+	return jogar();
 }
 //#endregion
 //#region src/data/impulsoDoNovato.ts
@@ -155105,18 +155351,22 @@ function avancarBiomaProgressSeForOProximo(world, gameState, silent) {
 function spawnEnemyAt(world, mapDef, ctx, player, entrada, ocupados = []) {
 	const { rng, counters } = world;
 	const point = entrada ?? randomSpawnPoint(rng, mapDef, player ?? null, ocupados);
-	const encounterId = weightedPick(rng, ctx.pool, ctx.peso);
+	const prof = world.profissao;
+	const isca = prof?.isca;
+	const peso = isca ? (id) => ctx.peso(id) * (getEncounter(id)?.speciesId === isca ? 3 : 1) : ctx.peso;
+	const encounterId = weightedPick(rng, ctx.pool, peso);
 	const encounter = getEncounter(encounterId);
 	if (!encounter) throw new Error(`Encontro desconhecido: ${encounterId}`);
 	const [jmin, jmax] = ctx.janela ?? [encounter.minLevel, encounter.maxLevel];
 	const lo = Math.max(encounter.minLevel, Math.min(jmin, encounter.maxLevel));
 	const hi = Math.min(encounter.maxLevel, Math.max(jmax, encounter.minLevel));
 	const level = encounter.levelWeights?.length ? weightedPick(rng, encounter.levelWeights, (entry) => entry.weight).level : randInt(rng, Math.min(lo, hi), Math.max(lo, hi));
-	const multiplicadorDeShiny = ctx.multiplicadorDeShiny?.(encounter.speciesId);
+	const multiplicadorDeShiny = (ctx.multiplicadorDeShiny?.(encounter.speciesId) ?? 1) * (prof?.shiny ?? 1);
+	const multiplicadorDeRaridade = (profundoDoMapa(mapDef.id) ? 2 : 1) * (prof?.raridade ?? 1);
 	return createEnemyEntity(counters, {
 		poke: comForca(createPokeInstance(rng, encounter.speciesId, level, {
-			...multiplicadorDeShiny ? { multiplicadorDeShiny } : {},
-			...profundoDoMapa(mapDef.id) ? { multiplicadorDeRaridade: 2 } : {}
+			multiplicadorDeShiny,
+			multiplicadorDeRaridade
 		}), forcaDoInimigo(mapDef.id, Boolean(encounter.chefe))),
 		x: point.x,
 		y: point.y,
@@ -155241,8 +155491,9 @@ function aplicarHazardsAoInimigo(rng, hazards, enemy) {
 	}
 	if (hazards.stickyWeb) enemy.estagios.speed = (enemy.estagios.speed ?? 0) - 1;
 }
-function buildMapWorld(mapId, activePoke, carry, progresso, especialidadeNiveis, progressoDeBioma) {
+function buildMapWorld(mapId, activePoke, carry, progresso, especialidadeNiveis, progressoDeBioma, profissoes) {
 	const base = novoMundo(carry);
+	base.profissao = efeitosDasProfissoes(profissoes);
 	base.estagioJaLimpo = progressoDeBioma != null && estagioJaLimpo(mapId, progressoDeBioma);
 	const sala = temSalas(mapId) ? progresso?.sala ?? novaSala(base.rng, mapId, 0, 0) : null;
 	const mapDef = mapDefParaSala(mapId, sala);
@@ -155329,6 +155580,42 @@ function buildMapWorld(mapId, activePoke, carry, progresso, especialidadeNiveis,
 	if (mapDef.encarada && !retomando && enemies.length > 0) apresentarEntrada(world, [player, ...enemies]);
 	return world;
 }
+/**
+* Mentor (data/profissoes.ts): cada aprendiz da equipe aprende assistindo. A EXP
+* e EXTRA, nada sai do POKE em campo. Aprendiz que esta lutando nao assiste.
+*/
+function ensinarAprendizes(world, gameState, emCampo, expBase, nivelDoInimigo, { silent, offline }) {
+	const prof = world.profissao;
+	if (!prof || prof.expDoAprendiz <= 0) return;
+	const exp = Math.round(expBase * prof.expDoAprendiz * (offline ? prof.aprendizNoBau : 1));
+	const jaContados = new Set(tiposDaEspecie(world.player.poke.speciesId));
+	const familias = /* @__PURE__ */ new Set([familiaDaEspecie(world.player.poke.speciesId)]);
+	for (const uid of prof.aprendizes) {
+		if (uid === emCampo) continue;
+		const aluno = gameState.team.find((p) => p.uid === uid);
+		if (!aluno) continue;
+		contarFeito(world, "aprendiz_vitoria");
+		if (exp > 0 && aluno.level < (world.tetoDeNivel?.poke ?? Infinity)) {
+			const r = grantExp(aluno, exp);
+			gameState.updatePokeInstance(uid, () => r.poke);
+			if (r.leveledUp) {
+				contarFeito(world, "aprendiz_nivel", r.level - aluno.level);
+				if (!silent) toastStore.getState().pushToast(`${SPECIES[aluno.speciesId].name} aprendeu assistindo e subiu para o nível ${r.level}!`, "levelup", "combat");
+			}
+		}
+		if (prof.aprendizNosTipos) {
+			for (const tipo of tiposDaEspecie(aluno.speciesId)) if (!jaContados.has(tipo)) {
+				jaContados.add(tipo);
+				contarFeito(world, `abate_tipo:${tipo}`);
+			}
+		}
+		const familia = familiaDaEspecie(aluno.speciesId);
+		if (prof.aprendizNoDominio && !familias.has(familia) && !ehLendaria(aluno.speciesId) && contaParaODominio(aluno.level, nivelDoInimigo)) {
+			familias.add(familia);
+			contarFeito(world, `dominio:${familia}`);
+		}
+	}
+}
 function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 	const silent = opts.silent ?? false;
 	const player = world.player;
@@ -155355,13 +155642,17 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 	const efeitoNaMao = efeitoDoItem(player);
 	const expBase = Math.round(expRewardForEnemy(enemy.poke, poke.level) * (opts.offline ? 1 : impulsoDoNovato(gameState.trainer.level) * multiplicadorDoRetorno(gameState.bonusExpAte)) * (profundoDoMapa(world.mapDef.id)?.exp ?? 1));
 	const expDoTreinador = gameState.trainer.level >= (world.tetoDeNivel?.treinador ?? Infinity) ? 0 : expBase;
-	const expGain = poke.level >= (world.tetoDeNivel?.poke ?? Infinity) ? 0 : Math.round(expBase * (efeitoNaMao?.expDoPoke ?? 1));
+	const expGain = poke.level >= (world.tetoDeNivel?.poke ?? Infinity) ? 0 : Math.round(expBase * (efeitoNaMao?.expDoPoke ?? 1) * (world.profissao?.expDoPoke ?? 1));
 	const nivelDoTreinadorAntes = gameState.trainer.level;
 	const grantResult = grantExp(poke, expGain);
 	player.poke = grantResult.poke;
 	gameState.updatePokeInstance(grantResult.poke.uid, () => grantResult.poke);
-	const trainerResult = grantTrainerExp(gameState.trainer, expDoTreinador);
+	const trainerResult = grantTrainerExp(gameState.trainer, Math.round(expDoTreinador * (world.profissao?.expDoTreinador ?? 1)));
 	gameState.setTrainer(trainerResult.trainer);
+	ensinarAprendizes(world, gameState, poke.uid, expBase, enemy.poke.level, {
+		silent,
+		offline: Boolean(opts.offline)
+	});
 	const traitDoAtivo = traitDoPoke(player.poke);
 	if (traitDoAtivo === "regenerator" && !isDead(player)) curarNaLuta(player, Math.max(1, Math.round(player.poke.stats.hp / 8)));
 	if (traitDoAtivo === "natural_cure" && player.poke.status) curarStatus(player);
@@ -155370,9 +155661,10 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 		ouro: efeitoNaMao?.ouro,
 		profundo: profundoDoMapa(world.mapDef.id) != null,
 		evento: !opts.offline,
-		trait: traitDoPoke(player.poke)
+		trait: traitDoPoke(player.poke),
+		itens: world.profissao?.itens
 	});
-	const captureResult = world.mapDef.noCatch || world.salaSobAutoridade ? null : maybeAutoCatch(world.rng, gameState, enemy.poke, Boolean(enemy.isProtetor), bonusDeCaptura(traitDoAtivo, [SPECIES[enemy.poke.speciesId]?.type ?? null, SPECIES[enemy.poke.speciesId]?.type2 ?? null], (enemy.efeitosTemporarios?.sem_fuga ?? 0) > 0) * (world.capturaFacilitada ?? 1));
+	const captureResult = world.mapDef.noCatch || world.salaSobAutoridade ? null : maybeAutoCatch(world.rng, gameState, enemy.poke, Boolean(enemy.isProtetor), bonusDeCaptura(traitDoAtivo, [SPECIES[enemy.poke.speciesId]?.type ?? null, SPECIES[enemy.poke.speciesId]?.type2 ?? null], (enemy.efeitosTemporarios?.sem_fuga ?? 0) > 0) * (world.capturaFacilitada ?? 1) * (world.profissao?.captura ?? 1), world.profissao);
 	recordPokedexKill(gameState, enemy.poke.speciesId, Boolean(enemy.poke.isShiny));
 	const ouroDeAutoVenda = captureResult?.success && captureResult.location === "vendido" ? captureResult.vendidoPor : 0;
 	if (!silent) {
@@ -156062,6 +156354,7 @@ function snapshotToGameState(snap, defaults) {
 		unlockedMaps: p.unlocked_maps,
 		unlockedContinents: traduzirGruposLiberados(p.unlocked_continents),
 		bonusExpAte: p.bonus_exp_ate ?? null,
+		profissoes: lerProfissoes(p.profissoes),
 		currentMapId: traduzirMapIdLegado(p.current_map_id),
 		autoToggles: sanearAutoToggles(p.auto_toggles),
 		autoPotRules: fromJson(p.auto_pot_rules, defaults.autoPotRules),
@@ -156516,6 +156809,9 @@ function criarEstadoDoJogador(dados) {
 			get especialidades() {
 				return s.especialidades;
 			},
+			get profissoes() {
+				return s.profissoes;
+			},
 			get biomaProgress() {
 				return s.biomaProgress;
 			},
@@ -156805,7 +157101,7 @@ function criarMundo(estado, mapId) {
 			effect: 1,
 			pendingHit: 1
 		}
-	}, void 0, estado.especialidades, estado.biomaProgress);
+	}, void 0, estado.especialidades, estado.biomaProgress, estado.profissoes);
 }
 function simular(store, world, segundos, orcamentoMs) {
 	return simulateWorldSeconds({
@@ -156996,7 +157292,9 @@ function coletarBau(store, estado, orcamentoMs = BAU_REFERENCIA_MAX_MS) {
 		const xpAlvoPorSeg = taxa.xpPorSeg * BAU_FRACAO_DA_TAXA;
 		const porTaxa = Math.max(0, segundos - simulado / BAU_FRACAO_DA_TAXA);
 		const ouro = Math.floor(ouroAlvoPorSeg * porTaxa);
-		const xp = Math.floor(xpAlvoPorSeg * porTaxa);
+		const prof = efeitosDasProfissoes(estado.profissoes);
+		const xpDaTaxa = xpAlvoPorSeg * porTaxa;
+		const xp = Math.floor(xpDaTaxa * (prof?.expDoPokeNoBau ?? 1));
 		if (ouro > 0) store.addGold(ouro);
 		resumo.gold += ouro;
 		const pokeAgora = estado.team.find((p) => p.uid === taxa.pokeUid);
@@ -157004,6 +157302,11 @@ function coletarBau(store, estado, orcamentoMs = BAU_REFERENCIA_MAX_MS) {
 			const g = grantExp(pokeAgora, xp);
 			store.updatePokeInstance(pokeAgora.uid, () => g.poke);
 			resumo.xp += xp;
+		}
+		const xpDoAprendiz = prof ? Math.floor(xpDaTaxa / prof.expDoPoke * prof.expDoAprendiz * prof.aprendizNoBau) : 0;
+		for (const uid of prof?.aprendizes ?? []) {
+			const aluno = estado.team.find((p) => p.uid === uid);
+			if (xpDoAprendiz > 0 && aluno && uid !== taxa.pokeUid) store.updatePokeInstance(uid, () => grantExp(aluno, xpDoAprendiz).poke);
 		}
 		const resto = Math.max(0, segundos - simulado);
 		for (const [id, porSeg] of Object.entries(taxa.consumoPorSeg)) {
@@ -157797,7 +158100,7 @@ async function simularSessao(cfg, userId, sessao, dados, pokeIdsNoLoad, playerUp
 			ciclos: Number(sessao.ciclos ?? 0)
 		} : null,
 		protetorPendente: protetorDaLinha(sessao)
-	}, estado.especialidades, estado.biomaProgress);
+	}, estado.especialidades, estado.biomaProgress, estado.profissoes);
 	const offline = segundos > 120;
 	world.pessimista = offline;
 	const segundosCreditados = segundosACreditar(segundos);
@@ -157858,11 +158161,24 @@ async function simularSessao(cfg, userId, sessao, dados, pokeIdsNoLoad, playerUp
 		p_protetor: payloadDoProtetorOuDoCaido(world, tipoDeProtetor)
 	};
 	const descontarOvos = resumo.kills > 0 && estado.ovos.some((o) => o.naEquipe && o.abatesRestantes > 0);
-	if (descontarOvos) estado.ovos = descontarAbatesDosOvos(estado.ovos, resumo.kills);
+	const abatesDosOvos = arredondarPorSorteio(resumo.kills * (world.profissao?.ovos ?? 1), Math.random());
+	const comOvo = estado.ovos.some((o) => o.naEquipe);
+	if (descontarOvos) estado.ovos = descontarAbatesDosOvos(estado.ovos, abatesDosOvos);
+	const { aprendiz_vitoria = 0, aprendiz_nivel = 0, ...feitos } = world.feitos ?? {};
+	const provas = contadoresDasProvas(world.profissao ?? null, {
+		vitorias: resumo.kills,
+		capturas: resumo.captures.length + resumo.autoVendidos,
+		comOvo,
+		comAprendiz: aprendiz_vitoria > 0,
+		niveisDoAprendiz: aprendiz_nivel
+	}, agora);
 	const conquistasNovas = await gravarEstado(cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAt, linhasNoLoad, dexCarregada, {
 		p_sessao: argumentosDaSessao,
-		p_abates_ovos: descontarOvos ? resumo.kills : 0,
-		p_contadores: contadoresDaJanela(resumo, world.player?.poke.speciesId ?? null, world.climaAmbiente?.tipo ?? null, world.feitos ?? {}),
+		p_abates_ovos: descontarOvos ? abatesDosOvos : 0,
+		p_contadores: {
+			...contadoresDaJanela(resumo, world.player?.poke.speciesId ?? null, world.climaAmbiente?.tipo ?? null, feitos),
+			...provas
+		},
 		p_hall: ganhouGrupoDoLance ? CONQUISTA_LANCE : null
 	});
 	janelaFechada.add(sessao.id);

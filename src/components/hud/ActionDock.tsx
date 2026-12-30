@@ -9,7 +9,7 @@ import {
   Backpack, BookOpen, Books, Calculator, ChatsCircle, CheckSquare, Newspaper, SquaresFour,
   FirstAid, Gear, GraduationCap, MagnifyingGlassMinus, MagnifyingGlassPlus,
   Robot, Scales, Sparkle, Storefront, Trophy, UsersThree, Warning, BookBookmark, type Icon,
-  ArrowsLeftRight, Sword, Medal,
+  ArrowsLeftRight, Sword, Medal, TreeStructure,
 } from '@phosphor-icons/react'
 import { useWorldStore } from '@/stores/worldStore'
 import { useDiarioStore } from '@/stores/diarioStore'
@@ -77,6 +77,7 @@ const SECUNDARIOS: DestinoDeTela[] = [
   { screen: 'pvp', label: 'PvP', Icon: Sword },
   { screen: 'bestiario', label: 'Bestiário', Icon: BookBookmark },
   { screen: 'especialidades', label: 'Especialidades', Icon: Sparkle },
+  { screen: 'profissoes', label: 'Profissões', Icon: TreeStructure },
   { screen: 'tasks', label: 'Contratos', Icon: CheckSquare },
   { screen: 'calc', label: 'Calculadora', Icon: Calculator },
   { screen: 'wiki', label: 'Wiki', Icon: Books },

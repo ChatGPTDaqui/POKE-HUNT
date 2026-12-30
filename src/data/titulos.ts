@@ -11,6 +11,7 @@ import { CATALOGO_DE_CONQUISTAS } from './generated/conquistas.generated'
 import type { CategoriaDeConquista, NivelDeConquista } from './conquistas'
 import type { ElementType } from './generated/types'
 import type { EspecialidadeNiveis } from './especialidades'
+import { ARVORES, idDoTituloDeProfissao, marcoDaCamada, type Camada, type EstadoDasProfissoes } from './profissoes'
 
 export type Gema = 'ambar' | 'jade' | 'safira' | 'rubi' | 'diamante'
 export const GEMAS: readonly Gema[] = ['ambar', 'jade', 'safira', 'rubi', 'diamante']
@@ -61,7 +62,7 @@ export interface Titulo {
   id: string
   nome: string
   gema: Gema
-  origem: 'conquista' | 'especialidade' | 'selo'
+  origem: 'conquista' | 'especialidade' | 'selo' | 'profissao'
 }
 
 /**
@@ -95,6 +96,10 @@ export function seloCompleto(categoria: CategoriaDeConquista, desbloqueadas: Rec
   return pedidas.length > 0 && pedidas.every((c) => Boolean(desbloqueadas[c.id]))
 }
 
+const GEMA_DA_PROFISSAO: Record<Camada, Gema> = { 1: 'jade', 2: 'safira', 3: 'rubi' }
+const TALENTO_DO_TITULO = new Map(ARVORES.flatMap((a) =>
+  ([1, 2, 3] as const).map((c) => [idDoTituloDeProfissao(a.id, c), marcoDaCamada(a, c).id] as const)))
+
 export const idDoTituloDeEspecialidade = (tipo: ElementType, nivel: number) => `esp:${tipo}:${nivel}`
 
 const TITULOS: Titulo[] = [
@@ -111,6 +116,9 @@ const TITULOS: Titulo[] = [
   ...(Object.keys(TITULO_DO_SELO) as CategoriaDeConquista[]).map((cat) => ({
     id: idDoTituloDeSelo(cat), nome: TITULO_DO_SELO[cat], gema: GEMA_DO_SELO, origem: 'selo' as const,
   })),
+  ...ARVORES.flatMap((a) => ([1, 2, 3] as const).map((c) => ({
+    id: idDoTituloDeProfissao(a.id, c), nome: a.titulos[c - 1], gema: GEMA_DA_PROFISSAO[c], origem: 'profissao' as const,
+  }))),
 ]
 const POR_ID = new Map(TITULOS.map((t) => [t.id, t]))
 
@@ -126,10 +134,12 @@ export function tituloPorId(id: string | null | undefined): Titulo | null {
 export function titulosDisponiveis(
   conquistasDesbloqueadas: Record<string, unknown>,
   especialidades: EspecialidadeNiveis | undefined,
+  profissoes?: EstadoDasProfissoes,
 ): Titulo[] {
   const meus = TITULOS.filter((t) => {
     if (t.origem === 'conquista') return Boolean(conquistasDesbloqueadas[t.id])
     if (t.origem === 'selo') return seloCompleto(t.id.slice('selo:'.length) as CategoriaDeConquista, conquistasDesbloqueadas)
+    if (t.origem === 'profissao') return (profissoes?.talentos[TALENTO_DO_TITULO.get(t.id)!] ?? 0) > 0
     const [, tipo, nivel] = t.id.split(':')
     const p = especialidades?.[tipo as ElementType]
     return p != null && Math.max(p.dano, p.defesa) >= Number(nivel)

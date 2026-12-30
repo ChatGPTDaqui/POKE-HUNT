@@ -27,6 +27,10 @@ roda em produção**; é código só alcançável em dev/local sem `VITE_SERVIDO
 escreve) e nem lê `player_missoes_reivindicadas` (missão não entra no recálculo de combate).
 Ver PH-520/PH-521 pra reconciliação dos tickets.
 
+`players.profissoes` só é escrita por RPC (`aprender_talento`, `resetar_profissao`,
+`configurar_profissao`, `chocar_ovo`). O flush lê a coluna e nunca a grava. As provas
+contam em `player_contador` (`prof:*` e `prof_dia:*`), somadas pelo flush.
+
 ## Consulta detalhada
 
 - [O princípio, atualizado para dois mecanismos de autoridade](../arquivo/2026-09-08/docs/04-autoridade-do-servidor.md#o-princípio-atualizado-para-dois-mecanismos-de-autoridade)

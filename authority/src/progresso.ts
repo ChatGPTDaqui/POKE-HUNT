@@ -6,7 +6,7 @@ import {
   defaultGameStateData, MAPS, GRUPOS_DO_LANCE, ITEMS,
   OFFLINE_SIM_STEP_SECONDS, LIVE_SIM_STEP_SECONDS, recordBatch, LIMIAR_OFFLINE_SEGUNDOS,
   solicitarAvancoDeSala, SALA_TRANSITION_COUNTDOWN, protetorDaSala,
-  quotaDeAbatesDaSala, SPECIES, descontarAbatesDosOvos,
+  quotaDeAbatesDaSala, SPECIES, descontarAbatesDosOvos, arredondarPorSorteio, contadoresDasProvas,
   type GameStateData, type PlayerSnapshot, type OvoRow, type OfflineSimSummary, type SalaAtiva,
   type ClimaTipo, type ProtetorPendente, type ProtetorDaAutoridade,
 } from '#engine'
@@ -1588,6 +1588,7 @@ async function simularSessao(
     // estagio ja foi limpo". Sem ela ele reporia o Guardian que o cliente nao
     // mostra, e a sala travaria em 30/30 sem nada na tela explicando.
     estado.biomaProgress,
+    estado.profissoes,
   )
   // Pior caso SO quando o intervalo caracteriza ausencia — ver
   // LIMIAR_OFFLINE_SEGUNDOS. Jogo ao vivo resolve o combate normalmente.
@@ -1822,7 +1823,16 @@ async function simularSessao(
   // EQUIPE. Relativo no banco (`_descontar_abates_dos_ovos`), entao nao briga
   // com mover/chocar no meio do caminho; o estado devolvido ja sai descontado.
   const descontarOvos = resumo.kills > 0 && estado.ovos.some((o) => o.naEquipe && o.abatesRestantes > 0)
-  if (descontarOvos) estado.ovos = descontarAbatesDosOvos(estado.ovos, resumo.kills)
+  // Ninho aquecido (Criador): a fracao que sobra e sorteada, senao 5% sumiria
+  // no arredondamento de toda janela curta.
+  const abatesDosOvos = arredondarPorSorteio(resumo.kills * (world.profissao?.ovos ?? 1), Math.random())
+  const comOvo = estado.ovos.some((o) => o.naEquipe)
+  if (descontarOvos) estado.ovos = descontarAbatesDosOvos(estado.ovos, abatesDosOvos)
+  const { aprendiz_vitoria = 0, aprendiz_nivel = 0, ...feitos } = world.feitos ?? {}
+  const provas = contadoresDasProvas(world.profissao ?? null, {
+    vitorias: resumo.kills, capturas: resumo.captures.length + resumo.autoVendidos, comOvo,
+    comAprendiz: aprendiz_vitoria > 0, niveisDoAprendiz: aprendiz_nivel,
+  }, agora)
 
   // Estado + Hall + sessao + ovos + conquistas + soltar `flushing_since` numa
   // RPC e numa transacao so. As conquistas rodam por ultimo la dentro, depois de
@@ -1831,8 +1841,11 @@ async function simularSessao(
     cfg, userId, estado, pokeIdsNoLoad, playerUpdatedAt, linhasNoLoad, dexCarregada,
     {
       p_sessao: argumentosDaSessao,
-      p_abates_ovos: descontarOvos ? resumo.kills : 0,
-      p_contadores: contadoresDaJanela(resumo, world.player?.poke.speciesId ?? null, world.climaAmbiente?.tipo ?? null, world.feitos ?? {}),
+      p_abates_ovos: descontarOvos ? abatesDosOvos : 0,
+      p_contadores: {
+        ...contadoresDaJanela(resumo, world.player?.poke.speciesId ?? null, world.climaAmbiente?.tipo ?? null, feitos),
+        ...provas,
+      },
       p_hall: ganhouGrupoDoLance ? CONQUISTA_LANCE : null,
     },
   )

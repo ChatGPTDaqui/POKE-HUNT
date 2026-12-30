@@ -333,6 +333,11 @@ export class TreinadorEmCampo {
     return this.e.pos
   }
 
+  /** Para onde ele olha. */
+  get olhando(): Ponto {
+    return this.e.facing
+  }
+
   get animacao(): 'Walk' | 'Idle' {
     return this.e.anim
   }

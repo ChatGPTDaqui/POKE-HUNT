@@ -15,7 +15,8 @@ export function SeletorDeTitulo({ className }: { className?: string }) {
   const carregado = useConquistasStore((s) => s.carregado)
   const especialidades = useGameStateStore((s) => s.especialidades)
   const { novos, aoVer } = useItensNovos('titulo')
-  const todos = titulosDisponiveis(desbloqueadas, especialidades)
+  const profissoes = useGameStateStore((s) => s.profissoes)
+  const todos = titulosDisponiveis(desbloqueadas, especialidades, profissoes)
   // Os novos primeiro: a lista rola, e o que acabou de sair ficava escondido no meio.
   const opcoes = [...todos.filter((t) => novos.has(t.id)), ...todos.filter((t) => !novos.has(t.id))]
 
@@ -23,7 +24,7 @@ export function SeletorDeTitulo({ className }: { className?: string }) {
   if (opcoes.length === 0) {
     return (
       <p className={cn('text-[.8em] text-menu-muted', className)}>
-        Ganhe títulos com conquistas Ouro, Lenda Viva e Platina, fechando uma categoria inteira de conquistas (selo) e com Especialidade nos níveis 3, 7 e 10.
+        Ganhe títulos com conquistas Ouro, Lenda Viva e Platina, fechando uma categoria inteira de conquistas (selo), com Especialidade nos níveis 3, 7 e 10 e com os marcos das Profissões.
       </p>
     )
   }

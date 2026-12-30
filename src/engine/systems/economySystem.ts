@@ -105,7 +105,7 @@ export function awardKillLoot(
   // Seguraveis: a sala decide o que pode cair (`null` = nao cai nada, caso do
   // bau offline) e o Amulet Coin de quem lutou multiplica o ouro.
   // `evento`: falso no bau offline, que nao sorteia a Estrela nem a Menta.
-  seguraveis: { sala?: string | null; ouro?: number; evento?: boolean; trait?: string | null; profundo?: boolean } = {},
+  seguraveis: { sala?: string | null; ouro?: number; evento?: boolean; trait?: string | null; profundo?: boolean; itens?: number } = {},
 ): KillLoot {
   const species = SPECIES[enemy.poke.speciesId]
   // Valor BRUTO de proposito (ver pokemonBaseValue): o piso de venda nao vale
@@ -124,7 +124,7 @@ export function awardKillLoot(
   const trait = seguraveis.trait ?? null
   const tabela = dropsComTrait(drops, trait)
   for (const drop of tabela) {
-    if (rollChance(rng, drop.chance)) creditar(drop.itemId)
+    if (rollChance(rng, drop.chance * (seguraveis.itens ?? 1))) creditar(drop.itemId)
   }
   // Habilidades de hunt (data/traitsDeHunt.ts). Sorteio SO com a habilidade,
   // pra quem nao a tem a sequencia do RNG ficar identica a de antes. O
@@ -138,7 +138,7 @@ export function awardKillLoot(
     if (roubado) creditar(roubado)
   }
 
-  if (rollChance(rng, STONE_DROP_CHANCE)) {
+  if (rollChance(rng, STONE_DROP_CHANCE * (seguraveis.itens ?? 1))) {
     // O segundo sorteio so acontece quando a especie TEM segundo tipo. Sortear
     // sempre e descartar em mono-tipo manteria a sequencia do RNG mais
     // uniforme, mas gastaria um numero por abate no jogo inteiro pra nada —

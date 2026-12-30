@@ -3,7 +3,7 @@
 // O selo da aba soma exatamente os selos daqui (`usePendenciasDoMais`).
 import {
   ArrowsLeftRight, Books, Calculator, ChartLineUp, ChatCircleText, CheckSquare, Gear, GraduationCap,
-  Newspaper, Sparkle, Sword, Trophy, type Icon,
+  Newspaper, Sparkle, Sword, TreeStructure, Trophy, type Icon,
 } from '@phosphor-icons/react'
 import { EquipmentArt, type ArtKind } from '@/components/game/JourneyArtwork'
 import { NotificationBadge } from '@/components/game/NotificationBadge'
@@ -33,6 +33,7 @@ export const GRUPOS_DO_MAIS: { titulo: string; destinos: DestinoDoMais[] }[] = [
   { titulo: 'Progresso', destinos: [
     { id: 'tasks', rotulo: 'Contratos', Icon: CheckSquare },
     { id: 'especialidades', rotulo: 'Especialidades', Icon: Sparkle },
+    { id: 'profissoes', rotulo: 'Profissões', Icon: TreeStructure },
     { id: 'bonus', rotulo: 'Bônus', Icon: ChartLineUp },
   ] },
   { titulo: 'Ajuda e ajustes', destinos: [
