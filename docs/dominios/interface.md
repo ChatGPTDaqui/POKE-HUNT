@@ -8,6 +8,9 @@ Tipografia: consulte ../operacao/preservacao-visual.md quando a tarefa exigir pr
 --font-mono já existe em src/index.css; não repetir o diagnóstico do prompt antigo.
 Canvas usa ctx.font e não herda CSS. Arte/VFX podem afetar o bundle de authority: confira dependências.
 
+Árvore de Profissões: `src/features/profissoes`; bancada em `scripts/harness/profissoes.html`
+(`?tema=escuro`). Os aprendizes no campo são de `src/render/aprendizes.ts`, só desenho.
+
 ## Temas da interface
 
 ThemeProvider aplica Claro/Papel ou Escuro/Noite (padrão) na raiz, inclusive

@@ -22,7 +22,7 @@
 import { PRIMEIROS_PASSOS } from './primeirosPassos'
 
 export type TelaComCadeado =
-  | 'tasks' | 'especialidades' | 'mercado' | 'troca' | 'bestiario' | 'pvp' | 'ranking' | 'treinamento'
+  | 'tasks' | 'especialidades' | 'profissoes' | 'mercado' | 'troca' | 'bestiario' | 'pvp' | 'ranking' | 'treinamento'
 
 /** Tela → id do objetivo que a libera. */
 export const DESBLOQUEIO_POR_TELA: Record<TelaComCadeado, string> = {
@@ -31,6 +31,7 @@ export const DESBLOQUEIO_POR_TELA: Record<TelaComCadeado, string> = {
   pvp: 'treinador_10',
   ranking: 'treinador_10',
   especialidades: 'primeiro_lord',
+  profissoes: 'primeiro_lord',
   mercado: 'primeiro_lord',
   troca: 'primeiro_lord',
   // A hunt de Treinamento (Lv 60): não é tela, mas entra na mesma regra.
@@ -40,7 +41,7 @@ export const DESBLOQUEIO_POR_TELA: Record<TelaComCadeado, string> = {
 /** O nome que o jogador lê no menu. */
 export const NOME_DA_TELA: Record<TelaComCadeado, string> = {
   tasks: 'Contratos', bestiario: 'Bestiário', pvp: 'PvP', ranking: 'Ranking',
-  especialidades: 'Especialidades', mercado: 'Mercado', troca: 'Troca', treinamento: 'Treinamento',
+  especialidades: 'Especialidades', profissoes: 'Profissões', mercado: 'Mercado', troca: 'Troca', treinamento: 'Treinamento',
 }
 
 export function passoQueLibera(tela: string): string | null {

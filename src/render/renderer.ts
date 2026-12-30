@@ -29,7 +29,7 @@ import { definirMovimentoReduzidoNoVfx } from './vfx/movimentoReduzido'
 import { desenharMoedasNoChao } from './vooDeRecompensa'
 import { desenharItensNoChao } from './itemNoChao'
 import { directionRowFromFacing } from '@/engine/systems/animationSystem'
-import { ALTURA_DO_BONECO, DURACAO_DO_ARREMESSO, TreinadorEmCampo, lugarNoDuelo, poseDoTreinador } from './treinadorEmCampo'
+import { ALTURA_DO_BONECO, DO_CENTRO_AO_CHAO, DURACAO_DO_ARREMESSO, TreinadorEmCampo, lugarNoDuelo, poseDoTreinador } from './treinadorEmCampo'
 import { Passeio } from './passeio'
 import { Exploracao } from './exploracao'
 import { bloqueadoNoHospital } from '@/data/chaoDoHospital'
@@ -40,6 +40,8 @@ import { enquadrarDuelo, type AreaCoberta } from './cameraDoDuelo'
 import { LuzDeSurgimento } from './luzDeSurgimento'
 import { CorposDoDuelo } from './corposDoDuelo'
 import { FalaDoTreinador } from './falaDoTreinador'
+import { AprendizesEmCampo } from './aprendizes'
+import type { PokeInstance } from '@/data/pokes'
 import { corpoPreparando, desenharGolpesAtrasados, desenharPreparo } from './preparoDoGolpe'
 import { EfeitosPersistentes, type Camada } from './persistentes'
 import { desenharColuna, Prazos } from './persistentes/coluna'
@@ -134,6 +136,9 @@ export class Renderer {
   private readonly luzDeSurgimento = new LuzDeSurgimento()
   /** O boneco do treinador que anda atras do POKE (08/10). Um por cena. */
   readonly treinador = new TreinadorEmCampo()
+  /** Aprendizes do Mentor, em fila atras do treinador. Quem monta a cena atualiza. */
+  aprendizes: readonly PokeInstance[] = []
+  private readonly filaDeAprendizes = new AprendizesEmCampo()
   /** O treinador andando pelo Hospital sob controle do jogador (22/12/2026). */
   readonly passeio = new Passeio({
     largura: CENA_HOSPITAL.largura,
@@ -543,6 +548,11 @@ export class Renderer {
       }, dtDoTreinador, dtReal)
       if (!conduzido) this.treinador.atualizar(world.player, dtDoTreinador, (x, y) => isCellBlocked(mapDef, x, y))
     }
+    const peDoGuia = lugaresDoDuelo ? null : this.treinador.pe
+    this.filaDeAprendizes.atualizar(
+      this.aprendizes.filter((p) => p.uid !== world.player?.poke.uid),
+      peDoGuia && { x: peDoGuia.x, y: peDoGuia.y - DO_CENTRO_AO_CHAO, facing: this.treinador.olhando },
+      dtDoTreinador, (x, y) => isCellBlocked(mapDef, x, y))
 
     const camera = this._computeCamera(mapDef, world.player)
     if (emDuelo && !this.movimentoReduzido) {
@@ -752,6 +762,7 @@ export class Renderer {
       if (enemy.poke.hp > 0) drawNameLevelTag(ctx, enemy, tipoDeProtetorAtual)
     }
 
+    this.filaDeAprendizes.desenhar(ctx)
     if (treinadorAtras) this.treinador.desenhar(ctx)
 
     // COMEMORACAO do chefe derrotado: enquanto a proxima sala abre, o POKE

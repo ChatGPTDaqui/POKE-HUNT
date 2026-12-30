@@ -26,6 +26,7 @@ const BAIXAR: Record<ScreenName, () => Promise<Tela>> = {
   ranking: () => import('@/features/ranking/RankingMenu').then((m) => m.RankingMenu),
   tutoriais: () => import('@/features/tutorial/TutoriaisMenu').then((m) => m.TutoriaisMenu),
   especialidades: () => import('@/features/especialidades/EspecialidadesMenu').then((m) => m.EspecialidadesMenu),
+  profissoes: () => import('@/features/profissoes/ProfissoesMenu').then((m) => m.ProfissoesMenu),
   troca: () => import('@/features/troca/TrocaMenu').then((m) => m.TrocaMenu),
   pvp: () => import('@/features/pvp/PvpMenu').then((m) => m.PvpMenu),
   conquistas: () => import('@/features/conquistas/ConquistasMenu').then((m) => m.ConquistasMenu),

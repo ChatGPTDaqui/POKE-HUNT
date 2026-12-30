@@ -301,6 +301,8 @@ export function GameCanvas() {
       const world = useWorldStore.getState()
       // Nome do treinador em cima do boneco que anda atras do POKE (08/10).
       renderer.treinador.nome = useGameStateStore.getState().trainer.name
+      const alunos = world.arena ? [] : world.profissao?.aprendizes ?? []
+      renderer.aprendizes = alunos.length ? useGameStateStore.getState().team.filter((p) => alunos.includes(p.uid)) : []
       // Titulo escolhido (21/10/2026), numa linha acima do nome.
       renderer.treinador.titulo = tituloPorId(useConquistasStore.getState().titulo)
       const skins = useSkinDoTreinadorStore.getState()

@@ -2,7 +2,7 @@
 // Conquistas e Bestiário numa janela só), Calculadora, PvP, Contratos e
 // Especialidades — as duas últimas com tela própria desde 18/12/2026. Ícones com nomes acessíveis em todos os regimes e bolha no PC.
 // O topo medido e a rolagem local evitam colisões com a HUD em telas baixas.
-import { Calculator, CheckSquare, Flag, Sparkle, Sword, type Icon } from '@phosphor-icons/react'
+import { Calculator, CheckSquare, Flag, Sparkle, Sword, TreeStructure, type Icon } from '@phosphor-icons/react'
 import { usePendenciasDosAtalhos } from '@/features/missoes/pendenciasDeMissoes'
 import { useAbrirMissoes } from '@/features/missoes/useAbrirMissoes'
 import { NotificationBadge } from '@/components/game/NotificationBadge'
@@ -26,6 +26,7 @@ export const TELAS_NA_COLUNA: { screen: ScreenName; label: string; Icon: Icon }[
   // 08/12/2026: atalhos diretos para duas abas de Missões, logo abaixo do PvP.
   { screen: 'tasks', label: 'Contratos', Icon: CheckSquare },
   { screen: 'especialidades', label: 'Especialidades', Icon: Sparkle },
+  { screen: 'profissoes', label: 'Profissões', Icon: TreeStructure },
 ]
 
 export function ColunaDeAtalhos() {

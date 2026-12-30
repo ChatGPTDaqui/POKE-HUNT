@@ -1,5 +1,7 @@
 // Port de js/systems/AutoSystem.js.
 import type { Rng } from '@/core/rng'
+import { rollChance } from '@/core/random'
+import type { EfeitosDeProfissao } from '@/data/profissoes'
 import { getItem, ITEMS, type GeneratedItem } from '@/data/items'
 import { TURNO_SEGUNDOS } from '@/data/abilities'
 import type { GameStateStore } from '@/stores/gameStateStore'
@@ -354,8 +356,19 @@ export function maybeAutoCatch(
   // O protetor e mais dificil de pegar, nao um caso especial do bot.
   ehProtetor = false,
   multiplicadorDeCaptura = 1,
+  /** Pesquisador: segunda bola e bola recuperada. Sem talento, nenhum sorteio a mais. */
+  profissao: Pick<EfeitosDeProfissao, 'segundaBola' | 'recuperaBola'> | null = null,
 ): CaptureResult | null {
   const ballId = bolaDoAutoCatch(gameState, defeatedPoke)
   if (!ballId) return null
-  return attemptCapture(rng, gameState, defeatedPoke, ballId, ehProtetor, multiplicadorDeCaptura)
+  const jogar = () => {
+    const r = attemptCapture(rng, gameState, defeatedPoke, ballId, ehProtetor, multiplicadorDeCaptura)
+    if (!r.success && r.reason === 'roll_failed' && profissao?.recuperaBola && rollChance(rng, profissao.recuperaBola)) {
+      gameState.addItem(ballId, 1)
+    }
+    return r
+  }
+  const primeira = jogar()
+  if (primeira.success || primeira.reason !== 'roll_failed' || !profissao?.segundaBola || !gameState.hasItem(ballId, 1)) return primeira
+  return jogar()
 }
