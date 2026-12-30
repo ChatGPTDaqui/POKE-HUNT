@@ -18,6 +18,7 @@ import { fraseDasPendencias, usePendenciasDoMercado, usePendenciasDoSocial } fro
 import { cn } from '@/lib/utils'
 import { useUiStore, type ScreenName } from '@/stores/uiStore'
 import { TelaMovel } from './TelaMovel'
+import { SeloNovo, useSeloNovoDeProfissoes } from '@/components/game/SeloNovo'
 
 interface DestinoDoMais { id: ScreenName | 'bonus' | 'sugestoes'; rotulo: string; arte?: ArtKind; Icon?: Icon }
 
@@ -76,6 +77,7 @@ function GradeDoMais({ aoAbrirBonus, aoSugerir }: { aoAbrirBonus: () => void; ao
   const tranca = useTrancas()
   const { por, doSocial } = usePendenciasDoMais()
   const contratos = useDestaqueDoPasso('tasks')
+  const profissoes = useSeloNovoDeProfissoes()
   const especialidades = useDestaqueDoPasso('especialidades')
   const destaques: Partial<Record<string, typeof contratos>> = { tasks: contratos, especialidades }
 
@@ -100,6 +102,7 @@ function GradeDoMais({ aoAbrirBonus, aoSugerir }: { aoAbrirBonus: () => void; ao
                 <button key={id} type="button" aria-label={rotulo} data-locked={passo ? true : undefined}
                   onClick={() => abrir(id)} className={cn('celular-destino', destaques[id]?.classe)}>
                   {passo && <MarcaDeCadeado passoId={passo} />}
+                  {id === 'profissoes' && profissoes.novo && <SeloNovo />}
                   {arte ? <EquipmentArt kind={arte} /> : Icon && <Icon weight="duotone" aria-hidden />}
                   <span>{rotulo}</span>
                   <NotificationBadge count={selo}
