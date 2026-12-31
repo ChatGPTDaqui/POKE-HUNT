@@ -26,7 +26,7 @@ const textos = [
   ...PASSOS_DO_NATAL.flatMap((p) => [p.titulo, p.texto]),
   ...Object.values({ ...ITENS_DE_EVENTO, ...ITENS_DA_HERBALISTA }).flatMap((i) => [i.name, i.description, ...infoDoItem(i).efeitos]),
   // O requisito escrito embaixo da skin trancada, e os nomes que nao sao proprios.
-  ...SKINS_PLANEJADAS.flatMap((s) => (s.desbloqueio.t === 'conquista' ? [s.desbloqueio.dica] : [])),
+  ...SKINS_PLANEJADAS.flatMap((s) => (s.desbloqueio.t === 'gratis' ? [] : [s.desbloqueio.dica])),
   ...['Professor Carvalho', 'Recruta Rocket', 'Recruta Rocket (ela)'].flatMap((n) => [n, `🔒 ${n}`]),
   ...Object.values(ITENS_SEGURAVEIS).flatMap((i) => [i.description, ...lugaresDoSeguravel(i), NOME_DO_DEGRAU[i.degrau]]),
 ]

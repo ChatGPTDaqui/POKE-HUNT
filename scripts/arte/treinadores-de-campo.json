@@ -31,5 +31,13 @@
   "lorelei": { "source": "assets/treinadores/originais/lorelei.png" },
   "whitney": { "source": "assets/treinadores/originais/whitney.png" },
   "morty": { "source": "assets/treinadores/originais/morty.png" },
-  "clair": { "source": "assets/treinadores/originais/clair.png" }
+  "clair": { "source": "assets/treinadores/originais/clair.png" },
+  "agatha": { "source": "assets/treinadores/originais/agatha.png" },
+  "blaine": { "source": "assets/treinadores/originais/blaine.png" },
+  "mentor-60": { "source": "assets/treinadores/originais/mentor-60.png" },
+  "mentor-100": { "source": "assets/treinadores/originais/mentor-100.png" },
+  "criador-60": { "source": "assets/treinadores/originais/criador-60.png" },
+  "criador-100": { "source": "assets/treinadores/originais/criador-100.png" },
+  "pesquisador-60": { "source": "assets/treinadores/originais/pesquisador-60.png" },
+  "pesquisador-100": { "source": "assets/treinadores/originais/pesquisador-100.png" }
 }

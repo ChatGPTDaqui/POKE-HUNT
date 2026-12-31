@@ -3,6 +3,19 @@
 import type { Dicionario } from '../tradutor'
 
 const EN: Dicionario = {
+  "Roupas das Profissões": "Profession outfits",
+  "Seis roupas novas para o treinador: os marcos de #% e #% de Mentor, Criador e Pesquisador liberam uma cada.": "Six new trainer outfits: the #% and #% milestones of Mentor, Breeder and Researcher unlock one each.",
+  "Elas valem enquanto o marco estiver ativo: ao refazer a árvore, o treinador volta a ser o Mochileiro.": "They last while the milestone is active: if you redo the tree, your trainer goes back to the Backpacker.",
+  "Agatha e Blaine também chegaram, pelas conquistas de cada um.": "Agatha and Blaine have arrived too, through their own achievements.",
+  "Libere o marco de #% da profissão Mentor.": "Unlock the #% milestone of the Mentor profession.",
+  "Libere o marco de #% da profissão Criador.": "Unlock the #% milestone of the Breeder profession.",
+  "Libere o marco de #% da profissão Pesquisador.": "Unlock the #% milestone of the Researcher profession.",
+  "🔒 Mentor": "🔒 Mentor",
+  "🔒 Mestre da Academia": "🔒 Academy Master",
+  "🔒 Criador": "🔒 Breeder",
+  "🔒 Guardião da Linhagem": "🔒 Lineage Guardian",
+  "🔒 Pesquisador": "🔒 Researcher",
+  "🔒 Professor": "🔒 Professor",
   "Profissões": "Professions",
   "Mentor": "Mentor",
   "Criador": "Breeder",
