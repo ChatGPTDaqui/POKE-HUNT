@@ -15,7 +15,7 @@
 // tem interlocutor (`de_id` nulo) e o segundo e uma decisao a tomar, nao uma
 // fala num fio. Os dois chegam em rajada (venda no mercado, concessao inicial)
 // e afogariam a mensagem de gente de verdade.
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode, Fragment } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, ChatCircleDots, ChatsCircle, Gift, MagnifyingGlass, PencilSimple, Trash, UserPlus, UsersThree, X } from '@phosphor-icons/react'
 import {
@@ -36,6 +36,7 @@ import { Conversa, type Contato } from './Conversa'
 import { LinhaDeMensagem } from './LinhaDeMensagem'
 import { PainelAmigos } from './PainelAmigos'
 import { RecebimentoDePoke } from './RecebimentoDePoke'
+import { usePresenteStore } from '@/stores/presenteStore'
 import { RostoDoContato } from './RostoDoContato'
 import './social.css'
 
@@ -250,9 +251,10 @@ export function SocialMenu() {
     { value: 'amigos', label: `Amigos${!compacto && amigos.length ? ` (${amigos.length})` : ''}`, icone: compacto ? undefined : <UsersThree /> },
   ]
 
+  const comPresente = usePresenteStore((s) => s.pendente)
   const linhaDeAviso = (m: (typeof avisos)[number]) => (
+    <Fragment key={m.id}>
     <LinhaDeMensagem
-      key={m.id}
       m={m}
       respondendo={responderPedido.isPending}
       coletando={coletar.isPending}
@@ -262,6 +264,10 @@ export function SocialMenu() {
       onColetar={coletar.mutate}
       onExcluir={excluir.mutate}
     />
+    {comPresente && m.tipo === 'sistema' && m.assunto === 'Presente de Ano Novo' && (
+      <GameButton variant="primary" onClick={() => usePresenteStore.getState().abrir()}>Abrir presente</GameButton>
+    )}
+    </Fragment>
   )
 
   const painelEsquerdo = (

@@ -160,6 +160,7 @@ export type Database = {
         Row: {
           anexos: NonNullable<Json>
           body: string
+          canal: string
           created_at: string
           id: string
           trainer_name: string
@@ -169,6 +170,7 @@ export type Database = {
         Insert: {
           anexos?: NonNullable<Json>
           body: string
+          canal?: string
           created_at?: string
           id?: string
           trainer_name: string
@@ -177,6 +179,7 @@ export type Database = {
         Update: {
           anexos?: NonNullable<Json>
           body?: string
+          canal?: string
           created_at?: string
           id?: string
           trainer_name?: string
@@ -2755,6 +2758,25 @@ export type Database = {
           },
         ]
       }
+      recados: {
+        Row: {
+          criado_em: string
+          id: string
+          texto: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          id?: string
+          texto: string
+        }
+        Update: {
+          criado_em?: string
+          id?: string
+          texto?: string
+        }
+        Relationships: []
+      }
       recompensa_concedida: {
         Row: {
           chave: string
@@ -3747,6 +3769,10 @@ export type Database = {
         Args: { p_substitui_poke_uid?: string; p_user_id: string }
         Returns: boolean
       }
+      _conceder_presente_de_ano_novo: {
+        Args: { p_user: string }
+        Returns: undefined
+      }
       _defesa_viva: { Args: { p_defesa: Json; p_user: string }; Returns: Json }
       _desafios_de_ginasio: { Args: { p_user: string }; Returns: number }
       _descontar_abates_dos_ovos: {
@@ -3885,6 +3911,10 @@ export type Database = {
           p_session_id: string
           p_user: string
         }
+        Returns: Json
+      }
+      abrir_presente_de_ano_novo: {
+        Args: Record<PropertyKey, never>
         Returns: Json
       }
       abrir_pvp: {
@@ -4657,6 +4687,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      receber_presente_de_ano_novo: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       recusar_ofertas_pendentes: {
         Args: { p_anuncio_id: string; p_exceto?: string; p_motivo: string }
         Returns: number
@@ -5150,6 +5184,7 @@ export type Database = {
         Row: {
           anexos: NonNullable<Json>
           body: string
+          canal: string
           created_at: string
           id: string
           trainer_name: string
@@ -5159,6 +5194,7 @@ export type Database = {
         Insert: {
           anexos?: NonNullable<Json>
           body: string
+          canal?: string
           created_at?: string
           id?: string
           trainer_name: string
@@ -5167,6 +5203,7 @@ export type Database = {
         Update: {
           anexos?: NonNullable<Json>
           body?: string
+          canal?: string
           created_at?: string
           id?: string
           trainer_name?: string
@@ -7745,6 +7782,25 @@ export type Database = {
           },
         ]
       }
+      recados: {
+        Row: {
+          criado_em: string
+          id: string
+          texto: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          id?: string
+          texto: string
+        }
+        Update: {
+          criado_em?: string
+          id?: string
+          texto?: string
+        }
+        Relationships: []
+      }
       recompensa_concedida: {
         Row: {
           chave: string
@@ -8737,6 +8793,10 @@ export type Database = {
         Args: { p_substitui_poke_uid?: string; p_user_id: string }
         Returns: boolean
       }
+      _conceder_presente_de_ano_novo: {
+        Args: { p_user: string }
+        Returns: undefined
+      }
       _defesa_viva: { Args: { p_defesa: Json; p_user: string }; Returns: Json }
       _desafios_de_ginasio: { Args: { p_user: string }; Returns: number }
       _descontar_abates_dos_ovos: {
@@ -8875,6 +8935,10 @@ export type Database = {
           p_session_id: string
           p_user: string
         }
+        Returns: Json
+      }
+      abrir_presente_de_ano_novo: {
+        Args: Record<PropertyKey, never>
         Returns: Json
       }
       abrir_pvp: {
@@ -9654,6 +9718,10 @@ export type Database = {
         }[]
       }
       raridade_das_conquistas: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      receber_presente_de_ano_novo: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }

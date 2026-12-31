@@ -470,6 +470,7 @@ export interface AnexoChat {
 }
 
 export interface MensagemChat {
+  canal?: 'mundo' | 'comercio'
   id: string
   user_id: string
   trainer_name: string

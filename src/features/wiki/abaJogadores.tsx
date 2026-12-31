@@ -128,6 +128,11 @@ export function JogadoresTab() {
         mensagem com anexo não coletado <b>não deixa ser excluída</b> antes de você pegar o que veio.
       </WikiCard>
 
+      <WikiCard title="Comércio e Recados">
+        A aba <b>Comércio</b> do chat é entre jogadores, para anunciar, vender e combinar trocas. Os anúncios não somem
+        com o tempo nem ao fechar o jogo. A aba <b>Recados</b> traz os avisos da equipe do jogo.
+      </WikiCard>
+
       <WikiCard title="Chat Mundo">
         O chat tem uma aba para a conversa e outra para as <b>Capturas</b>. Quando alguém captura um shiny, todos
         os jogadores são avisados.
