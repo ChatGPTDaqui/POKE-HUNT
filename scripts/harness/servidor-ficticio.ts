@@ -2,7 +2,9 @@
 // das telas que nascem vazias sem rede. Nada sai da maquina; escrita so diz "ok".
 import type { QueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
-import type { PokeInstance } from '@/data/pokes'
+import { createRng } from '@/core/rng'
+import { SPECIES, averageIvPercent, createPokeInstance, type PokeInstance } from '@/data/pokes'
+import { pokeToRow } from '@/data/remote/playerMapper'
 import { FAIXAS_DE_GINASIO, TIPOS_DE_GINASIO, idDoGinasio } from '@/data/ginasios'
 import { CATALOGO_DE_CONQUISTAS } from '@/data/generated/conquistas.generated'
 import { useAuthStore } from '@/stores/authStore'
@@ -43,14 +45,48 @@ export function ligar(pokes: PokeInstance[], cliente: QueryClient) {
       contrato(4, { speciesId: 'dratini', baseId: 'dratini', raridade: 'ultra', reivindicado: true }),
     ] },
   }
-  const troca = { id: 't-1', anfitriao_id: 'u-0', convidado_id: EU, estado: new URLSearchParams(location.search).get('cheio') === 'convite' ? 'convidada' : 'aberta', criada_em: em(0), expira_em: em(0.2), encerrada_por: null, encerrada_em: null, versao: 3, versao_confirmada_anfitriao: 3, versao_confirmada_convidado: null }
-  const oferta = (id: string, dono: string, o: Record<string, unknown>) => ({ id, sessao_id: 't-1', dono_id: dono, tipo: 'poke', poke_uid: id, item_id: null, quantidade: 1, species_id: null, level: null, is_shiny: false, rarity: null, iv_percent: null, ...o })
+  // A mesa de troca funciona de verdade aqui: por, tirar, confirmar e cancelar.
+  // ?troca=nada (sem mesa), ?troca=convite (convite recebido); ausente = mesa aberta.
+  // `window.trocaFicticia` mexe no lado do outro jogador.
+  const query = new URLSearchParams(location.search)
+  const modo = query.get('cheio') === 'convite' ? 'convite' : query.get('troca')
+  const troca: Record<string, unknown> = { id: 't-1', anfitriao_id: 'u-0', convidado_id: EU, estado: modo === 'convite' ? 'convidada' : modo === 'nada' ? 'cancelada' : 'aberta', criada_em: em(0), expira_em: em(0.2), encerrada_por: null, encerrada_em: null, versao: 3, versao_confirmada_anfitriao: 3, versao_confirmada_convidado: null }
+  const RARIDADES = ['comum', 'incomum', 'raro', 'ultra', 'legendary', 'mythic'] as const
+  const mochila = Object.keys(SPECIES).slice(0, 70).map((id, i) => ({ ...createPokeInstance(createRng(900 + i), id, 5 + i, { uid: `bag-${i}` }), rarity: RARIDADES[i % 6], isShiny: i % 6 === 4 && i % 4 === 0, locked: i % 11 === 3 }))
+  useGameStateStore.setState((s) => ({ biomaProgress: { ...s.biomaProgress, marinho: 1 }, bagPokes: [...s.bagPokes, ...mochila], items: { ...s.items, leftovers: 1, fire_stone: 3 } }))
+  const guardados = new Map(mochila.map((p) => [p.uid, p]))
+  const linha = (p: PokeInstance) => ({ ...pokeToRow(EU, p, 'bag', null), original_trainer: 'Misty_BR', created_at: em(-40) })
+  const oferta = (id: string, dono: string, o: Record<string, unknown>) => ({ id, sessao_id: 't-1', dono_id: dono, tipo: 'poke', poke_uid: id, item_id: null, quantidade: 1, species_id: null, level: null, is_shiny: false, rarity: null, iv_percent: null, poke: null, ...o })
+  const ofertaDe = (p: PokeInstance, dono: string) => oferta(`of-${p.uid}`, dono, { poke_uid: p.uid, species_id: p.speciesId, level: p.level, is_shiny: p.isShiny, rarity: p.rarity, iv_percent: Math.round(averageIvPercent(p.ivs)), poke: linha(p) })
+  const dele = [
+    { ...createPokeInstance(createRng(77), 'dragonite', 62, { uid: 'dele-1' }), rarity: 'mythic', isShiny: true, itemSegurado: 'leftovers' } as PokeInstance,
+    { ...createPokeInstance(createRng(78), 'gyarados', 47, { uid: 'dele-2' }), rarity: 'raro' } as PokeInstance,
+  ]
+  let mesa = [...dele.map((p) => ofertaDe(p, 'u-0')), oferta('of-item', 'u-0', { tipo: 'item', poke_uid: null, item_id: 'ultra_ball', quantidade: 25 })]
+  let avisarTroca = () => {}
+  const mudou = () => { troca.versao = Number(troca.versao) + 1; return { ...troca } }
+  const daTroca: Record<string, (p: Record<string, unknown>) => unknown> = {
+    minha_troca: () => ({ sessao: ['aberta', 'convidada'].includes(String(troca.estado)) ? { ...troca } : null, agora: em(0) }),
+    aceitar_troca: () => { troca.estado = 'aberta'; return { ...troca } },
+    encerrar_troca: () => { troca.estado = 'cancelada'; troca.encerrada_por = EU; mesa = []; return { ...troca } },
+    por_poke_na_mesa: (p) => { mesa.push(ofertaDe(guardados.get(String(p.p_poke_id))!, EU)); return mudou() },
+    tirar_poke_da_mesa: (p) => { mesa = mesa.filter((l) => l.poke_uid !== p.p_poke_id); return mudou() },
+    por_item_na_mesa: (p) => { mesa.push(oferta(`of-${p.p_item_id}`, EU, { tipo: 'item', poke_uid: null, item_id: p.p_item_id, quantidade: p.p_quantidade })); return mudou() },
+    tirar_item_da_mesa: (p) => { mesa = mesa.filter((l) => l.dono_id !== EU || l.item_id !== p.p_item_id); return mudou() },
+    confirmar_troca: () => { troca.versao_confirmada_convidado = troca.versao; if (troca.versao_confirmada_anfitriao === troca.versao) troca.estado = 'concluida'; return { ...troca } },
+    desconfirmar_troca: () => { troca.versao_confirmada_convidado = null; return { ...troca } },
+  }
+  Object.assign(window, { trocaFicticia: {
+    esvaziar: () => { mesa = mesa.filter((l) => l.dono_id === EU); mudou(); avisarTroca() },
+    confirmar: () => { troca.versao_confirmada_anfitriao = troca.versao; avisarTroca() },
+    cancelar: () => { troca.estado = 'cancelada'; troca.encerrada_por = 'u-0'; mesa = []; avisarTroca() },
+  } })
   const tabelas: Record<string, (unico: boolean) => unknown> = {
-    troca_sessao: (unico) => (unico ? troca : [troca]),
-    troca_oferta: () => [
-      oferta('of-1', EU, { species_id: 'gyarados', level: 47, rarity: 'raro', iv_percent: 81 }),
-      oferta('of-2', 'u-0', { species_id: 'dragonite', level: 62, is_shiny: true, rarity: 'ultra', iv_percent: 93 }),
-      oferta('of-3', 'u-0', { tipo: 'item', poke_uid: null, item_id: 'ultra_ball', quantidade: 25 }),
+    troca_sessao: () => ({ ...troca }),
+    troca_oferta: () => [...mesa],
+    troca_log: () => [
+      { id: 'l-1', anfitriao_id: EU, convidado_id: 'u-2', executada_em: em(-20), oferta: [{ dono: EU, ...ofertaDe(mochila[5], EU) }, { dono: 'u-2', ...ofertaDe(mochila[16], 'u-2') }, { dono: 'u-2', tipo: 'item', item_id: 'ultra_ball', quantidade: 12 }] },
+      { id: 'l-2', anfitriao_id: 'u-3', convidado_id: EU, executada_em: em(-90), oferta: [{ dono: EU, tipo: 'poke', poke_uid: 'x', quantidade: 1 }] },
     ],
     pvp_historico: () => [0, 1, 2, 3, 4].map((i) => ({ id: `h-${i}`, sessao_id: `s-${i}`, anfitriao_id: i % 2 ? EU : `u-${i}`, convidado_id: i % 2 ? `u-${i}` : EU, vencedor_id: i === 2 ? null : i % 3 ? EU : `u-${i}`, encerrada_em: em(-i * 5), modo: 'ranqueado', pdl_delta_anfitriao: 18, pdl_delta_convidado: i % 3 ? 12 : -14 })),
     treinadores_publico: (unico) => (unico ? { user_id: 'u-0', trainer_name: NOMES[0], avatar: null, trainer_level: 42, trainer_exp: 1 } : NOMES.map((n, i) => ({ user_id: `u-${i}`, trainer_name: n, avatar: null }))),
@@ -62,8 +98,8 @@ export function ligar(pokes: PokeInstance[], cliente: QueryClient) {
     then<T>(ok: (v: { data: unknown; error: null }) => T) { return Promise.resolve().then(() => ok({ data: tabelas[this.tabela]?.(this.unico) ?? (this.unico ? null : []), error: null })) }
   }
   for (const m of ['select', 'eq', 'in', 'neq', 'is', 'gt', 'lt', 'gte', 'or', 'order', 'limit', 'ilike']) (Consulta.prototype as unknown as Record<string, unknown>)[m] = function (this: unknown) { return this }
-  const canal = { on: () => canal, subscribe: () => canal }
-  Object.assign(supabase, { from: (t: string) => new Consulta(t), rpc: async (n: string) => ({ data: rpc[n] ?? { mensagem: 'Feito.' }, error: null }), channel: () => canal, removeChannel: async () => 'ok' })
+  const canal = { on: (_t: string, _f: unknown, cb?: (m: unknown) => void) => { if (cb) { const antes = avisarTroca; avisarTroca = () => { antes(); cb({ event: 'UPDATE', payload: {} }) } } return canal }, subscribe: () => canal }
+  Object.assign(supabase, { from: (t: string) => new Consulta(t), rpc: async (n: string, p?: Record<string, unknown>) => ({ data: daTroca[n]?.(p ?? {}) ?? rpc[n] ?? { mensagem: 'Feito.' }, error: null }), channel: () => canal, removeChannel: async () => 'ok' })
   Object.assign(supabase.auth, { getSession: async () => ({ data: { session: { user: { id: EU } } }, error: null }) })
 
   const fixar = () => { if (useAuthStore.getState().user?.id !== EU) useAuthStore.setState({ user: { id: EU } as never, loading: false }) }
@@ -76,6 +112,7 @@ export function ligar(pokes: PokeInstance[], cliente: QueryClient) {
     pokedexKills: { ...st.pokedexKills, gastly: { normal: 86, shiny: 0 }, pikachu: { normal: 30, shiny: 1 } },
     ovos: [{ id: 'o-1', speciesId: 'dratini', raridade: 'ultra', shiny: false, abatesRestantes: 340, naEquipe: false }, { id: 'o-2', speciesId: 'eevee', raridade: 'raro', shiny: false, abatesRestantes: 90, naEquipe: false }],
   })
+  cliente.setQueryData(['perfil-publico', 'u-0'], { nome: NOMES[0] })
   cliente.setQueryData(['perfil'], { rank: 128, totalJogadores: 2417, segundosJogados: 412_380, contaCriadaEm: '2026-08-14T12:00:00Z', noHallDaFama: '2026-11-20T18:30:00Z' })
   cliente.setQueryData(['capturas-recentes'], pokes.map((p, i) => ({ ...p, capturedAt: em(-i * 24) })))
   cliente.setQueryData(['insignias', EU], new Set(TIPOS_DE_GINASIO.slice(0, 9).map((t) => idDoGinasio(t, FAIXAS_DE_GINASIO[0].nivel))))

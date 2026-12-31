@@ -1,0 +1,48 @@
+/* Mesa de troca: dois lados frente a frente, a mochila embaixo e a confirmação no pé. */
+.troca { display: flex; flex-direction: column; gap: .6em; }
+.troca-topo { display: flex; flex-wrap: wrap; align-items: center; gap: .4em .6em; }
+.troca-nick { border: 0; background: none; padding: 0; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; cursor: var(--cursor-clicavel); }
+.troca-prazo { display: inline-flex; align-items: center; gap: .25em; font-size: .8em; color: var(--color-menu-muted); font-variant-numeric: tabular-nums; }
+.troca-prazo[data-acabando] { color: var(--color-bad); font-weight: 700; }
+
+.troca-mesa { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6em; align-items: stretch; }
+.troca-lado { display: flex; flex-direction: column; gap: .35em; min-width: 0; padding: .5em; border: 2px solid var(--color-menu-line); background: var(--color-menu-wash); }
+.troca-lado[data-confirmou] { border-color: var(--color-ok); }
+.troca-lado-topo { display: flex; align-items: center; gap: .4em; min-height: 1.6em; }
+.troca-lado-topo > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.troca-selo { flex-shrink: 0; display: inline-flex; align-items: center; gap: .25em; font-size: .75em; color: var(--color-menu-muted); }
+.troca-lado[data-confirmou] .troca-selo { color: var(--color-ok); font-weight: 700; }
+.troca-lado-lista { display: flex; flex-direction: column; gap: .3em; max-height: 13em; overflow-y: auto; }
+.troca-vazio { padding: .8em .4em; text-align: center; font-size: .8em; color: var(--color-menu-muted); }
+
+.troca-carta { display: flex; align-items: center; gap: .5em; min-width: 0; padding: .4em; border: 1px solid var(--color-menu-line); background: var(--color-menu-card); }
+.troca-carta-abrir { display: flex; flex: 1; align-items: center; gap: .5em; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+button.troca-carta-abrir { cursor: var(--cursor-clicavel); }
+button.troca-carta-abrir:hover b { text-decoration: underline; }
+.troca-carta-meio { display: flex; flex-direction: column; gap: .15em; min-width: 0; }
+.troca-carta-sub { display: flex; flex-wrap: wrap; align-items: center; gap: .15em .5em; font-size: .75em; color: var(--color-menu-muted); }
+.troca-tirar { flex-shrink: 0; padding: .3em; border: 0; background: none; color: var(--color-menu-muted); cursor: var(--cursor-clicavel); }
+.troca-tirar:hover { color: var(--color-bad); }
+.troca-tirar:disabled { opacity: .4; }
+
+.troca-escolha { display: flex; flex-direction: column; gap: .4em; }
+.troca-escolhido { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; padding: .4em .5em; border: 1px solid var(--color-menu-line); background: var(--color-menu-card); }
+.troca-escolhido-texto { flex: 1 1 10em; min-width: 0; }
+
+.troca-alerta { padding: .45em .6em; border: 1px solid var(--color-bad); background: color-mix(in srgb, var(--color-bad) 12%, transparent); font-size: .85em; }
+.troca-nota { font-size: .8em; color: var(--color-menu-muted); }
+
+/* No computador o "sim" fica sempre à vista, com a mochila rolando por trás. */
+.troca > .troca-pe:not(.celular-tela *) { position: sticky; bottom: -.75em; z-index: 3; flex-flow: row wrap; padding: .5em 0 .6em; border-top: 1px solid var(--color-menu-line); background: var(--color-menu-card); }
+.troca > .troca-pe:not(.celular-tela *) > :is(p, span) { flex: 1 0 100%; }
+.troca > .troca-pe:not(.celular-tela *) > button:first-of-type { flex: 1; }
+
+.troca-historico { display: flex; flex-direction: column; gap: .35em; }
+.troca-feita { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .25em .6em; padding: .45em .5em; border: 1px solid var(--color-menu-line); background: var(--color-menu-card); font-size: .85em; }
+.troca-feita-topo { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: .5em; }
+.troca-feita-lado { min-width: 0; }
+.troca-feita-lado > span { display: block; font-size: .8em; color: var(--color-menu-muted); }
+
+.troca-aviso { display: flex; flex-direction: column; gap: .45em; width: min(22em, calc(100vw - 1.5em)); padding: .65em .75em; border: 2px solid var(--color-menu-brand); background: var(--color-menu-card); color: var(--color-menu-ink); box-shadow: 0 .4em 1.4em rgb(0 0 0 / .5); }
+.troca-aviso-acoes { display: flex; gap: .4em; }
+.troca-aviso-acoes > * { flex: 1; }

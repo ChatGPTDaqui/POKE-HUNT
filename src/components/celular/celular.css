@@ -459,9 +459,9 @@
 .celular-tela .sc-enviar { width: 44px; height: 44px; }
 
 /* Troca: uma oferta embaixo da outra, com o nome inteiro. */
-.celular-tela .troca-mesa { flex-direction: column; gap: 14px; }
-.celular-tela .troca-mesa > div { padding: 10px; background: var(--journey-wash); }
-.celular-tela .troca-mesa img { width: 36px; height: 36px; }
+.celular-tela .troca-mesa { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.celular-tela .troca-lado-lista { max-height: none; }
+.celular-tela .troca-escolha .inventory-grid { max-height: 300px !important; }
 
 /* PvP e ginásios */
 .celular-tela .pvp-historico { max-height: none; }

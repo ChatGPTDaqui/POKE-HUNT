@@ -21,6 +21,7 @@ import { useMutation } from '@tanstack/react-query'
 import * as trocaRpc from '@/data/remote/trocaRpc'
 import { ErroServidor } from '@/data/remote/servidor'
 import { useAuthStore } from '@/stores/authStore'
+import { recarregarTroca } from '@/stores/trocaStore'
 import { useToastStore } from '@/stores/toastStore'
 import { useUiStore } from '@/stores/uiStore'
 
@@ -45,6 +46,7 @@ export function useConvidarTroca(): ConviteDeTroca {
       // A ficha pública fica por cima dos menus: sem fechar, a mesa abre atrás dela.
       useUiStore.getState().fecharPerfilPublico()
       abrirTela('troca')
+      void recarregarTroca()
     },
     onError: (e: unknown) => useToastStore.getState().pushToast(
       e instanceof ErroServidor ? e.message : 'Não foi possível abrir a troca.',

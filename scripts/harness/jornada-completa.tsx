@@ -8,6 +8,8 @@ import { createPlayerEntity } from '@/engine/entity'
 import { MAPS } from '@/data/maps'
 import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '@/components/game/ThemeProvider'
+import { AvisoDeTroca } from '@/features/troca/AvisoDeTroca'
+import { ToastStack } from '@/components/toasts/ToastStack'
 import { useVoltarFechaPainel } from '@/features/game/hooks/useVoltarFechaPainel'
 
 const fetchLocal = window.fetch.bind(window)
@@ -88,7 +90,7 @@ function Bancada() {
     {view === 'jogo' ? <div className="hud-root" data-blur={vidroFosco ? 'off' : undefined} data-toque={innerWidth < 900 ? '1' : undefined}
       style={{ position: 'fixed', inset: '44px 0 0', overflow: 'hidden', background: 'radial-gradient(ellipse at center, #496e45, #1c3933)', '--hud-scale': scale } as CSSProperties}>
       <div id="camada-hud" className="hud-safe"><HudLayer /></div>
-      <ScreenOverlay /><PokeProfileModal /><PerfilTreinador /><HuntAnalyzer /><ConfirmDialog />
+      <ScreenOverlay /><PokeProfileModal /><PerfilTreinador /><HuntAnalyzer /><ConfirmDialog /><ToastStack /><AvisoDeTroca />
     </div> : <div style={{ position: 'fixed', inset: '44px 0 0', overflow: 'auto' }}><MemoryRouter>
       {view === 'login' || view === 'cadastro' ? <AuthForm
         titulo={view === 'login' ? 'Entrar' : 'Criar conta'} descricao="Bancada isolada — nenhum cadastro ou login é enviado."

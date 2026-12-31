@@ -22,6 +22,7 @@ import { ViagemAoHospitalOverlay } from '@/components/modals/ViagemAoHospitalOve
 import { OfflineFarmModal } from '@/components/modals/OfflineFarmModal'
 import { BauOfflineCentral } from '@/components/modals/BauOfflineCentral'
 import { HudLayer } from '../HudLayer'
+import { AvisoDeTroca } from '@/features/troca/AvisoDeTroca'
 import { ScreenOverlay } from '@/features/screens/ScreenOverlay'
 import { HuntAnalyzer } from '@/features/hunt/HuntAnalyzer'
 import { StartScreen } from '@/features/start/StartScreen'
@@ -158,6 +159,7 @@ export function JogoCarregado() {
       </div>
 
       <ToastStack />
+      <AvisoDeTroca />
       <HuntAnalyzer />
       <PokeProfileModal />
       <PerfilTreinador />

@@ -89,3 +89,10 @@ export type TipoDeOferta = (typeof TIPOS_DE_OFERTA)[number]
 export function confirmacaoValida(versaoDaMesa: number, versaoConfirmada: number | null): boolean {
   return versaoConfirmada !== null && versaoConfirmada === versaoDaMesa
 }
+
+/**
+ * Depois que o OUTRO mexe na oferta, o botao de confirmar fica travado por este
+ * tempo. A versao impede confirmar uma mesa velha; isto impede o clique que ja
+ * estava a caminho quando a mesa nova apareceu.
+ */
+export const TROCA_ESPERA_APOS_MUDANCA_MS = 3000

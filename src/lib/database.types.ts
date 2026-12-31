@@ -3202,6 +3202,7 @@ export type Database = {
           item_id: string | null
           iv_percent: number | null
           level: number | null
+          poke: Json | null
           poke_uid: string | null
           quantidade: number
           rarity: Database["dev"]["Enums"]["rarity_tier"] | null
@@ -3218,6 +3219,7 @@ export type Database = {
           item_id?: string | null
           iv_percent?: number | null
           level?: number | null
+          poke?: Json | null
           poke_uid?: string | null
           quantidade?: number
           rarity?: Database["dev"]["Enums"]["rarity_tier"] | null
@@ -3233,6 +3235,7 @@ export type Database = {
           item_id?: string | null
           iv_percent?: number | null
           level?: number | null
+          poke?: Json | null
           poke_uid?: string | null
           quantidade?: number
           rarity?: Database["dev"]["Enums"]["rarity_tier"] | null
@@ -4503,6 +4506,7 @@ export type Database = {
         }
       }
       minha_temporada_pvp: { Args: Record<PropertyKey, never>; Returns: Json }
+      minha_troca: { Args: Record<PropertyKey, never>; Returns: Json }
       minhas_conquistas: { Args: Record<PropertyKey, never>; Returns: Json }
       minhas_missoes_especialidade: {
         Args: Record<PropertyKey, never>
@@ -8188,6 +8192,7 @@ export type Database = {
           item_id: string | null
           iv_percent: number | null
           level: number | null
+          poke: Json | null
           poke_uid: string | null
           quantidade: number
           rarity: Database["public"]["Enums"]["rarity_tier"] | null
@@ -8204,6 +8209,7 @@ export type Database = {
           item_id?: string | null
           iv_percent?: number | null
           level?: number | null
+          poke?: Json | null
           poke_uid?: string | null
           quantidade?: number
           rarity?: Database["public"]["Enums"]["rarity_tier"] | null
@@ -8219,6 +8225,7 @@ export type Database = {
           item_id?: string | null
           iv_percent?: number | null
           level?: number | null
+          poke?: Json | null
           poke_uid?: string | null
           quantidade?: number
           rarity?: Database["public"]["Enums"]["rarity_tier"] | null
@@ -9499,6 +9506,7 @@ export type Database = {
         }
       }
       minha_temporada_pvp: { Args: Record<PropertyKey, never>; Returns: Json }
+      minha_troca: { Args: Record<PropertyKey, never>; Returns: Json }
       minhas_conquistas: { Args: Record<PropertyKey, never>; Returns: Json }
       minhas_missoes_especialidade: {
         Args: Record<PropertyKey, never>
