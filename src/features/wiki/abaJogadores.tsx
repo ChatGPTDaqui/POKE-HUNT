@@ -106,6 +106,15 @@ export function JogadoresTab() {
         pelo chat), os dois põem o que vão dar na mesa, e a troca só acontece quando <b>os dois confirmam</b>.
         Mexer na mesa depois de confirmar derruba a confirmação — de propósito, pra ninguém trocar o conteúdo
         no último segundo.
+        <br />
+        <br />
+        Dá para convidar pelo nome na própria tela Troca, por um amigo online, pelo Ranking, pelo perfil ou pelo chat. O convite aparece em qualquer tela de quem recebe.
+        <br />
+        <br />
+        Toque num POKE da mesa para ver a ficha inteira dele: raridade, shiny, IVs, natureza, golpes e item segurado. O POKE que segura um item leva o item junto.
+        <br />
+        <br />
+        A mesa fecha sozinha depois de 15 minutos sem ninguém mexer, e tudo volta para o dono. Confirmar com o outro lado vazio é dar de presente: não aceite promessa de receber depois.
       </WikiCard>
 
       <WikiCard title="Social — mensagens e amizades">

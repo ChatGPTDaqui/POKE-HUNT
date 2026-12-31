@@ -66,6 +66,8 @@ const WIDTHS: Partial<Record<ScreenName, number>> = {
   // Vitrine em grade (3 a 4 cartões por linha) e a página do item/grupo com o
   // livro de ofertas em duas colunas, como a Loja.
   mercado: 52,
+  // Dois lados frente a frente, com a mochila embaixo.
+  troca: 50,
   bestiario: 56,
   calc: 46,
   social: 48,

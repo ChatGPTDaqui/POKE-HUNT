@@ -63,6 +63,7 @@ vi.mock('@/data/remote/trocaRpc', () => ({
 // QueryClientProvider so pra ler um nome.
 vi.mock('@tanstack/react-query', () => ({
   useQuery: () => ({ data: { nome: 'Amigo2Teste' } }),
+  useMutation: () => ({ mutate: () => {}, isPending: false }),
 }))
 
 vi.mock('@/stores/authStore', () => ({

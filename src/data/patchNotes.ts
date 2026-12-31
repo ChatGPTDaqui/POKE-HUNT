@@ -14,6 +14,20 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. Uma por dia; as anteriores a 9.38 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.75',
+    date: '2026-12-31',
+    title: 'Troca refeita',
+    highlights: [
+      'Agora você vê o POKE inteiro antes de aceitar: raridade, shiny, nível, IV, natureza e item segurado. Toque nele para abrir a ficha completa.',
+      'Escolha o que oferecer na grade da Mochila, com busca e filtros de tipo, raridade e shiny. Itens têm filtro por categoria e botão para pôr tudo.',
+      'O convite de troca aparece em qualquer tela. Dá para convidar pelo nome ou tocar num amigo online.',
+      'Se o outro lado estiver vazio, o jogo avisa e pede uma segunda confirmação. Se a oferta mudar, o botão de confirmar trava por 3 segundos.',
+      'O prazo de 15 minutos recomeça a cada mudança na mesa.',
+      'Quando uma troca vence ou é cancelada, o POKE volta na hora para a Mochila. Antes ele só aparecia depois de recarregar o jogo.',
+      'A tela Troca mostra as suas últimas trocas: o que você entregou e o que recebeu.',
+    ],
+  },
+  {
     version: '9.74',
     date: '2026-12-30',
     title: 'Roupas das Profissões',

@@ -22,11 +22,12 @@
 import { supabase } from '@/lib/supabase'
 import { ErroServidor } from './servidor'
 import { assinarTopico, topico } from './aoVivo'
-import { ESTADOS_VIVOS, type EstadoDeTroca, type TipoDeOferta } from '@/data/troca'
+import { type EstadoDeTroca, type TipoDeOferta } from '@/data/troca'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { mochilaCarregada, useMochilaStore } from '@/stores/mochilaStore'
 import { descartarIdsConhecidos } from './playerRepository'
-import { COLUNAS_DE_POKE, rowToPoke } from './playerMapper'
+import { COLUNAS_DE_POKE, rowToPoke, type LinhaLidaDePoke } from './playerMapper'
+import type { PokeInstance } from '@/data/pokes'
 
 // As RPCs so existem no banco depois do `db push`, e o gerador de tipos so
 // conhece o schema atual — mesmo escape hatch de `socialRealtime.ts`,
@@ -77,6 +78,19 @@ interface LinhaDeTroca {
   versao_confirmada_convidado: number | null
 }
 
+/**
+ * Quanto o relogio deste aparelho esta na frente do servidor, em ms. Medido a
+ * cada `minha_troca`. Sem ele, um computador adiantado mostrava o prazo errado
+ * (e, antes de a leitura ir para o servidor, escondia a mesa inteira).
+ */
+let relogioAdiantadoMs = 0
+
+function noRelogioLocal(iso: string): string {
+  // Diferenca pequena e so a ida e volta da rede: corrigir faria o prazo tremer.
+  if (Math.abs(relogioAdiantadoMs) < 2000) return iso
+  return new Date(new Date(iso).getTime() + relogioAdiantadoMs).toISOString()
+}
+
 function daLinha(l: LinhaDeTroca): SessaoDeTroca {
   return {
     id: l.id,
@@ -84,7 +98,7 @@ function daLinha(l: LinhaDeTroca): SessaoDeTroca {
     convidadoId: l.convidado_id,
     estado: l.estado,
     criadaEm: l.criada_em,
-    expiraEm: l.expira_em,
+    expiraEm: noRelogioLocal(l.expira_em),
     encerradaPor: l.encerrada_por,
     encerradaEm: l.encerrada_em,
     // A coluna nasceu na fatia 2 com `default 0`. O `?? 0` cobre a janela em
@@ -138,26 +152,15 @@ export async function encerrarTroca(sessaoId: string): Promise<SessaoDeTroca> {
 /**
  * A mesa viva do jogador, ou `null`.
  *
- * Leitura direta com RLS: a policy ja limita as linhas a quem esta nelas, entao
- * nao ha filtro por `user_id` aqui — pedir isso ao cliente seria confiar nele
- * pra uma regra que o banco ja aplica.
- *
- * FILTRA POR `expira_em` ALEM DO ESTADO. A varredura do cron roda de 5 em 5
- * minutos, entao existe uma janela em que a linha ainda diz 'aberta' e o banco
- * ja a recusaria. Sem este corte a tela mostraria uma mesa que nao aceita mais
- * nada — e o jogador ficaria clicando num botao que so devolve erro.
+ * E o servidor quem decide se ela venceu, pelo relogio dele, e a mesa vencida ja
+ * volta encerrada e com tudo devolvido (`minha_troca`, 31/12/2026).
  */
 export async function minhaTrocaViva(): Promise<SessaoDeTroca | null> {
-  const { data, error } = await db
-    .from('troca_sessao')
-    .select('*')
-    .in('estado', [...ESTADOS_VIVOS])
-    .gt('expira_em', new Date().toISOString())
-    .order('criada_em', { ascending: false })
-    .limit(1)
+  const { data, error } = await db.rpc('minha_troca')
   aoFalhar(error)
-  const linhas = (data ?? []) as LinhaDeTroca[]
-  return linhas.length > 0 ? daLinha(linhas[0]) : null
+  const resposta = data as { sessao: LinhaDeTroca | null; agora: string } | null
+  if (resposta?.agora) relogioAdiantadoMs = Date.now() - new Date(resposta.agora).getTime()
+  return resposta?.sessao ? daLinha(resposta.sessao) : null
 }
 
 // ---------------------------------------------------------------------------
@@ -189,6 +192,8 @@ export interface LinhaDaMesa {
   shiny: boolean
   raridade: string | null
   ivPercent: number | null
+  /** A ficha inteira. `null` em linha gravada antes de 31/12/2026. */
+  poke: PokeInstance | null
 }
 
 interface LinhaDeOfertaNoBanco {
@@ -204,6 +209,7 @@ interface LinhaDeOfertaNoBanco {
   is_shiny: boolean | null
   rarity: string | null
   iv_percent: number | null
+  poke?: LinhaLidaDePoke | null
 }
 
 function daLinhaDaMesa(l: LinhaDeOfertaNoBanco): LinhaDaMesa {
@@ -220,6 +226,7 @@ function daLinhaDaMesa(l: LinhaDeOfertaNoBanco): LinhaDaMesa {
     shiny: l.is_shiny ?? false,
     raridade: l.rarity,
     ivPercent: l.iv_percent,
+    poke: l.poke ? rowToPoke(l.poke) : null,
   }
 }
 
@@ -435,6 +442,62 @@ export async function desconfirmarTroca(sessaoId: string): Promise<SessaoDeTroca
  */
 function aposATrocaExecutar(): void {
   useMochilaStore.getState().invalidar()
+}
+
+// ---------------------------------------------------------------------------
+// Historico
+// ---------------------------------------------------------------------------
+
+/** Uma coisa que mudou de mao. Troca anterior a 31/12/2026 nao guardou especie nem raridade. */
+export interface ItemDoHistorico {
+  tipo: TipoDeOferta
+  itemId: string | null
+  quantidade: number
+  speciesId: string | null
+  nivel: number | null
+  raridade: string | null
+  shiny: boolean
+  ivPercent: number | null
+}
+
+export interface TrocaFeita {
+  id: string
+  outroId: string
+  outroNome: string
+  quando: string
+  dei: ItemDoHistorico[]
+  recebi: ItemDoHistorico[]
+}
+
+/** As ultimas trocas concluidas do jogador, da mais nova para a mais velha. */
+export async function minhasTrocas(meuId: string, limite = 10): Promise<TrocaFeita[]> {
+  const { data, error } = await db
+    .from('troca_log')
+    .select('id, anfitriao_id, convidado_id, oferta, executada_em')
+    .order('executada_em', { ascending: false })
+    .limit(limite)
+  aoFalhar(error)
+  const linhas = (data ?? []) as {
+    id: string; anfitriao_id: string; convidado_id: string; executada_em: string
+    oferta: (Partial<LinhaDeOfertaNoBanco> & { dono: string; tipo: TipoDeOferta; quantidade: number })[]
+  }[]
+  if (linhas.length === 0) return []
+  const outro = (l: { anfitriao_id: string; convidado_id: string }) => (l.anfitriao_id === meuId ? l.convidado_id : l.anfitriao_id)
+  const { data: nomes } = await db
+    .from('treinadores_publico')
+    .select('user_id, trainer_name')
+    .in('user_id', [...new Set(linhas.map(outro))])
+  const nomePorId = new Map(((nomes ?? []) as { user_id: string; trainer_name: string }[]).map((n) => [n.user_id, n.trainer_name]))
+  return linhas.map((l) => {
+    const itens = (meus: boolean) => l.oferta.filter((o) => (o.dono === meuId) === meus).map((o): ItemDoHistorico => ({
+      tipo: o.tipo, itemId: o.item_id ?? null, quantidade: o.quantidade, speciesId: o.species_id ?? null,
+      nivel: o.level ?? null, raridade: o.rarity ?? null, shiny: o.is_shiny ?? false, ivPercent: o.iv_percent ?? null,
+    }))
+    return {
+      id: l.id, outroId: outro(l), outroNome: nomePorId.get(outro(l)) ?? 'Treinador', quando: l.executada_em,
+      dei: itens(true), recebi: itens(false),
+    }
+  })
 }
 
 // ---------------------------------------------------------------------------
