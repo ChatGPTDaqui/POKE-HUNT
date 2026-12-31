@@ -8,6 +8,7 @@ interface PresenteState {
   definirPendente: (pendente: boolean) => void
   abrir: () => void
   fechar: () => void
+  abriu: () => void
 }
 
 export const usePresenteStore = create<PresenteState>((set) => ({
@@ -16,4 +17,5 @@ export const usePresenteStore = create<PresenteState>((set) => ({
   definirPendente: (pendente) => set({ pendente, aberto: pendente }),
   abrir: () => set((s) => ({ aberto: s.pendente })),
   fechar: () => set({ aberto: false }),
+  abriu: () => set({ pendente: false, aberto: false }),
 }))

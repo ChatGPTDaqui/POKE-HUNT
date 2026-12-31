@@ -17,7 +17,7 @@ const CONFETES = Array.from({ length: 28 }, (_, i) => ({
 }))
 
 function abrir() {
-  usePresenteStore.getState().definirPendente(false)
+  usePresenteStore.getState().abriu()
   const resultado = abrirPresenteDeAnoNovo().then((nascimento) => {
     useToastStore.getState().pushToast('Você também ganhou 1 Estrela de Natal e 1 Menta da Natureza!', 'success', 'world')
     return nascimento
