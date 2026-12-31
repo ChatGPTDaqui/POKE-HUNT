@@ -25,6 +25,8 @@ export type DesbloqueioDeSkin =
   | { t: 'gratis' }
   /** Desbloqueia quando o jogador tem a conquista. `dica` e o texto da tela. */
   | { t: 'conquista'; id: string; dica: string }
+  /** Vale enquanto o talento de marco da profissao estiver ativo (o reset tira). */
+  | { t: 'marco'; id: string; dica: string }
 
 export interface SkinDoTreinador {
   id: string
@@ -46,7 +48,7 @@ export const SKINS_PLANEJADAS: readonly SkinDoTreinador[] = [
   { id: 'cynthia', nome: 'Cynthia', desbloqueio: { t: 'conquista', id: 'mestre_pokemon', dica: 'Conquiste a platina: Mestre Pokémon.' } },
   // Uma para cada foto de perfil (24/12/2026). A regra ja vale no servidor; a skin
   // aparece sozinha quando o importador gravar a folha dela em quadrosDoTreinador.json.
-  // Em 25/12/2026 chegaram 23; Serena, N, Blaine e Agatha ainda esperam a folha.
+  // Em 25/12/2026 chegaram 23 e em 30/12 Blaine e Agatha; Serena e N ainda esperam a folha.
   { id: 'blue', nome: 'Blue', desbloqueio: { t: 'conquista', id: 'time_do_blue', dica: 'Tenha na equipe Pidgeot, Alakazam, Rhydon, Arcanine, Exeggutor e Gyarados.' } },
   { id: 'giovanni', nome: 'Giovanni', desbloqueio: { t: 'conquista', id: 'liga_elite_completa', dica: 'Conquiste as 18 insígnias da Liga Elite.' } },
   { id: 'agatha', nome: 'Agatha', desbloqueio: { t: 'conquista', id: 'elite_four_de_kanto', dica: 'Derrote 1.000 POKEs de cada tipo: Gelo, Lutador, Fantasma e Dragão.' } },
@@ -74,16 +76,26 @@ export const SKINS_PLANEJADAS: readonly SkinDoTreinador[] = [
   { id: 'whitney', nome: 'Whitney', desbloqueio: { t: 'conquista', id: 'tudo_cor_de_rosa', dica: 'Tenha 6 POKEs rosa na equipe.' } },
   { id: 'morty', nome: 'Morty', desbloqueio: { t: 'conquista', id: 'oculto_e_brilhante', dica: 'Tenha um shiny com a habilidade oculta.' } },
   { id: 'clair', nome: 'Clair', desbloqueio: { t: 'conquista', id: 'dragonite_invicto', dica: 'Limpe o estágio 10 de um bioma no Modo Pesadelo.' } },
+  // Profissoes (30/12/2026): marcos de 60% e 100% de cada arvore.
+  { id: 'mentor-60', nome: 'Mentor', desbloqueio: { t: 'marco', id: 'm_olhar', dica: 'Libere o marco de 60% da profissão Mentor.' } },
+  { id: 'mentor-100', nome: 'Mestre da Academia', desbloqueio: { t: 'marco', id: 'm_turma', dica: 'Libere o marco de 100% da profissão Mentor.' } },
+  { id: 'criador-60', nome: 'Criador', desbloqueio: { t: 'marco', id: 'c_heranca', dica: 'Libere o marco de 60% da profissão Criador.' } },
+  { id: 'criador-100', nome: 'Guardião da Linhagem', desbloqueio: { t: 'marco', id: 'c_pura', dica: 'Libere o marco de 100% da profissão Criador.' } },
+  { id: 'pesquisador-60', nome: 'Pesquisador', desbloqueio: { t: 'marco', id: 'p_isca', dica: 'Libere o marco de 60% da profissão Pesquisador.' } },
+  { id: 'pesquisador-100', nome: 'Professor', desbloqueio: { t: 'marco', id: 'p_amuleto', dica: 'Libere o marco de 100% da profissão Pesquisador.' } },
 ]
 
 /** O catalogo do jogo: so entra skin com arte importada. */
 export const SKINS_DO_TREINADOR: readonly SkinDoTreinador[] = SKINS_PLANEJADAS.filter((s) => s.id in quadros)
 
-/** A skin esta liberada pra quem tem estas conquistas? Gratis sempre. */
+/** A skin esta liberada pra quem tem estas conquistas e talentos? Gratis sempre. */
 export function skinDesbloqueada(
   skin: SkinDoTreinador, conquistas: Readonly<Record<string, unknown>>,
+  talentos: Readonly<Record<string, number>> = {},
 ): boolean {
-  return skin.desbloqueio.t === 'gratis' || conquistas[skin.desbloqueio.id] != null
+  const d = skin.desbloqueio
+  if (d.t === 'gratis') return true
+  return d.t === 'marco' ? (talentos[d.id] ?? 0) > 0 : conquistas[d.id] != null
 }
 
 export const SKIN_PADRAO = 'mochila'

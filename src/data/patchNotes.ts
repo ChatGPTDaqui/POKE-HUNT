@@ -14,6 +14,16 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. Uma por dia; as anteriores a 9.38 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.74',
+    date: '2026-12-30',
+    title: 'Roupas das Profissões',
+    highlights: [
+      'Seis roupas novas para o treinador: os marcos de 60% e 100% de Mentor, Criador e Pesquisador liberam uma cada.',
+      'Elas valem enquanto o marco estiver ativo: ao refazer a árvore, o treinador volta a ser o Mochileiro.',
+      'Agatha e Blaine também chegaram, pelas conquistas de cada um.',
+    ],
+  },
+  {
     version: '9.73',
     date: '2026-12-29',
     title: 'Profissões: Mentor, Criador e Pesquisador',

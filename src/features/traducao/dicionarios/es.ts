@@ -3,6 +3,19 @@
 import type { Dicionario } from '../tradutor'
 
 const ES: Dicionario = {
+  "Roupas das Profissões": "Ropas de las Profesiones",
+  "Seis roupas novas para o treinador: os marcos de #% e #% de Mentor, Criador e Pesquisador liberam uma cada.": "Seis ropas nuevas para el entrenador: los hitos de #% y #% de Mentor, Criador e Investigador desbloquean una cada uno.",
+  "Elas valem enquanto o marco estiver ativo: ao refazer a árvore, o treinador volta a ser o Mochileiro.": "Valen mientras el hito esté activo: al rehacer el árbol, el entrenador vuelve a ser el Mochilero.",
+  "Agatha e Blaine também chegaram, pelas conquistas de cada um.": "Agatha y Blaine también llegaron, por los logros de cada uno.",
+  "Libere o marco de #% da profissão Mentor.": "Desbloquea el hito de #% de la profesión Mentor.",
+  "Libere o marco de #% da profissão Criador.": "Desbloquea el hito de #% de la profesión Criador.",
+  "Libere o marco de #% da profissão Pesquisador.": "Desbloquea el hito de #% de la profesión Investigador.",
+  "🔒 Mentor": "🔒 Mentor",
+  "🔒 Mestre da Academia": "🔒 Maestro de la Academia",
+  "🔒 Criador": "🔒 Criador",
+  "🔒 Guardião da Linhagem": "🔒 Guardián del Linaje",
+  "🔒 Pesquisador": "🔒 Investigador",
+  "🔒 Professor": "🔒 Profesor",
   "Profissões": "Profesiones",
   "Mentor": "Mentor",
   "Criador": "Criador",
