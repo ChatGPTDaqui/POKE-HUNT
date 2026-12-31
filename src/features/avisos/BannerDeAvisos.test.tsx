@@ -2,14 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { BannerDeAvisos, reiniciarBannerDeAvisos } from './BannerDeAvisos'
-import { AVISO_ATUAL, AVISO_DE_NATAL } from '@/data/avisos'
-import { FIM_DO_NATAL_MS } from '@/data/eventoDeNatal'
+import { AVISO_ATUAL } from '@/data/avisos'
+import { FIM_DO_ANO_NOVO_MS } from '@/data/anoNovo'
 import { sortedPatchNotes } from '@/data/patchNotes'
 import { useUiStore } from '@/stores/uiStore'
 
 describe('banner de avisos', () => {
   beforeEach(() => {
-    vi.spyOn(Date, 'now').mockReturnValue(FIM_DO_NATAL_MS)
+    vi.spyOn(Date, 'now').mockReturnValue(FIM_DO_ANO_NOVO_MS)
     reiniciarBannerDeAvisos()
     useUiStore.setState({ currentScreen: null })
   })
@@ -18,13 +18,13 @@ describe('banner de avisos', () => {
     vi.restoreAllMocks()
   })
 
-  it('mostra o evento de Natal até o fim de 31/12 e depois volta ao aviso de sempre', () => {
-    vi.spyOn(Date, 'now').mockReturnValue(FIM_DO_NATAL_MS - 1)
+  it('até 03/01 mostra o banner de Ano Novo, que leva à aba Em construção', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(FIM_DO_ANO_NOVO_MS - 1)
     render(<BannerDeAvisos hasStarter bloqueado={false} />)
-    expect(screen.getByText(AVISO_DE_NATAL.titulo)).toBeTruthy()
+    expect(screen.getByText('Feliz Ano Novo, treinador!')).toBeTruthy()
     expect(screen.queryByText(AVISO_ATUAL.titulo)).toBeNull()
-    act(() => { fireEvent.click(screen.getByText('Vamos caçar!')) })
-    expect(screen.queryByText(AVISO_DE_NATAL.titulo)).toBeNull()
+    act(() => { fireEvent.click(screen.getByText('Ver o que vem aí')) })
+    expect(useUiStore.getState().abaDePatchNotes).toBe('futuro')
   })
 
   it('abre ao entrar com o aviso e as últimas atualizações', () => {

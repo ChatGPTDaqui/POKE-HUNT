@@ -9,14 +9,16 @@
 import { useEffect, useState } from 'react'
 import { Painel } from '@/components/game/Painel'
 import { GameButton } from '@/components/game/controls'
-import { AVISO_ATUAL, AVISO_DE_NATAL, ATUALIZACOES_NO_BANNER, PASSOS_DO_NATAL } from '@/data/avisos'
-import { ESTRELA_DE_NATAL, natalAtivo } from '@/data/eventoDeNatal'
-import { itemIconUrl } from '@/data/sprites'
+import { AVISO_ATUAL, ATUALIZACOES_NO_BANNER } from '@/data/avisos'
 import { sortedPatchNotes } from '@/data/patchNotes'
 import { gen5SpriteUrl } from '@/data/gen5Sprites'
 import { useTutorialStore } from '@/stores/tutorialStore'
+import { useCenaStore } from '@/stores/cenaStore'
 import { useCutsceneStore } from '@/stores/cutsceneStore'
 import { useUiStore } from '@/stores/uiStore'
+import { anoNovoAtivo } from '@/data/anoNovo'
+import { usePresenteStore } from '@/stores/presenteStore'
+import { BannerDeAnoNovo } from './BannerDeAnoNovo'
 import './banner-de-avisos.css'
 
 // Uma vez por carregamento da página: remontar o jogo (trocar de conta,
@@ -32,71 +34,18 @@ export function reiniciarBannerDeAvisos() {
 const ARTE = 'assets/biome-selector/mini/campo_aberto.webp'
 const INICIAIS = ['bulbasaur', 'charmander', 'squirtle'] as const
 
-const CENA_DE_NATAL = 'assets/evento-natal/cena.png'
-
-/** O banner durante o evento de Natal: cena própria, neve caindo e os passos. */
-function BannerDeNatal({ fechar, verPatchNotes }: { fechar: () => void; verPatchNotes: () => void }) {
-  return (
-    <Painel
-      winKey="avisos"
-      widthEm={30}
-      defaultTop="max(5vh, 4em)"
-      zIndex={52}
-      backdropZIndex={51}
-      onClose={fechar}
-      header={
-        <div
-          className="banner-natal-arte"
-          aria-hidden="true"
-          style={{ '--banner-arte': `url(${new URL(CENA_DE_NATAL, document.baseURI).href})` } as React.CSSProperties}
-        >
-          <span className="banner-natal-brilho" />
-          <img className="banner-natal-poke" style={{ left: '36%', height: '25%' }} src={gen5SpriteUrl('delibird')} alt="" draggable={false} />
-          <img className="banner-natal-poke" style={{ left: '67%', height: '25%' }} src={gen5SpriteUrl('pikachu')} alt="" draggable={false} />
-          <img className="banner-natal-poke" style={{ left: '84%', height: '20%' }} src={gen5SpriteUrl('spheal')} alt="" draggable={false} />
-          <span className="banner-natal-neve" />
-          <span className="banner-natal-neve banner-natal-neve-perto" />
-          <span className="banner-avisos-selo banner-natal-selo">{AVISO_DE_NATAL.selo}</span>
-        </div>
-      }
-      footer={
-        <div className="flex items-center justify-end gap-[.4em]">
-          <GameButton onClick={verPatchNotes}>Ver patch notes</GameButton>
-          <GameButton variant="primary" onClick={fechar}>Vamos caçar!</GameButton>
-        </div>
-      }
-    >
-      <div className="banner-avisos flex flex-col gap-[.7em]">
-        <section className="flex items-center gap-[.8em]">
-          <img className="banner-natal-estrela" src={itemIconUrl(ESTRELA_DE_NATAL) ?? ''} alt="" draggable={false} />
-          <div className="min-w-0">
-            <h2 className="banner-avisos-titulo">{AVISO_DE_NATAL.titulo}</h2>
-            <p className="text-[.9em] leading-[1.5] text-menu-ink">{AVISO_DE_NATAL.texto}</p>
-          </div>
-        </section>
-        <ol className="banner-natal-passos">
-          {PASSOS_DO_NATAL.map((p, i) => (
-            <li key={p.titulo}>
-              <span className="banner-avisos-versao">{i + 1}</span>
-              <b className="font-medium">{p.titulo}</b>
-              <p>{p.texto}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </Painel>
-  )
-}
-
 export function BannerDeAvisos({ hasStarter, bloqueado }: { hasStarter: boolean; bloqueado: boolean }) {
   // Sem inicial no primeiro render = sessão do primeiro acesso.
   const [primeiraSessao] = useState(() => !hasStarter)
   const [aberto, setAberto] = useState(false)
   const tutorialAberto = useTutorialStore((s) => s.aberto != null)
   const emCutscene = useCutsceneStore((s) => s.cena != null)
+  // O presente e o ovo chocando vêm antes do banner.
+  const comPresente = usePresenteStore((s) => s.aberto)
+  const emCena = useCenaStore((s) => s.fila.length > 0)
   const abrirPatchNotes = useUiStore((s) => s.abrirPatchNotes)
 
-  const livre = hasStarter && !primeiraSessao && !bloqueado && !tutorialAberto && !emCutscene
+  const livre = hasStarter && !primeiraSessao && !bloqueado && !tutorialAberto && !emCutscene && !comPresente && !emCena
   useEffect(() => {
     if (!livre || jaMostrado) return
     jaMostrado = true
@@ -110,7 +59,7 @@ export function BannerDeAvisos({ hasStarter, bloqueado }: { hasStarter: boolean;
     setAberto(false)
     abrirPatchNotes()
   }
-  if (natalAtivo()) return <BannerDeNatal fechar={fechar} verPatchNotes={verPatchNotes} />
+  if (anoNovoAtivo()) return <BannerDeAnoNovo fechar={fechar} verFuturo={() => { setAberto(false); abrirPatchNotes('futuro') }} />
   const notas = sortedPatchNotes().slice(0, ATUALIZACOES_NO_BANNER)
 
   return (

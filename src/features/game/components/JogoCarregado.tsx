@@ -30,6 +30,7 @@ import { PerfilTreinador } from '@/features/perfil/PerfilTreinador'
 import { PerfilPublico } from '@/features/perfil/PerfilPublico'
 import { TutorialModal } from '@/features/tutorial/TutorialModal'
 import { BannerDeAvisos } from '@/features/avisos/BannerDeAvisos'
+import { PresenteDeAnoNovo } from '@/features/anonovo/PresenteDeAnoNovo'
 import { BoasVindasDaDemo } from '@/features/demo/BoasVindasDaDemo'
 import { esquecerBoasVindas, veioDaDemo } from '@/features/demo/boasVindas'
 import { useTutorialStore } from '@/stores/tutorialStore'
@@ -178,6 +179,7 @@ export function JogoCarregado() {
       {/* Avisos e últimas atualizações, uma vez por entrada no jogo. Espera o
           relatório do farm offline fechar (`bloqueado`). */}
       <DicasAoVivo />
+      <PresenteDeAnoNovo hasStarter={hasStarter} />
       <BannerDeAvisos hasStarter={hasStarter} bloqueado={summary != null || daDemo} />
       {saudando && hasStarter && <BoasVindasDaDemo aoTerminar={() => {
         esquecerBoasVindas()

@@ -5,7 +5,7 @@ import { telasQueOCapituloAbre } from '@/data/desbloqueios'
 import { CAPITULOS, PRIMEIROS_PASSOS } from '@/data/primeirosPassos'
 import { MenusQueAbre } from '@/features/primeirosPassos/CapitulosDaJornada'
 import { CHANCE_DA_MENTA, OURO_MINIMO_NA_TROCA, OURO_POR_NIVEL_NA_TROCA } from '@/data/mentaDaNatureza'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Backpack, BookOpen, Books, Drop, FirstAid, Fire, Gear, Lightning, MapTrifold, Moon,
   Newspaper, Question, Robot, Scales, Snowflake, Storefront, UsersThree, Flag, type Icon,
@@ -15,7 +15,7 @@ import { colorForType, TYPE_COLORS } from '@/data/typeColors'
 import { fatorDePasso } from '@/engine/systems/passoDoPoke'
 import { RARITIES, RARITY_ORDER, textoDaCor } from '@/data/rarity'
 import type { ElementType, StatusCondition } from '@/data/generated/types'
-import { GameSelect, SegmentedTabs } from '@/components/game/controls'
+import { GameInput, GameSelect, SegmentedTabs } from '@/components/game/controls'
 import { TypeChip as SharedTypeChip } from '@/components/shared/TypeChip'
 import {
   STATUS_NAO_VOLATEIS, STATUS_VOLATEIS, TURNOS_DE_IMUNIDADE_APOS_CURA,
@@ -35,7 +35,8 @@ import { BIOMAS } from '@/data/biomas'
 import { LURE_QUANTIDADE_MAX, MAX_TEAM_SIZE } from '@/stores/gameStateDefaults'
 import { CHANCE_DE_TRAIT_OCULTA, nomeDaTrait } from '@/data/traits'
 import { DESCRICAO_DA_TRAIT, descricaoDaTrait, motivoSemEfeito, traitEstaAtiva } from '@/data/traitInfo'
-import { SHINY_CHANCE_BASE, SHINY_STAT_MULTIPLIER } from '@/data/pokes'
+import { SHINY_CHANCE_BASE, SHINY_STAT_MULTIPLIER, SPECIES } from '@/data/pokes'
+import { especieCombina, palavrasDaBusca, semAcento } from '@/data/buscaDeEspecies'
 import { WikiCard } from './WikiCard'
 import { MundoTab } from './abaMundo'
 import { BiomasTab } from './abaBiomas'
@@ -1142,7 +1143,7 @@ const SUB_PROGRESSO: { value: SubProgresso; label: string }[] = [
   { value: 'raridade', label: 'Raridade e Shiny' },
 ]
 
-export function WikiMenu() {
+function CorpoDaWiki() {
   const [grupo, setGrupo] = useState<Grupo>('comecando')
   const [subCombate, setSubCombate] = useState<SubCombate>('tipos')
   const [subProgresso, setSubProgresso] = useState<SubProgresso>('geral')
@@ -1181,5 +1182,66 @@ export function WikiMenu() {
         </>
       )}
     </div>
+  )
+}
+
+export function WikiMenu() {
+  const [busca, setBusca] = useState('')
+  const palavras = palavrasDaBusca(busca)
+  return (
+    <div className="flex flex-col gap-[.55em]">
+      <GameInput value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar na Wiki"
+        placeholder="Buscar qualquer palavra na Wiki e nos POKEs" />
+      {palavras.length ? <ResultadoDaBusca palavras={palavras} /> : <CorpoDaWiki />}
+    </div>
+  )
+}
+
+/** Todas as abas, para a busca passar por todos os verbetes. */
+const ABAS_DA_BUSCA: ReactNode[] = [
+  <ComecandoTab />, <MundoTab />, <BiomasTab />, <JogadoresTab />, <TiposTab />, <MecanicasDeCampoTab />,
+  <CombateTab />, <StatusTab />, <TracosTab />, <ProgressoTab />, <RaridadesTab />,
+]
+const POKES_NA_BUSCA = 30
+
+// Os verbetes são JSX: a busca monta todas as abas e esconde os blocos cujo
+// texto na tela (já traduzido) não tem todas as palavras.
+function ResultadoDaBusca({ palavras }: { palavras: string[] }) {
+  const raiz = useRef<HTMLDivElement>(null)
+  const [achados, setAchados] = useState(0)
+  const chave = palavras.join(' ')
+
+  useEffect(() => {
+    let total = 0
+    for (const aba of Array.from(raiz.current?.children ?? [])) {
+      const blocos = aba.children.length === 1 ? Array.from(aba.firstElementChild!.children) : Array.from(aba.children)
+      for (const bloco of blocos as HTMLElement[]) {
+        const texto = semAcento(bloco.textContent ?? '')
+        const combina = chave.split(' ').every((p) => texto.includes(p))
+        bloco.style.display = combina ? '' : 'none'
+        if (combina) total += 1
+      }
+    }
+    setAchados(total)
+  }, [chave])
+
+  const pokes = Object.values(SPECIES).filter((s) => especieCombina(s.id, palavras))
+  return (
+    <>
+      {pokes.length > 0 && (
+        <WikiCard title={`POKEs encontrados: ${pokes.length}`}>
+          <div translate="no" className="flex flex-wrap gap-[.3em]">
+            {pokes.slice(0, POKES_NA_BUSCA).map((s) => (
+              <span key={s.id} className="rounded-full border border-menu-line px-[.5em]">{s.name}</span>
+            ))}
+          </div>
+          {pokes.length > POKES_NA_BUSCA && <div className="mt-[.3em]">Abra a Pokédex e busque a mesma palavra para ver todos.</div>}
+        </WikiCard>
+      )}
+      {!pokes.length && !achados && <p className="text-menu-muted">Nada encontrado.</p>}
+      <div ref={raiz} className="flex flex-col gap-[.55em]">
+        {ABAS_DA_BUSCA.map((aba, i) => <div key={i} className="contents">{aba}</div>)}
+      </div>
+    </>
   )
 }

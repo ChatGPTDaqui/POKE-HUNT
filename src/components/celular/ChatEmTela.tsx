@@ -2,6 +2,7 @@
 // rascunho e a aba vivem nas stores, então fechar não perde nada.
 import { AbaCapturas } from '@/components/toasts/AbaCapturas'
 import { AbaDicas } from '@/components/toasts/AbaDicas'
+import { AbaRecados } from '@/components/toasts/AbaRecados'
 import { AbaMundo, LinhasDaAba, TABS } from '@/components/toasts/ChatLog'
 import { useUiStore } from '@/stores/uiStore'
 import { TelaMovel } from './TelaMovel'
@@ -23,7 +24,7 @@ export function ChatEmTela() {
         </div>
       )}
     >
-      {aba === 'mundo' ? <AbaMundo /> : aba === 'capturas' ? <AbaCapturas /> : aba === 'dicas' ? <AbaDicas /> : <LinhasDaAba tab={aba} />}
+      {aba === 'mundo' ? <AbaMundo /> : aba === 'trade' ? <AbaMundo canal="comercio" /> : aba === 'recados' ? <AbaRecados /> : aba === 'capturas' ? <AbaCapturas /> : aba === 'dicas' ? <AbaDicas /> : <LinhasDaAba tab={aba} />}
     </TelaMovel>
   )
 }

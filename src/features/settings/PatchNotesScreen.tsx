@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { sortedPatchNotes, type PatchNoteEntry } from '@/data/patchNotes'
-import { GameCard } from '@/components/game/controls'
+import { GameCard, SegmentedTabs } from '@/components/game/controls'
+import { EM_CONSTRUCAO } from '@/data/emConstrucao'
+import { useUiStore } from '@/stores/uiStore'
 import { traduzirNotasAntigas } from '@/features/traducao/traducaoNaTela'
 
 export function PatchNotesScreen() {
@@ -15,9 +17,14 @@ export function PatchNotesScreen() {
     return () => { vivo = false }
   }, [])
 
+  const aba = useUiStore((s) => s.abaDePatchNotes)
+  const setAba = useUiStore((s) => s.setAbaDePatchNotes)
+
   return (
     <div className="flex flex-col gap-[.45em]">
-      {notes.map((note) => (
+      <SegmentedTabs value={aba} onChange={setAba}
+        options={[{ value: 'notas', label: 'Novidades' }, { value: 'futuro', label: 'Em construção' }]} />
+      {aba === 'futuro' ? <EmConstrucao /> : notes.map((note) => (
         <GameCard key={note.version} className="p-[.6em]">
           <div className="flex items-baseline justify-between gap-[.5em]">
             <b className="font-medium">{note.title}</b>
@@ -31,5 +38,24 @@ export function PatchNotesScreen() {
         </GameCard>
       ))}
     </div>
+  )
+}
+
+function EmConstrucao() {
+  return (
+    <>
+      <p className="text-[.8em] text-menu-muted">
+        Spoilers do que estamos pensando. São ideias em construção: sem data, e podem mudar. Conte o que achou pelo botão de sugestões.
+      </p>
+      {EM_CONSTRUCAO.map((i) => (
+        <GameCard key={i.titulo} className="p-[.6em]">
+          <div className="flex items-baseline justify-between gap-[.5em]">
+            <b className="font-medium">{i.titulo}</b>
+            <span className="shrink-0 rounded-full border border-menu-line px-[.55em] text-[.7em] text-menu-muted">{i.etapa}</span>
+          </div>
+          <p className="mt-[.3em] text-[.8em] text-menu-muted">{i.texto}</p>
+        </GameCard>
+      ))}
+    </>
   )
 }

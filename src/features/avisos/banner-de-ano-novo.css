@@ -1,0 +1,14 @@
+.ano-novo-ceu { position: relative; height: 10em; overflow: hidden; background: radial-gradient(ellipse at 50% 120%, #6b3fa0, #1c1b4a 50%, #070a1f); }
+.ano-novo-ceu::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(#fff 1px, transparent 1.5px), radial-gradient(#fff8 1px, transparent 1.5px); background-size: 47px 41px, 29px 33px; background-position: 7px 11px, 19px 3px; opacity: .45; }
+.ano-novo-numero { position: absolute; left: 0; right: 0; top: .35em; text-align: center; font-size: 3.4em; font-weight: 900; letter-spacing: .06em; background: linear-gradient(180deg, #fff6c2, #ffd84d 45%, #ff9f43); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 12px #ffd84d88); }
+.ano-novo-poke { position: absolute; bottom: .2em; height: 3.6em; object-fit: contain; image-rendering: pixelated; }
+.ano-novo-fogo { position: absolute; width: 4px; height: 4px; border-radius: 50%; opacity: 0; animation: ano-novo-estoura 2.4s ease-out infinite; box-shadow: 0 -28px, 20px -20px, 28px 0, 20px 20px, 0 28px, -20px 20px, -28px 0, -20px -20px, 0 -15px, 15px 0, 0 15px, -15px 0; }
+.ano-novo-titulo { font-size: 1.25em; font-weight: 800; margin-bottom: .25em; }
+.ano-novo-regra { text-align: center; font-size: .85em; font-weight: 700; }
+.ano-novo-presentes { display: grid; grid-template-columns: repeat(3, 1fr); gap: .45em; }
+.ano-novo-presentes li { display: flex; flex-direction: column; align-items: center; gap: .25em; padding: .55em .35em; text-align: center; border: 1px solid #d4a01766; border-radius: .7em; background: linear-gradient(180deg, #ffd84d22, transparent); }
+.ano-novo-presentes img { width: 2.6em; height: 2.6em; object-fit: contain; image-rendering: pixelated; }
+.ano-novo-presentes b { font-size: .76em; line-height: 1.2; }
+.ano-novo-presentes span { font-size: .68em; line-height: 1.3; color: var(--color-menu-muted); }
+@keyframes ano-novo-estoura { 0% { transform: scale(.1); opacity: 0; } 20% { opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ano-novo-fogo { animation: none; opacity: .7; } }
