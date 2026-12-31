@@ -151,12 +151,18 @@ select public._conceder_presente_de_ano_novo(p.user_id)
     or exists (select 1 from public.game_sessions g where g.user_id = p.user_id
                 and g.last_flush_at >= timestamptz '2026-12-31 00:01:00-03');
 
-select cron.schedule('chat-messages-purge', '17 * * * *', $$
-  delete from public.chat_messages
-  where id in (
-    select id from public.chat_messages
-    where canal = 'mundo' and created_at < now() - interval '30 days'
-    order by created_at limit 10000
-  );
-$$);
+-- O banco descartavel do CI nao tem pg_cron.
+do $do$
+begin
+  if to_regnamespace('cron') is not null then
+    perform cron.schedule('chat-messages-purge', '17 * * * *', $$
+      delete from public.chat_messages
+      where id in (
+        select id from public.chat_messages
+        where canal = 'mundo' and created_at < now() - interval '30 days'
+        order by created_at limit 10000
+      );
+    $$);
+  end if;
+end $do$;
 commit;
