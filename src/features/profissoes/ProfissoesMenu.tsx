@@ -2,6 +2,9 @@
 // etapa abre em leque e fecha num marco. A linha acende conforme os talentos
 // enchem, entao o caminho mostra sozinho o que falta. Tocar num talento abre o
 // detalhe; segurar o botao aprende.
+import { SKIN_PADRAO } from '@/data/skinsDoTreinador'
+import { skinDe, useSkinDoTreinadorStore } from '@/stores/skinDoTreinadorStore'
+import { useAuthStore } from '@/stores/authStore'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -425,6 +428,11 @@ function Refazer({ arvore, estado }: { arvore: Arvore; estado: EstadoDasProfisso
             setConfirmando(false)
             const titulo = useConquistasStore.getState().titulo
             if (titulo?.startsWith(`prof:${arvore.id}:`)) useConquistasStore.setState({ titulo: null })
+            // A skin da arvore sai junto com o titulo (o servidor ja tirou).
+            const uid = useAuthStore.getState().user?.id
+            if (uid && skinDe(useSkinDoTreinadorStore.getState().porUsuario, uid).startsWith(`${arvore.id}-`)) {
+              void useSkinDoTreinadorStore.getState().definirMeu(uid, SKIN_PADRAO).catch(() => {})
+            }
           } catch (e) { avisar(mensagemDe(e), 'error') }
         })}>Zerar</GameButton>
       </div>

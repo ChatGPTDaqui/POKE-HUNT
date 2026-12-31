@@ -36,8 +36,7 @@ describe('skins desbloqueaveis', () => {
 
   it.each(['public', 'dev'] as const)('em %s, a RPC tranca exatamente as skins de merito, com a mesma conquista', (schema) => {
     const doCatalogo = Object.fromEntries(SKINS_PLANEJADAS
-      .filter((s) => s.desbloqueio.t === 'conquista')
-      .map((s) => [s.id, s.desbloqueio.t === 'conquista' ? s.desbloqueio.id : '']))
+      .flatMap((s) => (s.desbloqueio.t === 'gratis' ? [] : [[s.id, s.desbloqueio.id]])))
     expect(regrasDoSql(maisRecente(schema))).toEqual(doCatalogo)
   })
 
@@ -66,6 +65,12 @@ describe('skins desbloqueaveis', () => {
     expect(skinDesbloqueada(red, {})).toBe(true)
     expect(skinDesbloqueada(lance, {})).toBe(false)
     expect(skinDesbloqueada(lance, { campeao: '2026-10-17' })).toBe(true)
+  })
+
+  it('a de profissao vale enquanto o marco estiver ativo', () => {
+    const mentor = SKINS_DO_TREINADOR.find((s) => s.id === 'mentor-60')!
+    expect(skinDesbloqueada(mentor, {})).toBe(false)
+    expect(skinDesbloqueada(mentor, {}, { m_olhar: 1 })).toBe(true)
   })
 
   it.each(['public', 'dev'] as const)('em %s, o reset devolve ao padrao so quem nao tem a conquista', (schema) => {

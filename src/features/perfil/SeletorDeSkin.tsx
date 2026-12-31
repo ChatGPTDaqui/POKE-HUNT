@@ -5,7 +5,7 @@
 // (09/10, pro rival ver no duelo) vai por tras — se falhar, avisa.
 //
 // SKIN TRANCADA (17/10/2026): so as gratis da franquia sao livres; as outras
-// pedem uma conquista. A trancada aparece em silhueta, com o requisito escrito
+// pedem uma conquista ou um marco de profissao. A trancada aparece em silhueta, com o requisito escrito
 // embaixo, e nao troca. Quem decide de verdade e o servidor
 // (`definir_skin_treinador` recusa); a tela so evita o pedido inutil.
 import { useEffect, useRef, useState } from 'react'
@@ -13,6 +13,7 @@ import { SKINS_DO_TREINADOR, folhaDaSkin, quadroDaSkin, skinDesbloqueada } from 
 import { skinDe, useSkinDoTreinadorStore } from '@/stores/skinDoTreinadorStore'
 import { useConquistasStore } from '@/stores/conquistasStore'
 import { useToastStore } from '@/stores/toastStore'
+import { useGameStateStore } from '@/stores/gameStateStore'
 import { useItensNovos } from '@/features/novidades/novidades'
 import { SeloDeNovo } from '@/features/novidades/SeloDeNovo'
 import { cn } from '@/lib/utils'
@@ -25,6 +26,7 @@ export function SeletorDeSkin({ userId }: Props) {
   const atual = useSkinDoTreinadorStore((s) => skinDe(s.porUsuario, userId))
   const definirMeu = useSkinDoTreinadorStore((s) => s.definirMeu)
   const conquistas = useConquistasStore((s) => s.desbloqueadas)
+  const talentos = useGameStateStore((s) => s.profissoes?.talentos)
   const carregado = useConquistasStore((s) => s.carregado)
   const carregar = useConquistasStore((s) => s.carregar)
   const { novos, aoVer } = useItensNovos('skin')
@@ -46,8 +48,8 @@ export function SeletorDeSkin({ userId }: Props) {
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(72px,1fr))] gap-[.35em]" data-testid="seletor-de-skin">
       {skins.map((s) => {
-        const livre = skinDesbloqueada(s, conquistas)
-        const dica = s.desbloqueio.t === 'conquista' ? s.desbloqueio.dica : null
+        const livre = skinDesbloqueada(s, conquistas, talentos)
+        const dica = s.desbloqueio.t === 'gratis' ? null : s.desbloqueio.dica
         return (
           <button
             key={s.id}

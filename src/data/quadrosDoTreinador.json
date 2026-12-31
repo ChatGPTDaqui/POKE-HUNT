@@ -295,5 +295,77 @@
     "bodyHeight": 112,
     "walkFrames": 4,
     "versao": "6bc5cad633"
+  },
+  "agatha": {
+    "frameWidth": 111,
+    "frameHeight": 133,
+    "footX": 55,
+    "footY": 117,
+    "bodyHeight": 112,
+    "walkFrames": 4,
+    "versao": "5a311987e4"
+  },
+  "blaine": {
+    "frameWidth": 113,
+    "frameHeight": 135,
+    "footX": 56,
+    "footY": 120,
+    "bodyHeight": 114,
+    "walkFrames": 4,
+    "versao": "3b7ebe6ece"
+  },
+  "mentor-60": {
+    "frameWidth": 113,
+    "frameHeight": 135,
+    "footX": 56,
+    "footY": 121,
+    "bodyHeight": 115,
+    "walkFrames": 4,
+    "versao": "07f7c86f82"
+  },
+  "mentor-100": {
+    "frameWidth": 111,
+    "frameHeight": 132,
+    "footX": 55,
+    "footY": 119,
+    "bodyHeight": 114,
+    "walkFrames": 4,
+    "versao": "58f86f8ade"
+  },
+  "criador-60": {
+    "frameWidth": 113,
+    "frameHeight": 134,
+    "footX": 56,
+    "footY": 119,
+    "bodyHeight": 114,
+    "walkFrames": 4,
+    "versao": "2718ad06e5"
+  },
+  "criador-100": {
+    "frameWidth": 119,
+    "frameHeight": 136,
+    "footX": 59,
+    "footY": 121,
+    "bodyHeight": 114,
+    "walkFrames": 4,
+    "versao": "caca92090f"
+  },
+  "pesquisador-60": {
+    "frameWidth": 115,
+    "frameHeight": 135,
+    "footX": 57,
+    "footY": 118,
+    "bodyHeight": 111,
+    "walkFrames": 4,
+    "versao": "24bf343925"
+  },
+  "pesquisador-100": {
+    "frameWidth": 111,
+    "frameHeight": 135,
+    "footX": 55,
+    "footY": 119,
+    "bodyHeight": 114,
+    "walkFrames": 4,
+    "versao": "1f0d74c5a1"
   }
 }
