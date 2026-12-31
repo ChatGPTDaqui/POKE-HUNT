@@ -28,7 +28,7 @@ describe('chat: resposta e emoji', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Responder Ana' }))
     useChatStore.getState().setRascunho('na sala especial')
     await useChatStore.getState().enviar()
-    expect(enviarChat).toHaveBeenCalledWith('na sala especial', [{ kind: 'resposta', id: 'a', nome: 'Ana', texto: 'onde pega eevee?' }])
+    expect(enviarChat).toHaveBeenCalledWith('na sala especial', [{ kind: 'resposta', id: 'a', nome: 'Ana', texto: 'onde pega eevee?' }], 'mundo')
     expect(useChatStore.getState().resposta).toBeNull()
   })
   it('a citação mostra a original, não a cópia que veio na resposta', () => {

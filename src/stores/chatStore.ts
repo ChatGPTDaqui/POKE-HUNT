@@ -11,7 +11,7 @@
 // caiam na aba "Mundo" foram pra aba "Sistema" (ver toastStore#CHANNEL_TO_TAB).
 import { create } from 'zustand'
 import { ErroServidor, type AnexoChat, type MensagemChat } from '@/data/remote/servidor'
-import { LIMITE_DA_MENSAGEM } from '@/data/chat'
+import { LIMITE_DA_MENSAGEM, canalDe, type CanalDoChat } from '@/data/chat'
 import { lerChat, enviarChat, assinarChatAoVivo, mensagemAindaVisivel } from '@/data/remote/chatRealtime'
 
 interface ChatState {
@@ -31,7 +31,7 @@ interface ChatState {
   /** Põe um emoji no fim do rascunho, sem passar do limite do banco. */
   inserirEmoji: (emoji: string) => void
   anexar: (anexo: AnexoChat, rotulo: string) => void
-  enviar: () => Promise<void>
+  enviar: (canal?: CanalDoChat) => Promise<void>
   /** Carrega o historico e assina o canal ao vivo. Devolve a funcao de parar —
    *  quem liga e o componente do chat, que ja sabe quando some da tela. */
   iniciarAoVivo: () => () => void
@@ -68,7 +68,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     })
   },
 
-  enviar: async () => {
+  enviar: async (canal = 'mundo') => {
     const { rascunho, anexos, resposta } = get()
     const corpo = rascunho.trim()
     if (!corpo) return
@@ -78,7 +78,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       // "[Charmander Lv12]" do input e mandar outra frase enviaria o POKE
       // colado numa mensagem que nao fala dele.
       const vivos = anexos.filter((a) => corpo.includes(a.nome))
-      await enviarChat(corpo, resposta ? [resposta, ...vivos] : vivos)
+      await enviarChat(corpo, resposta ? [resposta, ...vivos] : vivos, canal)
       // Sem `set({mensagens: [...]})` aqui: o proprio remetente tambem esta
       // assinado no canal ao vivo, a mensagem volta por ele — mesmo caminho
       // pra "eu mandei" e "outro jogador mandou", sem duplicar logica.
@@ -98,10 +98,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const pararCanal = assinarChatAoVivo((mensagem) => {
       set((s) => (s.mensagens.some((m) => m.id === mensagem.id) ? s : { mensagens: [...s.mensagens, mensagem] }))
     })
-    // Mensagem com mais de 3 h sai da tela sozinha (ver VIDA_DA_MENSAGEM_MS).
+    // Mensagem do Mundo com mais de 3 h sai da tela sozinha (ver VIDA_DA_MENSAGEM_MS).
     const faxina = setInterval(() => {
       set((s) => {
-        const visiveis = s.mensagens.filter((m) => mensagemAindaVisivel(m.created_at))
+        const visiveis = s.mensagens.filter((m) => canalDe(m) === 'comercio' || mensagemAindaVisivel(m.created_at))
         return visiveis.length === s.mensagens.length ? s : { mensagens: visiveis }
       })
     }, 60_000)

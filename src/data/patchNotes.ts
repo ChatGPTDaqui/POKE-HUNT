@@ -16,8 +16,14 @@ export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
     version: '9.75',
     date: '2026-12-31',
-    title: 'Troca refeita',
+    title: 'Ano Novo, Comércio e Recados',
     highlights: [
+      'Presente de Ano Novo: quem entrar de 31/12 a 03/01 ganha um Ovo Shiny Raro secreto, uma Estrela de Natal e uma Menta da Natureza.',
+      'A aba Comércio do chat agora é entre jogadores: anuncie, venda e combine trocas. Os anúncios não somem com o tempo.',
+      'Nova aba Recados no chat, com os avisos da equipe do jogo.',
+      'Nova aba Em construção nas Patch-notes, com as ideias que estamos preparando.',
+      'A busca da Pokédex e da Wiki aceita qualquer palavra: tipo, habilidade, golpe ou bioma.',
+      'O resultado de compras e vendas passou para a aba Log.',
       'Agora você vê o POKE inteiro antes de aceitar: raridade, shiny, nível, IV, natureza e item segurado. Toque nele para abrir a ficha completa.',
       'Escolha o que oferecer na grade da Mochila, com busca e filtros de tipo, raridade e shiny. Itens têm filtro por categoria e botão para pôr tudo.',
       'O convite de troca aparece em qualquer tela. Dá para convidar pelo nome ou tocar num amigo online.',

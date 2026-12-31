@@ -173,7 +173,7 @@ function lerVidaNoCenario(): boolean {
 // `resize` do Tailwind mexendo no elemento direto, e nada em `src/` le a altura
 // resultante. Persistir exigiria passar a MEDIR o elemento (ResizeObserver) e
 // criar estado que hoje nao existe — mudanca de desenho, nao de persistencia.
-const ABAS_DE_CHAT: readonly ChatTab[] = ['mundo', 'sistema', 'trade', 'log', 'capturas', 'dicas']
+const ABAS_DE_CHAT: readonly ChatTab[] = ['mundo', 'sistema', 'trade', 'log', 'capturas', 'dicas', 'recados']
 
 function lerChatAba(): ChatTab {
   try {
@@ -209,7 +209,9 @@ interface UiState {
   abaDeMissoes: AbaDeMissoes
   abrirMissoes: (aba?: AbaDeMissoes) => void
   setAbaDeMissoes: (aba: AbaDeMissoes) => void
-  abrirPatchNotes: () => void
+  abrirPatchNotes: (aba?: 'notas' | 'futuro') => void
+  abaDePatchNotes: 'notas' | 'futuro'
+  setAbaDePatchNotes: (aba: 'notas' | 'futuro') => void
 
   moreOpen: boolean
   setMoreOpen: (open: boolean) => void
@@ -438,8 +440,11 @@ export const useUiStore = create<UiState>((set, get) => ({
     if (aba) set({ abaDeMissoes: aba })
   },
   setAbaDeMissoes: (abaDeMissoes) => set({ abaDeMissoes }),
-  abrirPatchNotes: () => {
+  abaDePatchNotes: 'notas',
+  setAbaDePatchNotes: (abaDePatchNotes) => set({ abaDePatchNotes }),
+  abrirPatchNotes: (aba = 'notas') => {
     get().openScreen('patch')
+    set({ abaDePatchNotes: aba })
   },
   closeScreen: () => set({ currentScreen: null }),
 

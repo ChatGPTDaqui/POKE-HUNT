@@ -15,6 +15,7 @@ import {
 import { stoneName } from '@/data/stones'
 import { evolutionStoneRequirement } from '@/engine/systems/progressionSystem'
 import { traitsDaEspecie, nomeDaTrait } from '@/data/traits'
+import { especieCombina, palavrasDaBusca } from '@/data/buscaDeEspecies'
 import { descricaoDaTrait, motivoSemEfeito } from '@/data/traitInfo'
 import { GROWTH_LABEL } from '@/data/statLabels'
 import { verbeteDoStat } from '@/data/glossario'
@@ -429,7 +430,7 @@ export function PokedexMenu() {
   const regiaoAtual: Region | null = escopoAtivo === 'tudo' && filtroDeRegiao !== 'todas' ? filtroDeRegiao : null
 
   const visible = useMemo(() => {
-    const term = search.trim().toLowerCase()
+    const palavras = palavrasDaBusca(search)
     const doEscopo = (() => {
       if (escopoAtivo === 'hunt' && mapaAtual) {
         const ids = especiesDaHunt(mapaAtual)
@@ -440,7 +441,7 @@ export function PokedexMenu() {
       }
       return allSpecies
     })()
-    return term ? doEscopo.filter((s) => s.name.toLowerCase().includes(term)) : doEscopo
+    return palavras.length ? doEscopo.filter((s) => especieCombina(s.id, palavras)) : doEscopo
   }, [allSpecies, search, escopoAtivo, mapaAtual, regiaoAtual])
   const revelacao = useRevelacaoIncremental(visible, visible, 48)
   // A ficha mostra a especie escolhida mesmo que ela nao esteja na lista (as
@@ -464,8 +465,8 @@ export function PokedexMenu() {
   // primeira da lista. So as setas podem sair do filtro.
   function aoDigitarBusca(valor: string) {
     setSearch(valor)
-    const termo = valor.trim().toLowerCase()
-    if (termo && selected && !selected.name.toLowerCase().includes(termo)) setExpandedSpeciesId(null)
+    const palavras = palavrasDaBusca(valor)
+    if (palavras.length && selected && !especieCombina(selected.id, palavras)) setExpandedSpeciesId(null)
   }
 
   // Em pé, aba e região viram uma fileira só: as duas respondem "quais espécies".
@@ -490,7 +491,7 @@ export function PokedexMenu() {
         <div className="flex flex-wrap items-center gap-[.4em]">
           <GameInput
             className="min-w-[6em] flex-[1_1_7em]"
-            placeholder="Buscar..."
+            placeholder="Nome, tipo, habilidade, golpe..."
             aria-label="Buscar Pokémon"
             value={search}
             onChange={(e) => aoDigitarBusca(e.target.value)}

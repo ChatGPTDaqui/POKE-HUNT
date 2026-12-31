@@ -1,10 +1,11 @@
 // Janela de chat/log retratil, canto inferior esquerdo.
 //
-// Quatro abas; avisos do sistema continuam no Log.
+// Avisos do sistema e resultado de compra/venda ficam no Log.
 //   Capturas — os POKEs capturados pelo jogador, do mais novo ao mais antigo.
 //   Mundo    — mensagens de OUTROS JOGADORES (rede, chatStore). Unica que
 //              aceita digitacao.
-//   Comercio — resultado de compra/venda.
+//   Comercio — anuncios entre jogadores (rede, nao expira).
+//   Recados  — avisos dos devs.
 //   Log      — combate e avisos do jogo pro jogador.
 //
 // Ela se posiciona sozinha (em vez de o GameShell posiciona-la) porque a
@@ -12,12 +13,12 @@
 // arrastar substitui o ancoramento inteiro. Largura e ancoragem vertical
 // respondem a dois breakpoints diferentes — em <1180 ela estreita pra nao
 // encostar no menu central, e em <780 ela sobe pra cima do menu inferior.
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AvatarDoTreinador } from '@/components/shared/AvatarDoTreinador'
 import { ArrowBendUpLeft, ArrowsOutSimple, Minus, PaperPlaneRight, Plus, Smiley, X } from '@phosphor-icons/react'
 import { useToastStore, type ToastType } from '@/stores/toastStore'
 import { useChatStore } from '@/stores/chatStore'
-import { LIMITE_DA_MENSAGEM } from '@/data/chat'
+import { LIMITE_DA_MENSAGEM, canalDe, type CanalDoChat } from '@/data/chat'
 import { useUiStore, type ChatTab } from '@/stores/uiStore'
 import { useWindowDrag } from '@/hooks/useWindowDrag'
 import type { AnexoChat, MensagemChat } from '@/data/remote/servidor'
@@ -28,12 +29,15 @@ import { usePedirAmizade } from '@/features/social/usePedirAmizade'
 import { cn } from '@/lib/utils'
 import { AbaCapturas } from './AbaCapturas'
 import { AbaDicas } from './AbaDicas'
+import { AbaRecados } from './AbaRecados'
+import { useRecadosStore } from '@/stores/recadosStore'
 import { useDicasStore } from '@/stores/dicasStore'
 
 export const TABS: { key: ChatTab; label: string }[] = [
   { key: 'log', label: 'Log' },
   { key: 'mundo', label: 'Mundo' },
   { key: 'trade', label: 'Comércio' },
+  { key: 'recados', label: 'Recados' },
   { key: 'capturas', label: 'Capturas' },
   { key: 'dicas', label: 'Dicas' },
 ]
@@ -137,9 +141,10 @@ function Citacao({ citada, original }: { citada: AnexoChat; original?: MensagemC
   )
 }
 
-export function AbaMundo() {
+export function AbaMundo({ canal = 'mundo' }: { canal?: CanalDoChat }) {
   const pontoGrosso = useUiStore((s) => s.coarsePointer)
-  const mensagens = useChatStore((s) => s.mensagens)
+  const todas = useChatStore((s) => s.mensagens)
+  const mensagens = useMemo(() => todas.filter((m) => canalDe(m) === canal), [todas, canal])
   const rascunho = useChatStore((s) => s.rascunho)
   const setRascunho = useChatStore((s) => s.setRascunho)
   const enviar = useChatStore((s) => s.enviar)
@@ -160,7 +165,7 @@ export function AbaMundo() {
     <>
       <div className="flex min-h-0 flex-1 flex-col gap-[.25em] overflow-auto px-[.55em] pt-[.3em] pb-[.3em] text-[.76em]">
         {mensagens.length === 0 ? (
-          <div className="text-n500">Ninguém falou nada ainda. Diga oi.</div>
+          <div className="text-n500">{canal === 'comercio' ? 'Nenhum anúncio ainda. Compre, venda ou troque aqui.' : 'Ninguém falou nada ainda. Diga oi.'}</div>
         ) : (
           mensagens.map((m) => {
             const citada = m.anexos?.find((a) => a.kind === 'resposta')
@@ -220,7 +225,7 @@ export function AbaMundo() {
 
       <form
         className="flex shrink-0 items-center gap-[.3em] border-t border-n800 px-[.5em] py-[.4em]"
-        onSubmit={(e) => { e.preventDefault(); void enviar() }}
+        onSubmit={(e) => { e.preventDefault(); void enviar(canal) }}
       >
         <button
           type="button"
@@ -234,12 +239,14 @@ export function AbaMundo() {
         </button>
         <input
           ref={campoRef}
-          name="chat-mundo"
+          name={`chat-${canal}`}
           value={rascunho}
           maxLength={LIMITE_DA_MENSAGEM}
           // O "Shift+clique pra linkar" so existe com teclado; no celular era
           // uma instrucao morta ocupando a unica linha de dica do campo.
-          placeholder={pontoGrosso ? 'Falar no mundo' : 'Falar no mundo (Shift+clique num item/POKE pra linkar)'}
+          placeholder={canal === 'comercio'
+            ? (pontoGrosso ? 'Anunciar no comércio' : 'Anunciar no comércio (Shift+clique num item/POKE pra linkar)')
+            : (pontoGrosso ? 'Falar no mundo' : 'Falar no mundo (Shift+clique num item/POKE pra linkar)')}
           onChange={(e) => setRascunho(e.target.value)}
           // `jogo-campo`/`jogo-botao`: sao os ganchos do alvo minimo de toque
           // (index.css). Este par nao usa os primitivos do jogo — e um form
@@ -266,11 +273,11 @@ export function AbaMundo() {
  * fonte propria). Extraida da janela porque o chat do celular mostra o mesmo
  * conteudo dentro de um sheet — duas molduras, um corpo so.
  */
-export function LinhasDaAba({ tab }: { tab: Exclude<ChatTab, 'mundo' | 'capturas' | 'dicas'> }) {
+export function LinhasDaAba({ tab }: { tab: Exclude<ChatTab, 'mundo' | 'capturas' | 'dicas' | 'trade' | 'recados'> }) {
   const chatLines = useToastStore((s) => s.chatLines)
   // Avisos do sistema continuam visíveis, em ordem de chegada, junto ao Log.
   const lines = tab === 'log'
-    ? [...chatLines.log, ...chatLines.sistema].sort((a, b) => a.seq - b.seq)
+    ? [...chatLines.log, ...chatLines.sistema, ...chatLines.trade].sort((a, b) => a.seq - b.seq)
     : chatLines[tab]
   const linesRef = useRef<HTMLDivElement>(null)
 
@@ -308,6 +315,8 @@ export function ChatLog({ embedded = false }: { embedded?: boolean }) {
   const { pos, onPointerDown } = useWindowDrag('chat')
   const [expanded, setExpanded] = useState(false)
   const dicaNova = useDicasStore((s) => s.novas)
+  const recadoNovo = useRecadosStore((s) => s.novos)
+  useEffect(() => { void useRecadosStore.getState().carregar() }, [])
   const tabAtual = activeTab === 'sistema' ? 'log' : activeTab
   const style: CSSProperties = embedded
     ? { position: 'relative', width: 'calc(100% - 56px)', height: expanded ? 'min(24em, 35dvh)' : 'min(10em, 24dvh)' }
@@ -329,7 +338,7 @@ export function ChatLog({ embedded = false }: { embedded?: boolean }) {
             onClick={() => setActiveTab(tab.key)}
             className={cn('journey-chat-tab', tabAtual === tab.key && 'is-active')}>
             {tab.label}
-            {tab.key === 'dicas' && dicaNova && <span aria-hidden className="journey-chat-novidade" />}
+            {((tab.key === 'dicas' && dicaNova) || (tab.key === 'recados' && recadoNovo)) && <span aria-hidden className="journey-chat-novidade" />}
           </button>
         )) : <span className="px-[.55em] text-[.8em]">Chat</span>}
         <span className="flex-1" />
@@ -340,7 +349,7 @@ export function ChatLog({ embedded = false }: { embedded?: boolean }) {
           aria-label={open ? 'Recolher chat' : 'Expandir chat'} onClick={() => setOpen(!open)}
           className="journey-chat-control">{open ? <Minus /> : <Plus />}</button>
       </div>
-      {open && (tabAtual === 'mundo' ? <AbaMundo /> : tabAtual === 'capturas' ? <AbaCapturas /> : tabAtual === 'dicas' ? <AbaDicas /> : <LinhasDaAba tab={tabAtual} />)}
+      {open && (tabAtual === 'mundo' ? <AbaMundo /> : tabAtual === 'trade' ? <AbaMundo canal="comercio" /> : tabAtual === 'recados' ? <AbaRecados /> : tabAtual === 'capturas' ? <AbaCapturas /> : tabAtual === 'dicas' ? <AbaDicas /> : <LinhasDaAba tab={tabAtual} />)}
     </div>
   )
 }

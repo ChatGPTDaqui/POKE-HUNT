@@ -7,8 +7,10 @@ import { ErroServidor } from './servidor'
 import { assinarTopico, topico } from './aoVivo'
 import { useAnuncioShinyStore } from '@/stores/anuncioShinyStore'
 import type { AnexoChat, MensagemChat } from './servidor'
+import type { CanalDoChat } from '@/data/chat'
 
 const LIMITE_HISTORICO = 50
+const LIMITE_DO_COMERCIO = 100
 
 /**
  * O Chat Mundo so mostra as ultimas 3 horas. Uma conversa parada ha dias no
@@ -22,24 +24,27 @@ export function mensagemAindaVisivel(criadaEm: string, agora = Date.now()): bool
   return Number.isFinite(t) && agora - t < VIDA_DA_MENSAGEM_MS
 }
 
+/** O Comércio não expira: o anúncio fica até sair pelos mais novos. */
 export async function lerChat(): Promise<{ mensagens: MensagemChat[] }> {
-  const { data, error } = await supabase
-    .from('chat_messages')
-    .select('*')
-    .gte('created_at', new Date(Date.now() - VIDA_DA_MENSAGEM_MS).toISOString())
-    .order('created_at', { ascending: false })
-    .limit(LIMITE_HISTORICO)
-  if (error) throw new ErroServidor(409, error.message)
-  return { mensagens: (data ?? []).slice().reverse() as unknown as MensagemChat[] }
+  const tabela = () => (supabase as unknown as { from: (t: string) => any }).from('chat_messages').select('*')
+  const [mundo, comercio] = await Promise.all([
+    tabela().eq('canal', 'mundo').gte('created_at', new Date(Date.now() - VIDA_DA_MENSAGEM_MS).toISOString())
+      .order('created_at', { ascending: false }).limit(LIMITE_HISTORICO),
+    tabela().eq('canal', 'comercio').order('created_at', { ascending: false }).limit(LIMITE_DO_COMERCIO),
+  ])
+  const erro = mundo.error ?? comercio.error
+  if (erro) throw new ErroServidor(409, erro.message)
+  const linhas = [...(mundo.data ?? []), ...(comercio.data ?? [])] as MensagemChat[]
+  return { mensagens: linhas.sort((a, b) => a.created_at.localeCompare(b.created_at)) }
 }
 
-export async function enviarChat(body: string, anexos: AnexoChat[]): Promise<void> {
+export async function enviarChat(body: string, anexos: AnexoChat[], canal: CanalDoChat = 'mundo'): Promise<void> {
   const { data: sessao } = await supabase.auth.getSession()
   const userId = sessao.session?.user.id
   if (!userId) throw new ErroServidor(401, 'sem sessão — faca login de novo')
   const { data: jogador } = await supabase.from('players').select('trainer_name').eq('user_id', userId).maybeSingle()
   const { error } = await supabase.from('chat_messages').insert({
-    user_id: userId, trainer_name: jogador?.trainer_name ?? 'Treinador', body, anexos,
+    user_id: userId, trainer_name: jogador?.trainer_name ?? 'Treinador', body, anexos, canal,
   } as never)
   if (error) throw new ErroServidor(409, error.message)
 }
