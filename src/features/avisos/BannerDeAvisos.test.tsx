@@ -5,6 +5,7 @@ import { BannerDeAvisos, reiniciarBannerDeAvisos } from './BannerDeAvisos'
 import { AVISO_ATUAL } from '@/data/avisos'
 import { FIM_DO_ANO_NOVO_MS } from '@/data/anoNovo'
 import { sortedPatchNotes } from '@/data/patchNotes'
+import { usePresenteStore } from '@/stores/presenteStore'
 import { useUiStore } from '@/stores/uiStore'
 
 describe('banner de avisos', () => {
@@ -44,6 +45,14 @@ describe('banner de avisos', () => {
     const { rerender } = render(<BannerDeAvisos hasStarter={false} bloqueado={false} />)
     rerender(<BannerDeAvisos hasStarter bloqueado={false} />)
     expect(screen.queryByText(AVISO_ATUAL.titulo)).toBeNull()
+  })
+
+  it('espera a resposta sobre o presente antes de abrir', () => {
+    usePresenteStore.setState({ verificando: true })
+    render(<BannerDeAvisos hasStarter bloqueado={false} />)
+    expect(screen.queryByText(AVISO_ATUAL.titulo)).toBeNull()
+    act(() => { usePresenteStore.getState().definirPendente(false) })
+    expect(screen.getByText(AVISO_ATUAL.titulo)).toBeTruthy()
   })
 
   it('abre uma vez só por carregamento', () => {

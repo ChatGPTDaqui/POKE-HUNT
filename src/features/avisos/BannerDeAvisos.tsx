@@ -42,15 +42,17 @@ export function BannerDeAvisos({ hasStarter, bloqueado }: { hasStarter: boolean;
   const emCutscene = useCutsceneStore((s) => s.cena != null)
   // O presente e o ovo chocando vêm antes do banner.
   const comPresente = usePresenteStore((s) => s.aberto)
+  const verificando = usePresenteStore((s) => s.verificando)
   const emCena = useCenaStore((s) => s.fila.length > 0)
   const abrirPatchNotes = useUiStore((s) => s.abrirPatchNotes)
 
   const livre = hasStarter && !primeiraSessao && !bloqueado && !tutorialAberto && !emCutscene && !comPresente && !emCena
   useEffect(() => {
-    if (!livre || jaMostrado) return
+    // Lido na hora: o efeito do presente roda antes deste, no mesmo commit.
+    if (!livre || jaMostrado || usePresenteStore.getState().verificando) return
     jaMostrado = true
     setAberto(true)
-  }, [livre])
+  }, [livre, verificando])
 
   if (!aberto) return null
 
