@@ -5,6 +5,8 @@ import { create } from 'zustand'
 interface PresenteState {
   pendente: boolean
   aberto: boolean
+  /** Ainda perguntando ao banco: o banner espera. */
+  verificando: boolean
   definirPendente: (pendente: boolean) => void
   abrir: () => void
   fechar: () => void
@@ -14,7 +16,8 @@ interface PresenteState {
 export const usePresenteStore = create<PresenteState>((set) => ({
   pendente: false,
   aberto: false,
-  definirPendente: (pendente) => set({ pendente, aberto: pendente }),
+  verificando: false,
+  definirPendente: (pendente) => set({ pendente, aberto: pendente, verificando: false }),
   abrir: () => set((s) => ({ aberto: s.pendente })),
   fechar: () => set({ aberto: false }),
   abriu: () => set({ pendente: false, aberto: false }),

@@ -36,8 +36,9 @@ export function PresenteDeAnoNovo({ hasStarter }: { hasStarter: boolean }) {
   useEffect(() => {
     if (!hasStarter) return
     let vivo = true
+    usePresenteStore.setState({ verificando: true })
     // Falhou (sem rede, banco antigo): tenta de novo na próxima entrada.
-    temPresenteDeAnoNovo().then((p) => { if (vivo) usePresenteStore.getState().definirPendente(p) }, () => {})
+    temPresenteDeAnoNovo().then((p) => { if (vivo) usePresenteStore.getState().definirPendente(p) }, () => { usePresenteStore.setState({ verificando: false }) })
     return () => { vivo = false }
   }, [hasStarter])
 
