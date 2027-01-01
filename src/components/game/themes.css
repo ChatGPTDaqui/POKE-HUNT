@@ -98,8 +98,23 @@
   --chat-success: var(--journey-success);
   --chat-error: var(--journey-danger);
 }
+/* O chat usa os tons do material em que está, com ou sem `.vidro` em volta: a
+   tela do celular não tem `.vidro` e ficava com letra creme sobre papel creme. */
+.journey-chat :is(.text-n200, .text-n300) { color: var(--journey-ink); }
+.journey-chat :is(.text-n400, .text-n500, .text-n600, .journey-chat-responder) { color: var(--journey-muted); }
+.journey-chat .text-gold { color: var(--journey-warning); }
+.journey-chat .text-bad { color: var(--journey-danger); }
+.journey-chat .bg-n900\/60 { background: var(--journey-card); }
+.journey-chat :is(.border-n700, .border-n800) { border-color: var(--journey-line); }
+.journey-chat :is(textarea, .jogo-botão) { color: var(--journey-ink); background: var(--journey-card); }
+.journey-chat textarea::placeholder { color: var(--journey-muted); }
+/* Ganhos no Log (TextoComRealce) pintam por variável, não por classe. */
+.journey-chat { --color-gold: var(--journey-warning); --color-exp: var(--journey-exp); }
+:root[data-ui-theme='light'] .journey-chat { --color-diamond: #006e67; }
 /* Raridade é um dado, conserva a cor e ganha uma base de contraste estável. */
-.journey-chat-attachment { background: var(--journey-data-ground); }
+.journey-chat :is(.journey-chat-attachment, .nome-com-cor) { --color-gold: #f0bd45; background: var(--journey-data-ground); }
+.journey-chat .nome-com-cor .text-n300 { color: #d6ccb4; }
+.journey-chat .nome-com-cor { padding-inline: .3em; border-radius: .3em; }
 :root[data-ui-theme='light'] .hud-root :is(button, a, input):focus-visible {
   outline: 2px solid var(--journey-focus);
   outline-offset: 2px;

@@ -14,6 +14,18 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. Uma por dia; as anteriores a 9.38 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.76',
+    date: '2027-01-01',
+    title: 'Inicial Raro e ovos da forma inicial',
+    highlights: [
+      'Treinador novo agora começa com o POKE inicial de raridade Raro.',
+      'Ovos só chocam a forma inicial da espécie. Antes, Slowking, Bellossom, Politoed, Hitmonchan, Hitmontop, Gorebyss, Cascoon e Shedinja podiam nascer direto do ovo.',
+      'Ovos que você já tinha de uma dessas espécies passaram para a forma inicial dela. POKEs que já nasceram não mudam.',
+      'Os avisos de item e captura no campo agora ficam atrás do chat e de toda a interface.',
+      'O chat no celular ficou legível no tema claro: letras escuras e nomes coloridos sobre fundo escuro.',
+    ],
+  },
+  {
     version: '9.75',
     date: '2026-12-31',
     title: 'Ano Novo, Comércio e Recados',

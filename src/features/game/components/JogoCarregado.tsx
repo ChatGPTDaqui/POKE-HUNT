@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { AvisoDoChefe } from '@/components/modals/AvisoDoChefe'
 import { CamadaDeCena } from '@/features/cenas/CamadaDeCena'
 import { GameCanvas } from '@/components/GameCanvas'
-import { ToastStack } from '@/components/toasts/ToastStack'
+import { RecompensasDeCampo, ToastStack } from '@/components/toasts/ToastStack'
 import { CamadaVfx } from '@/components/CamadaVfx'
 import { PokeProfileModal } from '@/components/modals/PokeProfileModal'
 import { ConfirmDialog } from '@/components/modals/ConfirmDialog'
@@ -127,6 +127,8 @@ export function JogoCarregado() {
             <SalaCountdownModal />
             <CutsceneDeEntrada />
             <ViagemAoHospitalOverlay />
+            {/* Antes da HUD e sem z-index: tudo da HUD pinta por cima. */}
+            <RecompensasDeCampo />
             <div id="camada-hud" className="hud-safe">
               <HudLayer />
             </div>

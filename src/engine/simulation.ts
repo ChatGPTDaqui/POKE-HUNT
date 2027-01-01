@@ -95,7 +95,8 @@ export const STARTER_LEVEL = 5 // 19/10/2026: era 1; ver migration 2026101913000
 // Starters sempre saem previsiveis — raridade Comum, IV 75% (23/31) em toda
 // stat — em vez do roll aleatorio por-instancia normal, pra a primeira
 // POKE de uma run nova nao ser um outlier de sorte.
-export const STARTER_RARITY = 'comum' as const
+// Repetido no SQL de `escolher_starter` e `concluir_demo` (migration 20270101210100).
+export const STARTER_RARITY = 'raro' as const
 export const STARTER_IVS = { hp: 23, atkFis: 23, atkEsp: 23, def: 23, defEsp: 23, speed: 23 }
 export const DEATH_ANIM_GRACE_PERIOD = 4.0 // segundos que um inimigo derrotado fica visivel tocando a pose Faint
 // Quando a Pokebola de captura chega ao POKE depois do desmaio (pedido do dono:

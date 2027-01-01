@@ -3,6 +3,12 @@
 import type { Dicionario } from '../tradutor'
 
 const EN: Dicionario = {
+  "Inicial Raro e ovos da forma inicial": "Rare starter and first-stage eggs",
+  "Treinador novo agora começa com o POKE inicial de raridade Raro.": "New Trainers now begin with a Rare starter POKE.",
+  "Ovos só chocam a forma inicial da espécie. Antes, Slowking, Bellossom, Politoed, Hitmonchan, Hitmontop, Gorebyss, Cascoon e Shedinja podiam nascer direto do ovo.": "Eggs now only hatch the first stage of a species. Before, Slowking, Bellossom, Politoed, Hitmonchan, Hitmontop, Gorebyss, Cascoon and Shedinja could hatch straight from an egg.",
+  "Ovos que você já tinha de uma dessas espécies passaram para a forma inicial dela. POKEs que já nasceram não mudam.": "Eggs you already had from those species now hold their first stage. POKEs that already hatched do not change.",
+  "O chat no celular ficou legível no tema claro: letras escuras e nomes coloridos sobre fundo escuro.": "Chat on phones is now readable in the light theme: dark letters, and colored names on a dark background.",
+  "Os avisos de item e captura no campo agora ficam atrás do chat e de toda a interface.": "Item and catch notices in the field now stay behind the chat and the whole interface.",
   "Roupas das Profissões": "Profession outfits",
   "Seis roupas novas para o treinador: os marcos de #% e #% de Mentor, Criador e Pesquisador liberam uma cada.": "Six new trainer outfits: the #% and #% milestones of Mentor, Breeder and Researcher unlock one each.",
   "Elas valem enquanto o marco estiver ativo: ao refazer a árvore, o treinador volta a ser o Mochileiro.": "They last while the milestone is active: if you redo the tree, your trainer goes back to the Backpacker.",
