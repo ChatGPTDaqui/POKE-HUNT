@@ -38,6 +38,8 @@ import { ErroHttp, type Config } from './db.js'
 export interface Jogador {
   id: string
   email: string | null
+  /** `session_id` do token: identifica o aparelho logado (presenca). */
+  aparelho?: string
 }
 
 // So ES256. Fixar o algoritmo e o que fecha o ataque de confusao de algoritmo:
@@ -117,6 +119,7 @@ async function chavePublica(cfg: Config, kid: string): Promise<CryptoKey> {
 interface Payload {
   sub?: string
   email?: string | null
+  session_id?: string
   exp?: number
   iss?: string
   aud?: string | string[]
@@ -162,7 +165,8 @@ export async function autenticar(cfg: Config, req: Request): Promise<Jogador> {
   if (!aud.includes('authenticated')) throw new ErroHttp(401, 'sessao invalida ou expirada')
   if (!payload.sub) throw new ErroHttp(401, 'sessao sem usuario')
 
-  return { id: payload.sub, email: payload.email ?? null }
+  const aparelho = /^[0-9a-f-]{36}$/i.test(payload.session_id ?? '') ? payload.session_id : undefined
+  return { id: payload.sub, email: payload.email ?? null, aparelho }
 }
 
 /** Exposto so pra teste: o cache de chaves e estado de modulo e vaza entre casos. */

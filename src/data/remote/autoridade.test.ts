@@ -181,7 +181,7 @@ describe('ritmo adaptativo do flush', () => {
     expect(mock.flush.mock.calls.length).toBeGreaterThan(apos)
   })
 
-  it('com a aba oculta o tique vai a 60s, abaixo do limiar de ausencia', async () => {
+  it('com a aba oculta o tique vai ao teto, abaixo do limiar de ausencia', async () => {
     vi.stubGlobal('document', { hidden: true })
     try {
       expect(INTERVALO_FLUSH_OCULTO_MS).toBeLessThan(LIMIAR_OFFLINE_SEGUNDOS * 1000)
@@ -225,6 +225,18 @@ describe('ritmo adaptativo do flush', () => {
     expect(chamadasNaMeiaHora).toBeGreaterThanOrEqual(minimoNoTeto)
   })
 
+  it('flush fora do timer adia o periodico em vez de somar com ele', async () => {
+    mock.abrirSessao.mockResolvedValue({ sessaoId: 's1', mapId: 'route_46' })
+    mock.flush.mockResolvedValue(janelaProdutiva)
+    await abrirSessaoDeHunt('route_46', 'poke-1')
+    await vi.advanceTimersByTimeAsync(INTERVALO_FLUSH_MS - 5000)
+    await liquidar() // level-up, sala cheia
+    await vi.advanceTimersByTimeAsync(INTERVALO_FLUSH_MS - 1)
+    expect(mock.flush).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(mock.flush).toHaveBeenCalledTimes(2)
+  })
+
   it('entrar numa hunt nova volta pro piso, sem herdar a espera esticada', async () => {
     mock.abrirSessao.mockResolvedValue({ sessaoId: 's1', mapId: 'route_46' })
     mock.flush.mockResolvedValue(janelaVazia)
@@ -239,7 +251,7 @@ describe('ritmo adaptativo do flush', () => {
 })
 
 // Bug relatado: "dou F5 e perco niveis". `commitAgora` ja existia pra isso
-// (comentario no proprio arquivo), mas o debounce de 5s so tinha leading
+// (comentario no proprio arquivo), mas o debounce so tinha leading
 // edge: um SEGUNDO level-up dentro da janela era descartado em silencio, sem
 // nada agendado pra cobrir aquele ganho — exatamente a fresta que o F5 cai
 // dentro. `vi.setSystemTime` com uma data bem no futuro em cada teste evita
@@ -267,10 +279,10 @@ describe('commitAgora — trailing edge do debounce (bug "F5 perde nivel")', () 
     await commitAgora() // primeiro: passa direto
     expect(mock.flush).toHaveBeenCalledTimes(1)
 
-    await commitAgora() // segundo, <5s depois: suprimido — mas AGENDADO
+    await commitAgora() // segundo, <20s depois: suprimido — mas AGENDADO
     expect(mock.flush).toHaveBeenCalledTimes(1)
 
-    await vi.advanceTimersByTimeAsync(5000)
+    await vi.advanceTimersByTimeAsync(20000)
     expect(mock.flush).toHaveBeenCalledTimes(2) // o trailing disparou
   })
 
@@ -289,7 +301,7 @@ describe('commitAgora — trailing edge do debounce (bug "F5 perde nivel")', () 
     await commitAgora()
     expect(mock.flush).toHaveBeenCalledTimes(1)
 
-    await vi.advanceTimersByTimeAsync(5000)
+    await vi.advanceTimersByTimeAsync(20000)
     expect(mock.flush).toHaveBeenCalledTimes(2) // 1 trailing, nao 4
   })
 

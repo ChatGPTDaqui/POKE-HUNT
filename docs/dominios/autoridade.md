@@ -31,6 +31,19 @@ Ver PH-520/PH-521 pra reconciliação dos tickets.
 `configurar_profissao`, `chocar_ovo`). O flush lê a coluna e nunca a grava. As provas
 contam em `player_contador` (`prof:*` e `prof_dia:*`), somadas pelo flush.
 
+## Ritmo e idas ao banco do flush
+
+- O flush periódico é de 60 s (`INTERVALO_FLUSH_MS`), com teto de 90 s. O teto tem de ficar
+  abaixo de `LIMIAR_OFFLINE_SEGUNDOS` (120 s): acima dele a janela vira ausência. Todo flush
+  reinicia a contagem do periódico; o pedido de sala continua repetindo a cada 30 s.
+- O flush comum faz duas chamadas: `entrar_no_flush` (lê a sessão, toma a janela com o mesmo
+  CAS de antes, devolve o estado e marca a presença do aparelho) e `gravar_e_fechar_janela`.
+  Janela curta, sessão órfã ou abandonada e o pedido do chefe seguem o caminho antigo.
+- `entrar_no_flush` devolve itens como `[id, quantidade, trancado]`; `entrarNoFlush` recompõe
+  a linha com `user_id`, que o diff da gravação compara.
+- A Mochila fica guardada no aparelho (`mochilaGuardada.ts`, IndexedDB). A releitura busca só
+  `updated_at` novo e confere o total com o banco; se não fechar, lê tudo.
+
 ## Consulta detalhada
 
 - [O princípio, atualizado para dois mecanismos de autoridade](../arquivo/2026-09-08/docs/04-autoridade-do-servidor.md#o-princípio-atualizado-para-dois-mecanismos-de-autoridade)

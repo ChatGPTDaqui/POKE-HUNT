@@ -277,9 +277,11 @@ async function autenticar(cfg, req) {
 	if (payload.iss !== `${cfg.supabaseUrl}/auth/v1`) throw new ErroHttp(401, "sessao invalida ou expirada");
 	if (!(Array.isArray(payload.aud) ? payload.aud : [payload.aud]).includes("authenticated")) throw new ErroHttp(401, "sessao invalida ou expirada");
 	if (!payload.sub) throw new ErroHttp(401, "sessao sem usuario");
+	const aparelho = /^[0-9a-f-]{36}$/i.test(payload.session_id ?? "") ? payload.session_id : void 0;
 	return {
 		id: payload.sub,
-		email: payload.email ?? null
+		email: payload.email ?? null,
+		aparelho
 	};
 }
 //#endregion
@@ -158026,8 +158028,45 @@ function registrarCustoDaAmostra(perf, resumo, agora) {
 	perf.consumidos = consumidos;
 	if (resumo.mortesDoJogador > 0) perf.semDesmaioDesde = agora;
 }
-async function aplicarFlush(cfg, userId, sessao, opcoes = {}) {
+/**
+* Le a sessao e, se a janela for comum, ja a toma junto com o estado (migration
+* 20270101200000): uma ida ao banco em vez de duas. `null` = o banco nao
+* respondeu no formato esperado; quem chama segue pelo caminho antigo.
+*/
+async function entrarNoFlush(cfg, userId, maximoDeSegundos, aparelho) {
 	const agora = Date.now();
+	const marca = new Date(agora).toISOString();
+	const r = await chamarRpc(cfg, "entrar_no_flush", {
+		p_user: userId,
+		p_agora: marca,
+		p_min_s: 10,
+		p_max_s: maximoDeSegundos,
+		p_aparelho: aparelho ?? null
+	}).catch(async (erro) => {
+		await atualizar(cfg, `game_sessions?user_id=eq.${userId}&flushing_since=eq.${encodeURIComponent(marca)}`, { flushing_since: null }).catch(() => {});
+		throw erro;
+	});
+	if (!Array.isArray(r?.sessoes)) return null;
+	if (!r.janela) return { sessoes: r.sessoes };
+	const items = r.janela.items.map(([item_id, quantity, locked]) => ({
+		user_id: userId,
+		item_id,
+		quantity,
+		locked
+	}));
+	return {
+		sessoes: r.sessoes,
+		janela: {
+			agora,
+			snapshot: {
+				...r.janela,
+				items
+			}
+		}
+	};
+}
+async function aplicarFlush(cfg, userId, sessao, opcoes = {}) {
+	const agora = opcoes.janelaAberta?.agora ?? Date.now();
 	const bruto = (agora - new Date(sessao.last_flush_at).getTime()) / 1e3;
 	const adiantamento = opcoes.adiantarChefe && !opcoes.ignorarPiso && bruto >= 0 ? 15 : 0;
 	const represado = !opcoes.ignorarPiso && adiantamento === 0 && janelaRepresada(sessao, agora);
@@ -158035,7 +158074,7 @@ async function aplicarFlush(cfg, userId, sessao, opcoes = {}) {
 	const truncado = bruto > MAX_SEGUNDOS_POR_FLUSH;
 	const marca = new Date(agora).toISOString();
 	const comBag = opcoes.comBag === true;
-	const janela = await chamarRpc(cfg, "abrir_janela_do_flush", {
+	const janela = opcoes.janelaAberta?.snapshot ?? await chamarRpc(cfg, "abrir_janela_do_flush", {
 		p_user: userId,
 		p_session_id: sessao.id,
 		p_ancora_lida: sessao.last_flush_at,
@@ -158293,7 +158332,7 @@ async function rotear(cfg, req, url) {
 	if (url.pathname === "/sessao/abrir" && req.method === "POST") return abrirSessao(cfg, jogador.id, req);
 	if (url.pathname === "/sessao/flush" && req.method === "POST") {
 		const corpo = await lerCorpoDoFlush(req);
-		return flush(cfg, jogador.id, corpo.parcial, corpo.chefe, corpo.curta);
+		return flush(cfg, jogador.id, corpo.parcial, corpo.chefe, corpo.curta, jogador.aparelho);
 	}
 	if (url.pathname === "/sessao/fechar" && req.method === "POST") return fechar(cfg, jogador.id, await aceitaEstadoParcial(req));
 	if (url.pathname === "/farm-offline/coletar" && req.method === "POST") return coletarFarmOffline(cfg, jogador.id);
@@ -158362,8 +158401,8 @@ var SESSAO_INATIVA_SEGUNDOS = 1800;
 * como `null`, e nao reaproveitada, entao o chamador abre uma nova — o que
 * significa que o intervalo esquecido nunca chega a `aplicarFlush`.
 */
-async function sessaoAberta(cfg, userId) {
-	const linhas = await selecionar(cfg, `game_sessions?user_id=eq.${userId}&closed_at=is.null&select=*,sala_protetor(*)&order=started_at.desc`);
+async function sessaoAberta(cfg, userId, jaLidas) {
+	const linhas = jaLidas ?? await selecionar(cfg, `game_sessions?user_id=eq.${userId}&closed_at=is.null&select=*,sala_protetor(*)&order=started_at.desc`);
 	for (const orfa of linhas.slice(1)) await fecharLinhaDeSessao(cfg, orfa.id);
 	const atual = linhas[0];
 	if (!atual) return null;
@@ -158559,10 +158598,11 @@ async function abrirSessao(cfg, userId, req) {
 		clima: climaInicial
 	});
 }
-async function flush(cfg, userId, parcial, adiantarChefe = false, aceitaCurta = false) {
-	const sessao = await sessaoAberta(cfg, userId);
+async function flush(cfg, userId, parcial, adiantarChefe = false, aceitaCurta = false, aparelho) {
+	const entrada = parcial && !adiantarChefe ? await entrarNoFlush(cfg, userId, 1740, aparelho) : null;
+	const sessao = await sessaoAberta(cfg, userId, entrada?.sessoes);
 	if (!sessao) throw new ErroHttp(409, "nenhuma sessao aberta");
-	if (aceitaCurta && !adiantarChefe && janelaRepresada(sessao)) return json({
+	if (aceitaCurta && !adiantarChefe && !entrada?.janela && janelaRepresada(sessao)) return json({
 		curta: true,
 		segundosCreditados: 0,
 		truncado: false,
@@ -158581,7 +158621,8 @@ async function flush(cfg, userId, parcial, adiantarChefe = false, aceitaCurta = 
 	});
 	const resultado = await aplicarFlush(cfg, userId, sessao, {
 		comBag: !parcial,
-		adiantarChefe
+		adiantarChefe,
+		janelaAberta: entrada?.janela
 	});
 	if (resultado === "ocupado") return json({
 		segundosCreditados: 0,
