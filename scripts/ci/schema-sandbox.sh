@@ -76,6 +76,10 @@ if grep -q 'gravacao_leve' schema-new.txt; then
   sql < "$ROOT/supabase/testes/gravacao-leve.sql"
 fi
 
+if grep -q 'flush_so_com_o_que_mudou' schema-new.txt; then
+  sql < "$ROOT/supabase/testes/flush-com-base.sql"
+fi
+
 # Exercita SQL real que deve falhar; um comando inválido aceito reprova o próprio harness.
 if sql -c 'ALTER TABLE public.__ph_tabela_que_nao_existe ADD COLUMN erro integer;' > "$SANDBOX/invalid.log" 2>&1; then
   echo '::error::Sandbox aceitou SQL inválido'; exit 1

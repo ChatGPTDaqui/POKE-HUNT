@@ -1356,22 +1356,51 @@ export interface JanelaAberta {
 
 type ItemCompacto = [item_id: string, quantity: number, locked: boolean]
 
+/** O que o servidor ja tem em maos, no formato de `p_base` (migration 20270101220000). */
+interface BaseDoFlush {
+  player: Record<string, unknown>
+  pokemon: Record<string, Record<string, unknown>>
+  items: Record<string, [quantity: number, locked: boolean]>
+}
+
+/**
+ * O ultimo estado que o aparelho recebeu, como linhas do banco. Vem do cliente e
+ * NUNCA vale como verdade: o banco compara coluna a coluna e devolve o que
+ * diferir, entao o resultado da mescla e sempre a linha do banco. `undefined` =
+ * base que nao da pra ler; o flush segue pela leitura inteira.
+ */
+export function baseDoAparelho(userId: string, estado: unknown): BaseDoFlush | undefined {
+  if (!estado || typeof estado !== 'object') return undefined
+  try {
+    const s = { ...(estado as GameStateData), bagPokes: [] }
+    const pokemon = gameStateToPokemonRows(userId, s).map((linha, i) => [linha.id, { ...linha, created_at: s.team[i].capturedAt }])
+    const items = gameStateToItemRows(userId, s).map((l) => [l.item_id, [l.quantity, l.locked]])
+    // JSON ida e volta: o banco tem de comparar exatamente o que sera mesclado aqui.
+    return JSON.parse(JSON.stringify({
+      player: gameStateToPlayerRow(userId, s), pokemon: Object.fromEntries(pokemon), items: Object.fromEntries(items),
+    })) as BaseDoFlush
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * Le a sessao e, se a janela for comum, ja a toma junto com o estado (migration
  * 20270101200000): uma ida ao banco em vez de duas. `null` = o banco nao
  * respondeu no formato esperado; quem chama segue pelo caminho antigo.
  */
 export async function entrarNoFlush(
-  cfg: Config, userId: string, maximoDeSegundos: number, aparelho?: string,
+  cfg: Config, userId: string, maximoDeSegundos: number, aparelho?: string, estadoDoAparelho?: unknown,
 ): Promise<{ sessoes: LinhaSessao[]; janela?: JanelaAberta } | null> {
   const agora = Date.now()
   const marca = new Date(agora).toISOString()
+  const base = baseDoAparelho(userId, estadoDoAparelho)
   const r = await chamarRpc<{
     sessoes?: LinhaSessao[]
-    janela?: (Omit<RespostaDoSnapshot, 'items'> & { items: ItemCompacto[] }) | null
-  } | null>(cfg, 'entrar_no_flush', {
+    janela?: (Omit<RespostaDoSnapshot, 'items'> & { items: ItemCompacto[]; items_fora?: string[] }) | null
+  } | null>(cfg, base ? 'entrar_no_flush_com_base' : 'entrar_no_flush', {
     p_user: userId, p_agora: marca, p_min_s: PISO_DE_JANELA_SEGUNDOS, p_max_s: maximoDeSegundos,
-    p_aparelho: aparelho ?? null,
+    p_aparelho: aparelho ?? null, ...(base && { p_base: base }),
   }).catch(async (erro) => {
     // Resposta perdida na rede pode ter deixado a marca. Mesmo cuidado de `aplicarFlush`.
     await atualizar(cfg, `game_sessions?user_id=eq.${userId}&flushing_since=eq.${encodeURIComponent(marca)}`, { flushing_since: null })
@@ -1380,11 +1409,21 @@ export async function entrarNoFlush(
   })
   if (!Array.isArray(r?.sessoes)) return null
   if (!r.janela) return { sessoes: r.sessoes }
+  let { player, pokemon, items: compactos } = r.janela
+  // `items_fora` so existe na resposta reduzida: sem ele, o que veio ja e inteiro.
+  if (base && r.janela.items_fora) {
+    player = { ...base.player, ...player } as typeof player
+    pokemon = pokemon.map((linha) => ({ ...base.pokemon[linha.id], ...linha }))
+    const porId = new Map(Object.entries(base.items))
+    for (const id of r.janela.items_fora) porId.delete(id)
+    for (const [id, quantity, locked] of compactos) porId.set(id, [quantity, locked])
+    compactos = [...porId].map(([id, [quantity, locked]]) => [id, quantity, locked])
+  }
   // `user_id` volta aqui: o diff da gravacao compara a linha inteira (COLUNAS_ITENS).
-  const items = r.janela.items.map(([item_id, quantity, locked]) => ({ user_id: userId, item_id, quantity, locked }))
+  const items = compactos.map(([item_id, quantity, locked]) => ({ user_id: userId, item_id, quantity, locked }))
   return {
     sessoes: r.sessoes,
-    janela: { agora, snapshot: { ...r.janela, items: items as RespostaDoSnapshot['items'] } },
+    janela: { agora, snapshot: { ...r.janela, player, pokemon, items: items as RespostaDoSnapshot['items'] } },
   }
 }
 

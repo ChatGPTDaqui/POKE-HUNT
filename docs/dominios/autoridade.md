@@ -41,6 +41,11 @@ contam em `player_contador` (`prof:*` e `prof_dia:*`), somadas pelo flush.
   Janela curta, sessão órfã ou abandonada e o pedido do chefe seguem o caminho antigo.
 - `entrar_no_flush` devolve itens como `[id, quantidade, trancado]`; `entrarNoFlush` recompõe
   a linha com `user_id`, que o diff da gravação compara.
+- O flush responde só com o que mudou. O aparelho manda o último estado que recebeu (`base`,
+  `baseDoFlush.ts`); `entrar_no_flush_com_base` devolve as colunas diferentes da base e a rota
+  devolve `estadoDelta` (`src/core/deltaDeJson.ts`). Só a resposta conta como egress. A base
+  nunca vale como verdade: o banco compara cada valor. Sem `base` (aba antiga, primeiro flush),
+  a resposta traz `estado` inteiro.
 - A Mochila fica guardada no aparelho (`mochilaGuardada.ts`, IndexedDB). A releitura busca só
   `updated_at` novo e confere o total com o banco; se não fechar, lê tudo.
 

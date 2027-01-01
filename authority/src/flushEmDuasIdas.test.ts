@@ -14,6 +14,10 @@ vi.mock('./db.js', async (importOriginal) => ({
   atualizar: vi.fn(async () => {}),
   chamarRpc: vi.fn(async (_c: unknown, nome: string, args: Record<string, unknown>) => {
     idas.push(nome)
+    if (nome === 'entrar_no_flush_com_base') {
+      argsDaEntrada = args
+      return { sessoes: [sessao()], janela: { player: { gold: 9 }, pokemon: [], items: [['ball', 2, true]], items_fora: ['lure'], entregas: [] } }
+    }
     if (nome !== 'entrar_no_flush') return null
     argsDaEntrada = args
     return { sessoes: [sessao()], janela: segundosAtras >= 10 ? { player: null, items: [['potion', 3, false]], entregas: [] } : null }
@@ -45,6 +49,24 @@ describe('flush em duas idas', () => {
     await flush({ parcial: true, chefe: true })
     expect(idas).not.toContain('entrar_no_flush')
     expect(idas).toContain('abrir_janela_do_flush')
+  })
+
+  it('com a base do aparelho, completa com ela so o que o banco disse ser igual', async () => {
+    const { defaultGameStateData } = await import('#engine')
+    const estado = { ...defaultGameStateData(), items: { potion: 3, ball: 1, lure: 4 }, lockedItems: {} }
+    estado.wallet = { gold: 5, diamonds: 7 }
+    const r = await entrarNoFlush({} as never, 'j1', 1800, undefined, estado)
+    expect(argsDaEntrada.p_base).toMatchObject({ player: { gold: 5 }, items: { potion: [3, false], lure: [4, false] } })
+    expect(r?.janela?.snapshot.player).toMatchObject({ gold: 9, diamonds: 7 })
+    expect(r?.janela?.snapshot.items).toEqual([
+      { user_id: 'j1', item_id: 'potion', quantity: 3, locked: false },
+      { user_id: 'j1', item_id: 'ball', quantity: 2, locked: true },
+    ])
+  })
+
+  it('base que nao da pra ler cai na leitura inteira', async () => {
+    await entrarNoFlush({} as never, 'j1', 1800, undefined, { team: 'x' })
+    expect(idas).toEqual(['entrar_no_flush'])
   })
 
   it('devolve os itens como linhas com user_id (o diff da gravacao precisa dele)', async () => {
