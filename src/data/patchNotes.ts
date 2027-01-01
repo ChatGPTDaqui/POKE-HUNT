@@ -21,6 +21,7 @@ export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
       'Treinador novo agora começa com o POKE inicial de raridade Raro.',
       'Ovos só chocam a forma inicial da espécie. Antes, Slowking, Bellossom, Politoed, Hitmonchan, Hitmontop, Gorebyss, Cascoon e Shedinja podiam nascer direto do ovo.',
       'Ovos que você já tinha de uma dessas espécies passaram para a forma inicial dela. POKEs que já nasceram não mudam.',
+      'Os avisos de item e captura no campo agora ficam atrás do chat e de toda a interface.',
     ],
   },
   {

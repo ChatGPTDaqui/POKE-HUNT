@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { SpeakerHigh, SpeakerSlash } from '@phosphor-icons/react'
 import { GameCanvas } from '@/components/GameCanvas'
 import { CamadaVfx } from '@/components/CamadaVfx'
-import { ToastStack } from '@/components/toasts/ToastStack'
+import { RecompensasDeCampo, ToastStack } from '@/components/toasts/ToastStack'
 import { CamadaDeCelebracao } from '@/components/modals/CamadaDeCelebracao'
 import { ConfirmDialog } from '@/components/modals/ConfirmDialog'
 import { CutsceneDeEntrada } from '@/components/modals/CutsceneDeEntrada'
@@ -180,6 +180,7 @@ export function JogoDaDemo() {
       <GameCanvas />
       <div className="pointer-events-none absolute inset-0">
         <CutsceneDeEntrada />
+        <RecompensasDeCampo />
         <div id="camada-hud" className="hud-safe"><HudDaDemo /></div>
         <CamadaVfx />
         <ScreenOverlay />

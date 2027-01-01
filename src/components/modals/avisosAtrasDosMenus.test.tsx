@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { CAMADA_DOS_AVISOS } from '@/components/camadaDosAvisos'
-import { ToastStack } from '@/components/toasts/ToastStack'
+import { RecompensasDeCampo, ToastStack } from '@/components/toasts/ToastStack'
 import { anuncioDoChefeStore } from '@/stores/anuncioDoChefeVanilla'
 import { toastStore } from '@/stores/toastStoreVanilla'
 import { useUiStore } from '@/stores/uiStore'
@@ -48,14 +48,20 @@ it('a vinheta do chefe continua desenhada, so que atras', () => {
   anuncioDoChefeStore.setState({ atual: null } as never)
 })
 
-it('recompensa vai para tras; erro de uma acao do jogador continua na frente', () => {
+it('recompensa de campo fica atras da HUD inteira; erro de uma acao continua na frente', () => {
   useUiStore.setState({ viewportWidth: 1440, viewportHeight: 900 } as never)
   toastStore.getState().pushToast('Item encontrado: Potion', 'loot', 'world')
   toastStore.getState().pushToast('Ouro insuficiente.', 'error', 'world')
-  const { container } = render(<ToastStack />)
-  const [respostas, recompensas] = [...container.children]
-  expect(recompensas.textContent).toContain('Potion')
-  expect(camada(recompensas)).toBeLessThan(FUNDO_DOS_PAINEIS)
-  expect(respostas.textContent).toContain('Ouro insuficiente')
-  expect(camada(respostas)).toBeGreaterThan(60)
+  const { container: frente } = render(<ToastStack />)
+  expect(frente.textContent).toBe('Ouro insuficiente.')
+  expect(camada(frente.firstElementChild)).toBeGreaterThan(60)
+  const { container: fundo } = render(<RecompensasDeCampo />)
+  expect(fundo.textContent).toBe('Item encontrado: Potion')
+  // Sem z proprio, quem vem depois na arvore (a HUD) pinta por cima.
+  expect(fundo.firstElementChild!.className).not.toMatch(/(^|\s)-?z-/)
+  for (const tela of ['src/features/game/components/JogoCarregado.tsx', 'src/features/demo/JogoDaDemo.tsx']) {
+    const codigo = readFileSync(tela, 'utf8')
+    expect(codigo.indexOf('<RecompensasDeCampo />'), tela).toBeGreaterThan(-1)
+    expect(codigo.indexOf('<RecompensasDeCampo />'), tela).toBeLessThan(codigo.indexOf('id="camada-hud"'))
+  }
 })
