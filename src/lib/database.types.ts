@@ -4202,6 +4202,10 @@ export type Database = {
         Args: { p_chave: string; p_escolha?: string }
         Returns: Json
       }
+      colunas_diferentes: {
+        Args: { p_base: Json; p_linha: Json }
+        Returns: Json
+      }
       comprar_anuncio: { Args: { p_anuncio_id: string }; Returns: Json }
       comprar_item: {
         Args: { p_item_id: string; p_qtd?: number }
@@ -9245,6 +9249,10 @@ export type Database = {
       coletar_diario: { Args: { p_item: string }; Returns: Json }
       coletar_premio_de_progresso: {
         Args: { p_chave: string; p_escolha?: string }
+        Returns: Json
+      }
+      colunas_diferentes: {
+        Args: { p_base: Json; p_linha: Json }
         Returns: Json
       }
       comprar_anuncio: { Args: { p_anuncio_id: string }; Returns: Json }
