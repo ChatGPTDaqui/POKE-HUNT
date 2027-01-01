@@ -17,6 +17,7 @@ import { ITEMS } from '@/data/items'
 
 import type { RarityKey } from '@/data/rarity'
 import type { ElementType } from '@/data/generated/types'
+import { itemCombina, palavrasDaBusca, pokeCombina } from '@/data/buscaDeEspecies'
 
 export type OrdemDePoke = 'nivel' | 'iv' | 'nome' | 'raridade'
 export type ShinyFiltro = 'todos' | 'shiny' | 'normal'
@@ -42,24 +43,14 @@ export interface FiltroDeItem {
 
 export const FILTRO_DE_ITEM_VAZIO: FiltroDeItem = { busca: '', categoria: 'todos' }
 
-/**
- * Caixa e acento fora, para "pikachu" achar "Pikachu" e "poção" achar "Pocao".
- *
- * Sem isto o campo de busca vira uma armadilha: o jogador digita o nome certo,
- * não acha nada, e conclui que não tem o item.
- */
-function normalizar(texto: string): string {
-  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
-}
-
 export function filtrarPokes(pokes: PokeInstance[], filtro: FiltroDePoke): PokeInstance[] {
-  const busca = normalizar(filtro.busca)
+  const palavras = palavrasDaBusca(filtro.busca)
   const casam = pokes.filter((p) => {
     const especie = SPECIES[p.speciesId]
     // Espécie fora do catálogo não é filtrada, é DESCARTADA: sem ela não há
     // nome, tipo nem sprite, e a tela quebraria ao desenhar o slot.
     if (!especie) return false
-    if (busca && !normalizar(especie.name).includes(busca)) return false
+    if (!pokeCombina(p, palavras)) return false
     if (filtro.tipo !== 'todos' && especie.type !== filtro.tipo && especie.type2 !== filtro.tipo) return false
     if (filtro.raridade !== 'todos' && rarityOf(p).key !== filtro.raridade) return false
     if (filtro.shiny === 'shiny' && !p.isShiny) return false
@@ -102,11 +93,11 @@ function ordenarPokes(pokes: PokeInstance[], ordem: OrdemDePoke): PokeInstance[]
 export function filtrarItens(
   ids: string[], filtro: FiltroDeItem,
 ): string[] {
-  const busca = normalizar(filtro.busca)
+  const palavras = palavrasDaBusca(filtro.busca)
   return ids.filter((id) => {
     const item = ITEMS[id]
     if (!item) return false
-    if (busca && !normalizar(item.name).includes(busca)) return false
+    if (!itemCombina(id, palavras)) return false
     if (filtro.categoria !== 'todos' && ('kind' in item ? item.kind : '') !== filtro.categoria) return false
     return true
   })

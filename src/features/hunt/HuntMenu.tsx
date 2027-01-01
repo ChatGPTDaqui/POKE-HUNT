@@ -47,6 +47,7 @@ import { GinasiosMenu } from '@/features/ginasios/GinasiosMenu'
 import { IconeDeGinasio } from '@/features/ginasios/IconeDeGinasio'
 import { FolhaDeDetalhe } from '@/components/celular/FolhaDeDetalhe'
 import { cn } from '@/lib/utils'
+import { especieCombinaNaHunt, palavrasDaBusca, semAcento } from '@/data/buscaDeEspecies'
 // As abas do menu de hunts. `continent` deixou de ser regiao e virou o grupo de
 // gate; com a PH-432 sobraram DOIS (ver data/biomas.ts): o que nasce aberto e o
 // Modo Pesadelo, que sai do Campeao Lance.
@@ -366,14 +367,13 @@ function SalasDaHunt({ mapId }: { mapId: string }) {
 // Agora as duas telas usam `LinhaDeEspecie`, que ganhou a tag de protetor.
 
 // Uma hunt "bate" na busca pelo proprio nome OU por qualquer especie que possa
-// aparecer nela.
-function huntMatches(map: HuntMapDef, term: string): boolean {
-  if (!term) return true
-  if (map.name.toLowerCase().includes(term)) return true
+// aparecer nela (nome, tipo, golpe, habilidade...).
+function huntMatches(map: HuntMapDef, palavras: string[]): boolean {
+  const nome = semAcento(map.name)
+  if (palavras.every((p) => nome.includes(p))) return true
   return map.enemyPool.some((id) => {
     const enc = getEncounter(id)
-    const species = enc && SPECIES[enc.speciesId]
-    return species != null && species.name.toLowerCase().includes(term)
+    return enc != null && especieCombinaNaHunt(enc.speciesId, palavras)
   })
 }
 
@@ -469,12 +469,12 @@ export function HuntMenu() {
   // e o que de fato nao tem trilha: a hunt inicial, as 11 BOSS e o Campeao
   // Lance.
   const visibleMaps = useMemo(() => {
-    const term = search.trim().toLowerCase()
+    const palavras = palavrasDaBusca(search)
     return Object.values(MAPS)
       .filter((m) => parseEstagioIdOuEspelho(m.id) == null)
       .filter((m) => (m.continent ?? GRUPOS_INICIAIS[0]) === continent)
       .filter((m) => huntHasType(m, typeFilter))
-      .filter((m) => huntMatches(m, term))
+      .filter((m) => huntMatches(m, palavras))
       .sort((a, b) => a.levelRange[0] - b.levelRange[0] || a.name.localeCompare(b.name))
   }, [continent, typeFilter, search])
 
@@ -526,16 +526,15 @@ export function HuntMenu() {
   // cartoes (`huntMatches`/`huntHasType`), aplicada aos dez estagios do bioma,
   // mais o nome do proprio bioma.
   const biomasQueBatem = useMemo(() => {
-    const term = search.trim().toLowerCase()
+    const palavras = palavrasDaBusca(search)
     // Sem acento dos dois lados: o catalogo grava "Gelido", o mapa escreve
     // "Gélido", e o jogador digita qualquer um dos dois.
-    const semAcento = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '')
     const batem = new Set<string>()
     for (const m of mapasDoContinente) {
       const doMapa = parseEstagioIdOuEspelho(m.id)
       if (!doMapa || batem.has(doMapa.bioma)) continue
-      const nome = semAcento(BIOMA_POR_CHAVE[doMapa.bioma]?.nome.toLowerCase() ?? '')
-      if (huntHasType(m, typeFilter) && (!term || nome.includes(semAcento(term)) || huntMatches(m, term))) batem.add(doMapa.bioma)
+      const nome = semAcento(BIOMA_POR_CHAVE[doMapa.bioma]?.nome ?? '')
+      if (huntHasType(m, typeFilter) && (palavras.every((p) => nome.includes(p)) || huntMatches(m, palavras))) batem.add(doMapa.bioma)
     }
     return batem
   }, [mapasDoContinente, search, typeFilter])

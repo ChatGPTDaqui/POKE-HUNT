@@ -23,6 +23,7 @@ import { GameCheck, GameInput, GameSelect, Meter, SectionLabel } from '@/compone
 import { cn } from '@/lib/utils'
 
 import { MARCOS_BESTIARIO } from '@/data/jornada'
+import { especieCombina, palavrasDaBusca } from '@/data/buscaDeEspecies'
 import { DominioDaEspecie, DominioDeEspecie } from './DominioDeEspecie'
 const STAGE_THRESHOLDS = MARCOS_BESTIARIO
 const fmt = new Intl.NumberFormat('pt-BR')
@@ -79,9 +80,9 @@ export function BestiarioMenu() {
   }, [todas, pokedexKills])
 
   const visiveis = useMemo(() => {
-    const term = search.trim().toLowerCase()
+    const palavras = palavrasDaBusca(search)
     return todas.filter((species) => {
-      if (term && !species.name.toLowerCase().includes(term)) return false
+      if (palavras.length && !especieCombina(species.id, palavras)) return false
       const p = progressoDe(pokedexKills, species.id)
       if (shinyOnly && p.shiny === 0) return false
       if (filtro === 'completo') return p.completo
@@ -111,7 +112,7 @@ export function BestiarioMenu() {
       <div className="journey-research-filters">
         <GameInput
           className="min-w-[9em] flex-1"
-          placeholder="Buscar Pokémon..."
+          placeholder="Nome, tipo, habilidade, golpe..."
           aria-label="Buscar Pokémon no Bestiário"
           value={search}
           onChange={(e) => setSearch(e.target.value)}

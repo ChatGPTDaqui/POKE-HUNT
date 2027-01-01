@@ -27,6 +27,7 @@ import { getAbility } from '@/data/abilities'
 import { useToastStore } from '@/stores/toastStore'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
 import { Paginacao, usePaginacao } from '@/components/game/Paginacao'
+import { palavrasDaBusca, pokeCombina } from '@/data/buscaDeEspecies'
 
 export interface SlotDeEquipe {
   pokemonId: string
@@ -101,12 +102,11 @@ export function MontadorDeEquipe({
   }, [escolhendo])
 
   const disponiveis = useMemo(() => {
-    const termo = busca.trim().toLocaleLowerCase()
+    const palavras = palavrasDaBusca(busca)
     const valor = new Map<string, number>()
     const lista = [...candidatos.values()].filter((p) => {
-      const s = SPECIES[p.speciesId]
-      return !slots.some((x) => x.pokemonId === p.uid) && (!filtro || filtro(p))
-        && [s.name, s.type, s.type2 ?? ''].some((t) => t.toLocaleLowerCase().includes(termo))
+      return SPECIES[p.speciesId] != null && !slots.some((x) => x.pokemonId === p.uid) && (!filtro || filtro(p))
+        && pokeCombina(p, palavras)
     })
     for (const p of lista) valor.set(p.uid, forca ? forca(p) : p.level)
     return lista.sort((a, b) => valor.get(b.uid)! - valor.get(a.uid)!)
@@ -250,7 +250,7 @@ export function MontadorDeEquipe({
                 )
               })}
             </div>
-            <input ref={buscaRef} aria-label="Buscar POKE" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome ou tipo…"
+            <input ref={buscaRef} aria-label="Buscar POKE" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome, tipo, habilidade, golpe..."
               className="jogo-campo w-full border border-menu-line bg-menu-card p-[.5em] text-[.85em] text-menu-ink" />
             {(textoDoFiltro || forca) && (
               <p className="mt-[.4em] text-[.75em] text-menu-muted">{textoDoFiltro} {forca && <span>Os melhores para este duelo vêm primeiro.</span>}</p>

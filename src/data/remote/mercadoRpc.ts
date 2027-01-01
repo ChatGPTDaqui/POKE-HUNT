@@ -555,7 +555,8 @@ export type OrdemDaVitrine = 'raridade' | 'preco' | 'anunciados' | 'recente' | '
 export interface FiltroDosGrupos {
   pagina: number
   porPagina: number
-  termo?: string
+  /** Espécies que casam com a busca (data/buscaDeEspecies). Lista vazia = nenhuma. */
+  especies?: string[]
   moedas?: ('gold' | 'diamond')[]
   raridades?: string[]
   shinyOnly?: boolean
@@ -571,7 +572,7 @@ export interface FiltroDosGrupos {
  */
 export async function vitrineDePokes(f: FiltroDosGrupos): Promise<{ grupos: GrupoDaVitrine[]; total: number }> {
   const { data, error } = await db.rpc('vitrine_de_pokes', {
-    p_termo: f.termo?.trim() || null,
+    p_especies: f.especies ?? null,
     p_moedas: f.moedas && f.moedas.length > 0 && f.moedas.length < 2 ? f.moedas : null,
     p_raridades: f.raridades && f.raridades.length > 0 ? f.raridades : null,
     p_shiny: f.shinyOnly ? true : null,

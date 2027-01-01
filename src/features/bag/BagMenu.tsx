@@ -53,6 +53,7 @@ import { ESTRELA_DE_NATAL } from '@/data/eventoDeNatal'
 import { MENTA_DA_NATUREZA } from '@/data/mentaDaNatureza'
 import { valorDaMochila } from '@/features/shop/vitrine'
 import { fmtCurto } from '@/features/shop/utils'
+import { itemCombina, palavrasDaBusca, pokeCombina } from '@/data/buscaDeEspecies'
 import './mochila.css'
 
 type SortKey = 'rarity' | 'iv' | 'level'
@@ -142,7 +143,7 @@ export function PokemonsTab({ autoVenda, autoVendaAberta = false, aoEscolher }: 
   const [foco, setFoco] = useState<string | null>(null)
 
   const visible = useMemo(() => {
-    const term = search.trim().toLowerCase()
+    const palavras = palavrasDaBusca(search)
     return [...bagPokes]
       .filter((poke) => {
         const species = SPECIES[poke.speciesId]
@@ -153,7 +154,7 @@ export function PokemonsTab({ autoVenda, autoVendaAberta = false, aoEscolher }: 
           return false
         }
         if (shinyOnly && !poke.isShiny) return false
-        return !term || species.name.toLowerCase().includes(term)
+        return pokeCombina(poke, palavras)
       })
       // Ordena uma COPIA: `bagPokes` e a ordem real de captura, e reordenar o
       // array da store mudaria o save por causa de um filtro de tela.
@@ -191,7 +192,7 @@ export function PokemonsTab({ autoVenda, autoVendaAberta = false, aoEscolher }: 
           ordem + Shiny dividem a segunda; no PC tudo cabe numa so. */}
       <div className="inventory-toolbar">
         <GameInput
-          placeholder="Buscar POKE..."
+          placeholder="Nome, tipo, habilidade, golpe..."
           aria-label="Buscar POKE na mochila"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -410,7 +411,7 @@ export function ItensTab() {
   // A lista de itens tambem pagina: com as 17 Stones + bolas/pocoes/revives ela
   // ja passa de 30 linhas, cada uma com icone proprio.
   const filtrados = useMemo(() => ids.filter((id) =>
-    ITEMS[id].name.toLocaleLowerCase().includes(busca.trim().toLocaleLowerCase())
+    itemCombina(id, palavrasDaBusca(busca))
     && (categoria === 'todos' || gavetaDe(ITEMS[id]) === categoria),
   ), [ids, busca, categoria])
   // Só as gavetas que têm alguma coisa: chip "Varas (0)" é ruído.
@@ -594,13 +595,12 @@ export function TmsTab() {
   }, [idsTm])
 
   const filtrados = useMemo(() => {
-    const termo = busca.trim().toLocaleLowerCase()
+    const palavras = palavrasDaBusca(busca)
     return idsTm
       .filter((id) => {
         const ability = ABILITY_POR_TM[id]
         if (tipoFiltro !== TODOS_OS_TIPOS && ability?.type !== tipoFiltro) return false
-        return !termo || ITEMS[id].name.toLocaleLowerCase().includes(termo)
-          || (ability?.name.toLocaleLowerCase().includes(termo) ?? false)
+        return itemCombina(id, palavras)
       })
       .sort((a, b) => {
         const diff = (ABILITY_POR_TM[a]?.power ?? 0) - (ABILITY_POR_TM[b]?.power ?? 0)
