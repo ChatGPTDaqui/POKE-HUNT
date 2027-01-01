@@ -16,6 +16,7 @@ import { RARITIES, raridadeMaisAlta, type RarityKey, textoDaCor } from '@/data/r
 import { EstadoVazio, GameButton, GameCheck, GameInput, GameSelect, Recolhivel } from '@/components/game/controls'
 import { fmt, STALE_MS } from '../utils'
 import { cn } from '@/lib/utils'
+import { especiesQueCombinam } from '@/data/buscaDeEspecies'
 import { faixaDaPagina } from '../paginacao'
 import { precoNaMoeda, usePrecoDeReferencia } from '../precoDeReferencia'
 import { useMercadoStore } from '../mercadoStore'
@@ -82,7 +83,7 @@ export function ComprarPokes() {
   const filtro = useMemo((): mercadoRpc.FiltroDosGrupos => ({
     pagina,
     porPagina: POR_PAGINA,
-    termo: busca.trim() || undefined,
+    especies: busca.trim() ? especiesQueCombinam(busca) : undefined,
     // `undefined` quando as duas estao ligadas: nao restringe nada, e mandar as
     // duas viraria um `in.(gold,diamond)` inutil na URL.
     moedas: verGold && verDiamante ? undefined : [
@@ -141,7 +142,7 @@ export function ComprarPokes() {
       <div className="flex flex-wrap items-center gap-[.5em]">
         <span className="mc-busca">
           <MagnifyingGlass aria-hidden />
-          <GameInput placeholder="Buscar espécie..." value={busca} onChange={(e) => filtrarVitrine({ busca: e.target.value })} />
+          <GameInput placeholder="Nome, tipo, habilidade, golpe..." value={busca} onChange={(e) => filtrarVitrine({ busca: e.target.value })} />
         </span>
         <GameSelect value={ordem} onChange={(e) => filtrarVitrine({ ordem: e.target.value as typeof ordem })}>
           <option value="raridade">Maior raridade</option>

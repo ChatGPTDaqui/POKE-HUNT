@@ -10,6 +10,7 @@ import { useGameStateStore } from '@/stores/gameStateStore'
 import { useAcaoPendente } from '@/hooks/useAcaoPendente'
 import { EstadoVazio, GameButton, GameInput } from '@/components/game/controls'
 import { RaridadeDoItem } from '@/components/shared/RaridadeDoItem'
+import { itemCombina, palavrasDaBusca } from '@/data/buscaDeEspecies'
 import { useAcaoMercado } from '../hooks/useAcaoMercado'
 import { fmt, STALE_MS } from '../utils'
 import { CampoComPasso, Carregando } from './shared'
@@ -195,11 +196,11 @@ export function ComprarItens() {
   // A vitrine de POKE e o contrario: uma linha por ANUNCIO ativo, sem teto
   // nenhum. La a busca teve que ir pro servidor.
   const linhas = useMemo(() => {
-    const termo = busca.trim().toLowerCase()
+    const palavras = palavrasDaBusca(busca)
     const porId = new Map<string, ResumoItemMercado>((data?.itens ?? []).map((i) => [i.itemId, i]))
     return Object.values(ITEMS)
       .filter((item) => porId.has(item.id))
-      .filter((item) => !termo || item.name.toLowerCase().includes(termo) || item.id.includes(termo))
+      .filter((item) => itemCombina(item.id, palavras))
       .map((item) => ({ item, resumo: porId.get(item.id) ?? null }))
   }, [data, busca])
 
@@ -220,7 +221,7 @@ export function ComprarItens() {
     return (
       <div className="flex flex-col gap-[.45em]">
         {campoDeBusca}
-        <p className="text-menu-muted">Nenhum item a venda com esse nome.</p>
+        <p className="text-menu-muted">Nenhum item encontrado.</p>
       </div>
     )
   }

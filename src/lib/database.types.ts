@@ -4900,6 +4900,7 @@ export type Database = {
       virar_temporada_pvp: { Args: Record<PropertyKey, never>; Returns: Json }
       vitrine_de_pokes: {
         Args: {
+          p_especies?: string[]
           p_iv_min?: number
           p_moedas?: string[]
           p_nivel_min?: number
@@ -9944,6 +9945,7 @@ export type Database = {
       virar_temporada_pvp: { Args: Record<PropertyKey, never>; Returns: Json }
       vitrine_de_pokes: {
         Args: {
+          p_especies?: string[]
           p_iv_min?: number
           p_moedas?: string[]
           p_nivel_min?: number

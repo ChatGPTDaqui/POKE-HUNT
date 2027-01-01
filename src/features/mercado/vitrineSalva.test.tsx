@@ -25,13 +25,13 @@ describe('vitrine do Mercado', () => {
     await user.click(screen.getByRole('button', { name: /Pokémon/ }))
     await waitFor(() => expect(rpc.vitrineDePokes).toHaveBeenLastCalledWith(expect.objectContaining({ ordem: 'raridade', pagina: 0 })))
     await user.click(await screen.findByRole('button', { name: /Filtros/ }))
-    await user.type(screen.getByPlaceholderText('Buscar espécie...'), 'abra')
+    await user.type(screen.getByPlaceholderText('Nome, tipo, habilidade, golpe...'), 'abra')
     await user.click(screen.getByRole('checkbox', { name: 'Shiny' }))
     tela.unmount()
     rpc.vitrineDePokes.mockClear()
 
     abrir()
-    await waitFor(() => expect(rpc.vitrineDePokes).toHaveBeenCalledWith(expect.objectContaining({ termo: 'abra', shinyOnly: true })))
+    await waitFor(() => expect(rpc.vitrineDePokes).toHaveBeenCalledWith(expect.objectContaining({ especies: expect.arrayContaining(['abra']), shinyOnly: true })))
     expect(JSON.parse(sessionStorage.getItem('mercado-vitrine')!).state).toMatchObject({ busca: 'abra', shinyOnly: true, tipo: 'pokes' })
   })
 

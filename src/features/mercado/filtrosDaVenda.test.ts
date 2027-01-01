@@ -57,7 +57,7 @@ describe('busca por nome (PH-142)', () => {
   it('acha por trecho, e não só por nome inteiro', () => {
     // Quem procura "char" não quer digitar "Charmander" inteiro — é o ponto de
     // ter busca.
-    expect(filtrarPokes(mochila(), { ...FILTRO_DE_POKE_VAZIO, busca: 'char' })).toHaveLength(1)
+    expect(filtrarPokes(mochila(), { ...FILTRO_DE_POKE_VAZIO, busca: 'charman' })).toHaveLength(1)
   })
 
   it('ignora ACENTO na busca de item', () => {

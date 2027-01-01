@@ -16,6 +16,7 @@ import { IconeDeItemNaGrade } from '@/components/shared/IconeDeItemNaGrade'
 import { AvisoDoItem } from '@/components/shared/AvisoDoItem'
 import { FolhaDeDetalhe } from '@/components/celular/FolhaDeDetalhe'
 import { useDeviceMode } from '@/stores/uiStore'
+import { itemCombina, palavrasDaBusca } from '@/data/buscaDeEspecies'
 import { FichaDoItem } from './FichaDoItem'
 import { mudarItemDoPoke } from './segurarItem'
 import { QuemAproveita } from './ListaDeQuemAproveita'
@@ -72,7 +73,7 @@ export function SeguraveisTab() {
   const [foco, setFoco] = useState<string | null>(null)
   const [busca, setBusca] = useState('')
   const ids = useMemo(() => Object.keys(items)
-    .filter((id) => items[id] > 0 && ITENS_SEGURAVEIS[id]?.name.toLocaleLowerCase().includes(busca.trim().toLocaleLowerCase()))
+    .filter((id) => items[id] > 0 && ITENS_SEGURAVEIS[id] && itemCombina(id, palavrasDaBusca(busca)))
     .sort((a, b) => ORDEM_DOS_DEGRAUS.indexOf(ITENS_SEGURAVEIS[b].degrau) - ORDEM_DOS_DEGRAUS.indexOf(ITENS_SEGURAVEIS[a].degrau)
       || ITENS_SEGURAVEIS[a].name.localeCompare(ITENS_SEGURAVEIS[b].name)), [items, busca])
   const segurando = useMemo(() => [...team, ...bag].filter((p) => p.itemSegurado && ITENS_SEGURAVEIS[p.itemSegurado]), [team, bag])
