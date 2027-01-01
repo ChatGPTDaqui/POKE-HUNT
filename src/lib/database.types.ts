@@ -4398,6 +4398,17 @@ export type Database = {
         }
         Returns: Json
       }
+      entrar_no_flush_com_base: {
+        Args: {
+          p_agora: string
+          p_aparelho: string
+          p_base: Json
+          p_max_s: number
+          p_min_s: number
+          p_user: string
+        }
+        Returns: Json
+      }
       enviar_mensagem: {
         Args: {
           p_anexos?: Json
@@ -9426,6 +9437,17 @@ export type Database = {
         Args: {
           p_agora: string
           p_aparelho?: string
+          p_max_s: number
+          p_min_s: number
+          p_user: string
+        }
+        Returns: Json
+      }
+      entrar_no_flush_com_base: {
+        Args: {
+          p_agora: string
+          p_aparelho: string
+          p_base: Json
           p_max_s: number
           p_min_s: number
           p_user: string
