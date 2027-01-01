@@ -13,6 +13,8 @@ import {
   type Contrato,
 } from './ovos'
 import { catalogoDeOvos } from './catalogoDeOvos'
+import { raizDaLinha } from './huntSpawnOverrides'
+import { SPECIES } from './pokes'
 import { CHANCE_DE_TRAIT_OCULTA } from './traits'
 import { NATURE_LIST } from './natures'
 
@@ -25,7 +27,8 @@ const lit = (s: string | null) => (s == null ? 'null' : `'${s.replace(/'/g, "''"
 const arr = (xs: string[]) => `array[${xs.map(lit).join(', ')}]::text[]`
 
 function blocoDoCatalogo(): string {
-  const linhas = catalogoDeOvos().map((l) =>
+  // A migration historica saiu com `raizDaLinha`; a 20270101210000 corrige o que diferiu.
+  const linhas = catalogoDeOvos(raizDaLinha).map((l) =>
     `  (${lit(l.bioma)}, ${lit(l.speciesId)}, ${lit(l.baseId)}, ${l.peso}, ${arr(l.traits)}, ${lit(l.traitOculta)})`)
   return [
     INICIO,
@@ -62,6 +65,24 @@ describe('mural de contratos: SQL e cliente concordam', () => {
   it('o catalogo gravado e o que o catalogo do jogo gera hoje (rode GERAR_OVOS=1)', () => {
     expect(SQL).toBe(sqlAtualizado())
     expect(readFileSync(DEV, 'utf8')).toBe(paraDev(SQL))
+  })
+
+  it('so nasce a forma inicial: nenhuma base e evolucao de outra especie', () => {
+    const evolucoes = new Set(Object.values(SPECIES).flatMap((s) => (s.evolutionOptions ?? []).map((o) => o.to)))
+    expect(catalogoDeOvos().filter((l) => evolucoes.has(l.baseId))).toEqual([])
+  })
+
+  it('a correcao das formas base e o par dev batem com o catalogo de hoje', () => {
+    const antes = new Map(catalogoDeOvos(raizDaLinha).map((l) => [`${l.bioma}:${l.speciesId}`, l.baseId]))
+    const trocas = new Map(catalogoDeOvos().filter((l) => antes.get(`${l.bioma}:${l.speciesId}`) !== l.baseId)
+      .map((l) => [antes.get(`${l.bioma}:${l.speciesId}`)!, l]))
+    const linhas = [...trocas].sort(([a], [b]) => a.localeCompare(b))
+      .map(([de, l]) => `  (${lit(de)}, ${lit(l.baseId)}, ${arr(l.traits)}, ${lit(l.traitOculta)})`).join(',\n')
+    const correcao = '20270101210000_ovo_so_forma_base_public.sql'
+    const sql = readFileSync(`supabase/migrations/${correcao}`, 'utf8').replace(/\r\n/g, '\n')
+    expect(sql).toContain(`values\n${linhas};`)
+    expect(readFileSync('supabase/migrations/20270101210001_ovo_so_forma_base_dev.sql', 'utf8').replace(/\r\n/g, '\n'))
+      .toBe(sql.replace(/public\./g, 'dev.'))
   })
 
   it('as tabelas de chance somam 100', () => {

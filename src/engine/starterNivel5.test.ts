@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { createRng } from '@/core/rng'
 import { SPECIES, createPokeInstance, pokeExpForLevel } from '@/data/pokes'
-import { STARTER_LEVEL } from './simulation'
+import { STARTER_LEVEL, STARTER_RARITY } from './simulation'
 
 const INICIAIS = ['charmander', 'squirtle', 'bulbasaur']
 const ARQUIVO = { public: '20261019130000_inicial_nivel_5_public', dev: '20261019130001_inicial_nivel_5_dev' }
@@ -27,5 +27,15 @@ describe('inicial no nivel 5', () => {
         expect(sql).toContain(`level_req <= ${STARTER_LEVEL})`)
       }
     }
+  })
+})
+
+describe('o inicial vem Raro', () => {
+  it('cliente e migration usam a mesma raridade, nos dois schemas', () => {
+    expect(STARTER_RARITY).toBe('raro')
+    const sql = (n: string) => readFileSync(`supabase/migrations/${n}.sql`, 'utf8').replace(/\r\n/g, '\n')
+    const pub = sql('20270101210100_inicial_raro_public')
+    expect(pub.match(new RegExp(`''${STARTER_RARITY}''`, 'g'))).toHaveLength(2)
+    expect(sql('20270101210101_inicial_raro_dev')).toBe(pub.replace(/'public\./g, "'dev."))
   })
 })

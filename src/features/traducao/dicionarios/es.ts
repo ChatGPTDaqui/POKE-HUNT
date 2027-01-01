@@ -3,6 +3,10 @@
 import type { Dicionario } from '../tradutor'
 
 const ES: Dicionario = {
+  "Inicial Raro e ovos da forma inicial": "Inicial Raro y huevos de la forma inicial",
+  "Treinador novo agora começa com o POKE inicial de raridade Raro.": "Los Entrenadores nuevos ahora empiezan con un POKE inicial de rareza Raro.",
+  "Ovos só chocam a forma inicial da espécie. Antes, Slowking, Bellossom, Politoed, Hitmonchan, Hitmontop, Gorebyss, Cascoon e Shedinja podiam nascer direto do ovo.": "Los huevos ahora solo eclosionan en la forma inicial de la especie. Antes, Slowking, Bellossom, Politoed, Hitmonchan, Hitmontop, Gorebyss, Cascoon y Shedinja podían nacer directamente del huevo.",
+  "Ovos que você já tinha de uma dessas espécies passaram para a forma inicial dela. POKEs que já nasceram não mudam.": "Los huevos que ya tenías de esas especies pasaron a su forma inicial. Los POKEs que ya nacieron no cambian.",
   "Roupas das Profissões": "Ropas de las Profesiones",
   "Seis roupas novas para o treinador: os marcos de #% e #% de Mentor, Criador e Pesquisador liberam uma cada.": "Seis ropas nuevas para el entrenador: los hitos de #% y #% de Mentor, Criador e Investigador desbloquean una cada uno.",
   "Elas valem enquanto o marco estiver ativo: ao refazer a árvore, o treinador volta a ser o Mochileiro.": "Valen mientras el hito esté activo: al rehacer el árbol, el entrenador vuelve a ser el Mochilero.",
