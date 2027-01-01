@@ -3,7 +3,7 @@
 -- contavam como inicio de linha e nasciam de ovo. Pedido do dono.
 -- Troca o catalogo, os contratos ainda nao entregues e os ovos ainda nao chocados.
 -- POKE que ja nasceu nao muda.
-create temporary table _ovo_troca (de text primary key, para text not null, traits text[] not null, trait_oculta text) on commit drop;
+create temporary table _ovo_troca (de text primary key, para text not null, traits text[] not null, trait_oculta text);
 insert into _ovo_troca (de, para, traits, trait_oculta) values
   ('bellossom', 'oddish', array['chlorophyll']::text[], 'run_away'),
   ('cascoon', 'wurmple', array['shield_dust']::text[], 'run_away'),

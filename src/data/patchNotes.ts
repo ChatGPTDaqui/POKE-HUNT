@@ -22,6 +22,7 @@ export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
       'Ovos só chocam a forma inicial da espécie. Antes, Slowking, Bellossom, Politoed, Hitmonchan, Hitmontop, Gorebyss, Cascoon e Shedinja podiam nascer direto do ovo.',
       'Ovos que você já tinha de uma dessas espécies passaram para a forma inicial dela. POKEs que já nasceram não mudam.',
       'Os avisos de item e captura no campo agora ficam atrás do chat e de toda a interface.',
+      'O chat no celular ficou legível no tema claro: letras escuras e nomes coloridos sobre fundo escuro.',
     ],
   },
   {

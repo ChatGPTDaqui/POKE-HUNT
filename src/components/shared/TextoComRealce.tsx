@@ -32,7 +32,7 @@ export function TextoComRealce({ texto, realce }: { texto: string; realce?: Toas
   return (
     <>
       {cores(frase.slice(0, i), 'a')}
-      <span style={estilo}>{nome}</span>
+      <span className="nome-com-cor"><span style={estilo}>{nome}</span></span>
       {cores(frase.slice(i + nome.length), 'b')}
     </>
   )

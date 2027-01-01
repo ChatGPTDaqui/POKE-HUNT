@@ -469,7 +469,7 @@
 .celular-tela .pvp-historico > div > span:nth-of-type(3) { order: 3; flex: 1 0 100%; padding-left: 34px; font-size: 13px; }
 .celular-tela .pvp-historico > div > span:last-child { margin-left: auto; }
 .celular-tela .liga-aba { min-height: 44px; }
-:root[data-ui-theme='light'] :is(.celular-tela, .folha-detalhe) :is(.cor-da-liga, [style*='--color-gold']) { color: var(--journey-warning) !important; }
+:root[data-ui-theme='light'] :is(.celular-tela, .folha-detalhe) :is(.cor-da-liga, [style*='--color-gold']):not(.journey-chat-attachment) { color: var(--journey-warning) !important; }
 :root[data-ui-theme='light'] .folha-detalhe .acao-fixa.acao-fixa [data-game-button='primary'] .text-gold { color: #ffe9a8; }
 .folha-detalhe .equipe-do-lider { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .folha-detalhe .equipe-do-lider img { width: 44px; height: 44px; }

@@ -85,8 +85,8 @@ export function AbaCapturas({ carregar = carregarCapturasRecentes }: { carregar?
           <div key={poke.uid} className="flex items-baseline gap-[.4em]">
             <span className="shrink-0 text-n500 tabular-nums">{quando(poke.capturedAt)}</span>
             <Explicacao envolve="bloco" conteudo={<StatusDoPoke poke={poke} />} side="right">
-              <span tabIndex={0} className="cursor-help font-bold" style={textoDaCor(cor)}>
-                {poke.isShiny ? '✨' : ''}{SPECIES[poke.speciesId]?.name ?? poke.speciesId} <span className="font-normal text-n300">Nv {poke.level}</span>
+              <span tabIndex={0} className="nome-com-cor cursor-help font-bold">
+                <span style={textoDaCor(cor)}>{poke.isShiny ? '✨' : ''}{SPECIES[poke.speciesId]?.name ?? poke.speciesId}</span> <span className="font-normal text-n300">Nv {poke.level}</span>
               </span>
             </Explicacao>
           </div>
