@@ -4388,6 +4388,16 @@ export type Database = {
         Args: { p_item_id: string; p_poke_id: string }
         Returns: Json
       }
+      entrar_no_flush: {
+        Args: {
+          p_agora: string
+          p_aparelho?: string
+          p_max_s: number
+          p_min_s: number
+          p_user: string
+        }
+        Returns: Json
+      }
       enviar_mensagem: {
         Args: {
           p_anexos?: Json
@@ -9410,6 +9420,16 @@ export type Database = {
       }
       ensinar_tm: {
         Args: { p_item_id: string; p_poke_id: string }
+        Returns: Json
+      }
+      entrar_no_flush: {
+        Args: {
+          p_agora: string
+          p_aparelho?: string
+          p_max_s: number
+          p_min_s: number
+          p_user: string
+        }
         Returns: Json
       }
       enviar_mensagem: {
