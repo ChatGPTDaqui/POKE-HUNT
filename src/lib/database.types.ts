@@ -4202,6 +4202,10 @@ export type Database = {
         Args: { p_chave: string; p_escolha?: string }
         Returns: Json
       }
+      colunas_diferentes: {
+        Args: { p_base: Json; p_linha: Json }
+        Returns: Json
+      }
       comprar_anuncio: { Args: { p_anuncio_id: string }; Returns: Json }
       comprar_item: {
         Args: { p_item_id: string; p_qtd?: number }
@@ -4392,6 +4396,17 @@ export type Database = {
         Args: {
           p_agora: string
           p_aparelho?: string
+          p_max_s: number
+          p_min_s: number
+          p_user: string
+        }
+        Returns: Json
+      }
+      entrar_no_flush_com_base: {
+        Args: {
+          p_agora: string
+          p_aparelho: string
+          p_base: Json
           p_max_s: number
           p_min_s: number
           p_user: string
@@ -9237,6 +9252,10 @@ export type Database = {
         Args: { p_chave: string; p_escolha?: string }
         Returns: Json
       }
+      colunas_diferentes: {
+        Args: { p_base: Json; p_linha: Json }
+        Returns: Json
+      }
       comprar_anuncio: { Args: { p_anuncio_id: string }; Returns: Json }
       comprar_item: {
         Args: { p_item_id: string; p_qtd?: number }
@@ -9427,6 +9446,17 @@ export type Database = {
         Args: {
           p_agora: string
           p_aparelho?: string
+          p_max_s: number
+          p_min_s: number
+          p_user: string
+        }
+        Returns: Json
+      }
+      entrar_no_flush_com_base: {
+        Args: {
+          p_agora: string
+          p_aparelho: string
+          p_base: Json
           p_max_s: number
           p_min_s: number
           p_user: string

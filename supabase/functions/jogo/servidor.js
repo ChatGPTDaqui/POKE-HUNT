@@ -156482,6 +156482,35 @@ function gameStateToAutoCatchRuleRows(userId, s) {
 	}));
 }
 //#endregion
+//#region src/core/deltaDeJson.ts
+var ehObjeto = (x) => typeof x === "object" && x !== null && !Array.isArray(x);
+/** `undefined` = iguais. Os dois lados tem de ser JSON puro (sem `undefined` dentro). */
+function diferenca(base, novo) {
+	if (Object.is(base, novo)) return void 0;
+	if (Array.isArray(base) && Array.isArray(novo) && base.length === novo.length) {
+		const a = {};
+		novo.forEach((valor, i) => {
+			const d = diferenca(base[i], valor);
+			if (d) a[i] = d;
+		});
+		return Object.keys(a).length ? { a } : void 0;
+	}
+	if (ehObjeto(base) && ehObjeto(novo)) {
+		const o = {};
+		for (const [chave, valor] of Object.entries(novo)) {
+			const d = Object.hasOwn(base, chave) ? diferenca(base[chave], valor) : { v: valor };
+			if (d) o[chave] = d;
+		}
+		const r = Object.keys(base).filter((chave) => !Object.hasOwn(novo, chave));
+		if (r.length) return {
+			o,
+			r
+		};
+		return Object.keys(o).length ? { o } : void 0;
+	}
+	return { v: novo };
+}
+//#endregion
 //#region src/data/ovos.ts
 /** Cada abate desconta 1 de todo ovo NA EQUIPE (espelho de `_descontar_abates_dos_ovos`). */
 function descontarAbatesDosOvos(ovos, abates) {
@@ -158029,26 +158058,74 @@ function registrarCustoDaAmostra(perf, resumo, agora) {
 	if (resumo.mortesDoJogador > 0) perf.semDesmaioDesde = agora;
 }
 /**
+* O ultimo estado que o aparelho recebeu, como linhas do banco. Vem do cliente e
+* NUNCA vale como verdade: o banco compara coluna a coluna e devolve o que
+* diferir, entao o resultado da mescla e sempre a linha do banco. `undefined` =
+* base que nao da pra ler; o flush segue pela leitura inteira.
+*/
+function baseDoAparelho(userId, estado) {
+	if (!estado || typeof estado !== "object") return void 0;
+	try {
+		const s = {
+			...estado,
+			bagPokes: []
+		};
+		const pokemon = gameStateToPokemonRows(userId, s).map((linha, i) => [linha.id, {
+			...linha,
+			created_at: s.team[i].capturedAt
+		}]);
+		const items = gameStateToItemRows(userId, s).map((l) => [l.item_id, [l.quantity, l.locked]]);
+		return JSON.parse(JSON.stringify({
+			player: gameStateToPlayerRow(userId, s),
+			pokemon: Object.fromEntries(pokemon),
+			items: Object.fromEntries(items)
+		}));
+	} catch {
+		return;
+	}
+}
+/**
 * Le a sessao e, se a janela for comum, ja a toma junto com o estado (migration
 * 20270101200000): uma ida ao banco em vez de duas. `null` = o banco nao
 * respondeu no formato esperado; quem chama segue pelo caminho antigo.
 */
-async function entrarNoFlush(cfg, userId, maximoDeSegundos, aparelho) {
+async function entrarNoFlush(cfg, userId, maximoDeSegundos, aparelho, estadoDoAparelho) {
 	const agora = Date.now();
 	const marca = new Date(agora).toISOString();
-	const r = await chamarRpc(cfg, "entrar_no_flush", {
+	const base = baseDoAparelho(userId, estadoDoAparelho);
+	const r = await chamarRpc(cfg, base ? "entrar_no_flush_com_base" : "entrar_no_flush", {
 		p_user: userId,
 		p_agora: marca,
 		p_min_s: 10,
 		p_max_s: maximoDeSegundos,
-		p_aparelho: aparelho ?? null
+		p_aparelho: aparelho ?? null,
+		...base && { p_base: base }
 	}).catch(async (erro) => {
 		await atualizar(cfg, `game_sessions?user_id=eq.${userId}&flushing_since=eq.${encodeURIComponent(marca)}`, { flushing_since: null }).catch(() => {});
 		throw erro;
 	});
 	if (!Array.isArray(r?.sessoes)) return null;
 	if (!r.janela) return { sessoes: r.sessoes };
-	const items = r.janela.items.map(([item_id, quantity, locked]) => ({
+	let { player, pokemon, items: compactos } = r.janela;
+	if (base && r.janela.items_fora) {
+		player = {
+			...base.player,
+			...player
+		};
+		pokemon = pokemon.map((linha) => ({
+			...base.pokemon[linha.id],
+			...linha
+		}));
+		const porId = new Map(Object.entries(base.items));
+		for (const id of r.janela.items_fora) porId.delete(id);
+		for (const [id, quantity, locked] of compactos) porId.set(id, [quantity, locked]);
+		compactos = [...porId].map(([id, [quantity, locked]]) => [
+			id,
+			quantity,
+			locked
+		]);
+	}
+	const items = compactos.map(([item_id, quantity, locked]) => ({
 		user_id: userId,
 		item_id,
 		quantity,
@@ -158060,6 +158137,8 @@ async function entrarNoFlush(cfg, userId, maximoDeSegundos, aparelho) {
 			agora,
 			snapshot: {
 				...r.janela,
+				player,
+				pokemon,
 				items
 			}
 		}
@@ -158314,10 +158393,12 @@ function criarApp(cfgDoServico) {
 */
 async function lerCorpoDoFlush(req) {
 	const corpo = await req.json().catch(() => null);
+	const base = corpo?.base && typeof corpo.base === "object" && !Array.isArray(corpo.base) ? corpo.base : void 0;
 	return {
 		parcial: corpo?.parcial === true,
 		chefe: corpo?.chefe === true,
-		curta: corpo?.curta === true
+		curta: corpo?.curta === true,
+		base
 	};
 }
 async function aceitaEstadoParcial(req) {
@@ -158332,7 +158413,7 @@ async function rotear(cfg, req, url) {
 	if (url.pathname === "/sessao/abrir" && req.method === "POST") return abrirSessao(cfg, jogador.id, req);
 	if (url.pathname === "/sessao/flush" && req.method === "POST") {
 		const corpo = await lerCorpoDoFlush(req);
-		return flush(cfg, jogador.id, corpo.parcial, corpo.chefe, corpo.curta, jogador.aparelho);
+		return flush(cfg, jogador.id, corpo.parcial, corpo.chefe, corpo.curta, jogador.aparelho, corpo.base);
 	}
 	if (url.pathname === "/sessao/fechar" && req.method === "POST") return fechar(cfg, jogador.id, await aceitaEstadoParcial(req));
 	if (url.pathname === "/farm-offline/coletar" && req.method === "POST") return coletarFarmOffline(cfg, jogador.id);
@@ -158598,8 +158679,8 @@ async function abrirSessao(cfg, userId, req) {
 		clima: climaInicial
 	});
 }
-async function flush(cfg, userId, parcial, adiantarChefe = false, aceitaCurta = false, aparelho) {
-	const entrada = parcial && !adiantarChefe ? await entrarNoFlush(cfg, userId, 1740, aparelho) : null;
+async function flush(cfg, userId, parcial, adiantarChefe = false, aceitaCurta = false, aparelho, base) {
+	const entrada = parcial && !adiantarChefe ? await entrarNoFlush(cfg, userId, 1740, aparelho, base) : null;
 	const sessao = await sessaoAberta(cfg, userId, entrada?.sessoes);
 	if (!sessao) throw new ErroHttp(409, "nenhuma sessao aberta");
 	if (aceitaCurta && !adiantarChefe && !entrada?.janela && janelaRepresada(sessao)) return json({
@@ -158645,7 +158726,7 @@ async function flush(cfg, userId, parcial, adiantarChefe = false, aceitaCurta = 
 	return json({
 		...corpoDoFlush(resultado),
 		estadoParcial: parcial,
-		estado: resultado.estado
+		...parcial && base ? { estadoDelta: diferenca(base, JSON.parse(JSON.stringify(resultado.estado))) ?? { o: {} } } : { estado: resultado.estado }
 	});
 }
 /**

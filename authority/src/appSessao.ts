@@ -18,7 +18,7 @@ import {
 } from './progresso.js'
 import {
   MAPS, randomSeed, createEmptySummary, createRng, novaSala, temSalas, climaDaSala,
-  parseEstagioIdOuEspelho, bloqueioDoEstagio, bloqueioDoLance, LANCE_MAP_ID, grupoLiberado,
+  parseEstagioIdOuEspelho, bloqueioDoEstagio, bloqueioDoLance, LANCE_MAP_ID, grupoLiberado, diferenca,
   type ProgressoPorBioma, type SalaAtiva,
 } from '#engine'
 
@@ -99,9 +99,12 @@ export function criarApp(cfgDoServico: OpcoesApp) {
  * Custo de ler o corpo: nenhum — as duas rotas que usam isto nao tinham corpo.
  * Corpo ausente/invalido cai em `false`, o lado seguro.
  */
-async function lerCorpoDoFlush(req: Request): Promise<{ parcial: boolean; chefe: boolean; curta: boolean }> {
-  const corpo = (await req.json().catch(() => null)) as { parcial?: unknown; chefe?: unknown; curta?: unknown } | null
-  return { parcial: corpo?.parcial === true, chefe: corpo?.chefe === true, curta: corpo?.curta === true }
+async function lerCorpoDoFlush(req: Request): Promise<{ parcial: boolean; chefe: boolean; curta: boolean; base?: object }> {
+  const corpo = (await req.json().catch(() => null)) as { parcial?: unknown; chefe?: unknown; curta?: unknown; base?: unknown } | null
+  // `base`: o ultimo estado que o aparelho recebeu. So decide o que OMITIR da
+  // resposta e da leitura, nunca vale como estado do jogador.
+  const base = corpo?.base && typeof corpo.base === 'object' && !Array.isArray(corpo.base) ? corpo.base : undefined
+  return { parcial: corpo?.parcial === true, chefe: corpo?.chefe === true, curta: corpo?.curta === true, base }
 }
 async function aceitaEstadoParcial(req: Request): Promise<boolean> {
   return (await lerCorpoDoFlush(req)).parcial
@@ -122,7 +125,7 @@ async function rotear(cfg: OpcoesApp, req: Request, url: URL): Promise<Response>
   }
   if (url.pathname === '/sessao/flush' && req.method === 'POST') {
     const corpo = await lerCorpoDoFlush(req)
-    return flush(cfg, jogador.id, corpo.parcial, corpo.chefe, corpo.curta, jogador.aparelho)
+    return flush(cfg, jogador.id, corpo.parcial, corpo.chefe, corpo.curta, jogador.aparelho, corpo.base)
   }
   if (url.pathname === '/sessao/fechar' && req.method === 'POST') {
     return fechar(cfg, jogador.id, await aceitaEstadoParcial(req))
@@ -548,13 +551,13 @@ async function abrirSessao(cfg: Config, userId: string, req: Request): Promise<R
   })
 }
 
-async function flush(cfg: Config, userId: string, parcial: boolean, adiantarChefe = false, aceitaCurta = false, aparelho?: string): Promise<Response> {
+async function flush(cfg: Config, userId: string, parcial: boolean, adiantarChefe = false, aceitaCurta = false, aparelho?: string, base?: object): Promise<Response> {
   // O pedido do chefe mexe na ancora (adiantamento) e a aba antiga quer a mochila
   // inteira: os dois seguem pelo caminho de tres idas.
   const entrada = parcial && !adiantarChefe
     // Um minuto antes do limite: a janela tomada aqui nao pode virar "abandonada"
     // (e perder tempo e entregas) enquanto a resposta viaja.
-    ? await entrarNoFlush(cfg, userId, SESSAO_INATIVA_SEGUNDOS - 60, aparelho)
+    ? await entrarNoFlush(cfg, userId, SESSAO_INATIVA_SEGUNDOS - 60, aparelho, base)
     : null
   const sessao = await sessaoAberta(cfg, userId, entrada?.sessoes)
   if (!sessao) throw new ErroHttp(409, 'nenhuma sessao aberta')
@@ -597,7 +600,11 @@ async function flush(cfg: Config, userId: string, parcial: boolean, adiantarChef
     // estado sem a marca e a unica forma de esta otimizacao virar perda de dado
     // na tela do jogador.
     estadoParcial: parcial,
-    estado: resultado.estado,
+    // Com base, so a diferenca: o cliente a aplica sobre o que mandou
+    // (src/data/remote/baseDoFlush.ts). JSON ida e volta tira os `undefined`.
+    ...(parcial && base
+      ? { estadoDelta: diferenca(base, JSON.parse(JSON.stringify(resultado.estado))) ?? { o: {} } }
+      : { estado: resultado.estado }),
   })
 }
 

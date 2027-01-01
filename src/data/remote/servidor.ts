@@ -17,6 +17,7 @@ import type { LinhaLidaDePoke } from './playerMapper'
 import { supabase } from '@/lib/supabase'
 import { demoAtiva } from '@/lib/modoDemo'
 import { BASE_DO_SERVIDOR, ROTA_DO_ESTADO, urlDoServidor } from './urlDoServidor'
+import { comoBase, flushComBase } from './baseDoFlush'
 import { consumirContinuacao, consumirEstadoAdiantado } from './estadoAdiantado'
 import { mensagemDeFalhaDeRede } from '@/lib/erroDeRede'
 import type { OfflineSimSummary } from '@/engine/systems/offlineSimSystem'
@@ -181,7 +182,7 @@ export interface RespostaComEstado {
  */
 const CORPO_PARCIAL = JSON.stringify({ parcial: true })
 /** `curta`: este cliente aceita a resposta sem `estado` da janela represada. */
-const CORPO_DO_FLUSH = JSON.stringify({ parcial: true, curta: true })
+const CORPO_DO_FLUSH = { parcial: true, curta: true }
 
 export interface RespostaFlush extends RespostaComEstado {
   segundosCreditados: number
@@ -643,18 +644,16 @@ export const servidor = {
 
   // `chefe`: o chefe caiu na tela e o servidor pode adiantar a luta dele
   // (ADIANTAMENTO_DO_CHEFE_SEGUNDOS em authority/src/progresso.ts).
-  flush: (chefe = false) => pedir<RespostaFlush>('/sessao/flush', {
-    method: 'POST', retentavel: true, timeoutMs: TIMEOUT_FLUSH_MS,
-    body: chefe ? JSON.stringify({ parcial: true, chefe: true }) : CORPO_DO_FLUSH,
-  }),
+  flush: (chefe = false) => flushComBase(chefe ? { parcial: true, chefe: true } : CORPO_DO_FLUSH, (body) =>
+    pedir<RespostaFlush>('/sessao/flush', { method: 'POST', retentavel: true, timeoutMs: TIMEOUT_FLUSH_MS, body })),
 
   /**
    * Flush do boot: precisa do estado, da sala e do chefe mesmo em janela curta.
    * Quase sempre ja veio com a leitura adiantada; o pedido proprio e a reserva.
    */
-  continuarSessao: async () => await consumirContinuacao<RespostaFlush>() ?? pedir<RespostaFlush>('/sessao/flush', {
+  continuarSessao: async () => comoBase(await consumirContinuacao<RespostaFlush>() ?? await pedir<RespostaFlush>('/sessao/flush', {
     method: 'POST', retentavel: true, timeoutMs: TIMEOUT_FLUSH_MS, body: CORPO_PARCIAL,
-  }),
+  })),
 
   fecharSessao: () => pedir<
     { fechada: boolean; resumo?: RespostaFlush['resumo']; piso?: RespostaFlush['piso']; estadoParcial?: boolean }
