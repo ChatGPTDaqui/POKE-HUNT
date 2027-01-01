@@ -20,6 +20,7 @@ import {
   ativarPredicoesDeCaptura, ehCapturaPredita, limparCapturasPreditas,
 } from './predicoesDeCaptura'
 import { mochilaCarregada } from '@/stores/mochilaStore'
+import { anotarPresencaPeloFlush } from './presencaPeloFlush'
 import { ABATES_POR_SALA } from '@/data/biomas'
 import { SPECIES, type PokeInstance } from '@/data/pokes'
 import { RARITIES, rarityOf, realceDaRaridade } from '@/data/rarity'
@@ -494,13 +495,14 @@ export async function pedirAcaoComLocal<T>(
 
 // --- sessao de hunt ---------------------------------------------------------
 
-// De quanto em quanto tempo o progresso e liquidado com o servidor. 30s e um
-// meio-termo: o jogador ve o ouro andar em passos visiveis, e uma aba fechada
-// no soco perde no maximo 30s de tempo NAO creditado — nao de progresso, porque
+// De quanto em quanto tempo o progresso e liquidado com o servidor. 60s desde
+// 01/01/2027 (era 30s), decisao do dono pra caber nas cotas do Supabase: o ouro
+// anda em passos maiores, e uma aba fechada
+// no soco perde no maximo 60s de tempo NAO creditado — nao de progresso, porque
 // o relogio de referencia vive no banco e o proximo flush cobre o intervalo.
 //
 // PISO do intervalo adaptativo (ver `proximoIntervaloDeFlush`).
-export const INTERVALO_FLUSH_MS = 30000
+export const INTERVALO_FLUSH_MS = 60000
 
 /**
  * TETO do intervalo adaptativo.
@@ -524,11 +526,10 @@ export const INTERVALO_FLUSH_MS = 30000
 export const INTERVALO_FLUSH_MAX_MS = 90000
 
 /**
- * Piso com a aba OCULTA: ninguem ve o numero andar, entao metade das invocacoes
- * basta. Abaixo de INTERVALO_FLUSH_MAX_MS pelo mesmo motivo daquele teto; voltar
- * pra aba ja dispara um commit na hora (useBackgroundCatchUp).
+ * Piso com a aba OCULTA: ninguem ve o numero andar, entao vai direto ao teto.
+ * Voltar pra aba ja dispara um commit na hora (useBackgroundCatchUp).
  */
-export const INTERVALO_FLUSH_OCULTO_MS = 60000
+export const INTERVALO_FLUSH_OCULTO_MS = INTERVALO_FLUSH_MAX_MS
 
 function intervaloDoProximoFlush(): number {
   const oculta = typeof document !== 'undefined' && document.hidden
@@ -536,10 +537,6 @@ function intervaloDoProximoFlush(): number {
 }
 
 let timerFlush: TemporizadorCancelavel | null = null
-// Cresce a cada `pararFlushPeriodico`: um flush que ja estava em voo quando a
-// sessao fechou nao pode reagendar o proximo (`agendarProximoFlush` compara a
-// geracao antes de se reagendar).
-let geracaoDoTimer = 0
 let intervaloAtual = INTERVALO_FLUSH_MS
 
 /**
@@ -557,7 +554,7 @@ function ajustarRitmoDeFlush(houveEvento: boolean): void {
 }
 
 function agendarProximoFlush(): void {
-  const geracao = geracaoDoTimer
+  timerFlush?.cancelar()
   // PH-302: `agendarMesmoEmSegundoPlano`, e nao `setTimeout` direto. Com a aba
   // oculta o Chrome derruba os timers da thread principal pra ~1 por MINUTO
   // depois de 5 minutos escondida: o ritmo de 30s virava 60s e o teto de 90s
@@ -565,14 +562,8 @@ function agendarProximoFlush(): void {
   // servidor para de tratar a janela como jogo ao vivo, com a aba aberta e o
   // jogador dentro da hunt. Ver o modulo pro que o worker cobre e pro que ele
   // nao tem como cobrir (aba congelada).
-  timerFlush = agendarMesmoEmSegundoPlano(intervaloDoProximoFlush(), () => {
-    void liquidar().finally(() => {
-      // `pararFlushPeriodico` durante o request em voo (sessao encerrada pelo
-      // servidor, jogador saindo da hunt) bump'a a geracao — e ai nao ha
-      // proximo.
-      if (geracao === geracaoDoTimer) agendarProximoFlush()
-    })
-  })
+  // Quem marca o proximo e o fim de `liquidar`.
+  timerFlush = agendarMesmoEmSegundoPlano(intervaloDoProximoFlush(), () => { void liquidar() })
 }
 
 /**
@@ -696,7 +687,14 @@ let liquidacaoEmVoo: Promise<void> | null = null
 
 export function liquidar(chefe = false): Promise<void> {
   if (liquidacaoEmVoo) return liquidacaoEmVoo
-  liquidacaoEmVoo = liquidarAgora(chefe).finally(() => { liquidacaoEmVoo = null })
+  liquidacaoEmVoo = liquidarAgora(chefe).finally(() => {
+    liquidacaoEmVoo = null
+    // TODO flush reinicia a contagem, e nao so o do timer: medido em producao, 37%
+    // dos flushes saiam a menos de 25s do anterior porque o pedido da sala ou do
+    // level-up nao adiava o periodico. `pararFlushPeriodico` durante o voo (sessao
+    // encerrada, jogador saindo) zera `timerFlush`, e ai nao ha proximo.
+    if (timerFlush) agendarProximoFlush()
+  })
   return liquidacaoEmVoo
 }
 
@@ -705,6 +703,7 @@ async function liquidarAgora(chefe = false): Promise<void> {
   try {
     const enviadoEm = performance.now()
     const r = await servidor.flush(chefe)
+    if (!chefe) anotarPresencaPeloFlush()
     // Janela abaixo do piso: o servidor represou o tempo e nada mudou la.
     if (r.curta) {
       if (r.sala) abatesDoServidorNaUltimaResposta = r.sala.abates
@@ -773,7 +772,7 @@ async function liquidarAgora(chefe = false): Promise<void> {
     if (r.protetor !== undefined && !useWorldStore.getState().arena) {
       useWorldStore.getState().update((draft) => adotarProtetorDaAutoridade(draft, r.protetor))
     }
-    // Ritmo do proximo flush: janela produtiva mantem 30s, janela vazia estica
+    // Ritmo do proximo flush: janela produtiva mantem o piso, janela vazia estica
     // (ver INTERVALO_FLUSH_MAX_MS).
     ajustarRitmoDeFlush((r.resumo?.kills ?? 0) > 0 || (r.resumo?.gold ?? 0) > 0 || (r.resumo?.xp ?? 0) > 0)
     tratarEncerramento(r.sessaoEncerrada)
@@ -835,9 +834,6 @@ async function liquidarAgora(chefe = false): Promise<void> {
 }
 
 export function pararFlushPeriodico(): void {
-  // A geracao sobe ANTES de limpar: um `liquidar()` ja em voo cai no `finally`
-  // depois disto e nao reagenda.
-  geracaoDoTimer += 1
   timerFlush?.cancelar()
   timerFlush = null
   intervaloAtual = INTERVALO_FLUSH_MS
@@ -881,7 +877,7 @@ export function pararFlushPeriodico(): void {
 //
 // O custo de esperar o intervalo cheio e o que este pedido existia pra evitar
 // (ate 30s com a barra cheia). Esse custo e real, e e MUITO menor que travar.
-const REPETIR_PEDIDO_DE_SALA_MS = INTERVALO_FLUSH_MS
+const REPETIR_PEDIDO_DE_SALA_MS = 30000
 
 /**
  * UM pedido extra por sala, este tanto de tempo depois do primeiro (PH-393).
@@ -1020,7 +1016,8 @@ function observarQuotaDeSala(): void {
 // Intervalo minimo entre dois commits FORCADOS (level-up, aba sendo ocultada).
 // Sem ele, um POKE de nivel baixo — que sobe de nivel a cada poucos abates —
 // dispararia uma chamada de rede por segundo.
-const INTERVALO_MINIMO_COMMIT_MS = 5000
+// 20s (eram 5): cada commit e um flush inteiro, e janela curta quase nao credita.
+const INTERVALO_MINIMO_COMMIT_MS = 20000
 let ultimoCommit = 0
 // Trailing edge do debounce acima — achado revisando o proprio bug que este
 // arquivo documenta ("dou F5 e perco niveis"): o guard so tinha leading edge

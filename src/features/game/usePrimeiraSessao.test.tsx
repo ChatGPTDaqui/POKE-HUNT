@@ -34,8 +34,12 @@ describe('usePrimeiraSessao', () => {
     vi.advanceTimersByTime(1000)
     expect(rpc).toHaveBeenLastCalledWith('registrar_primeira_sessao', { p_tela: 'loja', p_segundos: 1, p_marcos: ['abriu_loja'] })
 
-    vi.advanceTimersByTime(30_000)
-    expect(rpc).toHaveBeenLastCalledWith('registrar_primeira_sessao', { p_tela: 'loja', p_segundos: 30, p_marcos: [] })
+    // Tela sem marco nao envia sozinha: vai junto do proximo envio.
+    useUiStore.setState({ currentScreen: 'chat' as never })
+    vi.advanceTimersByTime(59_000)
+    expect(rpc).toHaveBeenCalledTimes(2)
+    vi.advanceTimersByTime(1000)
+    expect(rpc).toHaveBeenLastCalledWith('registrar_primeira_sessao', { p_tela: 'chat', p_segundos: 60, p_marcos: [] })
     expect(rpc).toHaveBeenCalledTimes(3)
     hook.unmount()
   })

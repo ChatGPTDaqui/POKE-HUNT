@@ -634,7 +634,7 @@ export async function lerSnapshot(
   return (await lerSnapshotNumaChamada(cfg, userId, opcoes, false)).snapshot
 }
 
-interface RespostaDoSnapshot {
+export interface RespostaDoSnapshot {
   player: PlayerSnapshot['player'] | null
   pokemon: PlayerSnapshot['pokemon']
   items: PlayerSnapshot['items']
@@ -1348,6 +1348,46 @@ export function registrarCustoDaAmostra(
   if (resumo.mortesDoJogador > 0) perf.semDesmaioDesde = agora
 }
 
+/** Janela que `entrar_no_flush` ja tomou: o claim e a leitura vieram na entrada. */
+export interface JanelaAberta {
+  agora: number
+  snapshot: RespostaDoSnapshot
+}
+
+type ItemCompacto = [item_id: string, quantity: number, locked: boolean]
+
+/**
+ * Le a sessao e, se a janela for comum, ja a toma junto com o estado (migration
+ * 20270101200000): uma ida ao banco em vez de duas. `null` = o banco nao
+ * respondeu no formato esperado; quem chama segue pelo caminho antigo.
+ */
+export async function entrarNoFlush(
+  cfg: Config, userId: string, maximoDeSegundos: number, aparelho?: string,
+): Promise<{ sessoes: LinhaSessao[]; janela?: JanelaAberta } | null> {
+  const agora = Date.now()
+  const marca = new Date(agora).toISOString()
+  const r = await chamarRpc<{
+    sessoes?: LinhaSessao[]
+    janela?: (Omit<RespostaDoSnapshot, 'items'> & { items: ItemCompacto[] }) | null
+  } | null>(cfg, 'entrar_no_flush', {
+    p_user: userId, p_agora: marca, p_min_s: PISO_DE_JANELA_SEGUNDOS, p_max_s: maximoDeSegundos,
+    p_aparelho: aparelho ?? null,
+  }).catch(async (erro) => {
+    // Resposta perdida na rede pode ter deixado a marca. Mesmo cuidado de `aplicarFlush`.
+    await atualizar(cfg, `game_sessions?user_id=eq.${userId}&flushing_since=eq.${encodeURIComponent(marca)}`, { flushing_since: null })
+      .catch(() => {})
+    throw erro
+  })
+  if (!Array.isArray(r?.sessoes)) return null
+  if (!r.janela) return { sessoes: r.sessoes }
+  // `user_id` volta aqui: o diff da gravacao compara a linha inteira (COLUNAS_ITENS).
+  const items = r.janela.items.map(([item_id, quantity, locked]) => ({ user_id: userId, item_id, quantity, locked }))
+  return {
+    sessoes: r.sessoes,
+    janela: { agora, snapshot: { ...r.janela, items: items as RespostaDoSnapshot['items'] } },
+  }
+}
+
 export async function aplicarFlush(
   cfg: Config,
   userId: string,
@@ -1363,9 +1403,10 @@ export async function aplicarFlush(
   // `ignorarPiso` (PH-278): quem esta FECHANDO a sessao passa isto. Ver
   // PISO_DE_JANELA_SEGUNDOS — represar tempo so faz sentido quando existe um
   // proximo flush pra herda-lo.
-  opcoes: OpcoesDeLeitura & { forcarAvancoDeSala?: boolean; ignorarPiso?: boolean; adiantarChefe?: boolean } = {},
+  opcoes: OpcoesDeLeitura & { forcarAvancoDeSala?: boolean; ignorarPiso?: boolean; adiantarChefe?: boolean; janelaAberta?: JanelaAberta } = {},
 ): Promise<ResultadoFlushOuOcupado> {
-  const agora = Date.now()
+  // Com a janela ja tomada, o instante e o do claim: e ate ele que se credita.
+  const agora = opcoes.janelaAberta?.agora ?? Date.now()
   const desde = new Date(sessao.last_flush_at).getTime()
   const bruto = (agora - desde) / 1000
 
@@ -1423,7 +1464,7 @@ export async function aplicarFlush(
   // nao leu estado nem reivindicou entrega nenhuma.
   const marca = new Date(agora).toISOString()
   const comBag = opcoes.comBag === true
-  const janela = await chamarRpc<RespostaDoSnapshot | null>(cfg, 'abrir_janela_do_flush', {
+  const janela = opcoes.janelaAberta?.snapshot ?? await chamarRpc<RespostaDoSnapshot | null>(cfg, 'abrir_janela_do_flush', {
     p_user: userId,
     p_session_id: sessao.id,
     p_ancora_lida: sessao.last_flush_at,

@@ -12,6 +12,7 @@ import { coletarBau, prepararBau } from './bauOffline.js'
 import { criarEstadoDoJogador } from './estadoDoJogador.js'
 import { devolverEntregas } from './entregas.js'
 import {
+  entrarNoFlush,
   aplicarFlush, carregarEstado, comEstadoParaEscrita, gravarEstado, janelaRepresada,
   FLUSH_OCUPADO, type ResultadoFlush, type LinhaSessao, type LinhaSalaProtetor,
 } from './progresso.js'
@@ -121,7 +122,7 @@ async function rotear(cfg: OpcoesApp, req: Request, url: URL): Promise<Response>
   }
   if (url.pathname === '/sessao/flush' && req.method === 'POST') {
     const corpo = await lerCorpoDoFlush(req)
-    return flush(cfg, jogador.id, corpo.parcial, corpo.chefe, corpo.curta)
+    return flush(cfg, jogador.id, corpo.parcial, corpo.chefe, corpo.curta, jogador.aparelho)
   }
   if (url.pathname === '/sessao/fechar' && req.method === 'POST') {
     return fechar(cfg, jogador.id, await aceitaEstadoParcial(req))
@@ -209,11 +210,11 @@ export const SESSAO_INATIVA_SEGUNDOS = 30 * 60
  * como `null`, e nao reaproveitada, entao o chamador abre uma nova — o que
  * significa que o intervalo esquecido nunca chega a `aplicarFlush`.
  */
-async function sessaoAberta(cfg: Config, userId: string): Promise<LinhaSessao | null> {
+async function sessaoAberta(cfg: Config, userId: string, jaLidas?: LinhaSessao[]): Promise<LinhaSessao | null> {
   // PH-241: `sala_protetor(*)` embutido via PostgREST — `session_id` e
   // PRIMARY KEY da tabela filha, entao o embed vem como objeto UNICO (ou
   // `null`), nao array. `protetorDaLinha` (progresso.ts) le daqui.
-  const linhas = await selecionar<LinhaSessao>(
+  const linhas = jaLidas ?? await selecionar<LinhaSessao>(
     cfg,
     `game_sessions?user_id=eq.${userId}&closed_at=is.null&select=*,sala_protetor(*)&order=started_at.desc`,
   )
@@ -547,12 +548,19 @@ async function abrirSessao(cfg: Config, userId: string, req: Request): Promise<R
   })
 }
 
-async function flush(cfg: Config, userId: string, parcial: boolean, adiantarChefe = false, aceitaCurta = false): Promise<Response> {
-  const sessao = await sessaoAberta(cfg, userId)
+async function flush(cfg: Config, userId: string, parcial: boolean, adiantarChefe = false, aceitaCurta = false, aparelho?: string): Promise<Response> {
+  // O pedido do chefe mexe na ancora (adiantamento) e a aba antiga quer a mochila
+  // inteira: os dois seguem pelo caminho de tres idas.
+  const entrada = parcial && !adiantarChefe
+    // Um minuto antes do limite: a janela tomada aqui nao pode virar "abandonada"
+    // (e perder tempo e entregas) enquanto a resposta viaja.
+    ? await entrarNoFlush(cfg, userId, SESSAO_INATIVA_SEGUNDOS - 60, aparelho)
+    : null
+  const sessao = await sessaoAberta(cfg, userId, entrada?.sessoes)
   if (!sessao) throw new ErroHttp(409, 'nenhuma sessao aberta')
   // Janela represada nao credita nada: ler e regravar o estado seriam idas ao
   // banco sem efeito. So pra quem declara `curta` — aba antiga espera `estado`.
-  if (aceitaCurta && !adiantarChefe && janelaRepresada(sessao)) {
+  if (aceitaCurta && !adiantarChefe && !entrada?.janela && janelaRepresada(sessao)) {
     return json({
       curta: true, segundosCreditados: 0, truncado: false, resumo: createEmptySummary(),
       piso: { aplicado: false, ouroAdicionado: 0, xpAdicionado: 0 },
@@ -565,7 +573,7 @@ async function flush(cfg: Config, userId: string, parcial: boolean, adiantarChef
       }),
     })
   }
-  const resultado = await aplicarFlush(cfg, userId, sessao, { comBag: !parcial, adiantarChefe })
+  const resultado = await aplicarFlush(cfg, userId, sessao, { comBag: !parcial, adiantarChefe, janelaAberta: entrada?.janela })
   if (resultado === FLUSH_OCUPADO) {
     return json({
       segundosCreditados: 0,
