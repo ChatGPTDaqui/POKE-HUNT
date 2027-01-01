@@ -40,7 +40,7 @@ export function FiltroDePokes({
           type="search"
           value={filtro.busca}
           onChange={(e) => set('busca', e.target.value)}
-          placeholder="Buscar espécie"
+          placeholder="Nome, tipo, habilidade, golpe..."
           aria-label="Buscar espécie"
           className="min-w-[8em] flex-1"
         />

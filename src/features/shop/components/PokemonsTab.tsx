@@ -24,6 +24,7 @@ import { useMochila } from '@/features/bag/useMochila'
 import { LegendaDoPoke } from '@/features/bag/LegendaDoPoke'
 import { EstadoDaMochila } from '@/features/bag/EstadoDaMochila'
 import type { PokeInstance, Species } from '@/data/pokes'
+import { palavrasDaBusca, pokeCombina } from '@/data/buscaDeEspecies'
 
 function venderUmPoke(
   poke: PokeInstance,
@@ -81,7 +82,7 @@ export function PokemonsTab() {
   const [foco, setFoco] = useState<string | null>(null)
 
   const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase()
+    const palavras = palavrasDaBusca(search)
     // Os limites podem ser digitados fora de ordem (min > max) — compara contra
     // o par ordenado pra nunca resultar numa lista vazia por engano; os campos
     // continuam mostrando exatamente o que foi digitado.
@@ -94,7 +95,7 @@ export function PokemonsTab() {
         ivPct >= lo && ivPct <= hi
         && selectedRarities.has(rarityOf(poke).key)
         && (!shinyOnly || poke.isShiny)
-        && (!term || SPECIES[poke.speciesId].name.toLowerCase().includes(term)))
+        && pokeCombina(poke, palavras))
       .sort((a, b) => (sortDesc ? b.ivPct - a.ivPct : a.ivPct - b.ivPct))
   }, [bagPokes, search, ivMin, ivMax, sortDesc, shinyOnly, selectedRarities])
 
@@ -217,7 +218,7 @@ export function PokemonsTab() {
       <div className="flex flex-col gap-[.45em]">
       <div className="flex flex-wrap items-center gap-[.5em]">
         <GameInput
-          placeholder="Buscar por nome..."
+          placeholder="Nome, tipo, habilidade, golpe..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="min-w-[9em] flex-1"

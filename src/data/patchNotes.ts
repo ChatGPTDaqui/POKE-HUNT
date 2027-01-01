@@ -14,6 +14,15 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. Uma por dia; as anteriores a 9.38 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.77',
+    date: '2027-01-01',
+    title: 'Busca por qualquer palavra em todos os menus',
+    highlights: [
+      'Mochila, Mercado, Loja, montagem de equipe, Bestiário e Hunts agora acham por tipo, habilidade ou golpe, e não só pelo nome.',
+      'Nos seus POKEs, a busca também acha o item segurado, a natureza e a raridade. Nos itens, procura na descrição e no golpe da TM.',
+    ],
+  },
+  {
     version: '9.76',
     date: '2027-01-01',
     title: 'Inicial Raro e ovos da forma inicial',
