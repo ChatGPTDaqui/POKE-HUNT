@@ -7,6 +7,7 @@ import { objetivosProntos } from '@/data/primeirosPassos'
 import { progressoDoContrato, type Contrato, type Ovo } from '@/data/ovos'
 import { useMuralStore } from '@/data/remote/muralRpc'
 import { usePremiosProntosDoDiario } from '@/features/primeirosPassos/Diario'
+import { usePendentesDeTreinador } from '@/features/primeirosPassos/FaixaDoTreinador'
 import { usePremiosAColetar } from './PremiosDeProgresso'
 import type { PendenciasDeMissoes } from '@/data/abasDeMissoes'
 
@@ -14,8 +15,7 @@ type Kills = Record<string, { normal?: number; shiny?: number } | undefined>
 
 /**
  * Contratos prontos (cumpridos e nao entregues) + ovos prontos pra chocar
- * (20/10/2026). O mural so e conhecido depois de aberto uma vez na sessao —
- * antes disso so os ovos contam.
+ * (20/10/2026). O mural chega por `useCarregarPendencias`.
  */
 export function contratosProntos(kills: Kills, contratos: readonly Contrato[], ovos: readonly Ovo[]): number {
   const cumpridos = contratos.filter((c) => !c.reivindicado && progressoDoContrato(c, kills[c.speciesId]) >= c.alvo).length
@@ -28,7 +28,8 @@ export function usePendenciasDeMissoes(): PendenciasDeMissoes {
   const reivindicados = usePassosStore((s) => s.reivindicados)
   const objetivos = useGameStateStore((s) => (carregado ? objetivosProntos(s, reivindicados).length : 0))
   const premios = usePremiosAColetar().length
-  return { diario, objetivos: objetivos + premios }
+  const deTreinador = usePendentesDeTreinador().length
+  return { diario, objetivos: objetivos + premios + deTreinador }
 }
 
 /** Selos dos atalhos que têm tela própria: Contratos e Especialidades. */

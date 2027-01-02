@@ -20,6 +20,7 @@ import { useMercadoStore } from '../mercadoStore'
 import { AvisoDaReferencia } from './ReferenciaDePreco'
 import { CampoComPasso } from './shared'
 import { useReferenciaNaVenda } from '../precoDeReferencia'
+import { HabilidadeDoPoke } from '@/components/shared/HabilidadeDoPoke'
 import { ComBolhaDePoke } from './BolhasDoMercado'
 
 /** Os tres jeitos de anunciar um POKE. Excludentes por construcao — ver a nota
@@ -125,9 +126,9 @@ export function VenderPokes() {
             id: p.uid,
             rotulo: `${p.isShiny ? '✨ ' : ''}${SPECIES[p.speciesId].name} Lv${p.level} · ${rarityOf(p).label} · IV ${averageIvPercent(p.ivs).toFixed(0)}%`,
             conteudo: (
-              <ComBolhaDePoke speciesId={p.speciesId} isShiny={p.isShiny} level={p.level} rarity={p.rarity ?? undefined} ivPercent={ivPercentDoPoke(p.ivs)} ivs={p.ivs} nature={p.nature}>
+              <ComBolhaDePoke speciesId={p.speciesId} isShiny={p.isShiny} level={p.level} rarity={p.rarity ?? undefined} ivPercent={ivPercentDoPoke(p.ivs)} ivs={p.ivs} nature={p.nature} poke={p}>
                 <span title={rarityOf(p).label}>
-                  <PokeSwatch species={SPECIES[p.speciesId]} isShiny={p.isShiny} poke={p} size={2.5} />
+                  <PokeSwatch species={SPECIES[p.speciesId]} isShiny={p.isShiny} poke={p} size={2.5} semDica />
                 </span>
               </ComBolhaDePoke>
             ),
@@ -141,6 +142,7 @@ export function VenderPokes() {
             {escolhido.isShiny ? '✨ ' : ''}
             <b>{SPECIES[escolhido.speciesId].name}</b> Lv{escolhido.level} · {rarityOf(escolhido).label}
             {' · '}IV {averageIvPercent(escolhido.ivs).toFixed(0)}%
+            <HabilidadeDoPoke poke={escolhido} className="mt-[.2em] text-[.9em]" />
           </span>
         )}
       </section>

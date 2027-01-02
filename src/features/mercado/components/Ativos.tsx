@@ -54,7 +54,7 @@ export function Ativos() {
           {recebidas.map((o) => (
             <article key={o.id} className="mc-lote" data-destaque>
               {o.anuncio && (
-                <ComBolhaDePoke speciesId={o.anuncio.species_id} isShiny={o.anuncio.is_shiny} level={o.anuncio.level} rarity={o.anuncio.rarity} ivPercent={o.anuncio.iv_percent} ivs={ivsDoAnuncio(o.anuncio)} nature={o.anuncio.nature}>
+                <ComBolhaDePoke speciesId={o.anuncio.species_id} isShiny={o.anuncio.is_shiny} level={o.anuncio.level} rarity={o.anuncio.rarity} ivPercent={o.anuncio.iv_percent} ivs={ivsDoAnuncio(o.anuncio)} nature={o.anuncio.nature} poke={o.anuncio.poke}>
                   <span className="mc-lote-icone">
                     <img src={faceIconUrl(o.anuncio.species_id, o.anuncio.is_shiny) ?? undefined} alt="" />
                   </span>
@@ -189,7 +189,7 @@ export function Ativos() {
         {anuncios.length === 0 && <EstadoVazio icone={<BookmarkSimple weight="duotone" />} titulo="Nenhum POKE anunciado">Anuncie pela aba Vender.</EstadoVazio>}
         {anuncios.map((a) => (
           <article key={a.id} className="mc-lote">
-            <ComBolhaDePoke speciesId={a.species_id} isShiny={a.is_shiny} level={a.level} rarity={a.rarity} ivPercent={a.iv_percent} ivs={ivsDoAnuncio(a)} nature={a.nature}>
+            <ComBolhaDePoke speciesId={a.species_id} isShiny={a.is_shiny} level={a.level} rarity={a.rarity} ivPercent={a.iv_percent} ivs={ivsDoAnuncio(a)} nature={a.nature} poke={a.poke}>
               <span className="mc-lote-icone"><img src={faceIconUrl(a.species_id, a.is_shiny) ?? undefined} alt="" /></span>
             </ComBolhaDePoke>
             <div className="mc-lote-meio">

@@ -1,7 +1,7 @@
-// O palco das cenas de evolucao e de ovo (08/11/2026). Ocupa o campo da cacada
-// e fica ABAIXO da HUD e dos menus: e montado antes de `#camada-hud` em
-// JogoCarregado, sem z-index, entao tudo que vem depois pinta por cima. A
-// cacada continua rodando por baixo; so a imagem fica coberta.
+// O palco das cenas de evolucao e de ovo (08/11/2026). Desde 01/01/2027 e o
+// PRIMEIRO PLANO da tela: acima da HUD, dos menus e dos avisos (o mais alto deles
+// e o anuncio de shiny, 1001). A cacada continua rodando por baixo, e o menu que
+// estava aberto continua aberto quando a cena acaba.
 //
 // O roteiro mora em `roteiroDaCena.ts` (puro, testado); aqui so se desenha.
 import { useEffect, useRef, useState } from 'react'
@@ -10,7 +10,6 @@ import { RARITIES, fundoDaCor } from '@/data/rarity'
 import { gen5SpriteUrl } from '@/data/gen5Sprites'
 import type { Nascimento } from '@/data/remote/muralRpc'
 import { useCenaStore, type Cena } from '@/stores/cenaStore'
-import { BP_NARROW, useUiStore } from '@/stores/uiStore'
 import { ALTURA_DO_OVO, LARGURA_DO_OVO, pixelsDoOvo } from '@/features/ovos/OvoArte'
 import {
   SUSPENSE_DA_EVOLUCAO, SUSPENSE_DO_OVO, SUSPENSE_REDUZIDO, duracaoTotal, quadroDaEvolucao, quadroDoOvo,
@@ -41,12 +40,6 @@ function Palco({ cena, relogio }: { cena: Cena; relogio?: () => number }) {
   const inicio = useRef<number | null>(null)
   const terminar = useCenaStore((s) => s.terminar)
   const suspense = reduzido ? SUSPENSE_REDUZIDO : cena.tipo === 'ovo' ? SUSPENSE_DO_OVO : SUSPENSE_DA_EVOLUCAO
-
-  // No celular o menu ocupa o campo inteiro: fecha pra cena aparecer.
-  useEffect(() => {
-    const ui = useUiStore.getState()
-    if (ui.viewportWidth > 0 && ui.viewportWidth <= BP_NARROW) ui.closeScreen()
-  }, [])
 
   useEffect(() => {
     let vivo = true
@@ -90,7 +83,7 @@ function Palco({ cena, relogio }: { cena: Cena; relogio?: () => number }) {
   }
 
   return (
-    <div className="cena pointer-events-auto absolute inset-0 overflow-hidden" onClick={tocar} role="status" aria-live="polite">
+    <div className="cena pointer-events-auto fixed inset-0 z-[1100] overflow-hidden" onClick={tocar} role="status" aria-live="polite">
       {cena.tipo === 'evolucao'
         ? <CenaDaEvolucao cena={cena} t={t} tRevela={tRevela} falhou={falhou} reduzido={reduzido} />
         : <CenaDoOvo cena={cena} t={t} tRevela={tRevela} falhou={falhou} reduzido={reduzido} nascimento={resposta?.nascimento} erro={resposta?.erro} />}

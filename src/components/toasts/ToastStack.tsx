@@ -6,6 +6,8 @@
 // tela nao pode roubar um clique do jogador.
 import { useEffect } from 'react'
 import { useToastStore, type ToastEntry, type ToastType } from '@/stores/toastStore'
+import { useCelebracaoStore } from '@/stores/celebracaoStore'
+import { useJanelaSobreOCampo } from '@/stores/janelaSobreOCampo'
 import { useDeviceMode } from '@/stores/uiStore'
 import { TextoComRealce } from '@/components/shared/TextoComRealce'
 
@@ -40,9 +42,12 @@ function useToastsVisiveis(): ToastEntry[] {
 }
 
 export function ToastStack() {
+  const janelaAberta = useJanelaSobreOCampo()
   const avisos = useToastsVisiveis().filter((t) => !RECOMPENSA.has(t.type))
+  // O banner de celebracao ocupa a mesma faixa por 10s: o aviso desce.
+  const comBanner = useCelebracaoStore((s) => s.fila.length > 0) && !janelaAberta
   return (
-    <div className="pointer-events-none absolute top-[7.5em] left-1/2 z-[70] flex -translate-x-1/2 flex-col items-center gap-[.4em]">
+    <div className={`pointer-events-none absolute ${comBanner ? 'top-[15em]' : 'top-[7.5em]'} left-1/2 z-[70] flex -translate-x-1/2 flex-col items-center gap-[.4em]`}>
       {avisos.map((toast) => <Toast key={toast.id} toast={toast} />)}
     </div>
   )

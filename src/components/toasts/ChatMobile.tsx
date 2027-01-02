@@ -14,13 +14,14 @@ import { useToastStore } from '@/stores/toastStore'
 import { ultimaLinhaDeTodasAsAbas } from '@/stores/toastStoreVanilla'
 import { useUiStore } from '@/stores/uiStore'
 import { TextoComRealce } from '@/components/shared/TextoComRealce'
-import { ChatLog } from './ChatLog'
+import { irAoRecadoNovo } from '@/stores/recadosStore'
+import { ChatLog, PontoDaAba } from './ChatLog'
 import { cn } from '@/lib/utils'
 
 export function ChatMobile() {
   const aberto = useUiStore((s) => s.chatOpen)
   const setAberto = useUiStore((s) => s.setChatOpen)
-  return aberto ? <ChatLog embedded /> : <Ticker onOpen={() => setAberto(true)} />
+  return aberto ? <ChatLog embedded /> : <Ticker onOpen={() => { irAoRecadoNovo(); setAberto(true) }} />
 }
 
 // Mesma escala do chat e do toast: no compacto o ticker e o UNICO canal de
@@ -87,6 +88,7 @@ function Ticker({ onOpen }: { onOpen: () => void }) {
       style={{ '--alvo-folga': '-9px', '--alvo-folga-x': '-16px' } as CSSProperties}
     >
       <ChatCircleDots className="shrink-0 text-[.95em] text-n400" />
+      <PontoDaAba aba="recados" />
       <span
         // `key` na mensagem: sem ela o React reaproveita o node e a animacao de
         // chegada nao reinicia — linha nova entrava sem nenhum sinal de que era

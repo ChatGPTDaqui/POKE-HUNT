@@ -48,14 +48,13 @@ beforeEach(() => celebracaoStore.getState().limpar())
 // de mecanismo, nao desapareceu — ver `TETO_DA_FILA` e
 // `stores/filaDeCelebracao.test.ts`.
 describe('nivel do POKE NAO coalesce mais (PH-398, revertendo PH-192)', () => {
-  it('tres abates seguidos viram TRES cartoes', () => {
+  it('o da tela fica; os que esperam viram um so, ate o nivel atual', () => {
     celebrar(nivel(33, 34))
     celebrar(nivel(34, 35))
     celebrar(nivel(35, 36))
 
-    expect(fila()).toHaveLength(3)
     expect(fila().map((f) => (f.celebracao as Extract<Celebracao, { tipo: 'nivel' }>).nivel))
-      .toEqual([34, 35, 36])
+      .toEqual([34, 36])
   })
 
   it('cada cartao mantem os ganhos DELE, sem somar', () => {
@@ -122,22 +121,16 @@ describe('o que NAO pode coalescer (PH-192)', () => {
     expect(fila()).toHaveLength(2)
   })
 
-  it('nivel que chega durante uma EVOLUCAO vai pra fila, um cartao por nivel', () => {
-    // ERA "e coalesce entre si" (PH-192): os dois niveis atras da evolucao
-    // viravam UM cartao. Com a reversao da PH-398 eles sao dois, e o que garante
-    // que isso nao vire fila infinita e o `TETO_DA_FILA`.
-    //
-    // O que continua igual, e e o ponto deste caso: a evolucao NAO e absorvida
-    // nem empurrada — ela fica na frente e os niveis esperam atras.
+  it('nivel que chega durante uma EVOLUCAO vai pra fila, sem absorver a evolucao', () => {
+    // Com 10s por banner (01/01/2027) os niveis em espera voltaram a se juntar.
     celebrar(EVOLUCAO)
     celebrar(nivel(33, 34))
     celebrar(nivel(34, 35))
 
-    expect(fila()).toHaveLength(3)
+    expect(fila()).toHaveLength(2)
     expect(frente().tipo).toBe('evolucao')
     expect(frente(1).tipo).toBe('nivel')
-    expect((frente(1) as Extract<Celebracao, { tipo: 'nivel' }>).nivel).toBe(34)
-    expect((frente(2) as Extract<Celebracao, { tipo: 'nivel' }>).nivel).toBe(35)
+    expect(frente(1)).toMatchObject({ nivelInicial: 33, nivel: 35 })
   })
 })
 
@@ -172,22 +165,14 @@ describe('identidade da celebracao, pra a animacao reiniciar (PH-192)', () => {
     expect(fila()[0].id).not.toBe(fila()[1].id)
   })
 
-  it('o id NAO muda na coalescencia — e ela agora e SO do treinador', () => {
-    // De proposito: juntar niveis atualiza o cartao que ja esta na tela, e
-    // trocar a `key` ali faria o cartao PISCAR a cada nivel de uma sequencia.
-    //
-    // O caso mudou de TIPO na PH-398: com nivel de POKE ele passaria verde pelo
-    // motivo errado (o cartao da frente nunca e tocado porque nao ha mais
-    // coalescencia de POKE), e um teste que passa pelo motivo errado e pior que
-    // teste nenhum. O treinador continua coalescendo, entao e ele que exercita
-    // isto de verdade.
+  it('juntar com o que esta na tela troca o id: o banner entra de novo com os 10s', () => {
     celebrar({ tipo: 'treinador', nome: 'Mark', nivelInicial: 4, nivel: 5 })
     const idInicial = fila()[0].id
     celebrar({ tipo: 'treinador', nome: 'Mark', nivelInicial: 5, nivel: 6 })
     celebrar({ tipo: 'treinador', nome: 'Mark', nivelInicial: 6, nivel: 7 })
 
     expect(fila()).toHaveLength(1)
-    expect(fila()[0].id).toBe(idInicial)
+    expect(fila()[0].id).not.toBe(idInicial)
   })
 
   it('id nao se repete depois que a fila esvazia', () => {

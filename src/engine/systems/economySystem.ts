@@ -10,7 +10,7 @@ import { sortearEstrela } from '@/data/eventoDeNatal'
 import { sortearMenta } from '@/data/mentaDaNatureza'
 import { rollChance } from '@/core/random'
 import { nextFloat } from '@/core/rng'
-import { dropsComTrait, PICKUP_CHANCE, HONEY_GATHER_CHANCE, HONEY_GATHER_ITEM, PICKPOCKET_CHANCE } from '@/data/traitsDeHunt'
+import { dropsComTrait, type TraitsDaEquipe, PICKUP_CHANCE, HONEY_GATHER_CHANCE, HONEY_GATHER_ITEM, PICKPOCKET_CHANCE } from '@/data/traitsDeHunt'
 import { createFormulaEngine } from '@/core/formulaEngine'
 import { FORMULAS } from '@/data/generated/formulas.generated'
 import { RARITIES, type RarityKey } from '@/data/rarity'
@@ -105,7 +105,7 @@ export function awardKillLoot(
   // Seguraveis: a sala decide o que pode cair (`null` = nao cai nada, caso do
   // bau offline) e o Amulet Coin de quem lutou multiplica o ouro.
   // `evento`: falso no bau offline, que nao sorteia a Estrela nem a Menta.
-  seguraveis: { sala?: string | null; ouro?: number; evento?: boolean; trait?: string | null; profundo?: boolean; itens?: number } = {},
+  seguraveis: { sala?: string | null; ouro?: number; evento?: boolean; traits?: TraitsDaEquipe; profundo?: boolean; itens?: number } = {},
 ): KillLoot {
   const species = SPECIES[enemy.poke.speciesId]
   // Valor BRUTO de proposito (ver pokemonBaseValue): o piso de venda nao vale
@@ -121,19 +121,19 @@ export function awardKillLoot(
     gameState.addItem(itemId, 1)
     droppedItems.push(itemId)
   }
-  const trait = seguraveis.trait ?? null
-  const tabela = dropsComTrait(drops, trait)
+  const traits = seguraveis.traits ?? []
+  const tabela = dropsComTrait(drops, traits)
   for (const drop of tabela) {
     if (rollChance(rng, drop.chance * (seguraveis.itens ?? 1))) creditar(drop.itemId)
   }
   // Habilidades de hunt (data/traitsDeHunt.ts). Sorteio SO com a habilidade,
   // pra quem nao a tem a sequencia do RNG ficar identica a de antes. O
   // primeiro item ja caido e lido ANTES do credito do Pickup.
-  if (trait === 'pickup' && tabela.length > 0 && rollChance(rng, PICKUP_CHANCE)) {
+  if (traits.includes('pickup') && tabela.length > 0 && rollChance(rng, PICKUP_CHANCE)) {
     creditar(tabela[Math.floor(nextFloat(rng) * tabela.length)].itemId)
   }
-  if (trait === 'honey_gather' && rollChance(rng, HONEY_GATHER_CHANCE)) creditar(HONEY_GATHER_ITEM)
-  if (trait === 'pickpocket' && rollChance(rng, PICKPOCKET_CHANCE)) {
+  if (traits.includes('honey_gather') && rollChance(rng, HONEY_GATHER_CHANCE)) creditar(HONEY_GATHER_ITEM)
+  if (traits.includes('pickpocket') && rollChance(rng, PICKPOCKET_CHANCE)) {
     const roubado = droppedItems[0] ?? tabela[0]?.itemId
     if (roubado) creditar(roubado)
   }

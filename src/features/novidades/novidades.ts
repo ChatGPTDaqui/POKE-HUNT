@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import { titulosDisponiveis } from '@/data/titulos'
 import { SKINS_DO_TREINADOR, skinDesbloqueada } from '@/data/skinsDoTreinador'
+import type { EstadoDasProfissoes } from '@/data/profissoes'
 import { ESPECIALIDADE_TYPES, type EspecialidadeNiveis } from '@/data/especialidades'
 import { patenteDe, totalDoElemento } from '@/features/especialidades/maestria'
 import { useConquistasStore } from '@/stores/conquistasStore'
@@ -26,11 +27,11 @@ export interface Liberados { perfil: string[]; especialidades: string[] }
 /** Tudo o que o jogador tem liberado hoje, como chaves estaveis. */
 export function liberadosAgora(
   conquistas: Record<string, unknown>, especialidades: EspecialidadeNiveis | undefined,
-  talentos?: Readonly<Record<string, number>>,
+  profissoes?: EstadoDasProfissoes,
 ): Liberados {
-  const titulos = titulosDisponiveis(conquistas, especialidades).map((t) => `titulo:${t.id}`)
+  const titulos = titulosDisponiveis(conquistas, especialidades, profissoes).map((t) => `titulo:${t.id}`)
   const skins = SKINS_DO_TREINADOR
-    .filter((s) => s.desbloqueio.t !== 'gratis' && skinDesbloqueada(s, conquistas, talentos))
+    .filter((s) => s.desbloqueio.t !== 'gratis' && skinDesbloqueada(s, conquistas, profissoes?.talentos))
     .map((s) => `skin:${s.id}`)
   const patentes = especialidades
     ? ESPECIALIDADE_TYPES.flatMap((tipo) => {
@@ -98,11 +99,11 @@ export function useNovidades(): Liberados & { liberados: Liberados | null } {
   const carregado = useConquistasStore((s) => s.carregado)
   const conquistas = useConquistasStore((s) => s.desbloqueadas)
   const especialidades = useGameStateStore((s) => s.especialidades)
-  const talentos = useGameStateStore((s) => s.profissoes?.talentos)
+  const profissoes = useGameStateStore((s) => s.profissoes)
   const vistos = useNovidadesStore((s) => (s.uid === uid ? s.vistos : null))
   const liberados = useMemo(
-    () => (carregado ? liberadosAgora(conquistas, especialidades, talentos) : null),
-    [carregado, conquistas, especialidades, talentos],
+    () => (carregado ? liberadosAgora(conquistas, especialidades, profissoes) : null),
+    [carregado, conquistas, especialidades, profissoes],
   )
   useEffect(() => {
     if (uid && liberados) useNovidadesStore.getState().iniciar(uid, liberados)

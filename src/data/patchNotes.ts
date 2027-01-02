@@ -14,6 +14,21 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. Uma por dia; as anteriores a 9.38 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.78',
+    date: '2027-01-01',
+    title: 'Bônus com origem, avisos maiores e bolinhas certas',
+    highlights: [
+      'Shadow Tag, Arena Trap, Magnet Pull, Frisk, Pickup, Pickpocket, Honey Gather e Illuminate agora valem com o POKE na reserva, e não só em campo. A descrição de cada uma diz isso. Habilidade repetida não soma.',
+      'O botão Bônus ficou mais simples e mostra cada bônus com a origem: habilidade da equipe, item, Profissão, Especialidade ou evento.',
+      'Mercado, Mochila, Loja e Troca mostram a habilidade do POKE ao passar a seta ou tocar.',
+      'No celular, um toque no POKE já seleciona. Antes era preciso tocar também no balão.',
+      'Títulos e skins mostram como foram desbloqueados.',
+      'Os avisos de nível, conquista, título e skin têm visual novo e ficam 10 segundos na tela. Um toque fecha antes.',
+      'Evolução e ovo chocando aparecem na frente de tudo.',
+      'A bolinha de Missões e Contratos acende assim que há prêmio pronto, sem precisar abrir a tela. A aba Recados também avisa quando há recado novo.',
+    ],
+  },
+  {
     version: '9.77',
     date: '2027-01-01',
     title: 'Busca por qualquer palavra em todos os menus',

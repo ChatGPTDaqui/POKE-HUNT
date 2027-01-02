@@ -70,7 +70,7 @@ describe('a cena em si', () => {
     expect(cena.className).not.toMatch(/\bz-/)
     expect(cena.className, '`fixed` escaparia da camada do jogo').not.toContain('fixed')
     const monta = fonteDoJogo.indexOf('<CutsceneDeEntrada')
-    expect(monta).toBeGreaterThan(fonteDoJogo.indexOf('<CamadaDeCena'))
+    expect(monta).toBeGreaterThan(-1)
     expect(monta).toBeLessThan(fonteDoJogo.indexOf('<HudLayer'))
   })
 
