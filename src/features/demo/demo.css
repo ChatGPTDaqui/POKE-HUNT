@@ -194,6 +194,9 @@
 }
 .demo-tarefa-bolas { white-space: nowrap; color: var(--ember-deep); }
 
+/* O banner de celebracao nasce no mesmo lugar: aqui ele desce para baixo do cartao. */
+body:has(.demo-tarefa) .celeb-lugar { top: calc(var(--trilho, 0px) + env(safe-area-inset-top) + 124px); }
+
 /* Janela aberta no celular: so a frase. */
 .demo-tarefa[data-compacto] { z-index: 75; }
 /* Celular em pé: a seta de voltar do menu fica à esquerda da frase. */

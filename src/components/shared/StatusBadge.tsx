@@ -14,7 +14,11 @@ import { cn } from '@/lib/utils'
 import { Palavra } from './Explicacao'
 
 export function StatusBadge(
-  { status, className }: { status: StatusAtivo | null | undefined; className?: string },
+  { status, className, dentroDeBotao = false }: {
+    status: StatusAtivo | null | undefined; className?: string
+    /** O toque e do botao em volta: a bolha fica so na seta. */
+    dentroDeBotao?: boolean
+  },
 ) {
   if (!status) return null
   const cor = corDoStatus(status.tipo)
@@ -22,7 +26,7 @@ export function StatusBadge(
     // O nome por extenso e o efeito vivia num `title=`, ou seja: no celular a
     // sigla de 3 letras era um enigma sem legenda nenhuma. A bolha abre nos dois
     // (ver Explicacao.tsx) e agora diz o que o status FAZ, nao so como se chama.
-    <Palavra verbete={verbeteDoStatus(status)} className="no-underline">
+    <Palavra verbete={verbeteDoStatus(status)} className="no-underline" dentroDeBotao={dentroDeBotao}>
       <span
         className={cn(
           'inline-block rounded-[.25em] px-[.35em] py-[.05em] text-[.65em] font-bold tracking-[.06em]',

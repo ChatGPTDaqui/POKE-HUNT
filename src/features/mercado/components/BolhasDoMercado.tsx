@@ -17,6 +17,7 @@
 // descreverem o mesmo POKE de jeitos diferentes.
 import type { ReactNode } from 'react'
 import { Explicacao } from '@/components/shared/Explicacao'
+import { HabilidadeDoPoke } from '@/components/shared/HabilidadeDoPoke'
 import { ItemTooltip } from '@/components/shared/ItemTooltip'
 import { TypeChip } from '@/components/shared/TypeChip'
 import { ITEMS } from '@/data/items'
@@ -47,6 +48,8 @@ export interface DadosDaBolhaDePoke {
   /** IVs do POKE: com eles (e o nivel) a bolha mostra os atributos REAIS dele. */
   ivs?: StatBlock
   nature?: string | null
+  /** O POKE em si, com a habilidade dele. Ausente no grupo da vitrine: la cada um tem a sua. */
+  poke?: { trait?: string | null } | null
   /** Grupo da vitrine: raridades a venda e faixa de nivel/IV. */
   raridades?: string[]
   nivelDe?: number
@@ -68,7 +71,7 @@ function SeloDeRaridade({ chave }: { chave: string }) {
  * anuncio traz os IVs.
  */
 export function ConteudoDaBolhaDePoke({
-  speciesId, isShiny, level, rarity, ivPercent, ivFaixa, ivs, nature, raridades, nivelDe, nivelAte, maiorIv, extras,
+  speciesId, isShiny, level, rarity, ivPercent, ivFaixa, ivs, nature, poke, raridades, nivelDe, nivelAte, maiorIv, extras,
 }: DadosDaBolhaDePoke) {
   const especie = SPECIES[speciesId]
   if (!especie) return <span>{speciesId}</span>
@@ -100,6 +103,7 @@ export function ConteudoDaBolhaDePoke({
         {nivel && <b>{nivel}</b>}
         {natureza && <span className="opacity-80">{NATURES[natureza].nome}</span>}
       </div>
+      {poke && <HabilidadeDoPoke poke={{ speciesId, trait: poke.trait }} className="text-[.9em]" />}
       <div className="flex flex-col gap-[.12em]">
         <span className="text-[.85em] opacity-70">{reais ? 'Atributos deste POKE' : 'Atributos base da espécie'}</span>
         {ATRIBUTOS.map((a) => (

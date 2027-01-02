@@ -30,8 +30,16 @@ import { cn } from '@/lib/utils'
 import { AbaCapturas } from './AbaCapturas'
 import { AbaDicas } from './AbaDicas'
 import { AbaRecados } from './AbaRecados'
-import { useRecadosStore } from '@/stores/recadosStore'
+import { irAoRecadoNovo, useRecadosStore } from '@/stores/recadosStore'
 import { useDicasStore } from '@/stores/dicasStore'
+
+/** Ponto da aba: vermelho no Recado novo (pede leitura), dourado na Dica nova. */
+export function PontoDaAba({ aba }: { aba: ChatTab }) {
+  const dica = useDicasStore((s) => s.novas)
+  const recado = useRecadosStore((s) => s.novos)
+  if (aba === 'recados' && recado) return <span role="status" aria-label="Recado novo" className="journey-chat-novidade is-recado" />
+  return aba === 'dicas' && dica ? <span aria-hidden className="journey-chat-novidade" /> : null
+}
 
 export const TABS: { key: ChatTab; label: string }[] = [
   { key: 'log', label: 'Log' },
@@ -314,9 +322,6 @@ export function ChatLog({ embedded = false }: { embedded?: boolean }) {
   const footerHeight = useUiStore((s) => s.footerHeight)
   const { pos, onPointerDown } = useWindowDrag('chat')
   const [expanded, setExpanded] = useState(false)
-  const dicaNova = useDicasStore((s) => s.novas)
-  const recadoNovo = useRecadosStore((s) => s.novos)
-  useEffect(() => { void useRecadosStore.getState().carregar() }, [])
   const tabAtual = activeTab === 'sistema' ? 'log' : activeTab
   const style: CSSProperties = embedded
     ? { position: 'relative', width: 'calc(100% - 56px)', height: expanded ? 'min(24em, 35dvh)' : 'min(10em, 24dvh)' }
@@ -338,15 +343,15 @@ export function ChatLog({ embedded = false }: { embedded?: boolean }) {
             onClick={() => setActiveTab(tab.key)}
             className={cn('journey-chat-tab', tabAtual === tab.key && 'is-active')}>
             {tab.label}
-            {((tab.key === 'dicas' && dicaNova) || (tab.key === 'recados' && recadoNovo)) && <span aria-hidden className="journey-chat-novidade" />}
+            <PontoDaAba aba={tab.key} />
           </button>
-        )) : <span className="px-[.55em] text-[.8em]">Chat</span>}
+        )) : <span className="px-[.55em] text-[.8em]">Chat<PontoDaAba aba="recados" /></span>}
         <span className="flex-1" />
         {open && <button type="button" aria-label={expanded ? 'Reduzir chat' : 'Ampliar chat'}
           title={expanded ? 'Reduzir chat' : 'Ampliar chat'} onClick={() => setExpanded(!expanded)}
           className="journey-chat-control"><ArrowsOutSimple aria-hidden /></button>}
         <button type="button" title={open ? 'Recolher chat' : 'Expandir chat'}
-          aria-label={open ? 'Recolher chat' : 'Expandir chat'} onClick={() => setOpen(!open)}
+          aria-label={open ? 'Recolher chat' : 'Expandir chat'} onClick={() => { if (!open) irAoRecadoNovo(); setOpen(!open) }}
           className="journey-chat-control">{open ? <Minus /> : <Plus />}</button>
       </div>
       {open && (tabAtual === 'mundo' ? <AbaMundo /> : tabAtual === 'trade' ? <AbaMundo canal="comercio" /> : tabAtual === 'recados' ? <AbaRecados /> : tabAtual === 'capturas' ? <AbaCapturas /> : tabAtual === 'dicas' ? <AbaDicas /> : <LinhasDaAba tab={tabAtual} />)}

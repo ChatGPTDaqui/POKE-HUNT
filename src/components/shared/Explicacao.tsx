@@ -178,13 +178,15 @@ export function BolhaDoVerbete({ v }: { v: Verbete }) {
  * revelar por acidente.
  */
 export function Palavra({
-  verbete, children, className, side,
+  verbete, children, className, side, dentroDeBotao = false,
 }: {
   /** Chave do glossario, ou um verbete montado na hora (natureza deste POKE). */
   verbete: VerbeteId | Verbete
   children: ReactNode
   className?: string
   side?: Lado
+  /** Sem foco proprio e sem roubar o toque do botao em volta. */
+  dentroDeBotao?: boolean
 }) {
   const v = typeof verbete === 'string' ? buscarVerbete(verbete) : verbete
   return (
@@ -195,7 +197,8 @@ export function Palavra({
       // de acessibilidade, e sem tabIndex a explicacao seria inalcancavel por
       // teclado. Com ele, a interacao de foco do base-ui abre a mesma bolha e o
       // `aria-describedby` do popup passa a valer.
-      tabIndex={0}
+      tabIndex={dentroDeBotao ? undefined : 0}
+      apenasHover={dentroDeBotao}
       className={cn(
         'cursor-help underline decoration-dotted decoration-n600 underline-offset-[.2em]',
         // `manipulation` mata o atraso de 300ms do duplo-toque no celular: sem

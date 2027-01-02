@@ -8,6 +8,7 @@ import { RaridadeDoItem } from '@/components/shared/RaridadeDoItem'
 import { ITEMS } from '@/data/items'
 import { NATURES, type NatureKey } from '@/data/natures'
 import { SPECIES, type PokeInstance } from '@/data/pokes'
+import { nomeDaTrait, traitDoPoke } from '@/data/traits'
 import { rarityOf } from '@/data/rarity'
 import type { LinhaDaMesa } from '@/data/remote/trocaRpc'
 import { corDoIv } from '@/features/bag/corDoIv'
@@ -32,6 +33,7 @@ function CartaDoPoke({ linha, vizinhos }: { linha: LinhaDaMesa; vizinhos: PokeIn
           {linha.nivel != null ? <span>Lv {linha.nivel}</span> : null}
           {linha.ivPercent != null ? <span style={{ color: corDoIv(linha.ivPercent), fontWeight: 700 }}>IV {linha.ivPercent}%</span> : null}
           {poke?.nature ? <span>{NATURES[poke.nature as NatureKey]?.nome}</span> : null}
+          {poke ? <b>{nomeDaTrait(traitDoPoke(poke))}</b> : null}
           {segurado ? <span className="inline-flex items-center gap-[.25em]"><IconeDeItemNaGrade itemId={poke!.itemSegurado!} nome={segurado.name} tamanho="1.3em" />{segurado.name}</span> : null}
         </span>
       </span>

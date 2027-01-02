@@ -3,7 +3,7 @@
 import { AbaCapturas } from '@/components/toasts/AbaCapturas'
 import { AbaDicas } from '@/components/toasts/AbaDicas'
 import { AbaRecados } from '@/components/toasts/AbaRecados'
-import { AbaMundo, LinhasDaAba, TABS } from '@/components/toasts/ChatLog'
+import { AbaMundo, LinhasDaAba, PontoDaAba, TABS } from '@/components/toasts/ChatLog'
 import { useUiStore } from '@/stores/uiStore'
 import { TelaMovel } from './TelaMovel'
 
@@ -19,7 +19,7 @@ export function ChatEmTela() {
       subheader={(
         <div className="celular-seg">
           {TABS.map((t) => (
-            <button key={t.key} type="button" aria-pressed={aba === t.key} onClick={() => setAba(t.key)}>{t.label}</button>
+            <button key={t.key} type="button" aria-pressed={aba === t.key} onClick={() => setAba(t.key)}>{t.label}<PontoDaAba aba={t.key} /></button>
           ))}
         </div>
       )}

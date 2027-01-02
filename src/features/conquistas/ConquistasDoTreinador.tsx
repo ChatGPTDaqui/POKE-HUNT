@@ -5,6 +5,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Medal } from '@phosphor-icons/react'
 import { CATALOGO_DE_CONQUISTAS } from '@/data/generated/conquistas.generated'
 import { conquistasPublicas } from '@/data/remote/conquistasRpc'
+import { Explicacao } from '@/components/shared/Explicacao'
+import { origemDoTitulo, tituloPorId } from '@/data/titulos'
+import { Origem } from '@/features/titulos/Origem'
 import { TituloComGema } from '@/features/titulos/TituloComGema'
 import { COR_DO_NIVEL_DE_CONQUISTA, NOME_DO_NIVEL_DE_CONQUISTA } from './nivelDeConquista'
 import { nivelDaMoldura, resumoDaPlatina } from './resumoDeConquistas'
@@ -32,10 +35,19 @@ export function useCorDaMoldura(userId: string | null): string | undefined {
   return nivel ? COR_DO_NIVEL_DE_CONQUISTA[nivel] : undefined
 }
 
-/** O titulo exibido, com a cor do nivel da conquista que o deu. */
-/** Titulo com o visual da gema (21/10/2026): conquista ou Especialidade. */
-export function TituloDoTreinador({ id, className, animado = true }: { id: string | null; className?: string; animado?: boolean }) {
-  return <TituloComGema id={id} className={className} animado={animado} />
+/** Titulo de outro treinador; passar a seta ou tocar mostra como ele foi ganho. */
+export function TituloDoTreinador({ id, className, animado = true, dentroDeBotao = false }: {
+  id: string | null; className?: string; animado?: boolean
+  /** O toque e do botao em volta (abrir o perfil): a bolha fica so na seta. */
+  dentroDeBotao?: boolean
+}) {
+  const titulo = tituloPorId(id)
+  if (!titulo) return null
+  return (
+    <Explicacao tabIndex={dentroDeBotao ? undefined : 0} apenasHover={dentroDeBotao} conteudo={<Origem partes={origemDoTitulo(titulo, { publico: true })} />}>
+      <TituloComGema titulo={titulo} className={className} animado={animado} />
+    </Explicacao>
+  )
 }
 
 export function ConquistasDoTreinador({ userId }: { userId: string }) {

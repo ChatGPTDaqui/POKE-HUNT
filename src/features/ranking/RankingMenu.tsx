@@ -194,7 +194,7 @@ function Degrau({ p, lugar }: { p: Posto; lugar: number }) {
         <span className="rk-selo-lugar" aria-label={`${lugar}º lugar`}>{lugar}</span>
       </span>
       <button type="button" className="rk-degrau-botao" onClick={abrirPerfil(p)}>
-        <TituloDoTreinador id={p.titulo ?? null} className="rk-titulo" animado={false} />
+        <TituloDoTreinador id={p.titulo ?? null} className="rk-titulo" animado={false} dentroDeBotao />
         <span className="rk-degrau-nome" data-shiny={p.shiny || undefined}>{p.shiny && '✨ '}{p.nome}</span>
         {p.sub && <span className="rk-degrau-sub">{p.sub}</span>}
       </button>
@@ -211,7 +211,7 @@ function LinhaDoRanking({ p, lugar, eu, marcaEu }: { p: Posto; lugar: number; eu
       <span className="rk-pos">{lugar}</span>
       {p.rosto(2.2)}
       <button type="button" className="rk-meio" onClick={abrirPerfil(p)}>
-        <TituloDoTreinador id={p.titulo ?? null} className="rk-titulo" animado={false} />
+        <TituloDoTreinador id={p.titulo ?? null} className="rk-titulo" animado={false} dentroDeBotao />
         <span className="rk-nome" data-shiny={p.shiny || undefined}>
           {p.shiny && '✨ '}{p.nome}{eu && <span className="font-medium text-menu-muted"> {marcaEu}</span>}
         </span>
@@ -405,7 +405,7 @@ function AbaConquistas() {
       rosto: (t) => <RostoDoTreinador userId={e.userId} tamanho={t} cor={cor} />,
       nome: e.nome,
       sub: e.titulo
-        ? <TituloDoTreinador id={e.titulo} className="truncate" animado={false} />
+        ? <TituloDoTreinador id={e.titulo} className="truncate" animado={false} dentroDeBotao />
         : `${e.feitas}/${TOTAL_DA_PLATINA} conquistas`,
       valor: fmt.format(e.pontos),
       valorRotulo: 'pontos',

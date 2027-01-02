@@ -11,6 +11,7 @@ import { colorForType } from '@/data/typeColors'
 import { NOME_DO_TIPO } from '@/data/nomesDosTipos'
 import type { ElementType } from '@/data/generated/types'
 import { ehContratoDeUso, precoDoRefresh, progressoDoContrato, type Contrato } from '@/data/ovos'
+import { liquidar } from '@/data/remote/autoridade'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useToastStore } from '@/stores/toastStore'
 import { useMuralStore } from '@/data/remote/muralRpc'
@@ -131,6 +132,8 @@ function CartaoDeContrato({ contrato: c, indice }: { contrato: Contrato; indice:
   async function receber() {
     setOcupado(true)
     try {
+      // O servidor conta pelo que ja foi gravado: manda as ultimas vitorias antes.
+      if (useGameStateStore.getState().currentMapId) await liquidar().catch(() => {})
       toast(await reivindicar(c.slot))
     } catch (e) {
       const m = e instanceof Error ? e.message : String(e)

@@ -1,8 +1,9 @@
 // Port de js/ui/panels/pokeTooltip.js — resumo compacto so-de-hover. O
-// detalhamento completo (habilidades, barra de EXP, todos os IVs) continua
+// detalhamento completo (golpes, barra de EXP, todos os IVs) continua
 // vivendo atras do card clicavel (PokeStatDetail.tsx).
 import { averageIvPercent } from '@/data/pokes'
 import type { PokeInstance, Species } from '@/data/pokes'
+import { HabilidadeDoPoke } from './HabilidadeDoPoke'
 import { PokeNameTag } from './PokeNameTag'
 
 export function PokeTooltipContent({ poke, species }: { poke: PokeInstance; species: Species }) {
@@ -18,6 +19,7 @@ export function PokeTooltipContent({ poke, species }: { poke: PokeInstance; spec
       <div>Def Fis/Esp: {poke.stats.def} / {poke.stats.defEsp}</div>
       <div>Velocidade: {poke.stats.speed}</div>
       <div>IV medio: {ivPct}%</div>
+      <HabilidadeDoPoke poke={poke} className="pt-1" />
     </div>
   )
 }

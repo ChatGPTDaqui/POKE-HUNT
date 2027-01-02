@@ -8,6 +8,7 @@ import { GradeDeInventario } from '@/components/game/GradeDeInventario'
 import { RevelacaoIncremental, useRevelacaoIncremental } from '@/components/game/Paginacao'
 import { IconeDeItemNaGrade } from '@/components/shared/IconeDeItemNaGrade'
 import { PokeNameTag } from '@/components/shared/PokeNameTag'
+import { HabilidadeDoPoke } from '@/components/shared/HabilidadeDoPoke'
 import { PokeSwatch } from '@/components/shared/PokeSwatch'
 import { RaridadeDoItem } from '@/components/shared/RaridadeDoItem'
 import { ITEMS } from '@/data/items'
@@ -73,6 +74,7 @@ function EscolherPoke({ troca, cheia }: { troca: EstadoDaTroca; cheia: boolean }
           <span className="troca-escolhido-texto">
             <PokeNameTag poke={escolhido} species={SPECIES[escolhido.speciesId]} />
             <span className="troca-carta-sub"><span>Lv {escolhido.level}</span><span>IV {averageIvPercent(escolhido.ivs).toFixed(0)}%</span></span>
+            <HabilidadeDoPoke poke={escolhido} className="text-[.8em]" />
           </span>
           <GameButton variant="ghost" onClick={() => showProfile(escolhido, SPECIES[escolhido.speciesId], undefined, visiveis)}>Ver ficha</GameButton>
           <GameButton variant="primary" disabled={cheia} carregando={troca.ocupado} onClick={() => { void troca.porPoke(escolhido.uid) }}>

@@ -24,6 +24,7 @@ import { useWorldStore } from '@/stores/worldStore'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
 import { useDeviceMode } from '@/stores/uiStore'
 import { useAcaoPendente } from '@/hooks/useAcaoPendente'
+import { HabilidadeDoPoke } from '@/components/shared/HabilidadeDoPoke'
 import { PokeSwatch } from '@/components/shared/PokeSwatch'
 import { PokeNameTag } from '@/components/shared/PokeNameTag'
 import { linkarItem, linkarPoke, tratouComoLink } from '@/components/shared/linkarNoChat'
@@ -295,6 +296,7 @@ export function PokemonsTab({ autoVenda, autoVendaAberta = false, aoEscolher }: 
                 <div className="mt-[.4em] flex flex-wrap gap-[.25em]">
                   {[SPECIES[pokeEmFoco.speciesId].type, SPECIES[pokeEmFoco.speciesId].type2].map((type) => type && <TypeChip key={type} type={type} />)}
                 </div>
+                <HabilidadeDoPoke poke={pokeEmFoco} className="mt-[.4em] text-[.85em]" />
                 <DescricaoDaEspecie speciesId={pokeEmFoco.speciesId} className="mt-[.4em]" />
                 {/* Preco medio do grupo (espécie + shiny + faixa de IV) — 27/10/2026. */}
                 <LinhaDePrecoNoMercado chave={chaveDePoke(pokeEmFoco.speciesId, !!pokeEmFoco.isShiny, ivPercentDoPoke(pokeEmFoco.ivs))} />

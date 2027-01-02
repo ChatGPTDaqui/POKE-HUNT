@@ -29,6 +29,7 @@ import { demoAtiva } from '@/lib/modoDemo'
 import { cn } from '@/lib/utils'
 import { fecharCamadas } from '@/stores/fecharCamadas'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
+import { irAoRecadoNovo, useRecadosStore } from '@/stores/recadosStore'
 import { useToastStore } from '@/stores/toastStore'
 import { ultimaLinhaDeTodasAsAbas } from '@/stores/toastStoreVanilla'
 import { useUiStore, type ScreenName } from '@/stores/uiStore'
@@ -74,9 +75,7 @@ export function HudEmPe() {
             <div className="celular-equipe">
               <ReservasRail emPe />
               {!demo && (
-                <BotaoDeCampo rotulo="Abrir chat" onClick={() => useUiStore.getState().setChatEmTela(true)}>
-                  <ChatCircleDots weight="fill" aria-hidden />
-                </BotaoDeCampo>
+                <BotaoChat />
               )}
               <BotaoHospital />
             </div>
@@ -112,6 +111,16 @@ function BotaoMissoes() {
     <BotaoDeCampo rotulo="Missões" ativo={abertas} onClick={abrir}>
       <Flag weight="fill" aria-hidden />
       <NotificationBadge count={total} titulo={`${total} prêmio(s) para coletar em Missões`} />
+    </BotaoDeCampo>
+  )
+}
+
+function BotaoChat() {
+  const recadoNovo = useRecadosStore((s) => s.novos)
+  return (
+    <BotaoDeCampo rotulo="Abrir chat" onClick={() => { irAoRecadoNovo(); useUiStore.getState().setChatEmTela(true) }}>
+      <ChatCircleDots weight="fill" aria-hidden />
+      <NotificationBadge ponto count={recadoNovo ? 1 : 0} titulo="Recado novo" />
     </BotaoDeCampo>
   )
 }

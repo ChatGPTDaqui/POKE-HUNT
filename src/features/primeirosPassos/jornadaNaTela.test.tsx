@@ -4,7 +4,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CamadaDeCelebracao } from '@/components/modals/CamadaDeCelebracao'
-import { DURACAO_DE_CAPITULO_MS } from '@/data/marcoDaCelebracao'
+import { DURACAO_DO_BANNER_MS } from '@/data/marcoDaCelebracao'
 import { MAPS } from '@/data/maps'
 import { PRIMEIROS_PASSOS } from '@/data/primeirosPassos'
 import { celebracaoStore } from '@/stores/celebracaoStoreVanilla'
@@ -95,12 +95,12 @@ describe('jornada por capítulos', () => {
     expect(screen.queryByText('Capítulo 1 completo!')).toBeNull()
 
     vi.useFakeTimers()
-    act(() => { vi.advanceTimersByTime(DURACAO_DE_CAPITULO_MS * 2) })
+    act(() => { vi.advanceTimersByTime(DURACAO_DO_BANNER_MS * 2) })
     expect(celebracaoStore.getState().fila).toHaveLength(1)
     act(() => { useUiStore.setState({ currentScreen: null }) })
     expect(screen.getByText('Capítulo 1 completo!')).toBeTruthy()
     expect(screen.getByText('A seguir: Capítulo 2')).toBeTruthy()
-    act(() => { vi.advanceTimersByTime(DURACAO_DE_CAPITULO_MS + 50) })
+    act(() => { vi.advanceTimersByTime(DURACAO_DO_BANNER_MS + 50) })
     expect(celebracaoStore.getState().fila).toHaveLength(0)
   })
 

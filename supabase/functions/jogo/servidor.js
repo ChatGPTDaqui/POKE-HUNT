@@ -67390,17 +67390,17 @@ var HONEY_GATHER_ITEM = "potion";
 var FRISK_MULTIPLICADOR = 1.25;
 /** Illuminate: o respawn de selvagem fica neste fator do tempo normal. */
 var ILLUMINATE_FATOR_DE_RESPAWN = .8;
-/** A tabela de loot como o portador a ve (Frisk sobe todas as chances). */
-function dropsComTrait(drops, trait) {
-	if (trait !== "frisk") return drops;
+/** A tabela de loot como a equipe a ve (Frisk sobe todas as chances). */
+function dropsComTrait(drops, traits) {
+	if (!traits.includes("frisk")) return drops;
 	return drops.map((d) => ({
 		...d,
 		chance: Math.min(1, d.chance * FRISK_MULTIPLICADOR)
 	}));
 }
-/** Fator do tempo de respawn de selvagem com o portador em campo. */
-function fatorDeRespawnPorTrait(trait) {
-	return trait === "illuminate" ? ILLUMINATE_FATOR_DE_RESPAWN : 1;
+/** Fator do tempo de respawn de selvagem com o portador na equipe. */
+function fatorDeRespawnPorTrait(traits) {
+	return traits.includes("illuminate") ? ILLUMINATE_FATOR_DE_RESPAWN : 1;
 }
 //#endregion
 //#region src/data/generated/typeChart.generated.ts
@@ -153188,12 +153188,12 @@ function awardKillLoot(rng, gameState, enemy, mapDef, drops = mapDef.itemDrops, 
 		gameState.addItem(itemId, 1);
 		droppedItems.push(itemId);
 	};
-	const trait = seguraveis.trait ?? null;
-	const tabela = dropsComTrait(drops, trait);
+	const traits = seguraveis.traits ?? [];
+	const tabela = dropsComTrait(drops, traits);
 	for (const drop of tabela) if (rollChance(rng, drop.chance * (seguraveis.itens ?? 1))) creditar(drop.itemId);
-	if (trait === "pickup" && tabela.length > 0 && rollChance(rng, .1)) creditar(tabela[Math.floor(nextFloat(rng) * tabela.length)].itemId);
-	if (trait === "honey_gather" && rollChance(rng, .1)) creditar(HONEY_GATHER_ITEM);
-	if (trait === "pickpocket" && rollChance(rng, .15)) {
+	if (traits.includes("pickup") && tabela.length > 0 && rollChance(rng, .1)) creditar(tabela[Math.floor(nextFloat(rng) * tabela.length)].itemId);
+	if (traits.includes("honey_gather") && rollChance(rng, .1)) creditar(HONEY_GATHER_ITEM);
+	if (traits.includes("pickpocket") && rollChance(rng, .15)) {
 		const roubado = droppedItems[0] ?? tabela[0]?.itemId;
 		if (roubado) creditar(roubado);
 	}
@@ -153353,13 +153353,14 @@ function attemptCapture(rng, gameState, defeatedPoke, ballItemId, ehProtetor = f
 /**
 * Bonus de captura da leva de 12/2026. Ninguem foge neste jogo, entao as
 * habilidades e golpes que "impedem a fuga" viram chance de captura maior:
-* Arena Trap e Shadow Tag do POKE ativo (+25%), Magnet Pull contra AÇO (+50%)
-* e o alvo preso por Mean Look, Block ou Spider Web (+25%). Somam.
+* Arena Trap e Shadow Tag (+25%, uma vez so), Magnet Pull contra AÇO (+50%), de
+* qualquer POKE vivo da equipe, e o alvo preso por Mean Look, Block ou Spider
+* Web (+25%). Somam.
 */
-function bonusDeCaptura(traitDoAtivo, tiposDoAlvo, alvoPreso) {
+function bonusDeCaptura(traits, tiposDoAlvo, alvoPreso) {
 	let bonus = 0;
-	if (traitDoAtivo === "arena_trap" || traitDoAtivo === "shadow_tag") bonus += .25;
-	if (traitDoAtivo === "magnet_pull" && tiposDoAlvo.includes("STEEL")) bonus += .5;
+	if (traits.includes("arena_trap") || traits.includes("shadow_tag")) bonus += .25;
+	if (traits.includes("magnet_pull") && tiposDoAlvo.includes("STEEL")) bonus += .5;
 	if (alvoPreso) bonus += .25;
 	return 1 + bonus;
 }
@@ -154700,34 +154701,37 @@ function somarGanhos(a, b) {
 	for (const k of Object.keys(b)) fora[k] = (a[k] ?? 0) + (b[k] ?? 0);
 	return fora;
 }
-/**
-* LEVEL-UP DE POKE NAO COALESCE MAIS (PH-398).
-*
-* Pedido explicito do usuario: um splash POR NIVEL, com os ganhos daquele nivel.
-* A coalescencia era o oposto disso — ela juntava a rajada num cartao so, somando
-* os ganhos e esticando o intervalo (`nivelInicial`..`nivel`).
-*
-* O que ela protegia continua protegido, por outro mecanismo: era ela que
-* impedia a fila de virar uma parede de cartoes num jogo que faz 612 abates/hora.
-* Quem faz isso agora e `TETO_DA_FILA` — e o teto descarta o mais ANTIGO em
-* espera, nao o mais novo, porque o mais novo carrega o nivel mais alto.
-*
-* O TREINADOR CONTINUA COALESCENDO. O pedido era sobre "splash de lvlup" com
-* stats por nivel, e o cartao do treinador nao tem stats — ele so diz o nivel. E
-* ele sobe muito mais devagar (mesma EXP por abate, curva mais longa), entao a
-* rajada dele e rara e juntar nao esconde nada.
-*/
+/** Raros e importantes: esperam a janela fechar e nunca caem da fila. */
+function esperaAJanelaFechar(c) {
+	return c.tipo === "conquista" || c.tipo === "capitulo" || c.tipo === "liberado";
+}
+/** Quem cai da fila cheia: o mais antigo em espera, e um shiny so se nao houver outro. */
+function quemCai(fila) {
+	const comum = fila.findIndex((f, k) => k > 0 && !esperaAJanelaFechar(f.celebracao) && f.celebracao.tipo !== "shiny");
+	return comum >= 0 ? comum : fila.findIndex((f, k) => k > 0 && !esperaAJanelaFechar(f.celebracao));
+}
+/** Cabem no mesmo banner, esteja ele na tela ou esperando. */
 function podeJuntar(a, b) {
-	if (!a) return false;
-	if (a.tipo === "treinador" && b.tipo === "treinador") return true;
-	if (a.tipo === "conquista" && b.tipo === "conquista") return true;
-	if (a.tipo === "capitulo" && b.tipo === "capitulo") return true;
-	return false;
+	return a.tipo === b.tipo && (a.tipo === "treinador" || esperaAJanelaFechar(a));
+}
+/**
+* Niveis seguidos do MESMO POKE que ainda ESPERAM viram um banner com o
+* intervalo. O que ja esta na tela nao muda: cada um mostra os ganhos dele
+* (PH-398). Com 10s por banner e um abate a cada 6s, um banner por nivel nunca
+* alcancaria o nivel atual. `nivel === nivelInicial` separa dois POKEs iguais.
+*/
+function continuaONivel(a, b) {
+	return a.tipo === "nivel" && b.tipo === "nivel" && a.especieId === b.especieId && a.nome === b.nome && a.isShiny === b.isShiny && a.nivel === b.nivelInicial;
 }
 function juntar(a, b) {
 	if (a.tipo === "conquista" && b.tipo === "conquista") return {
 		tipo: "conquista",
 		ids: [.../* @__PURE__ */ new Set([...a.ids, ...b.ids])]
+	};
+	if (a.tipo === "liberado" && b.tipo === "liberado") return {
+		tipo: "liberado",
+		titulos: [.../* @__PURE__ */ new Set([...a.titulos, ...b.titulos])],
+		skins: [.../* @__PURE__ */ new Set([...a.skins, ...b.skins])]
 	};
 	if (a.tipo === "capitulo" && b.tipo === "capitulo") return {
 		...b,
@@ -154753,41 +154757,31 @@ function juntar(a, b) {
 	};
 }
 /**
-* Fila com UMA celebracao visivel por vez e level-up COALESCIDO.
+* Fila com UMA celebracao visivel por vez.
 *
-* Sem coalescencia, dois abates seguidos que dao nivel enfileiram dois cartoes
-* e travam a tela por 2x a duracao — e o segundo diz quase a mesma coisa que o
-* primeiro.
-*
-* A juncao entra na celebracao QUE JA ESTA NA TELA (indice 0), e nao so na fila
-* de tras: mesclar so o que espera deixaria o cartao dizendo "Nv 33" enquanto o
-* POKE ja esta em 35, e informacao desatualizada na tela e pior que cartao
-* repetido.
+* Juntar com a que JA ESTA NA TELA da a ela um id novo: o banner entra de novo,
+* atualizado e com os 10s inteiros. Mantendo o id, uma conquista que chegasse no
+* segundo 9 apareceria por um segundo.
 */
 var proximoId$2 = 1;
 var celebracaoStore = createStore()((set) => ({
 	fila: [],
-	celebrar: (c) => set((estado) => {
-		const fila = estado.fila;
-		if (podeJuntar(fila[0]?.celebracao, c)) return { fila: [{
-			id: fila[0].id,
-			celebracao: juntar(fila[0].celebracao, c)
-		}, ...fila.slice(1)] };
-		const ultima = fila.length > 1 ? fila[fila.length - 1] : void 0;
-		if (ultima && podeJuntar(ultima.celebracao, c)) {
+	celebrar: (c) => set(({ fila }) => {
+		const i = fila.findIndex((f, k) => podeJuntar(f.celebracao, c) || k > 0 && continuaONivel(f.celebracao, c));
+		if (i >= 0) {
 			const junta = {
-				id: ultima.id,
-				celebracao: juntar(ultima.celebracao, c)
+				id: i === 0 ? proximoId$2++ : fila[i].id,
+				celebracao: juntar(fila[i].celebracao, c)
 			};
-			return { fila: [...fila.slice(0, -1), junta] };
+			return { fila: fila.map((f, k) => k === i ? junta : f) };
 		}
 		const comNova = [...fila, {
 			id: proximoId$2++,
 			celebracao: c
 		}];
 		if (comNova.length > 4) {
-			const cai = comNova.findIndex((c, i) => i > 0 && c.celebracao.tipo !== "capitulo");
-			return { fila: comNova.filter((_, i) => i !== cai) };
+			const cai = quemCai(comNova);
+			return { fila: comNova.filter((_, k) => k !== cai) };
 		}
 		return { fila: comNova };
 	}),
@@ -155618,6 +155612,10 @@ function ensinarAprendizes(world, gameState, emCampo, expBase, nivelDoInimigo, {
 		}
 	}
 }
+/** Habilidades do POKE em campo e das reservas vivas (data/traitsDeHunt.ts). */
+function traitsDaEquipe(world) {
+	return [world.player ? traitDoPoke(world.player.poke) : null, ...world.banco?.traits ?? []];
+}
 function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 	const silent = opts.silent ?? false;
 	const player = world.player;
@@ -155658,15 +155656,16 @@ function handleEnemyDefeated(world, enemy, gameState, opts = {}) {
 	const traitDoAtivo = traitDoPoke(player.poke);
 	if (traitDoAtivo === "regenerator" && !isDead(player)) curarNaLuta(player, Math.max(1, Math.round(player.poke.stats.hp / 8)));
 	if (traitDoAtivo === "natural_cure" && player.poke.status) curarStatus(player);
+	const equipe = traitsDaEquipe(world);
 	const loot = awardKillLoot(world.rng, gameState, enemy, world.mapDef, lootAtivo(world.sala, world.mapDef.itemDrops), pedraTematicaDaSala(world.sala), Boolean(world.salaSobAutoridade), {
 		sala: opts.offline ? null : world.sala?.chave,
 		ouro: efeitoNaMao?.ouro,
 		profundo: profundoDoMapa(world.mapDef.id) != null,
 		evento: !opts.offline,
-		trait: traitDoPoke(player.poke),
+		traits: equipe,
 		itens: world.profissao?.itens
 	});
-	const captureResult = world.mapDef.noCatch || world.salaSobAutoridade ? null : maybeAutoCatch(world.rng, gameState, enemy.poke, Boolean(enemy.isProtetor), bonusDeCaptura(traitDoAtivo, [SPECIES[enemy.poke.speciesId]?.type ?? null, SPECIES[enemy.poke.speciesId]?.type2 ?? null], (enemy.efeitosTemporarios?.sem_fuga ?? 0) > 0) * (world.capturaFacilitada ?? 1) * (world.profissao?.captura ?? 1), world.profissao);
+	const captureResult = world.mapDef.noCatch || world.salaSobAutoridade ? null : maybeAutoCatch(world.rng, gameState, enemy.poke, Boolean(enemy.isProtetor), bonusDeCaptura(equipe, [SPECIES[enemy.poke.speciesId]?.type ?? null, SPECIES[enemy.poke.speciesId]?.type2 ?? null], (enemy.efeitosTemporarios?.sem_fuga ?? 0) > 0) * (world.capturaFacilitada ?? 1) * (world.profissao?.captura ?? 1), world.profissao);
 	recordPokedexKill(gameState, enemy.poke.speciesId, Boolean(enemy.poke.isShiny));
 	const ouroDeAutoVenda = captureResult?.success && captureResult.location === "vendido" ? captureResult.vendidoPor : 0;
 	if (!silent) {
@@ -155932,7 +155931,7 @@ function stepWorld(world, dt, gameState, opts = {}) {
 	tickVitoriaDoDuelo(world);
 	updateMovement(world, dt);
 	world.banco = {
-		traits: gameState.team.slice(1).filter((p) => p.hp > 0).map((p) => traitDoPoke(p)).filter((t) => t != null),
+		traits: gameState.team.filter((p) => p.hp > 0 && p.uid !== world.player?.poke.uid).map((p) => traitDoPoke(p)).filter((t) => t != null),
 		vivos: gameState.team.filter((p) => p.hp > 0).length
 	};
 	const { defeatedEnemyIds, playerJustFainted } = updateCombat(world, dt, { silent });
@@ -155996,7 +155995,7 @@ function stepWorld(world, dt, gameState, opts = {}) {
 			const enemy = spawnEnemyAt(world, world.mapDef, ctx, world.player, entradaDoInimigo(world.mapDef, world.sala), world.enemies);
 			aplicarHazardsAoInimigo(world.rng, world.enemyHazards, enemy);
 			world.enemies.push(enemy);
-			world.respawnTimer = world.mapDef.respawnDelay * fatorDeRespawnPorTrait(world.player ? traitDoPoke(world.player.poke) : null);
+			world.respawnTimer = world.mapDef.respawnDelay * fatorDeRespawnPorTrait(traitsDaEquipe(world));
 		}
 	} else if (world.mapDef.sequence && aliveCount === 0 && world.sequenceIndex < world.mapDef.sequence.length - 1) {
 		world.respawnTimer = (world.respawnTimer ?? 0) - dt;

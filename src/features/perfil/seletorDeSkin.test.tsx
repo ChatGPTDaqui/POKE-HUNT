@@ -54,13 +54,13 @@ describe('skins do treinador em campo', () => {
     useConquistasStore.setState({ carregado: true, desbloqueadas: {} })
     render(<SeletorDeSkin userId={EU} />)
     const lance = screen.getByRole('button', { name: /^Lance \(trancada/ })
-    expect(lance.hasAttribute('disabled')).toBe(true)
+    expect(lance.getAttribute('aria-disabled')).toBe('true')
     expect(lance.textContent).toContain('Vença o Campeão Lance.')
     expect(lance.querySelector('svg')!.getAttribute('style')).toContain('brightness(0)')
     await userEvent.click(lance)
     expect(rpc.definirSkin).not.toHaveBeenCalled()
     // As gratis da franquia continuam livres.
-    expect(screen.getByRole('button', { name: 'Red' }).hasAttribute('disabled')).toBe(false)
+    expect(screen.getByRole('button', { name: 'Red' }).getAttribute('aria-disabled')).toBe('false')
   })
 
   it('copia local com skin trancada e servidor sem skin: volta ao padrao, sem reenviar', async () => {

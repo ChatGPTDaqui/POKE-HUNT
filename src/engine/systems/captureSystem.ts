@@ -1,4 +1,5 @@
 // Port de js/systems/CaptureSystem.js.
+import type { TraitsDaEquipe } from '@/data/traitsDeHunt'
 import type { Rng } from '@/core/rng'
 import { SPECIES, computeStatsAtLevel, pokeExpForLevel, novoPokeUid, type PokeInstance } from '@/data/pokes'
 import { getItem } from '@/data/items'
@@ -190,13 +191,14 @@ export function attemptCapture(
 /**
  * Bonus de captura da leva de 12/2026. Ninguem foge neste jogo, entao as
  * habilidades e golpes que "impedem a fuga" viram chance de captura maior:
- * Arena Trap e Shadow Tag do POKE ativo (+25%), Magnet Pull contra AÇO (+50%)
- * e o alvo preso por Mean Look, Block ou Spider Web (+25%). Somam.
+ * Arena Trap e Shadow Tag (+25%, uma vez so), Magnet Pull contra AÇO (+50%), de
+ * qualquer POKE vivo da equipe, e o alvo preso por Mean Look, Block ou Spider
+ * Web (+25%). Somam.
  */
-export function bonusDeCaptura(traitDoAtivo: string | null, tiposDoAlvo: readonly (string | null)[], alvoPreso: boolean): number {
+export function bonusDeCaptura(traits: TraitsDaEquipe, tiposDoAlvo: readonly (string | null)[], alvoPreso: boolean): number {
   let bonus = 0
-  if (traitDoAtivo === 'arena_trap' || traitDoAtivo === 'shadow_tag') bonus += 0.25
-  if (traitDoAtivo === 'magnet_pull' && tiposDoAlvo.includes('STEEL')) bonus += 0.5
+  if (traits.includes('arena_trap') || traits.includes('shadow_tag')) bonus += 0.25
+  if (traits.includes('magnet_pull') && tiposDoAlvo.includes('STEEL')) bonus += 0.5
   if (alvoPreso) bonus += 0.25
   return 1 + bonus
 }

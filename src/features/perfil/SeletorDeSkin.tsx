@@ -9,7 +9,10 @@
 // embaixo, e nao troca. Quem decide de verdade e o servidor
 // (`definir_skin_treinador` recusa); a tela so evita o pedido inutil.
 import { useEffect, useRef, useState } from 'react'
-import { SKINS_DO_TREINADOR, folhaDaSkin, quadroDaSkin, skinDesbloqueada } from '@/data/skinsDoTreinador'
+import { SKINS_DO_TREINADOR, folhaDaSkin, quadroDaSkin, skinDesbloqueada, type SkinDoTreinador } from '@/data/skinsDoTreinador'
+import { origemDaConquista } from '@/data/titulos'
+import { Explicacao } from '@/components/shared/Explicacao'
+import { Origem } from '@/features/titulos/Origem'
 import { skinDe, useSkinDoTreinadorStore } from '@/stores/skinDoTreinadorStore'
 import { useConquistasStore } from '@/stores/conquistasStore'
 import { useToastStore } from '@/stores/toastStore'
@@ -20,6 +23,12 @@ import { cn } from '@/lib/utils'
 
 interface Props {
   userId: string
+}
+
+/** Como a skin LIBERADA foi ganha. A trancada segue com a `dica`, que nao entrega conquista secreta. */
+export function origemDaSkin({ desbloqueio: d }: SkinDoTreinador): string[] {
+  if (d.t === 'gratis') return ['Liberada desde o início']
+  return d.t === 'conquista' ? origemDaConquista(d.id) : ['Profissão', d.dica]
 }
 
 export function SeletorDeSkin({ userId }: Props) {
@@ -45,19 +54,25 @@ export function SeletorDeSkin({ userId }: Props) {
     })
   }
 
+  const quando = (s: SkinDoTreinador) => (s.desbloqueio.t === 'conquista' ? conquistas[s.desbloqueio.id] : null)
+  const escolhida = SKINS_DO_TREINADOR.find((s) => s.id === atual)
+
   return (
+    <div className="flex flex-col gap-[.35em]">
+    {/* No toque nao ha bolha: escolher mostra a origem aqui em cima. */}
+    {escolhida && <p className="text-[.8em] leading-tight text-menu-muted"><Origem partes={origemDaSkin(escolhida)} quando={quando(escolhida)} /></p>}
     <div className="grid grid-cols-[repeat(auto-fit,minmax(72px,1fr))] gap-[.35em]" data-testid="seletor-de-skin">
       {skins.map((s) => {
         const livre = skinDesbloqueada(s, conquistas, talentos)
         const dica = s.desbloqueio.t === 'gratis' ? null : s.desbloqueio.dica
         return (
+          <Explicacao key={s.id} envolve="bloco" apenasHover
+            conteudo={livre ? <Origem partes={origemDaSkin(s)} quando={quando(s)} /> : dica}>
           <button
-            key={s.id}
             type="button"
             aria-label={livre ? s.nome : `${s.nome} (trancada: ${dica})`}
             aria-pressed={atual === s.id}
             aria-disabled={!livre}
-            disabled={!livre}
             onClick={() => livre && escolher(s.id)}
             className={cn(
               'relative flex flex-col items-center gap-[.15em] rounded-[.5em] border bg-menu-wash px-[.2em] pb-[.25em] pt-[.35em]',
@@ -74,8 +89,10 @@ export function SeletorDeSkin({ userId }: Props) {
               <span className="text-center text-[.6em] leading-tight text-menu-muted">{dica}</span>
             )}
           </button>
+          </Explicacao>
         )
       })}
+    </div>
     </div>
   )
 }
@@ -97,7 +114,7 @@ function usePertoDaTela() {
 }
 
 /** O viewport recorta um único quadro; a imagem não é esticada nem mostra o vizinho. */
-function PreviaDaSkin({ id, trancada = false }: { id: string; trancada?: boolean }) {
+export function PreviaDaSkin({ id, trancada = false }: { id: string; trancada?: boolean }) {
   const { frameWidth, frameHeight } = quadroDaSkin(id)
   const { ref, perto } = usePertoDaTela()
   return <svg ref={ref} aria-hidden="true" focusable="false" className="block h-[4em] w-full overflow-hidden"

@@ -3,7 +3,7 @@
 // Refeita em 18/12/2026. A versao anterior era um retangulo entre o trilho e a
 // doca com tarjas pretas de cinema: sobrava cenario velho em volta e a arte do
 // destino aparecia emoldurada de preto. Agora a arte sangra ate as bordas da
-// tela e fica ATRAS da HUD (mesma camada de `CamadaDeCena`), entao nenhum menu
+// tela e fica ATRAS da HUD, entao nenhum menu
 // e coberto e nao ha borda nenhuma.
 //
 // O que vale desde antes e continua valendo:

@@ -118,12 +118,8 @@ export function JogoCarregado() {
                 e irmao desta camada e continua sangrando ate a borda fisica —
                 cortar o cenario pra caber no retangulo seguro deixaria duas
                 tarjas pretas em vez de imagem. */}
-            {/* Cenas de evolucao e de ovo (08/11/2026): ANTES da HUD e sem
-                z-index, entao a HUD e os menus pintam por cima e o palco
-                ocupa so o campo da cacada. */}
-            <CamadaDeCena />
-            {/* Cenas de viagem (18/12/2026): mesma camada e mesmo motivo. A
-                arte do destino sangra ate as bordas e a HUD fica por cima. */}
+            {/* Cenas de viagem (18/12/2026): ANTES da HUD e sem z-index. A arte
+                do destino sangra ate as bordas e a HUD fica por cima. */}
             <SalaCountdownModal />
             <CutsceneDeEntrada />
             <ViagemAoHospitalOverlay />
@@ -188,6 +184,9 @@ export function JogoCarregado() {
         useTutorialStore.getState().marcarOsDaDemoComoVistos()
         setSaudando(false)
       }} />}
+      {/* Evolucao e ovo em primeiro plano (01/01/2027, pedido do dono): por
+          ultimo e acima de tudo, inclusive dos menus. */}
+      {hasStarter && <CamadaDeCena />}
     </div>
   )
 }

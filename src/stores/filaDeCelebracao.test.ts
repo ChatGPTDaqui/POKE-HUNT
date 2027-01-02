@@ -46,6 +46,12 @@ describe('level-up de POKE nao coalesce mais (PH-398)', () => {
     expect(niveisNaFila()).toEqual([11, 12])
   })
 
+  it('niveis seguidos do mesmo POKE que ESPERAM viram um banner', () => {
+    for (let n = 11; n <= 17; n++) celebracaoStore.getState().celebrar(nivel(n))
+    expect(niveisNaFila()).toEqual([11, 17])
+    expect(celebracaoStore.getState().fila[1].celebracao).toMatchObject({ nivelInicial: 11, ganhos: { hp: 6 } })
+  })
+
   it('cada cartao guarda os ganhos DELE, sem somar com o vizinho', () => {
     celebracaoStore.getState().celebrar({ ...nivel(11), ganhos: { ...ZERO, hp: 3 } } as Celebracao)
     celebracaoStore.getState().celebrar({ ...nivel(12), ganhos: { ...ZERO, hp: 5 } } as Celebracao)
@@ -67,14 +73,14 @@ describe('level-up de POKE nao coalesce mais (PH-398)', () => {
 
 describe('teto de fila (PH-398)', () => {
   it('nao passa de TETO_DA_FILA em espera, alem do que esta na tela', () => {
-    for (let n = 11; n <= 11 + TETO_DA_FILA + 5; n++) celebracaoStore.getState().celebrar(nivel(n))
+    for (let n = 11; n <= 11 + TETO_DA_FILA + 5; n++) celebracaoStore.getState().celebrar(nivel(n, `p${n}`))
 
     expect(celebracaoStore.getState().fila.length).toBe(TETO_DA_FILA + 1)
   })
 
   it('quem cai e o mais ANTIGO em espera — o visivel e o mais novo ficam', () => {
     // 11 fica na tela; 12..17 disputam as tres vagas de espera.
-    for (let n = 11; n <= 17; n++) celebracaoStore.getState().celebrar(nivel(n))
+    for (let n = 11; n <= 17; n++) celebracaoStore.getState().celebrar(nivel(n, `p${n}`))
 
     const naFila = niveisNaFila()
     // O da tela nunca e interrompido...
@@ -86,7 +92,7 @@ describe('teto de fila (PH-398)', () => {
   })
 
   it('encerrar a da frente libera a fila em ordem', () => {
-    for (let n = 11; n <= 14; n++) celebracaoStore.getState().celebrar(nivel(n))
+    for (let n = 11; n <= 14; n++) celebracaoStore.getState().celebrar(nivel(n, `p${n}`))
     celebracaoStore.getState().encerrarAtual()
 
     expect(niveisNaFila()[0]).toBe(12)
@@ -108,11 +114,11 @@ describe('o cartao do treinador CONTINUA coalescendo (PH-398)', () => {
     }
   })
 
-  it('coalescer o treinador MANTEM o id, pra o cartao na tela nao piscar', () => {
+  it('juntar com o da tela troca o id, pra o banner ter os 10s inteiros', () => {
     celebracaoStore.getState().celebrar(treinador(5))
     const id = celebracaoStore.getState().fila[0].id
     celebracaoStore.getState().celebrar(treinador(6))
-    expect(celebracaoStore.getState().fila[0].id).toBe(id)
+    expect(celebracaoStore.getState().fila[0].id).not.toBe(id)
   })
 })
 

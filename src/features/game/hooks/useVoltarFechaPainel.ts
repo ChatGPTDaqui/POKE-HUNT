@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useCenaStore } from '@/stores/cenaStore'
 import { useUiStore } from '@/stores/uiStore'
 import { fecharCamadaDoTopo } from '@/hooks/useFecharComEsc'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
@@ -25,6 +26,8 @@ export function useVoltarFechaPainel(): void {
 
   useEffect(() => {
     function camadaDoTopo(): (() => void) | null {
+      const cena = useCenaStore.getState().fila[0]
+      if (cena) return () => useCenaStore.getState().terminar(cena.id)
       const ui = useUiStore.getState()
       const perfilPoke = usePokeProfileStore.getState()
       if (perfilPoke.open) return () => perfilPoke.close()
@@ -77,12 +80,14 @@ export function useVoltarFechaPainel(): void {
     window.addEventListener('popstate', onPop)
     const cancelarUi = useUiStore.subscribe(sincronizar)
     const cancelarPerfil = usePokeProfileStore.subscribe(sincronizar)
+    const cancelarCena = useCenaStore.subscribe(sincronizar)
     sincronizar()
 
     return () => {
       window.removeEventListener('popstate', onPop)
       cancelarUi()
       cancelarPerfil()
+      cancelarCena()
     }
   }, [])
 }
