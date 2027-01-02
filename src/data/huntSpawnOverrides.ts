@@ -2,7 +2,7 @@
 //
 // DESENHO ATUAL: 12 biomas (data/biomas.ts) x 10 ESTAGIOS de 10 niveis
 // (data/estagios.ts) = 120 hunts. Cada bioma tem de 1 a 4 SUB-BIOMAS
-// (data/generated/subBiomas.generated.ts, derivado das pools do PokeRogue), e a
+// (data/generated/subBiomas.generated.ts, derivado das pools da referencia), e a
 // hunt sorteia um sub-bioma por sala.
 //
 // ERAM 36 (12 biomas x 3 faixas de 30 niveis) ate a PH-426. A faixa saiu
@@ -44,7 +44,7 @@
 //
 //   - Nenhum nivel absurdo, em nenhum estagio.
 //   - O peso de spawn continua sendo o `spawn_tier` real do Gen1/Gen2 DA
-//     PROPRIA FORMA. A alternativa (auto-evoluir no spawn, como o PokeRogue
+//     PROPRIA FORMA. A alternativa (auto-evoluir no spawn, como a referencia
 //     faz) faria o Gyarados herdar o peso `muito_comum` do Magikarp — o dado
 //     mais bem fundamentado do projeto destruido em silencio.
 import { SPECIES } from './pokes'
@@ -74,7 +74,7 @@ export const STARTER_HUNT_ID = 'route_46'
 // O ELENCO SAIU DE 3 PRA 9, E OS 6 NOVOS VIERAM DO SUB-BIOMA `town`.
 //
 // A hunt inicial e a primeira tela do jogo e mostrava tres especies. O `town`
-// do PokeRogue, que e o bioma de entrada dele, tinha 17 especies no tier
+// da referencia, que e o bioma de entrada dele, tinha 17 especies no tier
 // COMMON — todas forma base de primeira rota — e no nosso desenho isso caia
 // num sub-bioma de Campo Aberto que o jogador so ve depois. Os seis mais
 // reconheciveis como "primeira rota" mudaram de casa: `gerar-subbiomas.mjs`

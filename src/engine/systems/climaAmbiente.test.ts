@@ -9,7 +9,7 @@
 //   2. O clima simplesmente nunca aparecer. Ceu limpo e um resultado legitimo
 //      da tabela, entao "nada acontece" e indistinguivel de "a feature nao
 //      esta ligada" — dai os testes de DISTRIBUICAO, e nao so de tipo.
-//   3. A tabela divergir do PokeRogue, que e a fonte. `biomas.json` e o dado
+//   3. A tabela divergir da referencia, que e a fonte. `biomas.json` e o dado
 //      versionado (o `.cache/` de onde ele sai e gitignored), entao e contra
 //      ele que a comparacao tem que ser feita.
 import { describe, expect, it } from 'vitest'
@@ -20,12 +20,12 @@ import { SALAS_POR_HUNT } from '@/data/biomas'
 import { climaAmbienteDaSala, climaDaSala } from './climaAmbiente'
 import type { ClimaTipo, SalaAtiva } from '../types'
 
-const BIOMAS_POKEROGUE = import.meta.glob('/scripts/pokerogue/biomas.json', {
+const BIOMAS_REFERENCIA = import.meta.glob('/scripts/biomas-ref/biomas.json', {
   import: 'default',
   eager: true,
 }) as Record<string, Record<string, { clima?: Record<string, number> }>>
 
-// Os sub-biomas autorais (onda 1, 16/10/2026) nao existem no PokeRogue: o clima
+// Os sub-biomas autorais (onda 1, 16/10/2026) nao existem na referencia: o clima
 // deles vem do arquivo autoral, no mesmo formato, e e contra ele que se compara.
 const BIOMAS_AUTORAIS = import.meta.glob('/scripts/subbiomas-autorais.json', {
   import: 'default',
@@ -93,7 +93,7 @@ describe('clima de ambiente e derivado, nao guardado (PH-140)', () => {
 
 describe('a tabela por sub-bioma vale de verdade (PH-140)', () => {
   it('`plains` nunca tem clima', () => {
-    // Peso `{ limpo: 1 }` no PokeRogue: tem tabela, e ela diz que nao chove.
+    // Peso `{ limpo: 1 }` na referencia: tem tabela, e ela diz que nao chove.
     for (let i = 0; i < 50; i++) {
       expect(climaDaSala(i, sala('plains', i % SALAS_POR_HUNT))).toBeNull()
     }
@@ -142,16 +142,16 @@ describe('a tabela por sub-bioma vale de verdade (PH-140)', () => {
   })
 })
 
-describe('a tabela nao pode divergir do PokeRogue (PH-140)', () => {
-  const CLIMA_DO_POKEROGUE: Record<string, string> = {
+describe('a tabela nao pode divergir da referencia (PH-140)', () => {
+  const CLIMA_DE_REFERENCIA: Record<string, string> = {
     NONE: 'limpo', RAIN: 'chuva', SUNNY: 'sol',
     SANDSTORM: 'areia', HAIL: 'granizo', SNOW: 'neve', FOG: 'nevoa',
   }
 
   it('cada sub-bioma tem os mesmos pesos do `weatherPool` de origem', () => {
-    const biomas = { ...Object.values(BIOMAS_POKEROGUE)[0], ...Object.values(BIOMAS_AUTORAIS)[0] }
+    const biomas = { ...Object.values(BIOMAS_REFERENCIA)[0], ...Object.values(BIOMAS_AUTORAIS)[0] }
     // Guarda anti-teste-vacuo: sem o JSON, o `for` abaixo nao iteraria nada.
-    expect(biomas, 'nao consegui ler scripts/pokerogue/biomas.json').toBeDefined()
+    expect(biomas, 'nao consegui ler scripts/biomas-ref/biomas.json').toBeDefined()
     expect(Object.keys(SUB_BIOMA_CLIMA).length).toBeGreaterThan(30)
 
     for (const [chave, pesos] of Object.entries(SUB_BIOMA_CLIMA)) {
@@ -159,7 +159,7 @@ describe('a tabela nao pode divergir do PokeRogue (PH-140)', () => {
       expect(origem, `sub-bioma ${chave} nao existe em biomas.json nem em subbiomas-autorais.json`).toBeDefined()
       const esperado: Record<string, number> = {}
       for (const [tipoPr, peso] of Object.entries(origem!)) {
-        const nosso = CLIMA_DO_POKEROGUE[tipoPr]
+        const nosso = CLIMA_DE_REFERENCIA[tipoPr]
         expect(nosso, `WeatherType desconhecido: ${tipoPr}`).toBeDefined()
         esperado[nosso] = peso
       }

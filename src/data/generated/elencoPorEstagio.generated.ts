@@ -3,12 +3,12 @@
 //
 // QUEM aparece em cada (sub-bioma, estagio) e COM QUE FATIA. Esta tabela e a
 // fonte unica da chance de aparicao: ela SUBSTITUI a pilha de faixa de tier do
-// PokeRogue + desempate + colapso + teto de 35% que vigorava antes (ver
+// referencia + desempate + colapso + teto de 35% que vigorava antes (ver
 // data/spawnPorTier.ts e o cabecalho do gerador).
 //
 // 85 sub-biomas x 10 estagios = 850 tabelas, 8246 linhas.
 // 1336 linhas vem do dado real dos jogos (rb/gsc/emerald) e 6910 do pool
-// do PokeRogue ou dos pools autorais (scripts/subbiomas-autorais.json), que sao
+// da referencia ou dos pools autorais (scripts/subbiomas-autorais.json), que sao
 // a fonte dos sub-biomas sem analogo em Gen I-III:
 // town, jungle, snowy-forest, metropolis, slum, dojo, construction-site, factory, fairy-cave, abyss, space, e os 52 autorais.
 //
@@ -32,9 +32,9 @@ import type { ElencoDoSubBioma, ElencoPorEstagio } from './types';
  *
  * EXISTE SEPARADO DE `SUB_BIOMA_ESPECIES` (subBiomas.generated.ts) porque os dois
  * respondem perguntas diferentes e as respostas divergem. Aquele e o pool do
- * PokeRogue espalhado por familia; este e o pool do PokeRogue MAIS o que o dado
+ * referencia espalhado por familia; este e o pool da referencia MAIS o que o dado
  * real dos jogos coloca aqui. Tangela na Rota 21 e um caso: o dado real a poe no
- * relvado e o PokeRogue nao — usar a lista antiga como filtro de forma jogaria
+ * relvado e a referencia nao — usar a lista antiga como filtro de forma jogaria
  * fora a linha inteira, com a fatia dela e tudo.
  *
  * Quem consome: `huntSpawnOverrides#montarHunt`, como o conjunto de formas que

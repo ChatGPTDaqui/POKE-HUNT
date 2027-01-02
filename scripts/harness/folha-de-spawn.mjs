@@ -3,7 +3,7 @@
 // A PERGUNTA, E POR QUE ELA PRECISOU DE BANCADA
 // -----------------------------------------------------------------------------
 // A chance de aparicao nunca foi um numero escrito em lugar nenhum: ela era o
-// produto de quatro camadas (peso de sub-bioma, faixa de tier do PokeRogue,
+// produto de quatro camadas (peso de sub-bioma, faixa de tier da referencia,
 // desempate pelo `spawn_tier` real limitado a 4:1, e o teto de fatia). Ninguem
 // tinha olhado o RESULTADO delas juntas.
 //
@@ -13,7 +13,7 @@
 //   35% — o `TETO_DE_FATIA`. Mediana da fatia do top-1 no jogo inteiro: 35,0%.
 //
 // Ou seja: o numero que o jogador via era o teto, e nao o dado. O tier do
-// PokeRogue e o `spawn_tier` real dos jogos — o dado melhor fundamentado do
+// referencia e o `spawn_tier` real dos jogos — o dado melhor fundamentado do
 // projeto — eram engolidos em tres quartos do jogo.
 //
 // Achou tambem os pools degenerados: `urbano_e3/dojo` na sala 4 com pool de UM

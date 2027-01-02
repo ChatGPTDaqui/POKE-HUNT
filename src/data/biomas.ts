@@ -8,7 +8,7 @@
 // A DIVISAO DE TRABALHO ENTRE OS TRES ARQUIVOS:
 //
 //   generated/subBiomas.generated.ts   QUEM aparece em cada sub-bioma
-//                                      (derivado das pools do PokeRogue)
+//                                      (derivado das pools da referencia)
 //   biomas.ts (este)                   COMO os sub-biomas se agrupam, com que
 //                                      CHANCE a sala cai em cada um, que LOOT
 //                                      cada um da, e a geometria/arte

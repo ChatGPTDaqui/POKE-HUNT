@@ -1,11 +1,11 @@
 // AUTO-GERADO por `node scripts/gerar-subbiomas.mjs` a partir de
-// scripts/pokerogue/biomas.json (pools do PokeRogue) cruzado com o nosso
+// scripts/biomas-ref/biomas.json (pools da referencia) cruzado com o nosso
 // catalogo. Nao editar a mao — a proxima geracao sobrescreve.
 //
 // 85 sub-biomas, 354 especies alocadas
-// (331 com casa direta no PokeRogue, 23 herdadas da linha evolutiva).
+// (331 com casa direta na referencia, 23 herdadas da linha evolutiva).
 //
-// A CHANCE de aparicao SAI DAQUI, de `SUB_BIOMA_TIERS`: o tier do PokeRogue
+// A CHANCE de aparicao SAI DAQUI, de `SUB_BIOMA_TIERS`: o tier da referencia
 // decide a fatia (ver data/spawnPorTier.ts), o `spawn_tier` real do Gen1/Gen2
 // (scripts/derive-spawn-tiers.js) desempata DENTRO do tier, e a chance de a
 // sala cair neste sub-bioma vive em data/biomas.ts, escrita a mao.
@@ -1685,7 +1685,7 @@ export const SUB_BIOMA_ESPECIES: SubBiomaEspecies = {
 };
 
 /**
- * As NOVE pools do PokeRogue por sub-bioma, que e de onde sai a chance de
+ * As NOVE pools da referencia por sub-bioma, que e de onde sai a chance de
  * aparicao (data/spawnPorTier.ts) e o elenco de Guardian/Lord da sala.
  *
  * As cinco selvagens sao o pool de spawn e cobrem TODA especie de
@@ -1693,10 +1693,10 @@ export const SUB_BIOMA_ESPECIES: SubBiomaEspecies = {
  * deslocado pela diferenca de estagio evolutivo, e o chefe puro entra num
  * degrau equivalente (ver o gerador).
  *
- * As quatro de chefe sao SO dado direto do PokeRogue, sem heranca: Guardian e
+ * As quatro de chefe sao SO dado direto da referencia, sem heranca: Guardian e
  * Lord tem que ser um chefe de verdade daquele lugar, nao um parente dele.
  * Por isso elas podem vir VAZIAS, e quem consome resolve o vazio descendo de
- * degrau (o proprio PokeRogue faz assim, ver arena.ts#randomSpecies).
+ * degrau (o proprio referencia faz assim, ver arena.ts#randomSpecies).
  */
 export const SUB_BIOMA_TIERS: SubBiomaTiers = {
   'abandoned-ship': {
@@ -5079,14 +5079,14 @@ export const SUB_BIOMA_TIERS: SubBiomaTiers = {
 };
 
 /**
- * Grafo de vizinhanca do PokeRogue: peso `n` = 1/n de chance de o vizinho
+ * Grafo de vizinhanca da referencia: peso `n` = 1/n de chance de o vizinho
  * APARECER como opcao (depois ele sorteia uniforme entre as que apareceram).
  *
  * NAO e usado pelo jogo hoje. Fica guardado porque e a fundacao do modo
  * Expedicao, e o parser que extrai isso ja esta escrito.
  */
 /**
- * Pesos de clima de cada sub-bioma (PH-140), do `weatherPool` do PokeRogue.
+ * Pesos de clima de cada sub-bioma (PH-140), do `weatherPool` da referencia.
  * Sorteado UMA vez ao entrar na sala; `limpo` e um resultado como outro
  * qualquer, nao a ausencia de tabela.
  *
@@ -5270,7 +5270,7 @@ export const SUB_BIOMA_LINKS: SubBiomaLinks = {
 };
 
 /**
- * Especies que o PokeRogue so poe no slot de CHEFE deste sub-bioma. Aqui
+ * Especies que a referencia so poe no slot de CHEFE deste sub-bioma. Aqui
  * entram no pool normal (a faixa de nivel da hunt cumpre esse papel), mas o
  * dado fica registrado — e a informacao que diz "esta especie e o ponto alto
  * deste lugar", util pra chefe de sala no futuro.

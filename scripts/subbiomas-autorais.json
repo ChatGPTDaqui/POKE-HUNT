@@ -1,5 +1,5 @@
 {
-  "_origem": "Pools AUTORAIS dos sub-biomas que nao existem no PokeRogue (onda 1 e onda 2, 16/10/2026). Mesmo formato de scripts/pokerogue/biomas.json: nove tiers por sub-bioma, links e clima com os WeatherType do PokeRogue. gerar-subbiomas.mjs junta este arquivo ao do PokeRogue, e gerar-elenco-por-estagio.mjs converte os tiers em fatia (sem dado real: 100% daqui). Fichas e inspiracao em docs/planos/2026-10-16-sub-biomas-brainstorm.md. Os marcados com \"especial\": true sao salas raras (onda 2): sorteio proprio fora da curva de profundidade, e sao os UNICOS lugares onde os iniciais de Kanto, Eevee e Porygon podem nascer.",
+  "_origem": "Pools AUTORAIS dos sub-biomas que nao existem na referencia (onda 1 e onda 2, 16/10/2026). Mesmo formato de scripts/biomas-ref/biomas.json: nove tiers por sub-bioma, links e clima com os WeatherType da referencia. gerar-subbiomas.mjs junta este arquivo ao da referencia, e gerar-elenco-por-estagio.mjs converte os tiers em fatia (sem dado real: 100% daqui). Fichas e inspiracao em docs/planos/2026-10-16-sub-biomas-brainstorm.md. Os marcados com \"especial\": true sao salas raras (onda 2): sorteio proprio fora da curva de profundidade, e sao os UNICOS lugares onde os iniciais de Kanto, Eevee e Porygon podem nascer.",
   "farm": {
     "pools": {
       "COMMON": [

@@ -19,7 +19,7 @@ nem `LIMITE_ZONA_DE_FINAIS`; o documento 06 do arquivo ainda os descreve e vale 
   `SALAS_POR_ESTAGIO`, `niveisDoEstagio`, `estagioId`/`parseEstagioId` (`PREFIXO_DO_PESADELO` no espelho).
   Sala sorteada pela curva de profundidade (`pesosDoEstagio`, `PERFIL_POR_SUB_BIOMA`), não pelo `peso` base.
 - Elenco e chance por sala: `src/data/generated/elencoPorEstagio.generated.ts` (`ELENCO_POR_ESTAGIO`,
-  `ELENCO_DO_SUB_BIOMA`), montado do encontro real de Gen I-III com o PokeRogue como preenchimento;
+  `ELENCO_DO_SUB_BIOMA`), montado do encontro real de Gen I-III com a referencia como preenchimento;
   gerador e sub-biomas sem análogo em `scripts/nivel-real-para-estagio.mjs`.
 - Montagem das 120 hunts (12 biomas × 10 estágios) e do espelho Pesadelo: `src/data/huntSpawnOverrides.ts`
   (`POOL_POR_SALA`, `STARTER_HUNT_ID`; concentração limitada por `TETO_DE_FATIA` e `POOL_MINIMO_PRA_TETO`,
