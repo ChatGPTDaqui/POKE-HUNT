@@ -14,6 +14,15 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. Uma por dia; as anteriores a 9.38 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.80',
+    date: '2027-01-02',
+    title: 'Evoluir um POKE passa a registrar a espécie na Pokédex',
+    highlights: [
+      'Vaporeon, Jolteon, Flareon, Espeon e Umbreon não aparecem em caçada e agora entram na Pokédex ao evoluir o Eevee. Quem já tinha evoluído foi registrado.',
+      'A ficha da Pokédex avisa quando um POKE só pode ser conseguido por evolução.',
+    ],
+  },
+  {
     version: '9.79',
     date: '2027-01-02',
     title: 'O Continente Negro e novos planos',

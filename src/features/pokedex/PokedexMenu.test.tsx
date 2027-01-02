@@ -39,6 +39,13 @@ describe('Pokédex — grade e ficha de pesquisa', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ver perfil completo' }))
     expect(usePokeProfileStore.getState().open?.species.id).toBe('pikachu')
   })
+  it('explica que Jolteon só vem de evoluir o Eevee', () => {
+    render(<PokedexMenu />)
+    fireEvent.change(screen.getByRole('textbox', { name: 'Buscar Pokémon' }), { target: { value: 'jolteon' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Selecionar Jolteon' }))
+    expect(screen.getByText(/evolua Eevee para conseguir/)).toBeTruthy()
+  })
+
   it('muda a ficha com o filtro e não deixa uma espécie fora da busca visível', () => {
     render(<PokedexMenu />)
     const search = screen.getByRole('textbox', { name: 'Buscar Pokémon' })
