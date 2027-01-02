@@ -11,7 +11,7 @@ import { CaixaDeFala } from './CaixaDeFala'
 import { TEXTOS_DA_DEMO } from './textos'
 import { INICIAIS_NA_VITRINE } from './vitrine'
 import { useDemoStore } from './demoStore'
-import { marcarPasso } from './funil'
+import { marcarPasso, marcarTrajeto } from './funil'
 import { tocar } from './somDaDemo'
 
 type Momento = 'intro' | 'visual' | 'ponte' | 'inicial' | 'saida'
@@ -183,6 +183,8 @@ function EscolhaDoInicial({ aoConfirmar }: { aoConfirmar: (id: string) => void }
 }
 
 export function LabDaDemo() {
+  // Primeira tela na frente da pessoa; o tempo conta desde a abertura da pagina.
+  useEffect(() => { marcarTrajeto('carregada', performance.now()) }, [])
   const t = TEXTOS_DA_DEMO[useIdioma()]
   const [momento, setMomento] = useState<Momento>('intro')
   const { inicial, escolherInicial, irParaOJogo } = useDemoStore()

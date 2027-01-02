@@ -5,7 +5,7 @@
 // recarrega em /jogo. Se a rede cair no meio, o boot do jogo entrega o pendente
 // (useProgressoRemoto). Recarregar, e nao navegar, e o que garante que nada do
 // jogo local da demo sobrevive dentro da conta.
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Eye, EyeSlash, Gift } from '@phosphor-icons/react'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/stores/authStore'
@@ -21,11 +21,12 @@ import { entregarDemoPendente, guardarDemo, montarPayloadDaDemo } from '@/data/r
 import { Painel } from './Paineis'
 import { TEXTOS_DA_DEMO } from './textos'
 import { encerrarDemo, useDemoStore } from './demoStore'
-import { marcarPasso } from './funil'
+import { marcarPasso, marcarTrajeto } from './funil'
 import { marcarBoasVindas } from './boasVindas'
 import { tocar } from './somDaDemo'
 
 export function CadastroDaDemo({ aoAdiar }: { aoAdiar: () => void }) {
+  useEffect(() => { marcarTrajeto('cadastro-aberto') }, [])
   const idioma = useIdioma()
   const t = TEXTOS_DA_DEMO[idioma].cadastro
   const [nome, setNome] = useState('')
@@ -53,7 +54,7 @@ export function CadastroDaDemo({ aoAdiar }: { aoAdiar: () => void }) {
   async function salvar() {
     setEstado('salvando')
     const r = await entregarDemoPendente()
-    if (r === 'falhou') return setEstado('falhou')
+    if (r === 'falhou') { marcarTrajeto('cadastro-erro'); return setEstado('falhou') }
     if (r === 'ok') marcarBoasVindas()
     entrarNoJogo()
   }
@@ -70,7 +71,7 @@ export function CadastroDaDemo({ aoAdiar }: { aoAdiar: () => void }) {
     if (!error && data === false) { setEstado('livre'); return setErro(TEXTOS[idioma].erroNickEmUso(nick)) }
     guardarDemo(payload)
     const r = await useAuthStore.getState().signUp(email.trim(), senha, nick)
-    if (r.error) { setEstado('livre'); return setErro(erroNoIdioma(r.error, idioma)) }
+    if (r.error) { marcarTrajeto('cadastro-erro'); setEstado('livre'); return setErro(erroNoIdioma(r.error, idioma)) }
     marcarPasso('conta-criada')
     tocar('captura')
     await salvar()
@@ -136,7 +137,7 @@ export function CadastroDaDemo({ aoAdiar }: { aoAdiar: () => void }) {
           <AvisoLegal className="demo-legal" />
           {!ocupado && (
             <div className="demo-cadastro-saidas">
-              <button type="button" className="demo-link" onClick={aoAdiar}>{t.agoraNao}</button>
+              <button type="button" className="demo-link" onClick={() => { marcarTrajeto('cadastro-fechado'); aoAdiar() }}>{t.agoraNao}</button>
               {/* O progresso ja esta guardado: entrando numa conta ainda sem POKE, ele e entregue. */}
               <a className="demo-link" href="/login">{TEXTOS_DA_DEMO[idioma].jaTenhoConta}</a>
             </div>
