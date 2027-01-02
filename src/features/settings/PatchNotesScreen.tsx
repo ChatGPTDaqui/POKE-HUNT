@@ -47,7 +47,16 @@ function EmConstrucao() {
       <p className="text-[.8em] text-menu-muted">
         Spoilers do que estamos pensando. São ideias em construção: sem data, e podem mudar. Conte o que achou pelo botão de sugestões.
       </p>
-      {EM_CONSTRUCAO.map((i) => (
+      {EM_CONSTRUCAO.map((i) => i.lenda ? (
+        // Cores fixas: a lenda é escura também no tema claro.
+        <div key={i.titulo} className="rounded-[.6em] border border-violet-500/50 bg-gradient-to-b from-black via-zinc-950 to-violet-950 p-[.9em] text-center text-zinc-300 shadow-[0_0_1.4em_rgba(139,92,246,.25)]">
+          <span className="text-[.65em] uppercase tracking-[.3em] text-violet-300">Spoiler</span>
+          <h3 className="mt-[.2em] font-serif text-[1.25em] font-bold uppercase tracking-[.12em] text-white">{i.titulo}</h3>
+          {[i.texto, ...i.lenda].map((p) => (
+            <p key={p} className="mt-[.6em] font-serif text-[.85em] italic leading-relaxed last:text-violet-200">{p}</p>
+          ))}
+        </div>
+      ) : (
         <GameCard key={i.titulo} className="p-[.6em]">
           <div className="flex items-baseline justify-between gap-[.5em]">
             <b className="font-medium">{i.titulo}</b>

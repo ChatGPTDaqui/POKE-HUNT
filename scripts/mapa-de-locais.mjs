@@ -48,7 +48,7 @@
 // Gen I-III nao tem encontro selvagem urbano, nem industrial, nem cosmico. E as
 // cidades dos tres jogos nao tem grama nenhuma — so agua de surf, que vai pra
 // `beach` ou `lake` pelo terreno. Entao estes ficam de fora deste mapa e
-// continuam vindo do pool do PokeRogue, por decisao do dono do projeto em
+// continuam vindo do pool da referencia, por decisao do dono do projeto em
 // 2026-09-04:
 //
 //   metropolis  slum  dojo  construction-site  factory   (urbano/industrial)
@@ -60,7 +60,7 @@
 //                                                         Gen IV pra frente)
 //
 // Sao ONZE e nao nove: `town` e `snowy-forest` entraram na lista depois de
-// medir. A decisao do dono foi sobre o CRITERIO ("mantem PokeRogue onde nao ha
+// medir. A decisao do dono foi sobre o CRITERIO ("mantem referencia onde nao ha
 // analogo"), e o criterio se aplica aos dois.
 export const SEM_ANALOGO_REAL = [
   'town', 'jungle', 'snowy-forest',
@@ -90,7 +90,7 @@ export const DESCARTADOS = {
   //
   // O custo de descartar e quase nulo: Geodude tem 32 outros locais reais e
   // Graveler 17. Nosepass perde o unico local real dele e passa a vir do pool
-  // do PokeRogue (`cave`, `construction-site`), como toda especie sem encontro
+  // da referencia (`cave`, `construction-site`), como toda especie sem encontro
   // real — nao sai do jogo.
   'pedra': 'metodo secundario: 7 encontros em 5 tabelas, e Geodude e 100% de tres delas',
 

@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 // DE ONDE VEM A TABELA
 // ---------------------------------------------------------------------------
-// Do PokeRogue, `src/field/arena.ts#randomSpecies`. Ele sorteia um TIER primeiro
+// Da referencia, `src/field/arena.ts#randomSpecies`. Ele sorteia um TIER primeiro
 // e so depois uma especie dentro dele:
 //
 //   const rollMax = isBossSpecies ? 64 : 512
@@ -15,12 +15,12 @@
 // BOSS, >=6 BOSS_RARE, >=1 BOSS_SUPER_RARE, senao BOSS_ULTRA_RARE). Os numeros
 // abaixo sao esses cortes virados em largura de faixa.
 //
-// O `luckModifier` NAO entra: Sorte e um sistema de run do PokeRogue que nao
+// O `luckModifier` NAO entra: Sorte e um sistema de run da referencia que nao
 // existe aqui, e importar meio sistema daria uma constante morta multiplicando
 // tudo por 1.
 //
 // ---------------------------------------------------------------------------
-// DUAS DIVERGENCIAS DELIBERADAS DO POKEROGUE
+// DUAS DIVERGENCIAS DELIBERADAS DO REFERENCIA
 // ---------------------------------------------------------------------------
 // 1. DENTRO DO TIER ELE SORTEIA UNIFORME (`randSeedItem(tierPool)`); aqui o
 //    tier real de encontro do Gen1/Gen2 e Gen3 DESEMPATA
@@ -29,7 +29,7 @@
 //    Rattata aparece mais que Sentret dentro do mesmo COMMON, que e
 //    exatamente o que acontece nos jogos.
 //
-// 2. O COLAPSO DE TIER VAZIO E BIDIRECIONAL; no PokeRogue so desce
+// 2. O COLAPSO DE TIER VAZIO E BIDIRECIONAL; na referencia so desce
 //    (`while (pool[tier].length === 0 && tier > COMMON) tier--`), e quando
 //    COMMON tambem esta vazio ele cai num sorteio global de especie que aqui
 //    nao existe. Nao e detalhe: as nossas salas recortam o pool por FAIXA DE
@@ -39,7 +39,7 @@
 import type { TierSelvagem, TierDeProtetor } from './generated/types'
 import { SUB_BIOMA_TIERS } from './generated/subBiomas.generated'
 
-/** Do mais comum ao mais raro — a ordem E a raridade, igual ao enum do PokeRogue. */
+/** Do mais comum ao mais raro — a ordem E a raridade, igual ao enum da referencia. */
 export const TIERS_SELVAGENS: readonly TierSelvagem[] = [
   'COMMON', 'UNCOMMON', 'RARE', 'SUPER_RARE', 'ULTRA_RARE',
 ]
@@ -48,7 +48,7 @@ export const TIERS_DE_PROTETOR: readonly TierDeProtetor[] = [
   'BOSS', 'BOSS_RARE', 'BOSS_SUPER_RARE', 'BOSS_ULTRA_RARE',
 ]
 
-/** Largura de cada faixa do `randSeedInt(512)` do PokeRogue. Soma 512. */
+/** Largura de cada faixa do `randSeedInt(512)` da referencia. Soma 512. */
 export const CHANCE_DO_TIER: Record<TierSelvagem, number> = {
   COMMON: (512 - 156) / 512,   // 69,53%
   UNCOMMON: (156 - 32) / 512,  // 24,22%
@@ -95,7 +95,7 @@ export function tierDaEspecie(subBioma: string, speciesId: string): TierSelvagem
  * Distribui a chance dos tiers VAZIOS entre os que sobraram.
  *
  * Desce primeiro (na direcao do mais comum), que e o comportamento do
- * PokeRogue, e sobe quando nao ha nada abaixo. A ordem importa: um pool sem
+ * referencia, e sobe quando nao ha nada abaixo. A ordem importa: um pool sem
  * ULTRA_RARE deve engrossar o SUPER_RARE, e nao o COMMON.
  *
  * Devolve a chance EFETIVA por indice de tier; indices ausentes do pool ficam
@@ -120,7 +120,7 @@ export function colapsarTiers(
  * QUANTO O DESEMPATE PODE ABRIR DENTRO DE UM TIER.
  *
  * A escala do Gen1/Gen2 vai de 30 (`muito_comum`) a 1 (`muito_raro`) — 30:1. Em
- * cima do tier do PokeRogue, que ja abre 348:1 entre COMMON e ULTRA_RARE, isso
+ * cima do tier da referencia, que ja abre 348:1 entre COMMON e ULTRA_RARE, isso
  * daria uma faixa total de mais de 10.000:1, e a ponta some do jogo. Medido sem
  * o limite: Alakazam ficava com 0,0070% da sala, uma aparicao a cada 14 mil
  * abates.
@@ -160,7 +160,7 @@ export function pesosPorTier<T>(
   const pesos = new Map<T, number>()
   for (const [i, itens] of porTier) {
     // Desempate zerado ou ausente vira uniforme dentro do tier, que e o
-    // comportamento do PokeRogue — e nao "esta especie nunca aparece".
+    // comportamento da referencia — e nao "esta especie nunca aparece".
     const cru = itens.map((x) => (desempate(x) > 0 ? desempate(x) : 1))
     const piso = Math.max(...cru) / RAZAO_MAXIMA_NO_TIER
     const g = cru.map((x) => Math.max(x, piso))

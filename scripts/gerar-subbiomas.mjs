@@ -1,4 +1,4 @@
-// Cruza as pools do PokeRogue (`scripts/pokerogue/biomas.json`) com o NOSSO
+// Cruza as pools da referencia (`scripts/biomas-ref/biomas.json`) com o NOSSO
 // catalogo e emite `src/data/generated/subBiomas.generated.ts`.
 //
 //   node scripts/gerar-subbiomas.mjs
@@ -13,7 +13,7 @@
 // ------------------------------------------------------------------------
 //
 // 1. O POOL DE CHEFE ENTRA NO POOL NORMAL.
-//    No PokeRogue, forma final quase nunca e encontro selvagem: ela e o chefe
+//    Na referencia, forma final quase nunca e encontro selvagem: ela e o chefe
 //    da 10a wave do bioma. Importando so o pool selvagem, 97 das nossas 226
 //    especies ficavam sem casa nenhuma — Gyarados, Tyranitar, Alakazam,
 //    Blastoise. Aqui quem cumpre o papel do slot de chefe e a FAIXA DE NIVEL
@@ -21,19 +21,19 @@
 //    solta forma final no inicio do jogo.
 //
 // 2. QUEM NAO ESTA EM POOL NENHUMA HERDA O LOCAL DA PROPRIA LINHA EVOLUTIVA.
-//    O PokeRogue nunca faz spawnar estagio do MEIO: Metapod, Kakuna, Graveler,
+//    A referencia nunca faz spawnar estagio do MEIO: Metapod, Kakuna, Graveler,
 //    Kadabra, Haunter, Wartortle, Croconaw, Seadra, Machoke, Nidorina. Sao 33
 //    no nosso roster. Sem herdar, sumiriam do jogo.
 //
-// 3. O TIER DE RARIDADE DO POKEROGUE PASSOU A SAIR DAQUI (antes era descartado).
-//    As pools do PokeRogue nao sao uma lista: sao NOVE listas por bioma, cinco
+// 3. O TIER DE RARIDADE DO REFERENCIA PASSOU A SAIR DAQUI (antes era descartado).
+//    As pools da referencia nao sao uma lista: sao NOVE listas por bioma, cinco
 //    de encontro selvagem (COMMON -> ULTRA_RARE) e quatro de chefe (BOSS ->
 //    BOSS_ULTRA_RARE). Este script achatava as nove numa lista so, e a chance de
 //    aparicao vinha de outro lugar (o tier de frequencia real do Gen1/Gen2).
 //    Agora as nove sao emitidas em `SUB_BIOMA_TIERS`: o tier decide a CHANCE
 //    (ver data/spawnPorTier.ts) e o Gen1/Gen2 vira desempate DENTRO do tier.
 //
-// Fora: os 11 lendarios (exclusivos das hunts BOSS — o PokeRogue da casa pra
+// Fora: os 11 lendarios (exclusivos das hunts BOSS — a referencia da casa pra
 // eles, e a informacao fica no JSON pro dia que a gente quiser usar), os 3
 // iniciais base (so a tela de escolha) e NON_WILD_SPECIES (cassino/presente).
 import fs from 'node:fs'
@@ -41,18 +41,18 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const ENTRADA = path.join(RAIZ, 'scripts/pokerogue/biomas.json')
-// Sub-biomas AUTORAIS (onda 1 de 16/10/2026): lugares que o PokeRogue nao tem
+const ENTRADA = path.join(RAIZ, 'scripts/biomas-ref/biomas.json')
+// Sub-biomas AUTORAIS (onda 1 de 16/10/2026): lugares que a referencia nao tem
 // (Fazenda MuuMuu, Rota 119, Estrada da Vitoria...). Mesmo formato do JSON do
-// PokeRogue, escrito a mao a partir das fichas de
+// referencia, escrito a mao a partir das fichas de
 // docs/planos/2026-10-16-sub-biomas-brainstorm.md. Entram no cruzamento como se
-// fossem biomas do PokeRogue: mesma guarda de roster, mesma heranca por familia,
+// fossem biomas da referencia: mesma guarda de roster, mesma heranca por familia,
 // mesmo tier. Chave repetida entre os dois arquivos estoura, porque um
 // sobrescreveria o outro em silencio.
 const AUTORAIS = path.join(RAIZ, 'scripts/subbiomas-autorais.json')
 const SAIDA = path.join(RAIZ, 'src/data/generated/subBiomas.generated.ts')
 
-// Biomas do PokeRogue que nao entram: as pools deles sao 100% de geracoes que
+// Biomas da referencia que nao entram: as pools deles sao 100% de geracoes que
 // nao temos (Alola em `island`, lendario de Gen 4+ em `end`). Verificado —
 // zero especie do nosso roster nos dois.
 const DESCARTADOS = new Set(['island', 'end'])
@@ -64,8 +64,8 @@ const DESCARTADOS = new Set(['island', 'end'])
 //
 // PH-332: sem os 10 de Hoenn aqui, este script ESTOURA — e o erro e ate
 // legivel ("2 especie(s) sem sub-bioma nenhum: jirachi, deoxys"), porque o
-// PokeRogue nao da bioma pra mitico. O que ele NAO diria, se o dado do
-// PokeRogue por acaso cobrisse os 10, e que oito lendarios acabaram de ganhar
+// referencia nao da bioma pra mitico. O que ele NAO diria, se o dado do
+// referencia por acaso cobrisse os 10, e que oito lendarios acabaram de ganhar
 // sub-bioma de hunt comum.
 const LENDARIOS = new Set([
   'articuno', 'zapdos', 'moltres', 'raikou', 'entei', 'suicune',
@@ -83,7 +83,7 @@ const NAO_SELVAGENS = new Set([
 
 // ESPECIES QUE MUDARAM DE CASA A MAO, POR SUB-BIOMA.
 //
-// O `town` do PokeRogue e o bioma de ENTRADA dele: 17 das nossas especies caem
+// O `town` da referencia e o bioma de ENTRADA dele: 17 das nossas especies caem
 // no tier COMMON de la, todas forma base de primeira rota. No nosso desenho o
 // `town` e um sub-bioma de Campo Aberto, que o jogador so alcanca depois de
 // passar pela hunt inicial — entao o elenco de "primeira rota" estava do lado
@@ -108,7 +108,7 @@ const NAO_SELVAGENS = new Set([
 //
 // `silcoon` e `cascoon` entram na lista mesmo NAO indo pra hunt inicial (sao
 // estagio do meio, e a hunt inicial vai ate o Lv3 — Wurmple so evolui no 7).
-// Eles estao aqui porque o PokeRogue da casa DIRETA aos dois no `town`, e a
+// Eles estao aqui porque a referencia da casa DIRETA aos dois no `town`, e a
 // casa e espalhada por familia: tirar so o Wurmple nao tirava a linha, o
 // Silcoon devolvia o `town` pra ela inteira e o Wurmple voltava por heranca.
 // Conferido na saida do gerador — a primeira versao desta lista deixou o
@@ -169,7 +169,7 @@ const ESPECIAIS = new Set()
 {
   const { _origem, ...autorais } = JSON.parse(fs.readFileSync(AUTORAIS, 'utf8'))
   for (const [chave, def] of Object.entries(autorais)) {
-    if (PR[chave]) throw new Error(`sub-bioma autoral "${chave}" ja existe no PokeRogue`)
+    if (PR[chave]) throw new Error(`sub-bioma autoral "${chave}" ja existe na referencia`)
     PR[chave] = def
     if (def.especial) ESPECIAIS.add(chave)
   }
@@ -185,7 +185,7 @@ const restrita = (k) => INICIAIS_BASE.has(k) || NAO_SELVAGENS.has(k)
 const elegivelEm = (k, chave) => elegivel(k) || (restrita(k) && ESPECIAIS.has(chave))
 const chaves = Object.keys(PR).filter((k) => !DESCARTADOS.has(k)).sort()
 
-// Os nove tiers do PokeRogue, na ordem do enum `BiomePoolTier` dele — a ordem
+// Os nove tiers da referencia, na ordem do enum `BiomePoolTier` dele — a ordem
 // importa, e o indice E a raridade: menor = mais comum.
 const TIERS_SELVAGENS = ['COMMON', 'UNCOMMON', 'RARE', 'SUPER_RARE', 'ULTRA_RARE']
 const TIERS_DE_CHEFE = ['BOSS', 'BOSS_RARE', 'BOSS_SUPER_RARE', 'BOSS_ULTRA_RARE']
@@ -217,7 +217,7 @@ for (const chave of chaves) {
   for (const [tier, nomes] of Object.entries(pools)) {
     const iSelvagem = TIERS_SELVAGENS.indexOf(tier)
     const iChefe = TIERS_DE_CHEFE.indexOf(tier)
-    // Tier que nao e nenhum dos nove e dado novo do PokeRogue: estourar, e nao
+    // Tier que nao e nenhum dos nove e dado novo da referencia: estourar, e nao
     // ignorar, senao ele some do jogo sem sintoma.
     if (iSelvagem < 0 && iChefe < 0) throw new Error(`tier desconhecido em ${chave}: ${tier}`)
     for (const nome of nomes) {
@@ -294,7 +294,7 @@ if (orfas.length) {
 // ---------------------------------------------------------------------------
 // tier das herdadas
 // ---------------------------------------------------------------------------
-// A especie herdada nao tem tier proprio no PokeRogue (ele nunca poe estagio do
+// A especie herdada nao tem tier proprio na referencia (ele nunca poe estagio do
 // meio numa pool). Ela pega o tier de um PARENTE que tenha casa direta ali,
 // deslocado pela DIFERENCA DE PROFUNDIDADE EVOLUTIVA entre os dois.
 //
@@ -305,7 +305,7 @@ if (orfas.length) {
 //
 // Uma regra so de "+1 pra quem herda" faria Caterpie nascer mais raro que
 // Butterfree na Floresta, que e o mundo ao contrario. O que a regra captura e
-// que raridade acompanha estagio evolutivo — que e exatamente como o PokeRogue
+// que raridade acompanha estagio evolutivo — que e exatamente como a referencia
 // organiza as pools dele (forma base em COMMON, forma final em BOSS).
 //
 // Entre varios parentes com casa direta ali, vale o resultado MAIS COMUM: se
@@ -376,12 +376,12 @@ const lista = (arr) => (arr.length === 0 ? '[]' : `[\n    ${arr.map((s) => `'${s
 // lista, entao as listas dele ficam dois niveis abaixo da raiz do objeto.
 const listaAninhada = (arr) => lista(arr).split(NL).join(NL + INDENTE)
 
-// WeatherType do PokeRogue -> `ClimaTipo` do nosso motor, mais `limpo` pro
+// WeatherType da referencia -> `ClimaTipo` do nosso motor, mais `limpo` pro
 // NONE deles (PH-140). SNOW e HAIL sao climas DIFERENTES e nao viram os dois
 // 'granizo': desde a Gen 9 neve da +50% de Defesa pra ICE e nao causa dano
 // nenhum, enquanto granizo tira 1/16 por turno. Fundir os dois faria
 // `snowy-forest` (87,5% de neve) virar 87,5% de dano continuo.
-const CLIMA_DO_POKEROGUE = {
+const CLIMA_DE_REFERENCIA = {
   NONE: 'limpo',
   RAIN: 'chuva',
   SUNNY: 'sol',
@@ -395,8 +395,8 @@ function climaDoSubBioma(chave) {
   const cru = PR[chave].clima || {}
   const pesos = []
   for (const [tipoPr, peso] of Object.entries(cru)) {
-    const nosso = CLIMA_DO_POKEROGUE[tipoPr]
-    // Estourar, e nao ignorar: um WeatherType novo no PokeRogue (ou renomeado)
+    const nosso = CLIMA_DE_REFERENCIA[tipoPr]
+    // Estourar, e nao ignorar: um WeatherType novo na referencia (ou renomeado)
     // sumiria da tabela em silencio e o sub-bioma perderia clima sem aviso.
     if (!nosso) throw new Error(`WeatherType desconhecido em ${chave}: ${tipoPr}`)
     pesos.push(`${nosso}: ${peso}`)
@@ -406,13 +406,13 @@ function climaDoSubBioma(chave) {
 
 const linhas = [
   '// AUTO-GERADO por `node scripts/gerar-subbiomas.mjs` a partir de',
-  '// scripts/pokerogue/biomas.json (pools do PokeRogue) cruzado com o nosso',
+  '// scripts/biomas-ref/biomas.json (pools da referencia) cruzado com o nosso',
   '// catalogo. Nao editar a mao — a proxima geracao sobrescreve.',
   '//',
   `// ${chaves.length} sub-biomas, ${casa.size} especies alocadas`,
-  `// (${casaDireta.size} com casa direta no PokeRogue, ${herdadas.length} herdadas da linha evolutiva).`,
+  `// (${casaDireta.size} com casa direta na referencia, ${herdadas.length} herdadas da linha evolutiva).`,
   '//',
-  '// A CHANCE de aparicao SAI DAQUI, de `SUB_BIOMA_TIERS`: o tier do PokeRogue',
+  '// A CHANCE de aparicao SAI DAQUI, de `SUB_BIOMA_TIERS`: o tier da referencia',
   '// decide a fatia (ver data/spawnPorTier.ts), o `spawn_tier` real do Gen1/Gen2',
   '// (scripts/derive-spawn-tiers.js) desempata DENTRO do tier, e a chance de a',
   '// sala cair neste sub-bioma vive em data/biomas.ts, escrita a mao.',
@@ -424,7 +424,7 @@ const linhas = [
   '};',
   '',
   '/**',
-  ' * As NOVE pools do PokeRogue por sub-bioma, que e de onde sai a chance de',
+  ' * As NOVE pools da referencia por sub-bioma, que e de onde sai a chance de',
   ' * aparicao (data/spawnPorTier.ts) e o elenco de Guardian/Lord da sala.',
   ' *',
   ' * As cinco selvagens sao o pool de spawn e cobrem TODA especie de',
@@ -432,10 +432,10 @@ const linhas = [
   ' * deslocado pela diferenca de estagio evolutivo, e o chefe puro entra num',
   ' * degrau equivalente (ver o gerador).',
   ' *',
-  ' * As quatro de chefe sao SO dado direto do PokeRogue, sem heranca: Guardian e',
+  ' * As quatro de chefe sao SO dado direto da referencia, sem heranca: Guardian e',
   ' * Lord tem que ser um chefe de verdade daquele lugar, nao um parente dele.',
   ' * Por isso elas podem vir VAZIAS, e quem consome resolve o vazio descendo de',
-  ' * degrau (o proprio PokeRogue faz assim, ver arena.ts#randomSpecies).',
+  ' * degrau (o proprio referencia faz assim, ver arena.ts#randomSpecies).',
   ' */',
   'export const SUB_BIOMA_TIERS: SubBiomaTiers = {',
   ...chaves.flatMap((c) => {
@@ -453,14 +453,14 @@ const linhas = [
   '};',
   '',
   '/**',
-  ' * Grafo de vizinhanca do PokeRogue: peso `n` = 1/n de chance de o vizinho',
+  ' * Grafo de vizinhanca da referencia: peso `n` = 1/n de chance de o vizinho',
   ' * APARECER como opcao (depois ele sorteia uniforme entre as que apareceram).',
   ' *',
   ' * NAO e usado pelo jogo hoje. Fica guardado porque e a fundacao do modo',
   ' * Expedicao, e o parser que extrai isso ja esta escrito.',
   ' */',
   '/**',
-  ' * Pesos de clima de cada sub-bioma (PH-140), do `weatherPool` do PokeRogue.',
+  ' * Pesos de clima de cada sub-bioma (PH-140), do `weatherPool` da referencia.',
   ' * Sorteado UMA vez ao entrar na sala; `limpo` e um resultado como outro',
   ' * qualquer, nao a ausencia de tabela.',
   ' *',
@@ -476,7 +476,7 @@ const linhas = [
   '};',
   '',
   '/**',
-  ' * Especies que o PokeRogue so poe no slot de CHEFE deste sub-bioma. Aqui',
+  ' * Especies que a referencia so poe no slot de CHEFE deste sub-bioma. Aqui',
   ' * entram no pool normal (a faixa de nivel da hunt cumpre esse papel), mas o',
   ' * dado fica registrado — e a informacao que diz "esta especie e o ponto alto',
   ' * deste lugar", util pra chefe de sala no futuro.',
@@ -495,5 +495,5 @@ const linhas = [
 fs.writeFileSync(SAIDA, linhas.join('\n'))
 console.log(
   `${chaves.length} sub-biomas | ${casa.size} especies (${casaDireta.size} diretas, ${herdadas.length} herdadas) | ` +
-  `${foraDoRoster.size} especies do PokeRogue fora do nosso roster -> ${path.relative(process.cwd(), SAIDA)}`
+  `${foraDoRoster.size} especies da referencia fora do nosso roster -> ${path.relative(process.cwd(), SAIDA)}`
 )

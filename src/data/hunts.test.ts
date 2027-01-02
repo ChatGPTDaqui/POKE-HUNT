@@ -74,7 +74,7 @@ describe('estrutura', () => {
   // tem um terco da largura. Era o risco declarado do redesenho — e o motivo
   // de o desenho de 9 zonas ter fracassado em 2026-08, quando a zona 2 ficava
   // vazia em 11 dos 12 biomas. Passa hoje porque o elenco cresceu pra 386
-  // especies e as pools passaram a vir do PokeRogue por sub-bioma, e nao do
+  // especies e as pools passaram a vir da referencia por sub-bioma, e nao do
   // tipo elemental. O menor pool medido e 2 (industrial_e5/laboratory).
   it('nenhuma sala fica com pool vazio em nenhum estagio', () => {
     const vazios: string[] = []
@@ -166,7 +166,7 @@ describe('cobertura de especies', () => {
     // Duas listas, dois arquivos, uma regra: `NON_WILD_SPECIES` aqui e
     // `NAO_SELVAGENS` em scripts/gerar-subbiomas.mjs. Divergir nao da erro —
     // a especie so volta a spawnar. Foi assim que as cinco evolucoes do Eevee
-    // ficaram no mato: elas entraram no roster, o PokeRogue deu casa pras
+    // ficaram no mato: elas entraram no roster, a referencia deu casa pras
     // cinco, e a lista do gerador tinha so as tres chaves originais.
     //
     // ONDA 2 (16/10/2026): Eevee e Porygon passaram a nascer em SALA ESPECIAL
@@ -547,7 +547,7 @@ describe('pesos de spawn', () => {
   // e nao por ficar apertado.
   //
   // O QUE ELE JA PEGOU: sem limite de razao no desempate, o tier do Gen1/Gen2
-  // (30:1) multiplicava o tier do PokeRogue (348:1) e a ponta sumia — Alakazam
+  // (30:1) multiplicava o tier da referencia (348:1) e a ponta sumia — Alakazam
   // ficava com 0,0070% na melhor sala dele, uma aparicao a cada 14 mil abates.
   // O teste de fatia por sala nao pegaria: aquele so olha o TETO.
   it('toda especie tem alguma sala onde a chance dela nao e desprezivel', () => {

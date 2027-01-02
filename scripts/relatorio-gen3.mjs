@@ -69,7 +69,7 @@ function biomaPorSubBioma() {
 // ---------------------------------------------------------------------------
 const catalogo = JSON.parse(readFileSync(join(RAIZ, 'scripts', 'usum', 'catalog-gen3.json'), 'utf8'))
 const tiers = JSON.parse(readFileSync(join(RAIZ, 'scripts', 'spawn-tiers-gen3.json'), 'utf8'))
-const pokerogue = JSON.parse(readFileSync(join(RAIZ, 'scripts', 'pokerogue', 'biomas.json'), 'utf8'))
+const referencia = JSON.parse(readFileSync(join(RAIZ, 'scripts', 'referencia', 'biomas.json'), 'utf8'))
 
 const porChave = Object.fromEntries(catalogo.especies.map((e) => [e.chave, e]))
 const pesoPorTier = Object.fromEntries(tiers.tiers.map((t) => [t.chave, t.peso]))
@@ -153,13 +153,13 @@ function trechosDaLinha(raiz) {
   return trechos
 }
 
-// --- Casa: cruzamento com as pools do PokeRogue -----------------------------
+// --- Casa: cruzamento com as pools da referencia -----------------------------
 const DESCARTADOS = new Set(['island', 'end'])
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
 const porNorm = new Map(Object.keys(porChave).map((k) => [norm(k), k]))
 
 const casaDireta = new Map()
-for (const [chave, dados] of Object.entries(pokerogue)) {
+for (const [chave, dados] of Object.entries(referencia)) {
   if (DESCARTADOS.has(chave)) continue
   for (const nomes of Object.values(dados.pools)) {
     for (const nome of nomes) {
@@ -172,7 +172,7 @@ for (const [chave, dados] of Object.entries(pokerogue)) {
 }
 
 // Herança por família, igual `gerar-subbiomas.mjs`: a linha inteira mora nos
-// mesmos lugares, senão o estágio do meio (que o PokeRogue nunca spawna) some.
+// mesmos lugares, senão o estágio do meio (que a referencia nunca spawna) some.
 const pai = Object.fromEntries(Object.keys(porChave).map((k) => [k, k]))
 const acha = (x) => (pai[x] === x ? x : (pai[x] = acha(pai[x])))
 for (const especie of catalogo.especies) {

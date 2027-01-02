@@ -559,7 +559,7 @@ function criarEntidadeDoProtetor(
   }
 
   // Novo: sorteio no ELENCO DE CHEFE do sub-bioma (as pools BOSS/BOSS_RARE do
-  // PokeRogue, ver salaSystem#contextoDoProtetor), so o NIVEL e o IV seguem a
+  // referencia, ver salaSystem#contextoDoProtetor), so o NIVEL e o IV seguem a
   // regra propria do protetor.
   //
   // Antes o protetor saia do mesmo pool do spawn comum, entao o Guardian da
@@ -569,7 +569,7 @@ function criarEntidadeDoProtetor(
   //
   // `contextoDoProtetor` degrada pro pool da sala quando nenhum chefe cabe na
   // faixa de nivel — o que na faixa I e a regra e nao a excecao, porque chefe do
-  // PokeRogue e forma final. Ver la a medicao.
+  // referencia e forma final. Ver la a medicao.
   //
   // PH-301: o sorteio REPETE ate cair um protetor que o POKE em campo consiga
   // danificar. A sala so avanca quando o protetor morre, e ele e o unico

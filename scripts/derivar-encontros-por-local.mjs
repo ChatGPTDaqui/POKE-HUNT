@@ -9,7 +9,7 @@
 // bioma e estagio: ele COLAPSA todos os locais numa media por especie
 // (`chanceMedia`) e nao guarda nivel nenhum. O resultado — um tier por especie,
 // valido em qualquer lugar do jogo — e o que hoje entra como DESEMPATE dentro
-// do tier do PokeRogue.
+// do tier da referencia.
 //
 // Este guarda a tupla inteira: (especie, local, terreno, fatia, nivel min/max).
 // E dela que sai a resposta pras duas perguntas do redesenho:

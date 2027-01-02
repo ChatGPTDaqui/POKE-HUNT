@@ -65,7 +65,7 @@ export const REGION_LABEL: Record<Region, string> = { johto: 'Johto', kanto: 'Ka
 // exatamente como Porygon2 so vem de evoluir o Porygon, que ja estava na lista
 // por esse motivo.
 //
-// Elas estavam spawnando: as pools do PokeRogue dao casa pras cinco (Umbreon e
+// Elas estavam spawnando: as pools da referencia dao casa pras cinco (Umbreon e
 // ate BOSS_RARE do Abismo, ou seja, seria Lord de sala), e o cruzamento so
 // filtrava as tres chaves escritas aqui. Ninguem notou porque o resultado nao e
 // um erro — e um Umbreon selvagem, que parece conteudo.

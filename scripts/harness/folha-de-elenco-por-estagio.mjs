@@ -19,7 +19,7 @@
 //   forma    qual forma o estagio de fato entrega (a raiz pode nem spawnar:
 //            Bulbasaur e raiz de Ivysaur e existe so na tela de escolha)
 //   origem   `real` = vaga de encontro de rb/gsc/emerald; `pr` = pool do
-//            PokeRogue, que e a fonte dos 11 sub-biomas sem analogo em Gen I-III
+//            referencia, que e a fonte dos 11 sub-biomas sem analogo em Gen I-III
 //
 // COMO RODAR
 //   node scripts/harness/folha-de-elenco-por-estagio.mjs                  (resumo dos 12)

@@ -212,7 +212,7 @@ export interface MapItemDrop {
 // O GRUPO DE GATE de uma hunt — o que decide se o jogador ja pode entrar
 // nela. Era a regiao ('johto' | 'kanto'), que deixou de existir quando as
 // hunts passaram a ser montadas por bioma tematico (ver data/biomas.ts): as
-// pools do PokeRogue misturam as duas regioes e recortar por elas esvaziava
+// pools da referencia misturam as duas regioes e recortar por elas esvaziava
 // 12 dos 33 sub-biomas.
 //
 // PH-432: SOBRARAM DOIS. As tres faixas eram grupos de gate — `faixa1` e
@@ -257,20 +257,20 @@ export interface EncounterDataEntry {
 }
 
 // Escritos por `scripts/gerar-subbiomas.mjs` (tambem fora do pipeline da
-// planilha — cruza as pools do PokeRogue com o nosso catalogo).
+// planilha — cruza as pools da referencia com o nosso catalogo).
 export type SubBiomaEspecies = Record<string, string[]>
 export type SubBiomaLinks = Record<string, { bioma: string; peso: number }[]>
 
-/** Os cinco tiers de encontro selvagem do PokeRogue, do mais comum ao mais raro. */
+/** Os cinco tiers de encontro selvagem da referencia, do mais comum ao mais raro. */
 export type TierSelvagem = 'COMMON' | 'UNCOMMON' | 'RARE' | 'SUPER_RARE' | 'ULTRA_RARE'
 
-/** Os quatro tiers de chefe do PokeRogue — aqui viram o elenco de Guardian/Lord. */
+/** Os quatro tiers de chefe da referencia — aqui viram o elenco de Guardian/Lord. */
 export type TierDeProtetor = 'BOSS' | 'BOSS_RARE' | 'BOSS_SUPER_RARE' | 'BOSS_ULTRA_RARE'
 
 export type SubBiomaTiers = Record<string, Record<TierSelvagem | TierDeProtetor, string[]>>
 
 // Escritos por `scripts/gerar-elenco-por-estagio.mjs` (PH-502). Substituem a
-// pilha "faixa de tier do PokeRogue + desempate + colapso + teto de 35%" como
+// pilha "faixa de tier da referencia + desempate + colapso + teto de 35%" como
 // fonte da chance de aparicao dentro de uma sala.
 /**
  * Uma linha da tabela de elenco: `[raiz da linha evolutiva, fatia]`.
@@ -294,7 +294,7 @@ export type ElencoDoSubBioma = Record<string, readonly string[]>
 
 /**
  * Pesos de clima de cada sub-bioma (PH-140), vindos do `weatherPool` do
- * PokeRogue. `limpo` e o peso de CEU LIMPO — nao a ausencia de tabela: um
+ * referencia. `limpo` e o peso de CEU LIMPO — nao a ausencia de tabela: um
  * sub-bioma com `{ limpo: 1 }` tem tabela e ela diz "nunca chove aqui".
  *
  * As chaves sao `ClimaTipo` (engine/types.ts) mais `limpo`. Nao importa o tipo

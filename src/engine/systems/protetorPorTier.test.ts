@@ -1,12 +1,12 @@
 // Guardian e Lord saem do elenco de CHEFE do sub-bioma (as pools BOSS do
-// PokeRogue), e nao mais do pool de spawn comum da sala.
+// referencia), e nao mais do pool de spawn comum da sala.
 //
 // O teste que importa aqui nao e "o Guardian e um chefe" — e o MINIMO DE
 // CANDIDATOS. O cao de guarda de `simulation.ts` descarta o protetor depois de
 // 12s sem levar dano e deixa o tick seguinte sortear outro, com o mesmo filtro;
 // com um candidato so, "outro" e o mesmo bicho e a sala trava pra sempre, com o
 // gate de `bioma_progress` atras dela. Cinco sub-biomas tem exatamente um chefe
-// no PokeRogue inteiro, entao isso deixou de ser hipotese quando o pool virou
+// na referencia inteiro, entao isso deixou de ser hipotese quando o pool virou
 // so-chefe.
 import { describe, expect, it } from 'vitest'
 import { MAPS, POOL_POR_SALA, ENCOUNTERS } from '@/data/huntSpawnOverrides'
