@@ -5725,6 +5725,10 @@ const ES: Dicionario = {
   "Chance de item segurável": "Probabilidad de objeto equipable",
   "Segunda bola quando a captura falha": "Segunda bola cuando falla la captura",
   "Encontros de {0}": "Encuentros de {0}",
+  "Evoluir um POKE passa a registrar a espécie na Pokédex": "Evolucionar un POKE ahora registra la especie en la Pokédex",
+  "Vaporeon, Jolteon, Flareon, Espeon e Umbreon não aparecem em caçada e agora entram na Pokédex ao evoluir o Eevee. Quem já tinha evoluído foi registrado.": "Vaporeon, Jolteon, Flareon, Espeon y Umbreon no aparecen en cacerías y ahora entran en la Pokédex al evolucionar a Eevee. Las evoluciones anteriores también se registraron.",
+  "A ficha da Pokédex avisa quando um POKE só pode ser conseguido por evolução.": "La ficha de la Pokédex avisa cuando un POKE solo se consigue por evolución.",
+  "Não aparece em caçada: evolua {0} para conseguir. A evolução já registra na Pokédex.": "No aparece en cacerías: evoluciona {0} para conseguirlo. La evolución ya lo registra en la Pokédex.",
 }
 
 export default ES

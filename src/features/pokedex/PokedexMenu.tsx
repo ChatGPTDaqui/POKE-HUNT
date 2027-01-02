@@ -87,7 +87,8 @@ function killCountFrom(kills: Record<string, PokedexKillCount>, speciesId: strin
 
 /** De quem esta especie EVOLUI. Derivado, porque o dado so aponta pra frente. */
 function evoluiDe(speciesId: string): Species | null {
-  return Object.values(SPECIES).find((s) => s.evolvesTo === speciesId) ?? null
+  return Object.values(SPECIES).find((s) => s.evolvesTo === speciesId
+    || s.evolutionOptions?.some((o) => o.to === speciesId)) ?? null
 }
 
 /**
@@ -138,6 +139,7 @@ function SpeciesDetail({ species }: { species: Species }) {
   const openScreen = useUiStore((s) => s.openScreen)
   const showProfile = usePokeProfileStore((s) => s.showProfile)
   const linha = linhaEvolutiva(species)
+  const anterior = evoluiDe(species.id)
   const traits = traitsDaEspecie(species.id)
   const bst = BASE_STAT_ROWS.reduce((soma, [, key]) => soma + species.base[key], 0)
 
@@ -162,7 +164,11 @@ function SpeciesDetail({ species }: { species: Species }) {
       <div className="mb-[.4em] font-medium">Onde encontrar</div>
       {hunts.length === 0 ? (
         <span className="text-[.8em] text-menu-muted">
-          {especiais.length > 0 ? 'Não aparece nas salas comuns: só nas salas especiais abaixo.' : 'Nenhuma hunt conhecida ainda.'}
+          {especiais.length > 0
+            ? 'Não aparece nas salas comuns: só nas salas especiais abaixo.'
+            : anterior
+              ? `Não aparece em caçada: evolua ${anterior.name} para conseguir. A evolução já registra na Pokédex.`
+              : 'Nenhuma hunt conhecida ainda.'}
         </span>
       ) : (
         <div className="flex flex-wrap gap-[.4em]">
