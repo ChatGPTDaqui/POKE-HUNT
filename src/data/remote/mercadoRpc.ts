@@ -105,14 +105,14 @@ export async function mercadoLivro(itemId: string) {
   const [vendas, compras, negocios] = await Promise.all([
     db.from('market_orders').select('unit_price, remaining').eq('item_id', itemId).eq('side', 'venda').eq('status', 'ativa').order('unit_price', { ascending: true }).limit(20),
     db.from('market_orders').select('unit_price, remaining').eq('item_id', itemId).eq('side', 'compra').eq('status', 'ativa').order('unit_price', { ascending: false }).limit(20),
-    db.from('market_trades').select('*').eq('item_id', itemId).eq('kind', 'item').order('created_at', { ascending: false }).limit(15),
+    db.from('market_trades').select('id, quantity, unit_price, created_at').eq('item_id', itemId).eq('kind', 'item').order('created_at', { ascending: false }).limit(15),
   ])
   estourarSeErro(vendas.error); estourarSeErro(compras.error); estourarSeErro(negocios.error)
   return {
     itemId,
     vendas: agruparPorPreco(vendas.data ?? []).sort((a, b) => a.unitPrice - b.unitPrice),
     compras: agruparPorPreco(compras.data ?? []).sort((a, b) => b.unitPrice - a.unitPrice),
-    negocios: (negocios.data ?? []) as NegocioMercado[],
+    negocios: (negocios.data ?? []) as Pick<NegocioMercado, 'id' | 'quantity' | 'unit_price' | 'created_at'>[],
   }
 }
 
