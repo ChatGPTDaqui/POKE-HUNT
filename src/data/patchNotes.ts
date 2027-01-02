@@ -14,6 +14,15 @@ export interface PatchNoteEntry {
 /** Nota nova entra AQUI, no topo. Uma por dia; as anteriores a 9.38 moram em patchNotesAntigas.ts. */
 export const PATCH_NOTES_RECENTES: PatchNoteEntry[] = [
   {
+    version: '9.79',
+    date: '2027-01-02',
+    title: 'O Continente Negro e novos planos',
+    highlights: [
+      'Um lugar que não está em nenhum mapa apareceu na aba Em construção, em Patch-notes.',
+      'A mesma aba ganhou outras dez ideias que estamos preparando.',
+    ],
+  },
+  {
     version: '9.78',
     date: '2027-01-01',
     title: 'Bônus com origem, avisos maiores e bolinhas certas',
