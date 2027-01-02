@@ -80,5 +80,5 @@ describe('habilidade de caçada na reserva', () => {
 
 it('a descrição diz que vale em campo ou na reserva', () => {
   for (const t of [...TRAITS_DE_CACADA, 'telepathy']) expect(descricaoDaTrait(t), t).toMatch(/^Em campo ou na reserva: /)
-  for (const t of ['friend_guard', 'healer']) expect(descricaoDaTrait(t), t).toMatch(/^Da reserva da equipe: /)
+  for (const t of ['friend_guard', 'healer']) expect(descricaoDaTrait(t), t).toMatch(/^Da reserva da equipe, na caçada: /)
 })

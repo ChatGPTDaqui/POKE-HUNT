@@ -4,11 +4,12 @@
 // estava aberto continua aberto quando a cena acaba.
 //
 // O roteiro mora em `roteiroDaCena.ts` (puro, testado); aqui so se desenha.
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { SPECIES } from '@/data/pokes'
 import { RARITIES, fundoDaCor } from '@/data/rarity'
 import { gen5SpriteUrl } from '@/data/gen5Sprites'
 import type { Nascimento } from '@/data/remote/muralRpc'
+import { useFecharComEsc } from '@/hooks/useFecharComEsc'
 import { useCenaStore, type Cena } from '@/stores/cenaStore'
 import { ALTURA_DO_OVO, LARGURA_DO_OVO, pixelsDoOvo } from '@/features/ovos/OvoArte'
 import {
@@ -19,6 +20,7 @@ import './cenas.css'
 const LINHA_DO_CORTE = 8
 /** Sem resposta do servidor nisto, a cena desiste e mostra o erro. */
 const DESISTE_EM = 20
+const Z_DA_CENA = 1100
 
 export function CamadaDeCena({ relogio }: { relogio?: () => number }) {
   const atual = useCenaStore((s) => s.fila[0])
@@ -81,9 +83,29 @@ function Palco({ cena, relogio }: { cena: Cena; relogio?: () => number }) {
     if (tRevela == null) setPulou(true)
     else if (t - tRevela > 0.6) terminar(cena.id)
   }
+  const ultimoTocar = useRef(tocar)
+  ultimoTocar.current = tocar
+  // Esc e Voltar agem na cena, e nao no menu escondido embaixo dela.
+  useFecharComEsc(useCallback(() => ultimoTocar.current(), []), Z_DA_CENA)
+
+  // O foco vem para a cena: no botao "Chocar" que ficou embaixo, um Enter
+  // pediria o mesmo ovo de novo.
+  const palco = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const antes = document.activeElement
+    palco.current?.focus({ preventScroll: true })
+    return () => { if (antes instanceof HTMLElement && antes.isConnected) antes.focus({ preventScroll: true }) }
+  }, [])
+  const aoTeclar = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Tab') e.preventDefault()
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    e.preventDefault()
+    if (!e.repeat) tocar()
+  }
 
   return (
-    <div className="cena pointer-events-auto fixed inset-0 z-[1100] overflow-hidden" onClick={tocar} role="status" aria-live="polite">
+    <div className="cena pointer-events-auto fixed inset-0 overflow-hidden outline-none" style={{ zIndex: Z_DA_CENA }}
+      ref={palco} tabIndex={-1} data-keep-open onClick={tocar} onKeyDown={aoTeclar} role="status" aria-live="polite">
       {cena.tipo === 'evolucao'
         ? <CenaDaEvolucao cena={cena} t={t} tRevela={tRevela} falhou={falhou} reduzido={reduzido} />
         : <CenaDoOvo cena={cena} t={t} tRevela={tRevela} falhou={falhou} reduzido={reduzido} nascimento={resposta?.nascimento} erro={resposta?.erro} />}

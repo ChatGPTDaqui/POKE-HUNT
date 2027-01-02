@@ -6,8 +6,9 @@ import { BONUS_DE_RETORNO, multiplicadorDoRetorno } from './bonusDeRetorno'
 import { impulsoDoNovato } from './impulsoDoNovato'
 import { itemSeguravel } from './itensSeguraveis'
 import { NOME_DO_TIPO } from './nomesDosTipos'
+import { profundoDoMapa, RARIDADE_DO_PROFUNDO, SEGURAVEL_DO_PROFUNDO } from './pesadeloProfundo'
 import { SPECIES } from './pokes'
-import { efeitosDasProfissoes, type EstadoDasProfissoes } from './profissoes'
+import { efeitosDasProfissoes, PESO_DA_ISCA, type EstadoDasProfissoes } from './profissoes'
 import { nomeDaTrait } from './traits'
 import {
   FRISK_MULTIPLICADOR, HONEY_GATHER_CHANCE, ILLUMINATE_FATOR_DE_RESPAWN, PICKPOCKET_CHANCE, PICKUP_CHANCE,
@@ -27,7 +28,8 @@ export interface Bonus {
   origem: readonly string[]
 }
 
-export interface PokeDoBonus { speciesId: string; trait: string | null; item: string | null; vivo: boolean }
+/** `item`: so quando a especie dele aproveita. */
+export interface PokeDoBonus { uid?: string; speciesId: string; trait: string | null; item: string | null; vivo: boolean }
 
 export interface EntradaDosBonus {
   /** O primeiro e o POKE em campo. */
@@ -36,9 +38,11 @@ export interface EntradaDosBonus {
   nivelDoTreinador: number
   bonusExpAte?: string | null
   agora: number
+  mapId?: string | null
 }
 
 const pct = (fator: number) => `${fator >= 0 ? '+' : '−'}${Math.round(Math.abs(fator) * 100)}%`
+const vezes = (n: number) => `×${String(n).replace('.', ',')}`
 const EM_TODO_LUGAR = { campo: true, reserva: true }
 
 /** Habilidades que rendem por estar na equipe. `campo`/`reserva`: de onde agem no motor. */
@@ -85,12 +89,28 @@ function bonusDaEquipe(equipe: readonly PokeDoBonus[]): Bonus[] {
   const origem = item && ativo ? [item.name, SPECIES[ativo.speciesId].name] : []
   if (item?.efeito.expDoPoke) lista.push({ id: 'item:exp', grupo: 'experiencia', valor: pct(item.efeito.expDoPoke - 1), rotulo: 'EXP do POKE em campo', origem })
   if (item?.efeito.ouro) lista.push({ id: 'item:ouro', grupo: 'itens', valor: pct(item.efeito.ouro - 1), rotulo: 'Ouro por vitória', origem })
+  // Item de combate: cada um faz uma coisa, entao vale a frase dele.
+  if (item && !item.efeito.expDoPoke && !item.efeito.ouro) lista.push({ id: 'item:combate', grupo: 'combate', valor: '', rotulo: item.description, origem })
   return lista
 }
 
-function bonusDaProfissao(estado: EstadoDasProfissoes | null | undefined): Bonus[] {
+function bonusDoProfundo(mapId: string | null | undefined): Bonus[] {
+  const p = mapId ? profundoDoMapa(mapId) : null
+  if (!p) return []
+  const origem = ['Pesadelo Profundo']
+  return [
+    { id: 'profundo:exp', grupo: 'experiencia', valor: vezes(p.exp), rotulo: 'EXP do POKE e do Treinador', origem },
+    { id: 'profundo:seguravel', grupo: 'itens', valor: vezes(SEGURAVEL_DO_PROFUNDO), rotulo: 'Chance de item segurável', origem },
+    { id: 'profundo:raridade', grupo: 'ovos', valor: vezes(RARIDADE_DO_PROFUNDO), rotulo: 'Chance de raridade alta', origem },
+  ]
+}
+
+function bonusDaProfissao(estado: EstadoDasProfissoes | null | undefined, equipe: readonly PokeDoBonus[]): Bonus[] {
   const e = efeitosDasProfissoes(estado)
   if (!e) return []
+  // O motor ignora aprendiz fora da equipe ou em campo.
+  const aprende = equipe.some((p, i) => i > 0 && p.uid != null && e.aprendizes.includes(p.uid))
+  const isca = e.isca ? SPECIES[e.isca] : null
   const mais = (id: string, grupo: GrupoDeBonus, fator: number, rotulo: string, arvore: string): Bonus[] =>
     fator > 0 ? [{ id: `prof:${id}`, grupo, valor: pct(fator), rotulo, origem: ['Profissão', arvore] }] : []
   return [
@@ -99,10 +119,12 @@ function bonusDaProfissao(estado: EstadoDasProfissoes | null | undefined): Bonus
     ...mais('itens', 'itens', e.itens - 1, 'Chance de item', 'Pesquisador'),
     ...mais('expPoke', 'experiencia', e.expDoPoke - 1, 'EXP do POKE em campo', 'Mentor'),
     ...mais('expTreinador', 'experiencia', e.expDoTreinador - 1, 'EXP de Treinador', 'Mentor'),
-    ...mais('aprendiz', 'experiencia', e.aprendizes.length > 0 ? e.expDoAprendiz : 0, 'EXP para cada aprendiz', 'Mentor'),
+    ...mais('aprendiz', 'experiencia', aprende ? e.expDoAprendiz : 0, 'EXP para cada aprendiz', 'Mentor'),
     ...mais('ovos', 'ovos', e.ovos - 1, 'Progresso dos ovos', 'Criador'),
     ...mais('raridade', 'ovos', e.raridade - 1, 'Chance de raridade alta', 'Pesquisador'),
     ...mais('shiny', 'ovos', e.shiny - 1, 'Chance de shiny', 'Pesquisador'),
+    ...(e.segundaBola ? [{ id: 'prof:segunda', grupo: 'captura' as const, valor: '', rotulo: 'Segunda bola quando a captura falha', origem: ['Profissão', 'Pesquisador'] }] : []),
+    ...(isca ? [{ id: 'prof:isca', grupo: 'ovos' as const, valor: vezes(PESO_DA_ISCA), rotulo: `Encontros de ${isca.name}`, origem: ['Profissão', 'Pesquisador'] }] : []),
   ]
 }
 
@@ -112,9 +134,9 @@ export function bonusAtivos(e: EntradaDosBonus): Bonus[] {
   const exp: Bonus[] = []
   if (impulso > 1) exp.push({ id: 'impulso', grupo: 'experiencia', valor: `×${impulso}`, rotulo: 'EXP do POKE e do Treinador', origem: ['Impulso de Novato'] })
   if (multiplicadorDoRetorno(e.bonusExpAte, e.agora) > 1) {
-    exp.push({ id: 'retorno', grupo: 'experiencia', valor: `×${String(BONUS_DE_RETORNO).replace('.', ',')}`, rotulo: 'EXP do POKE e do Treinador', origem: ['Presente de retorno'] })
+    exp.push({ id: 'retorno', grupo: 'experiencia', valor: vezes(BONUS_DE_RETORNO), rotulo: 'EXP do POKE e do Treinador', origem: ['Presente de retorno'] })
   }
-  return [...bonusDaEquipe(e.equipe), ...exp, ...bonusDaProfissao(e.profissoes)]
+  return [...bonusDaEquipe(e.equipe), ...exp, ...bonusDoProfundo(e.mapId), ...bonusDaProfissao(e.profissoes, e.equipe)]
 }
 
 export interface BonusDeEspecialidade { tipo: (typeof ESPECIALIDADE_TYPES)[number]; nome: string; dano: number; defesa: number }

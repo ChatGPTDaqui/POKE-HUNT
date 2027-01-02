@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { coletarFarmOffline } from '@/data/remote/autoridade'
 import { SPECIES, type PokeInstance } from '@/data/pokes'
+import { useCobreOCampo } from '@/stores/janelaSobreOCampo'
 import { useCelebracaoStore } from '@/stores/celebracaoStore'
 import { XpDoBau, type XpAntesDepois } from './XpDoBau'
 import type { OfflineSimSummary } from '@/engine/systems/offlineSimSystem'
@@ -101,7 +102,9 @@ export function BauOfflineCentral() {
   }, [ausencia])
   const temBau = resumo != null || (bau != null && bau.creditadoSegundos > 0)
 
-  if (dispensado || (!temBau && !convite)) return null
+  const visivel = !dispensado && (temBau || convite != null)
+  useCobreOCampo(visivel)
+  if (!visivel) return null
   const desde = convite?.desde ?? desdeDoBau
 
   const abrir = async () => {

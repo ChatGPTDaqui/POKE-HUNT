@@ -200,9 +200,9 @@ function Corpo({ c }: { c: Celebracao }) {
       return <>
         <span className="celeb-linha"><b className="celeb-nome">{c.nome}</b><Nivel de={c.nivelInicial} ate={c.nivel} /></span>
         {/* `ganhos` pode vir zerado: a formula arredonda pra baixo, e em curva
-            lenta um nivel legitimo nao move atributo nenhum. */}
+            lenta um nivel legitimo nao move atributo nenhum. `null` = nao sabemos (Bau). */}
         {subiram.length === 0
-          ? <span className="celeb-detalhe">Nenhum atributo mudou neste nível.</span>
+          ? c.ganhos != null && <span className="celeb-detalhe">Nenhum atributo mudou neste nível.</span>
           : <span className="celeb-ganhos">{subiram.map((k) => <span key={k}><b>{`+${(c.ganhos as StatBlock)[k]}`}</b> <span>{STAT_LABEL[k]}</span></span>)}</span>}
         {c.golpesNovos.length > 0 && <span className="celeb-detalhe text-ok"><span>Golpe novo:</span> {c.golpesNovos.map((g, i) => <span key={g}>{i > 0 && ', '}<b>{g}</b></span>)}</span>}
       </>

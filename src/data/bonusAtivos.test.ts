@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { bonusAtivos, bonusDeEspecialidade, type EntradaDosBonus, type PokeDoBonus } from './bonusAtivos'
 import { bonusDeCaptura } from '@/engine/systems/captureSystem'
 import { TRAITS_DE_CACADA } from './traitsDeHunt'
+import { estagioId } from './estagios'
 import { profissoesVazias } from './profissoes'
 
 const poke = (speciesId: string, trait: string | null, extra: Partial<PokeDoBonus> = {}): PokeDoBonus => ({ speciesId, trait, item: null, vivo: true, ...extra })
@@ -34,6 +35,17 @@ describe('bônus ativos', () => {
       bonusExpAte: new Date(1000).toISOString(),
     }).map((b) => [b.id, b.valor])
     expect(ids).toEqual([['item:exp', '+50%'], ['impulso', '×8'], ['retorno', '×1,5'], ['prof:captura', '+6%']])
+  })
+  it('aprendiz só conta na reserva', () => {
+    const profissoes = { ...profissoesVazias(), talentos: { m_licao: 3 }, aprendizes: ['b'] }
+    const tem = (equipe: PokeDoBonus[]) => ver({ equipe, profissoes }).some((b) => b.id === 'prof:aprendiz')
+    const a = poke('rattata', null, { uid: 'a' })
+    const b = poke('gengar', null, { uid: 'b' })
+    expect([tem([a, b]), tem([b, a]), tem([a])]).toEqual([true, false, false])
+  })
+  it('Pesadelo Profundo e item de combate entram na lista', () => {
+    expect(ver({ mapId: `nightmare_${estagioId('mata', 15)}` }).map((b) => b.valor)).toEqual(['×2,5', '×3', '×2'])
+    expect(ver({ equipe: [poke('rattata', null, { item: 'charcoal' })] })[0]).toMatchObject({ id: 'item:combate', valor: '' })
   })
   it('especialidade só lista tipo com nível', () => {
     expect(bonusDeEspecialidade(undefined)).toEqual([])

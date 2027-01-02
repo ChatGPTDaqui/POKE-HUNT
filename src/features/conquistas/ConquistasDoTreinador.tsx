@@ -36,11 +36,15 @@ export function useCorDaMoldura(userId: string | null): string | undefined {
 }
 
 /** Titulo de outro treinador; passar a seta ou tocar mostra como ele foi ganho. */
-export function TituloDoTreinador({ id, className, animado = true }: { id: string | null; className?: string; animado?: boolean }) {
+export function TituloDoTreinador({ id, className, animado = true, dentroDeBotao = false }: {
+  id: string | null; className?: string; animado?: boolean
+  /** O toque e do botao em volta (abrir o perfil): a bolha fica so na seta. */
+  dentroDeBotao?: boolean
+}) {
   const titulo = tituloPorId(id)
   if (!titulo) return null
   return (
-    <Explicacao tabIndex={0} conteudo={<Origem partes={origemDoTitulo(titulo, { publico: true })} />}>
+    <Explicacao tabIndex={dentroDeBotao ? undefined : 0} apenasHover={dentroDeBotao} conteudo={<Origem partes={origemDoTitulo(titulo, { publico: true })} />}>
       <TituloComGema titulo={titulo} className={className} animado={animado} />
     </Explicacao>
   )

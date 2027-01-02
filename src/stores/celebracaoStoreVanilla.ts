@@ -107,6 +107,12 @@ export function esperaAJanelaFechar(c: Celebracao): boolean {
   return c.tipo === 'conquista' || c.tipo === 'capitulo' || c.tipo === 'liberado'
 }
 
+/** Quem cai da fila cheia: o mais antigo em espera, e um shiny so se nao houver outro. */
+function quemCai(fila: readonly CelebracaoNaFila[]): number {
+  const comum = fila.findIndex((f, k) => k > 0 && !esperaAJanelaFechar(f.celebracao) && f.celebracao.tipo !== 'shiny')
+  return comum >= 0 ? comum : fila.findIndex((f, k) => k > 0 && !esperaAJanelaFechar(f.celebracao))
+}
+
 /** Cabem no mesmo banner, esteja ele na tela ou esperando. */
 function podeJuntar(a: Celebracao, b: Celebracao): boolean {
   return a.tipo === b.tipo && (a.tipo === 'treinador' || esperaAJanelaFechar(a))
@@ -179,7 +185,7 @@ export const celebracaoStore = createStore<CelebracaoState>()((set) => ({
       }
       const comNova = [...fila, { id: proximoId++, celebracao: c }]
       if (comNova.length > TETO_DA_FILA + 1) {
-        const cai = comNova.findIndex((f, k) => k > 0 && !esperaAJanelaFechar(f.celebracao))
+        const cai = quemCai(comNova)
         return { fila: comNova.filter((_, k) => k !== cai) }
       }
       return { fila: comNova }

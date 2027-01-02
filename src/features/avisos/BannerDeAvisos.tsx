@@ -12,6 +12,7 @@ import { GameButton } from '@/components/game/controls'
 import { AVISO_ATUAL, ATUALIZACOES_NO_BANNER } from '@/data/avisos'
 import { sortedPatchNotes } from '@/data/patchNotes'
 import { gen5SpriteUrl } from '@/data/gen5Sprites'
+import { useCobreOCampo } from '@/stores/janelaSobreOCampo'
 import { useTutorialStore } from '@/stores/tutorialStore'
 import { useCenaStore } from '@/stores/cenaStore'
 import { useCutsceneStore } from '@/stores/cutsceneStore'
@@ -54,6 +55,7 @@ export function BannerDeAvisos({ hasStarter, bloqueado }: { hasStarter: boolean;
     setAberto(true)
   }, [livre, verificando])
 
+  useCobreOCampo(aberto)
   if (!aberto) return null
 
   const fechar = () => setAberto(false)

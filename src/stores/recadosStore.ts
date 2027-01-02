@@ -48,9 +48,10 @@ export const useRecadosStore = create<RecadosState>((set, get) => ({
     set({ recados, erro: null, souAdmin: Boolean(admin.data), novos: (recados[0]?.criado_em ?? '') > lerVisto() })
   },
   conferir: async () => {
-    const { data } = await db.from('recados').select('criado_em').order('criado_em', { ascending: false }).limit(1)
+    const { data, error } = await db.from('recados').select('criado_em').order('criado_em', { ascending: false }).limit(1)
     const ultimo = (data as { criado_em: string }[] | null)?.[0]?.criado_em
-    if (ultimo && ultimo !== get().recados[0]?.criado_em) await get().carregar()
+    // Vazio tambem conta: o ultimo recado pode ter sido apagado.
+    if (!error && ultimo !== get().recados[0]?.criado_em) await get().carregar()
   },
   marcarVistos: () => {
     const ultimo = get().recados[0]?.criado_em

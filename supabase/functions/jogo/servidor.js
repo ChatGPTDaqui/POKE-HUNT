@@ -154705,6 +154705,11 @@ function somarGanhos(a, b) {
 function esperaAJanelaFechar(c) {
 	return c.tipo === "conquista" || c.tipo === "capitulo" || c.tipo === "liberado";
 }
+/** Quem cai da fila cheia: o mais antigo em espera, e um shiny so se nao houver outro. */
+function quemCai(fila) {
+	const comum = fila.findIndex((f, k) => k > 0 && !esperaAJanelaFechar(f.celebracao) && f.celebracao.tipo !== "shiny");
+	return comum >= 0 ? comum : fila.findIndex((f, k) => k > 0 && !esperaAJanelaFechar(f.celebracao));
+}
 /** Cabem no mesmo banner, esteja ele na tela ou esperando. */
 function podeJuntar(a, b) {
 	return a.tipo === b.tipo && (a.tipo === "treinador" || esperaAJanelaFechar(a));
@@ -154775,7 +154780,7 @@ var celebracaoStore = createStore()((set) => ({
 			celebracao: c
 		}];
 		if (comNova.length > 4) {
-			const cai = comNova.findIndex((f, k) => k > 0 && !esperaAJanelaFechar(f.celebracao));
+			const cai = quemCai(comNova);
 			return { fila: comNova.filter((_, k) => k !== cai) };
 		}
 		return { fila: comNova };
@@ -155926,7 +155931,7 @@ function stepWorld(world, dt, gameState, opts = {}) {
 	tickVitoriaDoDuelo(world);
 	updateMovement(world, dt);
 	world.banco = {
-		traits: gameState.team.slice(1).filter((p) => p.hp > 0).map((p) => traitDoPoke(p)).filter((t) => t != null),
+		traits: gameState.team.filter((p) => p.hp > 0 && p.uid !== world.player?.poke.uid).map((p) => traitDoPoke(p)).filter((t) => t != null),
 		vivos: gameState.team.filter((p) => p.hp > 0).length
 	};
 	const { defeatedEnemyIds, playerJustFainted } = updateCombat(world, dt, { silent });

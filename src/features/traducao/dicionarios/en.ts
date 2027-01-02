@@ -5143,10 +5143,10 @@ const EN: Dicionario = {
   "Come a Berry com #% do HP, em vez de #%.": "Eats its Berry at #% HP instead of #%.",
   "A cada turno, #% de chance de a Berry comida voltar (#% no sol).": "Each turn, #% chance that the eaten Berry comes back (#% in sun).",
   "Ao entrar em campo, impede o oponente de comer Berry nesta luta.": "When entering the field, stops the opponent from eating Berries this battle.",
-  "Da reserva da equipe: o POKE em campo recebe #% menos dano.": "From the team's reserve: the POKE on the field takes #% less damage.",
-  "Da reserva da equipe: #% de chance por turno de curar o status do POKE em campo.": "From the team's reserve: #% chance per turn to cure the status of the POKE on the field.",
-  "Em campo ou na reserva: o POKE do jogador recebe #% menos dano de golpes em área.": "On the field or in reserve: the player's POKE takes #% less damage from area moves.",
-  "Atk Esp #% maior com Plus ou Minus em outro POKE vivo da equipe.": "Sp. Atk #% higher with Plus or Minus on another living team POKE.",
+  "Da reserva da equipe, na caçada: o POKE em campo recebe #% menos dano.": "From the team's reserve, while hunting: the POKE on the field takes #% less damage.",
+  "Da reserva da equipe, na caçada: #% de chance por turno de curar o status do POKE em campo.": "From the team's reserve, while hunting: #% chance per turn to cure the status of the POKE on the field.",
+  "Em campo ou na reserva: o POKE do jogador recebe #% menos dano de golpes em área. Em duelo, só em campo.": "On the field or in reserve: the player's POKE takes #% less damage from area moves. In duels, only on the field.",
+  "Na caçada, Atk Esp #% maior com Plus ou Minus em outro POKE vivo da equipe.": "While hunting, Sp. Atk #% higher with Plus or Minus on another living team POKE.",
   "Golpes de status recarregam #% mais rápido.": "Status moves recharge #% faster.",
   "Golpes #% mais fortes quando o portador é mais lento que o alvo.": "Moves #% stronger when the holder is slower than the target.",
   "Todos os golpes recarregam #% mais devagar.": "All moves recharge #% slower.",
@@ -5691,6 +5691,9 @@ const EN: Dicionario = {
   "Novidade: a aba \"Em construção\", nas Patch-notes, mostra as ideias que estamos preparando.": "New: the \"In the works\" tab in Patch notes shows the ideas we are preparing.",
   "Ver o que vem aí": "See what's coming",
   "Feliz Ano Novo!": "Happy New Year!",
+  "Chance de item segurável": "Held item chance",
+  "Segunda bola quando a captura falha": "Second ball when a capture fails",
+  "Encontros de {0}": "{0} encounters",
 }
 
 export default EN

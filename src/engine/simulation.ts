@@ -2037,7 +2037,8 @@ export function stepWorld(world: WorldState, dt: number, gameState: GameStateSto
   // O combate nao conhece a store: a equipe chega a ele por aqui (Friend
   // Guard, Healer, Telepathy, Plus/Minus do banco, Beat Up, Baton Pass).
   world.banco = {
-    traits: gameState.team.slice(1).filter((p) => p.hp > 0).map((p) => traitDoPoke(p)).filter((t): t is string => t != null),
+    // Por uid: no Bau quem luta pode nao ser o primeiro da equipe.
+    traits: gameState.team.filter((p) => p.hp > 0 && p.uid !== world.player?.poke.uid).map((p) => traitDoPoke(p)).filter((t): t is string => t != null),
     vivos: gameState.team.filter((p) => p.hp > 0).length,
   }
   const { defeatedEnemyIds, playerJustFainted } = updateCombat(world, dt, { silent })

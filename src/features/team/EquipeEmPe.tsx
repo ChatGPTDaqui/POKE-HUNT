@@ -63,7 +63,7 @@ export function EquipeEmPe({ motivoPreso }: { motivoPreso: string | null }) {
                   </span>
                   <span className="equipe-selos">
                     <TypeChip type={s.type} />{s.type2 && <TypeChip type={s.type2} />}
-                    <StatusBadge status={p.status} />
+                    <StatusBadge status={p.status} dentroDeBotao />
                     {team[activeIndex]?.uid === p.uid && <span className="equipe-selo" data-campo="">Em campo</span>}
                     {canEvolve(p, s) && <span className="equipe-selo" data-evolui="">Pode evoluir</span>}
                     {semGolpeDeDano(p, s, false) && <span className="equipe-selo" data-alerta="">Sem golpe de dano</span>}

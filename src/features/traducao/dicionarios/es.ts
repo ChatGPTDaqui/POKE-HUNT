@@ -5144,10 +5144,10 @@ const ES: Dicionario = {
   "Come a Berry com #% do HP, em vez de #%.": "Come la Berry con el #% de los PS, en lugar del #%.",
   "A cada turno, #% de chance de a Berry comida voltar (#% no sol).": "Cada turno, #% de probabilidad de que la Berry comida vuelva (#% con sol).",
   "Ao entrar em campo, impede o oponente de comer Berry nesta luta.": "Al entrar al campo, impide que el oponente coma Berries en este combate.",
-  "Da reserva da equipe: o POKE em campo recebe #% menos dano.": "Desde la reserva del equipo: el POKE en el campo recibe un #% menos de daño.",
-  "Da reserva da equipe: #% de chance por turno de curar o status do POKE em campo.": "Desde la reserva del equipo: #% de probabilidad por turno de curar el estado del POKE en el campo.",
-  "Em campo ou na reserva: o POKE do jogador recebe #% menos dano de golpes em área.": "En el campo o en la reserva: el POKE del jugador recibe un #% menos de daño de movimientos en área.",
-  "Atk Esp #% maior com Plus ou Minus em outro POKE vivo da equipe.": "At. Esp. un #% mayor con Plus o Minus en otro POKE vivo del equipo.",
+  "Da reserva da equipe, na caçada: o POKE em campo recebe #% menos dano.": "Desde la reserva del equipo, en la caza: el POKE en el campo recibe un #% menos de daño.",
+  "Da reserva da equipe, na caçada: #% de chance por turno de curar o status do POKE em campo.": "Desde la reserva del equipo, en la caza: #% de probabilidad por turno de curar el estado del POKE en el campo.",
+  "Em campo ou na reserva: o POKE do jogador recebe #% menos dano de golpes em área. Em duelo, só em campo.": "En el campo o en la reserva: el POKE del jugador recibe un #% menos de daño de movimientos en área. En duelo, solo en el campo.",
+  "Na caçada, Atk Esp #% maior com Plus ou Minus em outro POKE vivo da equipe.": "En la caza, At. Esp. un #% mayor con Plus o Minus en otro POKE vivo del equipo.",
   "Golpes de status recarregam #% mais rápido.": "Los movimientos de estado se recargan un #% más rápido.",
   "Golpes #% mais fortes quando o portador é mais lento que o alvo.": "Movimientos un #% más fuertes cuando el portador es más lento que el objetivo.",
   "Todos os golpes recarregam #% mais devagar.": "Todos los movimientos se recargan un #% más lento.",
@@ -5692,6 +5692,9 @@ const ES: Dicionario = {
   "Novidade: a aba \"Em construção\", nas Patch-notes, mostra as ideias que estamos preparando.": "Novedad: la pestaña \"En construcción\", en las Patch notes, muestra las ideas que estamos preparando.",
   "Ver o que vem aí": "Ver lo que viene",
   "Feliz Ano Novo!": "¡Feliz Año Nuevo!",
+  "Chance de item segurável": "Probabilidad de objeto equipable",
+  "Segunda bola quando a captura falha": "Segunda bola cuando falla la captura",
+  "Encontros de {0}": "Encuentros de {0}",
 }
 
 export default ES

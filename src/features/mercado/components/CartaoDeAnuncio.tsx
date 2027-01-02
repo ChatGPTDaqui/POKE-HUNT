@@ -22,9 +22,7 @@ import { anuncioParaConversa, fmt } from '../utils'
 import { Moeda } from './shared'
 import { TempoRestante } from './TempoRestante'
 import { useSegundosRestantes, proximoLanceMinimo } from '../tempoDeLeilao'
-import { Palavra } from '@/components/shared/Explicacao'
-import { verbeteDaTrait } from '@/data/glossario'
-import { nomeDaTrait, traitDoPoke, traitEhOculta } from '@/data/traits'
+import { HabilidadeDoAnuncio } from './HabilidadeDoAnuncio'
 import { ComBolhaDePoke } from './BolhasDoMercado'
 
 /**
@@ -100,7 +98,6 @@ export function CartaoDeAnuncio({ anuncio: a, lista }: { anuncio: AnuncioMercado
   const ofertar = useAcaoMercado(mercadoRpc.ofertar)
   const darLance = useAcaoMercado(mercadoRpc.darLance)
   const species = SPECIES[a.species_id]
-  const trait = a.poke ? traitDoPoke({ speciesId: a.species_id, trait: a.poke.trait }) : null
   const cor = RARITIES[a.rarity as RarityKey]?.color
   const reservadoPraMim = !!a.reservado_para && a.reservado_para === meuId
   return (
@@ -127,10 +124,7 @@ export function CartaoDeAnuncio({ anuncio: a, lista }: { anuncio: AnuncioMercado
             <i aria-hidden><i style={{ width: `${a.iv_percent}%` }} /></i>IV {a.iv_percent}%
           </span>
           {/* No toque nao ha bolha de hover: a habilidade fica escrita, e tocar nela explica. */}
-          {trait && <>
-            <span aria-hidden>·</span>
-            <Palavra verbete={verbeteDaTrait(trait, traitEhOculta(a.species_id, trait))}>{nomeDaTrait(trait)}</Palavra>
-          </>}
+          <HabilidadeDoAnuncio anuncio={a} />
           <span aria-hidden>·</span>
           {/* PH-119: o nome do vendedor era texto morto. Vira o caminho
               pro perfil dele, e de lá pra conversa — negociar preço era

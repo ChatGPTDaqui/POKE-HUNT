@@ -23,16 +23,35 @@
 //  - tutorial: janela modal com passos, e o unico caso em que o jogador esta
 //    LENDO — e onde um splash por cima custa mais.
 //
+//  - cena de evolucao ou ovo e janela de presente: cobrem a tela inteira.
+//  - Bau e banner de avisos: o aberto deles e estado local, entao eles avisam
+//    por `useCobreOCampo`. O banner de 10s corria escondido atras dos quatro.
+//
 // O QUE NAO ENTRA, de proposito: os avisos do proprio campo (contagem de sala,
 // revive, derrota, intro do Lance). Eles nao sao "janela do jogo", sao a mesma
 // camada do splash — e a decisao de quem cede a vez ali e por z-index, nao por
 // supressao.
+import { useEffect } from 'react'
+import { create } from 'zustand'
+import { useCenaStore } from './cenaStore'
+import { usePresenteStore } from './presenteStore'
 import { useUiStore } from './uiStore'
 import { usePokeProfileStore } from './pokeProfileStore'
 import { useTutorialStore } from './tutorialStore'
 
+const useCobertura = create<{ abertas: number }>(() => ({ abertas: 0 }))
+
+/** Para janela que cobre o campo mas nao tem store: conta enquanto `ativa`. */
+export function useCobreOCampo(ativa: boolean): void {
+  useEffect(() => {
+    if (!ativa) return
+    useCobertura.setState((s) => ({ abertas: s.abertas + 1 }))
+    return () => useCobertura.setState((s) => ({ abertas: s.abertas - 1 }))
+  }, [ativa])
+}
+
 /**
- * Hook. Tres `useStore` em vez de um seletor combinado porque as tres stores
+ * Hook. Um `useStore` por store em vez de um seletor combinado porque elas
  * sao independentes — e cada `useX` ja devolve booleano, entao o componente so
  * re-renderiza quando a RESPOSTA muda, e nao a cada mexida em qualquer uma
  * delas.
@@ -43,5 +62,8 @@ export function useJanelaSobreOCampo(): boolean {
   )
   const perfilDePoke = usePokeProfileStore((s) => s.open != null)
   const tutorial = useTutorialStore((s) => s.aberto != null)
-  return telaOuPerfil || perfilDePoke || tutorial
+  const cena = useCenaStore((s) => s.fila.length > 0)
+  const presente = usePresenteStore((s) => s.aberto)
+  const coberto = useCobertura((s) => s.abertas > 0)
+  return telaOuPerfil || perfilDePoke || tutorial || cena || presente || coberto
 }

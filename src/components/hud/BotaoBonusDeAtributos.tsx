@@ -1,13 +1,14 @@
 // Botao "Bônus": o que esta rendendo agora na cacada e de onde vem cada bonus
 // (habilidade da equipe, item, Profissao, Impulso, Especialidade, estagios).
 // A pilula mostra so quantos ha; a lista abre ao passar o mouse ou tocar.
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Backpack, Crosshair, Egg, Lightning, Sword, TrendUp, type Icon } from '@phosphor-icons/react'
 import { useGameStateStore } from '@/stores/gameStateStore'
 import { useWorldStore } from '@/stores/worldStore'
 import {
   bonusAtivos, bonusDeEspecialidade, ROTULO_DO_GRUPO, type Bonus, type BonusDeEspecialidade, type GrupoDeBonus, type PokeDoBonus,
 } from '@/data/bonusAtivos'
+import { efeitoDoItemDoPoke } from '@/engine/systems/itemSegurado'
 import { traitDoPoke } from '@/data/traits'
 import { TYPE_COLORS } from '@/data/typeColors'
 import { ROTULO_ESTAGIO } from '@/data/statLabels'
@@ -21,11 +22,12 @@ const ORDEM: readonly GrupoDeBonus[] = ['experiencia', 'captura', 'itens', 'ovos
 function useBonus(): { bonus: Bonus[]; especialidade: BonusDeEspecialidade[] } {
   // Texto, e nao a equipe: o HP muda a cada golpe e refaria a lista sem nada novo.
   const equipe = useGameStateStore((s) => JSON.stringify(s.team.map((p): PokeDoBonus => ({
-    speciesId: p.speciesId, trait: traitDoPoke(p), item: p.itemSegurado ?? null, vivo: p.hp > 0,
+    uid: p.uid, speciesId: p.speciesId, trait: traitDoPoke(p), item: efeitoDoItemDoPoke(p) ? p.itemSegurado ?? null : null, vivo: p.hp > 0,
   }))))
   const especialidades = useGameStateStore((s) => s.especialidades)
   const profissoes = useGameStateStore((s) => s.profissoes)
   const nivelDoTreinador = useGameStateStore((s) => s.trainer.level)
+  const mapId = useGameStateStore((s) => s.currentMapId)
   const bonusExpAte = useGameStateStore((s) => s.bonusExpAte)
   const [agora, setAgora] = useState(() => Date.now())
   useEffect(() => {
@@ -35,19 +37,24 @@ function useBonus(): { bonus: Bonus[]; especialidade: BonusDeEspecialidade[] } {
     return () => window.clearInterval(id)
   }, [bonusExpAte])
   return useMemo(() => ({
-    bonus: bonusAtivos({ equipe: JSON.parse(equipe) as PokeDoBonus[], profissoes, nivelDoTreinador, bonusExpAte, agora }),
+    bonus: bonusAtivos({ equipe: JSON.parse(equipe) as PokeDoBonus[], profissoes, nivelDoTreinador, bonusExpAte, agora, mapId }),
     especialidade: bonusDeEspecialidade(especialidades),
-  }), [equipe, especialidades, profissoes, nivelDoTreinador, bonusExpAte, agora])
+  }), [equipe, especialidades, profissoes, nivelDoTreinador, bonusExpAte, agora, mapId])
 }
 
 export function BotaoBonusDeAtributos({ centralizado = false }: { centralizado?: boolean } = {}) {
   const [aberto, setAberto] = useState(false)
+  const ponteiro = useRef('')
   const { bonus, especialidade } = useBonus()
   const total = bonus.length + especialidade.length
   return (
-    <div className="relative self-start" onMouseEnter={() => setAberto(true)} onMouseLeave={() => setAberto(false)}>
+    <div className="relative self-start" onPointerEnter={(e) => { if (e.pointerType === 'mouse') setAberto(true) }}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') setAberto(false) }}>
       <button type="button" aria-label={`Bônus: ${total} valendo agora`} aria-expanded={aberto}
-        onClick={() => setAberto((v) => !v)} className="hb-botao alvo-toque" data-vazio={total === 0 || undefined}>
+        // Com o mouse em cima ja esta aberta: o clique so a mantem. No toque e no
+        // teclado ele alterna.
+        onPointerDown={(e) => { ponteiro.current = e.pointerType }} onKeyDown={() => { ponteiro.current = '' }}
+        onClick={() => setAberto((v) => ponteiro.current === 'mouse' || !v)} className="hb-botao alvo-toque" data-vazio={total === 0 || undefined}>
         <TrendUp weight="bold" aria-hidden />
         <span>Bônus</span>
         {total > 0 && <b>{total}</b>}
@@ -92,7 +99,7 @@ function Lista({ bonus, especialidade }: { bonus: Bonus[]; especialidade: BonusD
                     <span className="block">{b.rotulo}</span>
                     <span className="hb-origem">{b.origem.map((o) => <span key={o}>{o}</span>)}</span>
                   </span>
-                  <b>{b.valor}</b>
+                  {b.valor && <b>{b.valor}</b>}
                 </li>
               ))}
             </ul>
