@@ -207,7 +207,7 @@ Rayquaza como encontro de rotina. As três listas:
 `src/data/lendariosEmDuasListas.test.ts` compara as três agora. Sem ele, a
 próxima geração repete isto — e a terceira lista só se manifestou porque o
 gerador de sub-biomas ESTOURA quando uma espécie elegível não tem casa
-(`jirachi`, `deoxys`); se o PokeRogue tivesse dado bioma aos dez, ninguém saberia.
+(`jirachi`, `deoxys`); se a referencia tivesse dado bioma aos dez, ninguém saberia.
 
 **Consequência de produto:** as 10 entraram em `LEGENDARY_SPECIES_IDS`, e por
 isso ganharam hunt BOSS própria de graça — `buildBossHunts` é derivado da lista e

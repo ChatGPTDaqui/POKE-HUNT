@@ -160,11 +160,11 @@ Abertas e lidas:
 - Limite de flashes: https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html
 - Formato PMD: https://wiki.pmdo.pmdcollab.org/PMD_Sprite_Format
 - Pokémon Showdown, arquétipos reutilizáveis por golpe: https://github.com/smogon/pokemon-showdown-client
-- PokeRogue, eventos por quadro: https://github.com/pagefaultgames/pokerogue
+- referencia, eventos por quadro: (fonte externa)
 - RogueEssence, golpe e reação separados: https://github.com/RogueCollab/RogueEssence
 - Skill de game feel (só como checklist): https://github.com/gamedev-skills/awesome-gamedev-agent-skills
 
 Só trecho de busca:
 - Limitar quantos atacam ao mesmo tempo ("attack tokens"): https://lghts.itch.io/iron-reclamation/devlog/1092177/making-combat-feel-good-fair-readable-and-responsive-ai
 
-Os repositórios são referência de ideia; nada de código ou arte deles deve ser copiado sem conferir a licença (PokeRogue é AGPL, com arte CC BY-NC-SA). Não achamos fonte confiável sobre como TFT, AFK Journey ou Octopath montam a cena; para usá-los, é preciso analisar vídeo. Os tempos da seção 2 e os limites das seções 5 e 6 são proposta nossa.
+Os repositórios são referência de ideia; nada de código ou arte deles deve ser copiado sem conferir a licença (referencia é AGPL, com arte CC BY-NC-SA). Não achamos fonte confiável sobre como TFT, AFK Journey ou Octopath montam a cena; para usá-los, é preciso analisar vídeo. Os tempos da seção 2 e os limites das seções 5 e 6 são proposta nossa.

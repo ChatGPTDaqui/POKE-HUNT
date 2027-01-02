@@ -46848,9 +46848,9 @@ function escolherArenaDeDuelo(semente, tipo) {
 *
 * EXISTE SEPARADO DE `SUB_BIOMA_ESPECIES` (subBiomas.generated.ts) porque os dois
 * respondem perguntas diferentes e as respostas divergem. Aquele e o pool do
-* PokeRogue espalhado por familia; este e o pool do PokeRogue MAIS o que o dado
+* referencia espalhado por familia; este e o pool da referencia MAIS o que o dado
 * real dos jogos coloca aqui. Tangela na Rota 21 e um caso: o dado real a poe no
-* relvado e o PokeRogue nao — usar a lista antiga como filtro de forma jogaria
+* relvado e a referencia nao — usar a lista antiga como filtro de forma jogaria
 * fora a linha inteira, com a fatia dela e tudo.
 *
 * Quem consome: `huntSpawnOverrides#montarHunt`, como o conjunto de formas que
@@ -60844,7 +60844,7 @@ var SUB_BIOMA_ESPECIES = {
 	]
 };
 /**
-* As NOVE pools do PokeRogue por sub-bioma, que e de onde sai a chance de
+* As NOVE pools da referencia por sub-bioma, que e de onde sai a chance de
 * aparicao (data/spawnPorTier.ts) e o elenco de Guardian/Lord da sala.
 *
 * As cinco selvagens sao o pool de spawn e cobrem TODA especie de
@@ -60852,10 +60852,10 @@ var SUB_BIOMA_ESPECIES = {
 * deslocado pela diferenca de estagio evolutivo, e o chefe puro entra num
 * degrau equivalente (ver o gerador).
 *
-* As quatro de chefe sao SO dado direto do PokeRogue, sem heranca: Guardian e
+* As quatro de chefe sao SO dado direto da referencia, sem heranca: Guardian e
 * Lord tem que ser um chefe de verdade daquele lugar, nao um parente dele.
 * Por isso elas podem vir VAZIAS, e quem consome resolve o vazio descendo de
-* degrau (o proprio PokeRogue faz assim, ver arena.ts#randomSpecies).
+* degrau (o proprio referencia faz assim, ver arena.ts#randomSpecies).
 */
 var SUB_BIOMA_TIERS = {
 	"abandoned-ship": {
@@ -63888,14 +63888,14 @@ var SUB_BIOMA_TIERS = {
 	}
 };
 /**
-* Grafo de vizinhanca do PokeRogue: peso `n` = 1/n de chance de o vizinho
+* Grafo de vizinhanca da referencia: peso `n` = 1/n de chance de o vizinho
 * APARECER como opcao (depois ele sorteia uniforme entre as que apareceram).
 *
 * NAO e usado pelo jogo hoje. Fica guardado porque e a fundacao do modo
 * Expedicao, e o parser que extrai isso ja esta escrito.
 */
 /**
-* Pesos de clima de cada sub-bioma (PH-140), do `weatherPool` do PokeRogue.
+* Pesos de clima de cada sub-bioma (PH-140), do `weatherPool` da referencia.
 * Sorteado UMA vez ao entrar na sala; `limpo` e um resultado como outro
 * qualquer, nao a ausencia de tabela.
 *
@@ -153742,7 +153742,7 @@ function recordBatch(gameState, { gold, xp, mobs, shinys }) {
 }
 //#endregion
 //#region src/data/spawnPorTier.ts
-/** Do mais comum ao mais raro — a ordem E a raridade, igual ao enum do PokeRogue. */
+/** Do mais comum ao mais raro — a ordem E a raridade, igual ao enum da referencia. */
 var TIERS_SELVAGENS = [
 	"COMMON",
 	"UNCOMMON",
@@ -153756,7 +153756,7 @@ var TIERS_DE_PROTETOR = [
 	"BOSS_SUPER_RARE",
 	"BOSS_ULTRA_RARE"
 ];
-/** Largura de cada faixa do `randSeedInt(512)` do PokeRogue. Soma 512. */
+/** Largura de cada faixa do `randSeedInt(512)` da referencia. Soma 512. */
 var CHANCE_DO_TIER = {
 	COMMON: 356 / 512,
 	UNCOMMON: 124 / 512,
@@ -153775,7 +153775,7 @@ var CHANCE_DO_TIER_DE_PROTETOR = {
 * Distribui a chance dos tiers VAZIOS entre os que sobraram.
 *
 * Desce primeiro (na direcao do mais comum), que e o comportamento do
-* PokeRogue, e sobe quando nao ha nada abaixo. A ordem importa: um pool sem
+* referencia, e sobe quando nao ha nada abaixo. A ordem importa: um pool sem
 * ULTRA_RARE deve engrossar o SUPER_RARE, e nao o COMMON.
 *
 * Devolve a chance EFETIVA por indice de tier; indices ausentes do pool ficam
@@ -154008,7 +154008,7 @@ function fatorDeRaridade(speciesId) {
 * nivel da sala alcanca.
 *
 * A PILHA DE QUATRO CAMADAS SAIU DAQUI (PH-503). Ate a PH-502 a chance era o
-* produto de: peso de sub-bioma, faixa de tier do PokeRogue, desempate pelo
+* produto de: peso de sub-bioma, faixa de tier da referencia, desempate pelo
 * `spawn_tier` real limitado a 4:1, e o teto de fatia. Medido nas 1.815 salas do
 * jogo, a ULTIMA dominava — 1.355 delas (75%) tinham a especie mais comum
 * travada em exatamente 35%, e a mediana da fatia do top-1 no jogo inteiro era
@@ -154016,7 +154016,7 @@ function fatorDeRaridade(speciesId) {
 *
 * Agora a fatia vem de uma tabela por (sub-bioma, estagio) que soma 1 por
 * construcao, montada do encontro REAL dos jogos (pret/pokered,
-* pret/pokecrystal, pret/pokeemerald) com o pool do PokeRogue preenchendo o que
+* pret/pokecrystal, pret/pokeemerald) com o pool da referencia preenchendo o que
 * o dado real nao cobre. Sem faixa de tier, sem colapso de tier vazio, sem
 * limite de razao no desempate. O teto continua, mas como apara de extremo:
 * medido, ele morde em 21% das tabelas em vez de 75% das salas.
@@ -154122,7 +154122,7 @@ function lootAtivo(sala, fallback) {
 var cacheDeProtetor = /* @__PURE__ */ new Map();
 /**
 * O contexto de sorteio DO PROTETOR: o elenco de chefe daquele sub-bioma, com a
-* tabela de chance de chefe do PokeRogue.
+* tabela de chance de chefe da referencia.
 *
 * Guardian comeca no tier BOSS, Lord comeca no BOSS_RARE — e por isso que o
 * Lord da sala 10 e um bicho diferente do Guardian das salas 1-9 quando o lugar
@@ -154132,7 +154132,7 @@ var cacheDeProtetor = /* @__PURE__ */ new Map();
 *
 * DUAS DEGRADACOES, as duas medidas, e as duas sao o comportamento certo:
 *
-*  1. CHEFE DO POKEROGUE E FORMA FINAL, E FORMA FINAL NAO CABE NA FAIXA I.
+*  1. CHEFE DO REFERENCIA E FORMA FINAL, E FORMA FINAL NAO CABE NA FAIXA I.
 *     O candidato tem que estar no pool da sala, que ja passou pela janela de
 *     nivel — e medido, 82 das 297 combinacoes (sub-bioma x indice de sala)
 *     nao tem chefe NENHUM disponivel, 71 delas na faixa I. Nesses casos vale o

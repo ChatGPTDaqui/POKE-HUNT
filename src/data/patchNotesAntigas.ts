@@ -2889,7 +2889,7 @@ export const PATCH_NOTES_ANTIGAS: PatchNoteEntry[] = [
       'POKE PARALISADO SOLTA FAÍSCA E QUEIMADO SOLTA BRASA. Antes os dois só ficavam com o corpo tingido, e num Pikachu amarelo ou num Charizard laranja isso não dava pra ver — justo a paralisia, que e o status que mais atrapalha.',
     ],
   },
-  // A cacada por tier do PokeRogue. Uma entrada so pros seis commits, porque pra
+  // A cacada por tier da referencia. Uma entrada so pros seis commits, porque pra
   // quem joga e UM assunto: mudou quem aparece, com que frequencia e quem guarda
   // a sala. SUCINTA a pedido do usuario — mesma regua da 7.22 (PH-338).
   //
@@ -3723,7 +3723,7 @@ export const PATCH_NOTES_ANTIGAS: PatchNoteEntry[] = [
     title: 'Hunts em salas: 12 biomas, 33 sub-biomas e o Campeão Lance como portão',
     highlights: [
       'CADA HUNT VIROU 10 SALAS. Você limpa uma sala (12 abates), avança pra próxima, e cada sala e um SUB-BIOMA sorteado — com lista de Pokemon e loot próprios. Fechar as 10 reinicia o ciclo, então a caçada nunca "acaba": ela continua rendendo enquanto você estiver fora.',
-      'AS HUNTS FORAM REFEITAS. Eram 69 separadas por regiao (Johto/Kanto); agora são 12 biomas x 3 faixas de nível (Lv1-30, 31-60, 61-90). Os 33 sub-biomas — Planície, Mar Aberto, Leito Oceanico, Vulcao, Cemiterio, Ruinas, Usina, Gruta Feerica... — vieram das listas do PokeRogue cruzadas com o nosso elenco. Nenhuma das 209 espécies selvagens ficou sem lugar.',
+      'AS HUNTS FORAM REFEITAS. Eram 69 separadas por regiao (Johto/Kanto); agora são 12 biomas x 3 faixas de nível (Lv1-30, 31-60, 61-90). Os 33 sub-biomas — Planície, Mar Aberto, Leito Oceanico, Vulcao, Cemiterio, Ruinas, Usina, Gruta Feerica... — vieram de listas de referência cruzadas com o nosso elenco. Nenhuma das 209 espécies selvagens ficou sem lugar.',
       'A SEPARACAO POR REGIAO ACABOU. As listas por bioma misturam Johto e Kanto, e recortar por regiao esvaziaria 12 dos 33 sub-biomas (Praia e Dojo não tem NENHUM Pokemon de Johto; Floresta Nevada, nenhum de Kanto). O filtro por regiao continua existindo na Pokedex, onde ele fala da espécie e não do lugar.',
       'O CAMPEÃO LANCE VIROU PORTÃO DE VERDADE. Derrota-lo libera a Faixa III (Lv61-90) e o Modo Pesadelo inteiro, com as 11 caçadas de lendário dentro. O Modo Pesadelo nascia aberto desde sempre; agora e conteudo de fim de jogo.',
       'BUG CRÍTICO CORRIGIDO: a luta contra o Lance era INGANHAVEL. O servidor recomecava a sequência no primeiro Pokemon dele a cada ~30 segundos, então só daria pra vencer matando os 6 em menos de meio minuto. Ninguém tinha notado porque ele não trancava nada — e ele acabou de virar o portão de metade do jogo.',

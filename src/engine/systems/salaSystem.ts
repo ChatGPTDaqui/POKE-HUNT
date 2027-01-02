@@ -45,7 +45,7 @@ import { climaAmbienteDaSala, climaDeAmbiente, definirClimaDeAmbiente } from './
 import { POOL_POR_SALA, aparaOTeto, raizDaLinha } from '@/data/huntSpawnOverrides'
 import { ELENCO_POR_ESTAGIO } from '@/data/generated/elencoPorEstagio.generated'
 // `pesosPorTier` e as faixas de chefe continuam aqui, e SO pro protetor: o
-// elenco de Guardian/Lord vem do pool de chefe do PokeRogue, que e dado que os
+// elenco de Guardian/Lord vem do pool de chefe da referencia, que e dado que os
 // jogos reais nao tem (nao existe chefe de sala neles). O sorteio SELVAGEM
 // deixou de usar tier na PH-503 — ver `pesosDaSala`.
 import {
@@ -394,7 +394,7 @@ export function fatorDeRaridade(speciesId: string): number {
  * nivel da sala alcanca.
  *
  * A PILHA DE QUATRO CAMADAS SAIU DAQUI (PH-503). Ate a PH-502 a chance era o
- * produto de: peso de sub-bioma, faixa de tier do PokeRogue, desempate pelo
+ * produto de: peso de sub-bioma, faixa de tier da referencia, desempate pelo
  * `spawn_tier` real limitado a 4:1, e o teto de fatia. Medido nas 1.815 salas do
  * jogo, a ULTIMA dominava — 1.355 delas (75%) tinham a especie mais comum
  * travada em exatamente 35%, e a mediana da fatia do top-1 no jogo inteiro era
@@ -402,7 +402,7 @@ export function fatorDeRaridade(speciesId: string): number {
  *
  * Agora a fatia vem de uma tabela por (sub-bioma, estagio) que soma 1 por
  * construcao, montada do encontro REAL dos jogos (pret/pokered,
- * pret/pokecrystal, pret/pokeemerald) com o pool do PokeRogue preenchendo o que
+ * pret/pokecrystal, pret/pokeemerald) com o pool da referencia preenchendo o que
  * o dado real nao cobre. Sem faixa de tier, sem colapso de tier vazio, sem
  * limite de razao no desempate. O teto continua, mas como apara de extremo:
  * medido, ele morde em 21% das tabelas em vez de 75% das salas.
@@ -588,7 +588,7 @@ export type TipoDeProtetor = 'guardian' | 'lord'
  *
  * Enquanto o protetor saia do pool inteiro da sala (9 a 63 especies) isso era
  * teorico. Restringir ao pool de CHEFE torna concreto: sao 33 sub-biomas, e
- * cinco deles tem um chefe so no PokeRogue inteiro (town=ditto,
+ * cinco deles tem um chefe so na referencia inteiro (town=ditto,
  * construction-site=machamp, metropolis=castform, snowy-forest=glalie,
  * temple=chimecho).
  */
@@ -599,7 +599,7 @@ const cacheDeProtetor = new Map<string, ContextoDeSpawn>()
 
 /**
  * O contexto de sorteio DO PROTETOR: o elenco de chefe daquele sub-bioma, com a
- * tabela de chance de chefe do PokeRogue.
+ * tabela de chance de chefe da referencia.
  *
  * Guardian comeca no tier BOSS, Lord comeca no BOSS_RARE — e por isso que o
  * Lord da sala 10 e um bicho diferente do Guardian das salas 1-9 quando o lugar
@@ -609,7 +609,7 @@ const cacheDeProtetor = new Map<string, ContextoDeSpawn>()
  *
  * DUAS DEGRADACOES, as duas medidas, e as duas sao o comportamento certo:
  *
- *  1. CHEFE DO POKEROGUE E FORMA FINAL, E FORMA FINAL NAO CABE NA FAIXA I.
+ *  1. CHEFE DO REFERENCIA E FORMA FINAL, E FORMA FINAL NAO CABE NA FAIXA I.
  *     O candidato tem que estar no pool da sala, que ja passou pela janela de
  *     nivel — e medido, 82 das 297 combinacoes (sub-bioma x indice de sala)
  *     nao tem chefe NENHUM disponivel, 71 delas na faixa I. Nesses casos vale o

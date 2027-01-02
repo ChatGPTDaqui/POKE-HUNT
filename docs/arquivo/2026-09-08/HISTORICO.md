@@ -854,7 +854,7 @@ Lista completa e atual em `package.json#scripts`; os que valem destacar:
   antigo.
 - `npm run usum:baixar` / `usum:gerar` / `usum:conferir` — pipeline atual de catalogo (PokeAPI,
   Gen VII, conferido na Bulbapedia).
-- `npm run subbiomas:extrair` / `subbiomas:gerar` — pipeline de sub-biomas (PokeRogue) que
+- `npm run subbiomas:extrair` / `subbiomas:gerar` — pipeline de sub-biomas (referencia) que
   alimenta as hunts em salas (ver leva "hunts em salas").
 - `npm run tiers:gerar` — regenera o peso de spawn (`spawn-tiers.json`, derivado dos
   disassemblies Gen1/2 — ver `docs/02-dados-e-catalogo.md`).
@@ -4192,10 +4192,10 @@ espelhos do Pesadelo, 12 BOSS) contra 100 antes.
 
 ### De onde vem o dado dos sub-biomas
 
-Do codigo-fonte do PokeRogue (`pagefaultgames/pokerogue`, `src/data/balance/biomes/*.ts`), nao da
+Do codigo-fonte da referencia (`fonte externa`, `src/data/balance/biomes/*.ts`), nao da
 wiki (que responde 403).
 
-- `scripts/pokerogue/extrair-biomas.mjs` (`npm run subbiomas:extrair`) -> `biomas.json`, COMMITADO.
+- `scripts/biomas-ref/biomas.json` (`npm run subbiomas:extrair`) -> `biomas.json`, COMMITADO.
   O build nao pode depender de rede nem do repo de terceiros; o extrator existe pra regerar e pra
   provar procedencia.
 - `scripts/gerar-subbiomas.mjs` (`npm run subbiomas:gerar`) cruza com o nosso catalogo ->
@@ -4204,12 +4204,12 @@ wiki (que responde 403).
 - `src/data/biomas.ts` (a mao): agrupamento em 12 biomas, peso de sala, perfil de loot, faixas,
   geometria.
 
-**Tres transformacoes deliberadas, sem as quais o dado do PokeRogue e inutilizavel aqui:**
+**Tres transformacoes deliberadas, sem as quais o dado da referencia e inutilizavel aqui:**
 
 1. **O pool de CHEFE entra no pool normal.** La, forma final quase nunca e encontro selvagem — ela e
    o chefe da 10a wave. So o pool selvagem deixava **97 das 226** especies sem casa (Gyarados,
    Tyranitar, Alakazam, Blastoise). Aqui quem cumpre o papel do slot de chefe e a faixa de nivel.
-2. **A LINHA EVOLUTIVA INTEIRA mora nos mesmos lugares.** O PokeRogue nunca faz spawnar estagio do
+2. **A LINHA EVOLUTIVA INTEIRA mora nos mesmos lugares.** A referencia nunca faz spawnar estagio do
    meio (Metapod, Graveler, Kadabra, Croconaw — 33 no nosso roster). A primeira versao so dava casa
    a quem nao tinha nenhuma, e isso deixou o **Templo com pool VAZIO nas faixas II e III**: todos os
    estagios dele evoluem antes do Lv31 e as formas evoluidas tinham casa noutro sub-bioma.
@@ -4229,7 +4229,7 @@ linha Caterpie na faixa I  (Lv 1-30):  Caterpie 1-6 | Metapod 7-9 | Butterfree 1
 linha Pidgey   na faixa II (Lv 31-60): Pidgeotto 31-35 | Pidgeot 36-60
 ```
 
-**Por que nao auto-evoluir no spawn (como o PokeRogue faz):** o Gyarados herdaria o peso
+**Por que nao auto-evoluir no spawn (como a referencia faz):** o Gyarados herdaria o peso
 `muito_comum` do Magikarp. O `spawn_tier` derivado dos disassemblies e o dado mais bem fundamentado
 do projeto e seria destruido em silencio.
 
@@ -4278,7 +4278,7 @@ Virou o GRUPO DE GATE: `faixa1` | `faixa2` | `faixa3` | `nightmare`. As duas pri
 abertas; a faixa III e o Modo Pesadelo (com as 11 BOSS dentro) saem do Campeao Lance, cujo time e
 Lv55-65 — o fim exato da faixa2. `unlocksContinentOnClear` virou LISTA.
 
-**A separacao por regiao morreu, e nao dava pra manter:** as pools do PokeRogue sao tematicas.
+**A separacao por regiao morreu, e nao dava pra manter:** as pools da referencia sao tematicas.
 Medido, recortar por regiao deixaria **12 dos 33 sub-biomas** com menos de 3 especies numa delas —
 Praia e Dojo sem NENHUMA de Johto, Floresta Nevada sem nenhuma de Kanto. `regions.ts` continua vivo:
 a ESPECIE tem regiao (numero da Pokedex), a hunt e que nao tem mais. O escopo "Continente" da Pokedex

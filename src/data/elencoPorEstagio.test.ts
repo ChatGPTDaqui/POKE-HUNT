@@ -2,7 +2,7 @@
 //
 // O QUE ESTAS GUARDAS PROTEGEM
 // -----------------------------------------------------------------------------
-// Esta tabela substituiu a pilha "faixa de tier do PokeRogue + desempate +
+// Esta tabela substituiu a pilha "faixa de tier da referencia + desempate +
 // colapso + teto de 35%" como fonte da chance de aparicao. O defeito que ela
 // conserta esta medido: das 1.815 salas do jogo, 1.355 (75%) tinham a especie
 // mais comum travada em EXATAMENTE 35% — o `TETO_DE_FATIA` — e a mediana da

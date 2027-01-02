@@ -11,7 +11,7 @@
 // O QUE ESTA TABELA SUBSTITUI, E POR QUE
 // ---------------------------------------------------------------------------
 // A chance de aparicao era o produto de quatro camadas, nenhuma delas autoral:
-// peso de sub-bioma, faixa de tier do PokeRogue, desempate pelo `spawn_tier`
+// peso de sub-bioma, faixa de tier da referencia, desempate pelo `spawn_tier`
 // real limitado a 4:1, e o teto de 35%. Medido nas 1.815 salas do jogo, a
 // ULTIMA dominava: 1.355 salas (75%) tinham a especie mais comum travada em
 // exatamente 35%, e a mediana da fatia do top-1 no jogo inteiro era 35,0%.
@@ -26,12 +26,12 @@
 // que `scripts/derive-spawn-tiers.js` declara em `_escala`.
 //
 //   DADO REAL (rb/gsc/emerald)   a fatia E a vaga real do local, direto.
-//   POKEROGUE                    o tier vira a vaga equivalente:
+//   REFERENCIA                    o tier vira a vaga equivalente:
 //                                COMMON 30, UNCOMMON 20, RARE 10,
 //                                SUPER_RARE 5, ULTRA_RARE 1.
 //
 // Isso responde a objecao que a decisao de 2026-09-04 criou. O dono do projeto
-// escolheu MANTER o pool do PokeRogue nos sub-biomas sem analogo real, o que
+// escolheu MANTER o pool da referencia nos sub-biomas sem analogo real, o que
 // poria duas reguas de raridade no mesmo jogo. Convertendo o tier pra vaga, a
 // regua e UMA — o que muda entre as duas fontes e de onde vem o numero, e isso
 // fica declarado em `origem`, linha por linha.
@@ -88,21 +88,21 @@ const RAIZ = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const SAIDA = path.join(RAIZ, 'src/data/generated/elencoPorEstagio.generated.ts')
 const AUDITORIA = path.join(RAIZ, 'scripts/elenco-por-estagio.auditoria.json')
 
-/** Vaga equivalente de cada tier selvagem do PokeRogue, na escala do Gen2. */
+/** Vaga equivalente de cada tier selvagem da referencia, na escala do Gen2. */
 const VAGA_DO_TIER = { COMMON: 30, UNCOMMON: 20, RARE: 10, SUPER_RARE: 5, ULTRA_RARE: 1 }
 
 /**
- * O MENOR pedaco da tabela que o preenchimento do PokeRogue ocupa, num
+ * O MENOR pedaco da tabela que o preenchimento da referencia ocupa, num
  * sub-bioma que TEM dado real e cobertura real completa.
  *
  * O ORCAMENTO DO PREENCHIMENTO NAO E FIXO, E DUAS TENTATIVAS ERRADAS ENSINARAM
  * POR QUE. Elas ficam escritas porque o numero final so faz sentido contra elas.
  *
- * TENTATIVA 1 — somar as vagas do PokeRogue direto com as fatias reais e
+ * TENTATIVA 1 — somar as vagas da referencia direto com as fatias reais e
  * normalizar. Medido: o dado real ficava com 21,4% da massa em MEDIA (15% na
  * Usina), o oposto da decisao de 2026-09-04 ("a % sai do dado real, curado onde
  * falta"). A causa e assimetria de escala: a fatia real de uma linha e a MEDIA
- * sobre os locais do sub-bioma, enquanto toda linha do PokeRogue entra com vaga
+ * sobre os locais do sub-bioma, enquanto toda linha da referencia entra com vaga
  * cheia — com 12 linhas de preenchimento o bloco somava mais que o dado inteiro.
  *
  * TENTATIVA 2 — dar ao dado real uma fatia FIXA de 80%. Medido: 68 das 330
@@ -115,14 +115,14 @@ const VAGA_DO_TIER = { COMMON: 30, UNCOMMON: 20, RARE: 10, SUPER_RARE: 5, ULTRA_
  * O QUE VALE: O ORCAMENTO E O QUE O DADO REAL NAO COBRE. As fatias reais sao
  * pontos percentuais de verdade — "40% dos encontros deste local sao Wailmer".
  * Quando elas somam 40, o dado real esta dizendo 40, e nao 100: os outros 60
- * pontos sao encontros que ele nao coloca nesta profundidade, e e o PokeRogue
+ * pontos sao encontros que ele nao coloca nesta profundidade, e e a referencia
  * que os preenche. Quando somam ~100, sobra so este piso.
  *
  * Assim o peso do dado real se auto-calibra pela cobertura dele, o que e a
  * leitura honesta: cobertura completa manda quase sozinha, cobertura de uma
  * linha vale uma linha.
  *
- * POR QUE UM PISO, E POR QUE 10: sem piso, especie cuja unica casa do PokeRogue
+ * POR QUE UM PISO, E POR QUE 10: sem piso, especie cuja unica casa da referencia
  * e um sub-bioma de cobertura real completa sai do jogo — a falha silenciosa
  * que a guarda de orfas existe pra impedir. Com 10%, uma linha de preenchimento
  * numa tabela de 12 delas fica com ~0,8% da sala, ainda uma ordem de grandeza
@@ -222,14 +222,14 @@ function mediaReal(sub, estagio) {
 }
 
 // ---------------------------------------------------------------------------
-// Fonte 2 — o PokeRogue, do dado gerado que ja existe
+// Fonte 2 — a referencia, do dado gerado que ja existe
 // ---------------------------------------------------------------------------
 const fonteSub = fs.readFileSync(path.join(RAIZ, 'src/data/generated/subBiomas.generated.ts'), 'utf8')
 const blocoTiers = /SUB_BIOMA_TIERS: SubBiomaTiers = \{([\s\S]*?)\n\};/.exec(fonteSub)
 if (!blocoTiers) throw new Error('SUB_BIOMA_TIERS nao encontrado em subBiomas.generated.ts')
 
 // sub -> linha -> melhor vaga (a mais comum entre os membros da linha)
-const doPokeRogue = new Map()
+const daReferencia = new Map()
 for (const bloco of blocoTiers[1].matchAll(/'([a-z-]+)': \{([\s\S]*?)\n  \}/g)) {
   const sub = bloco[1]
   const porLinha = new Map()
@@ -243,10 +243,10 @@ for (const bloco of blocoTiers[1].matchAll(/'([a-z-]+)': \{([\s\S]*?)\n  \}/g)) 
       porLinha.set(linha, Math.max(porLinha.get(linha) ?? 0, vaga))
     }
   }
-  doPokeRogue.set(sub, porLinha)
+  daReferencia.set(sub, porLinha)
 }
 for (const sub of SUB_BIOMAS) {
-  if (!doPokeRogue.has(sub)) throw new Error(`sub-bioma sem tier do PokeRogue: ${sub}`)
+  if (!daReferencia.has(sub)) throw new Error(`sub-bioma sem tier da referencia: ${sub}`)
 }
 
 // ---------------------------------------------------------------------------
@@ -290,9 +290,9 @@ for (const sub of SUB_BIOMAS) {
       fatias.set(linha, f)
       origem.set(linha, 'real')
     }
-    // PREENCHIMENTO COM O POKEROGUE — PREENCHIMENTO, NAO PAR.
+    // PREENCHIMENTO COM O REFERENCIA — PREENCHIMENTO, NAO PAR.
     //
-    // Linha que o PokeRogue poe neste sub-bioma e que o dado real nao cobre
+    // Linha que a referencia poe neste sub-bioma e que o dado real nao cobre
     // entra pela vaga do tier dela, dentro do orcamento do que o dado real
     // deixou em aberto. Isso impede o modo de falha que este projeto mais teme:
     // uma especie perder a casa em silencio e existir no Bestiario, com sprite,
@@ -301,7 +301,7 @@ for (const sub of SUB_BIOMAS) {
     //
     // O tamanho do orcamento e o ponto, e o raciocinio inteiro (com as duas
     // tentativas erradas que o produziram) esta em `PISO_DO_PREENCHIMENTO`.
-    const preenchimento = [...(doPokeRogue.get(sub) ?? [])].filter(([linha]) => !fatias.has(linha))
+    const preenchimento = [...(daReferencia.get(sub) ?? [])].filter(([linha]) => !fatias.has(linha))
     if (preenchimento.length > 0) {
       const somaReal = [...fatias.values()].reduce((a, b) => a + b, 0)
       const orcamento = somaReal > 0
@@ -310,7 +310,7 @@ for (const sub of SUB_BIOMAS) {
       const somaVagas = preenchimento.reduce((a, [, v]) => a + v, 0)
       for (const [linha, vaga] of preenchimento) {
         fatias.set(linha, (vaga / somaVagas) * orcamento)
-        origem.set(linha, 'pokerogue')
+        origem.set(linha, 'referencia')
       }
     }
 
@@ -349,7 +349,7 @@ for (const sub of SUB_BIOMAS) {
         origem: x.origem,
         locais: x.origem === 'real'
           ? [...(proveniencia.get(`${sub}|${estagioDaFonte}|${x.linha}`) ?? [])].sort()
-          : ['pool do PokeRogue'],
+          : ['pool da referencia'],
       })),
     }
   }
@@ -369,7 +369,7 @@ if (orfas.length) {
   throw new Error(
     `${orfas.length} especie(s) cuja LINHA nao tem casa em nenhum (sub-bioma, estagio): ` +
     `${orfas.join(', ')}.\nSem casa ela existe no Bestiario e com sprite mas nunca aparece — ` +
-    'falha silenciosa. Confira o mapa de locais e o pool do PokeRogue.',
+    'falha silenciosa. Confira o mapa de locais e o pool da referencia.',
   )
 }
 
@@ -402,12 +402,12 @@ out.push('// a proxima geracao sobrescreve.')
 out.push('//')
 out.push('// QUEM aparece em cada (sub-bioma, estagio) e COM QUE FATIA. Esta tabela e a')
 out.push('// fonte unica da chance de aparicao: ela SUBSTITUI a pilha de faixa de tier do')
-out.push('// PokeRogue + desempate + colapso + teto de 35% que vigorava antes (ver')
+out.push('// referencia + desempate + colapso + teto de 35% que vigorava antes (ver')
 out.push('// data/spawnPorTier.ts e o cabecalho do gerador).')
 out.push('//')
 out.push(`// ${SUB_BIOMAS.length} sub-biomas x ${ESTAGIOS} estagios = ${SUB_BIOMAS.length * ESTAGIOS} tabelas, ${nLinhas} linhas.`)
 out.push(`// ${nReal} linhas vem do dado real dos jogos (rb/gsc/emerald) e ${nLinhas - nReal} do pool`)
-out.push('// do PokeRogue ou dos pools autorais (scripts/subbiomas-autorais.json), que sao')
+out.push('// da referencia ou dos pools autorais (scripts/subbiomas-autorais.json), que sao')
 out.push('// a fonte dos sub-biomas sem analogo em Gen I-III:')
 out.push(`// ${SEM_ANALOGO_REAL.join(', ')}, e os ${Object.keys(JSON.parse(fs.readFileSync(path.join(RAIZ, 'scripts/subbiomas-autorais.json'), 'utf8'))).filter((k) => k !== '_origem').length} autorais.`)
 out.push('//')
@@ -431,9 +431,9 @@ out.push(' * as linhas que aparecem em qualquer estagio dele.')
 out.push(' *')
 out.push(' * EXISTE SEPARADO DE `SUB_BIOMA_ESPECIES` (subBiomas.generated.ts) porque os dois')
 out.push(' * respondem perguntas diferentes e as respostas divergem. Aquele e o pool do')
-out.push(' * PokeRogue espalhado por familia; este e o pool do PokeRogue MAIS o que o dado')
+out.push(' * referencia espalhado por familia; este e o pool da referencia MAIS o que o dado')
 out.push(' * real dos jogos coloca aqui. Tangela na Rota 21 e um caso: o dado real a poe no')
-out.push(' * relvado e o PokeRogue nao — usar a lista antiga como filtro de forma jogaria')
+out.push(' * relvado e a referencia nao — usar a lista antiga como filtro de forma jogaria')
 out.push(' * fora a linha inteira, com a fatia dela e tudo.')
 out.push(' *')
 out.push(' * Quem consome: `huntSpawnOverrides#montarHunt`, como o conjunto de formas que')
@@ -474,7 +474,7 @@ fs.writeFileSync(AUDITORIA, JSON.stringify({
 }, null, 1))
 
 console.log(
-  `${SUB_BIOMAS.length * ESTAGIOS} tabelas | ${nLinhas} linhas (${nReal} do dado real, ${nLinhas - nReal} do PokeRogue) | ` +
+  `${SUB_BIOMAS.length * ESTAGIOS} tabelas | ${nLinhas} linhas (${nReal} do dado real, ${nLinhas - nReal} da referencia) | ` +
   `maior fatia ${(fatiaMaxima.valor * 100).toFixed(1)}% em ${fatiaMaxima.onde} | ` +
   `${herdados.length} pares herdaram de outro estagio | ` +
   `${foraDoJogo.size} especies do dado real fora do spawn selvagem (${[...foraDoJogo].join(', ') || 'nenhuma'})`,

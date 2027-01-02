@@ -29,7 +29,7 @@
 > | "Existe uma hunt por bioma × faixa" | **120 hunts** (12 biomas × 10 estágios) | PH-426 |
 > | "Gate esperado: faixa1/faixa2 abertas, faixa3 e Pesadelo só pelo Lance" | `GRUPOS_INICIAIS = ['biomas']`, `GRUPOS_DO_LANCE = ['nightmare']`; o gate de conteúdo é o ESTÁGIO | PH-430/432 |
 > | Seção "Terceiras evoluções em 0,2%", com `SHARE_TERCEIRA_EVOLUCAO` e `LIMITE_ZONA_DE_FINAIS` | **as duas constantes não existem mais em `src/` nenhum.** Quem limita concentração é `TETO_DE_FATIA` por SALA e `MINIMO_DE_ESPECIES_NA_SALA` | — |
-> | Camada 1: "quem aparece em cada sub-bioma vem de `subBiomas.generated.ts`, derivado das pools do PokeRogue" | a chance e o elenco vêm de **`generated/elencoPorEstagio.generated.ts`**, montado do encontro real de Gen I-III (pret/pokered, pokecrystal, pokeemerald). O PokeRogue é **preenchimento** do que o dado real não cobre, e a fonte única dos 11 sub-biomas sem análogo (`town`, `jungle`, `snowy-forest`, `metropolis`, `slum`, `dojo`, `construction-site`, `factory`, `fairy-cave`, `abyss`, `space`) | PH-498→504, 04/09 |
+> | Camada 1: "quem aparece em cada sub-bioma vem de `subBiomas.generated.ts`, derivado das pools da referencia" | a chance e o elenco vêm de **`generated/elencoPorEstagio.generated.ts`**, montado do encontro real de Gen I-III (pret/pokered, pokecrystal, pokeemerald). A referencia é **preenchimento** do que o dado real não cobre, e a fonte única dos 11 sub-biomas sem análogo (`town`, `jungle`, `snowy-forest`, `metropolis`, `slum`, `dojo`, `construction-site`, `factory`, `fairy-cave`, `abyss`, `space`) | PH-498→504, 04/09 |
 > | Camada 1: `peso` do sub-bioma decide a chance da sala | quem sorteia a sala usa a **curva de profundidade** (`estagios.ts#pesosDoEstagio`), não o `peso` base. `salaSystem#distribuicaoDeSala` é a fonte única disso, e a tela lê a mesma função | PH-476, e PH-497 no lado da tela |
 > | "Nenhuma espécie passa de 35% de uma hunt com 5+ espécies" | o teto é medido **por SALA, em todo índice**; e há guardas novas em `elencoPorEstagio.test.ts` e `cartaoDaHuntBateNoSorteio.test.ts` que esta lista não menciona | PH-498→504 |
 > | "Hunt inicial: só Sentret/Hoothoot/Rattata (todos NORMAL), 80/20 Lv1/Lv2" | **9 espécies**, pesos 76/21/3 em Lv 1-3, e ela deixou de ser só-NORMAL de propósito | PH-259 e a leva do Lv3 |
@@ -82,7 +82,7 @@ mistura Johto e Kanto livremente.
 | `bg` | Fundo próprio, só quando difere do bioma-pai (ausente = herda) |
 
 `quem aparece` em cada sub-bioma vem de `data/generated/subBiomas.generated.ts`, derivado das
-pools do PokeRogue (`npm run subbiomas:gerar`) — **dado gerado**, não escrito à mão; só o
+pools da referencia (`npm run subbiomas:gerar`) — **dado gerado**, não escrito à mão; só o
 agrupamento temático, peso e loot são decisão de design.
 
 Pedras (`data/stones.ts`) ficam fora do loot por sub-bioma: caem por um roll universal de 20%
@@ -167,7 +167,7 @@ Duas consequências que são o ponto, não efeito colateral:
 
 - Nenhum nível absurdo, em nenhuma faixa.
 - O peso de spawn continua sendo o `spawn_tier` real do Gen 1/2 do **próprio estágio**. A
-  alternativa (auto-evoluir no spawn, como o PokeRogue faz) faria o Gyarados herdar o peso
+  alternativa (auto-evoluir no spawn, como a referencia faz) faria o Gyarados herdar o peso
   `muito_comum` do Magikarp — ver [02](https://github.com/ChatGPTDaqui/POKE-HUNT/blob/016f1240dcb09788c8c44eb52b1be8044e52f190/docs/02-dados-e-catalogo.md#tier-de-spawn-por-que-o-peso-deixou-de-ser-catchrate).
 
 ## A hunt vira salas

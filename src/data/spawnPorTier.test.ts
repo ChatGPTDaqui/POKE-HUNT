@@ -8,7 +8,7 @@ import { SUB_BIOMA_TIERS, SUB_BIOMA_ESPECIES } from './generated/subBiomas.gener
 
 const CHANCES = TIERS_SELVAGENS.map((t) => CHANCE_DO_TIER[t])
 
-describe('a tabela e a do PokeRogue', () => {
+describe('a tabela e a da referencia', () => {
   // Os cortes de `arena.ts#generateNonBossBiomeTier` sobre `randSeedInt(512)`.
   // Se alguem "arredondar pra ficar bonito", isto reprova.
   it('as cinco faixas selvagens somam 1 e batem com os cortes de 512', () => {
@@ -39,7 +39,7 @@ describe('colapso de tier vazio', () => {
     expect(r[0]).toBeCloseTo(CHANCES[0], 12)
   })
 
-  // O CASO QUE O POKEROGUE NAO TRATA. O `while (tier > COMMON) tier--` dele so
+  // O CASO QUE O REFERENCIA NAO TRATA. O `while (tier > COMMON) tier--` dele so
   // desce, e com COMMON vazio ele cai num sorteio global de especie que aqui nao
   // existe. Nas nossas salas isso nao e canto: a janela de nivel da faixa III ja
   // expulsou as formas base, e 32 das 99 salas ficam sem COMMON nenhum.
@@ -119,7 +119,7 @@ describe('o dado gerado fecha com a conta', () => {
     }
   })
 
-  // O pool de chefe e dado DIRETO do PokeRogue, sem heranca de familia — entao
+  // O pool de chefe e dado DIRETO da referencia, sem heranca de familia — entao
   // ele pode ser vazio, mas nao pode conter quem nao mora no sub-bioma.
   it('todo chefe de um sub-bioma tambem esta no elenco dele', () => {
     const erros: string[] = []
