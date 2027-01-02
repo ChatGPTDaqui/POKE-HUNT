@@ -250,6 +250,7 @@
 .journey-chat button[type='submit'] { min-width: 44px; }
 .journey-chat form { padding-block: .15em; }
 .journey-chat-novidade { display: inline-block; width: 6px; height: 6px; margin-left: 3px; border-radius: 50%; background: var(--color-gold); vertical-align: top; }
+.journey-chat-novidade.is-recado { width: 8px; height: 8px; background: var(--color-bad); }
 .journey-chat-responder { display: inline-grid; place-items: center; width: 28px; height: 20px; margin-left: .2em; vertical-align: middle; color: var(--color-n600); cursor: var(--cursor-clicavel, pointer); }
 .journey-chat-responder:is(:hover, :focus-visible) { color: var(--color-gold); }
 .journey-chat-emojis { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); flex-shrink: 0; max-height: 45%; overflow-y: auto; border-top: 1px solid #ffffff24; }

@@ -14,7 +14,9 @@ Guillotine/Sheer Cold seguem implementados e desligados como Horn Drill/Fissure.
 - Efeitos com prazo: `engine/systems/efeitosTemporarios.ts` (entidade e `world.campo`).
 - Cópia (Transform/Imposter/Mimic) e troca de item (Trick) ficam na entidade, nunca em
   `poke`: o `poke` do jogador é o objeto da equipe e vai ao save.
-- Loot/spawn: `data/traitsDeHunt.ts`; banco da equipe: `world.banco`, preenchido pela simulação.
+- Loot/captura/spawn: `data/traitsDeHunt.ts`. Desde a 9.78 valem da equipe inteira (ativo e reserva
+  viva), sem acumular repetidas; prova em `engine/habilidadesDaEquipe.test.ts`. Habilidade que dá
+  bônus entra também em `data/bonusAtivos.ts`, que alimenta o botão Bônus. Banco da equipe: `world.banco`, preenchido pela simulação.
 - Berries comem uma vez por luta e não saem do save (`EfeitoSeguravel.berry`).
 - Prova: `levaDeHabilidadesEGolpes.test.ts` e `itensSeguraveis.test.ts`.
 

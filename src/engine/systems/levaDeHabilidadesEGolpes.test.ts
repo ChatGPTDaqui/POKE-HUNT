@@ -72,16 +72,16 @@ describe('nenhuma habilidade fica sem efeito', () => {
 
 describe('habilidades de hunt', () => {
   it('Frisk sobe a tabela de loot em 25%; Illuminate acelera o respawn', () => {
-    expect(dropsComTrait([{ itemId: 'potion', chance: 0.2 }], 'frisk')[0].chance).toBeCloseTo(0.25)
-    expect(dropsComTrait([{ itemId: 'potion', chance: 0.2 }], null)[0].chance).toBe(0.2)
-    expect(fatorDeRespawnPorTrait('illuminate')).toBe(0.8)
-    expect(fatorDeRespawnPorTrait('pickup')).toBe(1)
+    expect(dropsComTrait([{ itemId: 'potion', chance: 0.2 }], ['frisk'])[0].chance).toBeCloseTo(0.25)
+    expect(dropsComTrait([{ itemId: 'potion', chance: 0.2 }], [null])[0].chance).toBe(0.2)
+    expect(fatorDeRespawnPorTrait(['illuminate'])).toBe(0.8)
+    expect(fatorDeRespawnPorTrait(['pickup'])).toBe(1)
   })
   it('Arena Trap, Magnet Pull e alvo preso sobem a captura', () => {
-    expect(bonusDeCaptura('arena_trap', ['NORMAL', null], false)).toBe(1.25)
-    expect(bonusDeCaptura('magnet_pull', ['STEEL', null], false)).toBe(1.5)
-    expect(bonusDeCaptura('magnet_pull', ['WATER', null], false)).toBe(1)
-    expect(bonusDeCaptura(null, ['WATER', null], true)).toBe(1.25)
+    expect(bonusDeCaptura(['arena_trap'], ['NORMAL', null], false)).toBe(1.25)
+    expect(bonusDeCaptura(['magnet_pull'], ['STEEL', null], false)).toBe(1.5)
+    expect(bonusDeCaptura(['magnet_pull'], ['WATER', null], false)).toBe(1)
+    expect(bonusDeCaptura([null], ['WATER', null], true)).toBe(1.25)
   })
 })
 

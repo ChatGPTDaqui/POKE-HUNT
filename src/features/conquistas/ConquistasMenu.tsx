@@ -13,10 +13,12 @@ import { CATALOGO_DE_CONQUISTAS } from '@/data/generated/conquistas.generated'
 import {
   NOME_DA_CATEGORIA, type CategoriaDeConquista, type ConquistaDaTela, type NivelDeConquista,
 } from '@/data/conquistas'
-import { conquistasDoSelo, idDoTituloDeSelo, tituloPorId, TITULO_DO_SELO } from '@/data/titulos'
+import { conquistasDoSelo, idDoTituloDeSelo, origemDoTitulo, tituloPorId, TITULO_DO_SELO } from '@/data/titulos'
 import { TAMANHO_DA_VITRINE, useConquistasStore } from '@/stores/conquistasStore'
 import { GameSelect, Meter, SegmentedTabs } from '@/components/game/controls'
 import { SeletorDeTitulo } from '@/features/titulos/SeletorDeTitulo'
+import { Explicacao } from '@/components/shared/Explicacao'
+import { Origem } from '@/features/titulos/Origem'
 import { TituloComGema } from '@/features/titulos/TituloComGema'
 import { cn } from '@/lib/utils'
 import { COR_DO_NIVEL_DE_CONQUISTA, NOME_DO_NIVEL_DE_CONQUISTA } from './nivelDeConquista'
@@ -248,7 +250,7 @@ function LinhaDoTitulo() {
       <div className="flex items-center gap-[.5em] text-[.82em]">
         <span className="shrink-0 text-menu-muted">Título</span>
         <span className="min-w-0 flex-1 truncate">
-          {atual ? <TituloComGema titulo={atual} /> : <span className="text-menu-muted">Sem título</span>}
+          {atual ? <Explicacao tabIndex={0} conteudo={<Origem partes={origemDoTitulo(atual)} />}><TituloComGema titulo={atual} /></Explicacao> : <span className="text-menu-muted">Sem título</span>}
         </span>
         <span className="hidden shrink-0 text-[.85em] text-menu-muted sm:inline">
           Vitrine {vitrine.length}/{TAMANHO_DA_VITRINE}

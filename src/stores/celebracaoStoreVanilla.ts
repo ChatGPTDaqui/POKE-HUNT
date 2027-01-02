@@ -53,6 +53,8 @@ export type Celebracao =
   /** Capitulo da Jornada do Novato que a coleta fechou (features/primeirosPassos). */
   /** `seguinte`: o proximo capitulo ainda aberto; sem ele, a jornada inteira terminou. */
   | { tipo: 'capitulo'; capitulo: number; seguinte?: number }
+  /** Titulos e skins liberados fora das conquistas (selo, Especialidade, Profissao). Ids. */
+  | { tipo: 'liberado'; titulos: string[]; skins: string[] }
 
 /**
  * Uma celebracao na fila, com identidade propria.
@@ -66,9 +68,7 @@ export type Celebracao =
  * reaproveita o node e a animacao de chegada nao reinicia — linha nova entrava
  * sem nenhum sinal de que era nova").
  *
- * O id NAO muda na coalescencia, e isso e proposital: juntar niveis atualiza o
- * cartao que ja esta na tela, e reiniciar a animacao ali faria o cartao piscar
- * a cada abate de uma sequencia.
+ * Juntar com a que esta na tela troca o id de proposito: ver `celebracaoStore`.
  */
 export interface CelebracaoNaFila {
   id: number
@@ -82,9 +82,8 @@ export interface CelebracaoState {
   /** Tira a da frente. Chamado pelo componente quando a animacao termina. */
   encerrarAtual: () => void
   /**
-   * Manda a da frente pro fim da fila, sem perder. So o capitulo usa: ele fecha
-   * com a janela Missoes ABERTA (e la que se coleta), acontece cinco vezes na
-   * conta inteira e nao pode sumir escondido como um cartao de nivel.
+   * Manda a da frente pro fim da fila, sem perder: ver `esperaAJanelaFechar`. O
+   * capitulo fecha com a janela Missoes ABERTA (e la que se coleta).
    */
   adiarAtual: () => void
   limpar: () => void
@@ -103,51 +102,46 @@ function somarGanhos(a: StatBlock | null, b: StatBlock | null): StatBlock | null
   return fora
 }
 
-/**
- * LEVEL-UP DE POKE NAO COALESCE MAIS (PH-398).
- *
- * Pedido explicito do usuario: um splash POR NIVEL, com os ganhos daquele nivel.
- * A coalescencia era o oposto disso — ela juntava a rajada num cartao so, somando
- * os ganhos e esticando o intervalo (`nivelInicial`..`nivel`).
- *
- * O que ela protegia continua protegido, por outro mecanismo: era ela que
- * impedia a fila de virar uma parede de cartoes num jogo que faz 612 abates/hora.
- * Quem faz isso agora e `TETO_DA_FILA` — e o teto descarta o mais ANTIGO em
- * espera, nao o mais novo, porque o mais novo carrega o nivel mais alto.
- *
- * O TREINADOR CONTINUA COALESCENDO. O pedido era sobre "splash de lvlup" com
- * stats por nivel, e o cartao do treinador nao tem stats — ele so diz o nivel. E
- * ele sobe muito mais devagar (mesma EXP por abate, curva mais longa), entao a
- * rajada dele e rara e juntar nao esconde nada.
- */
-function podeJuntar(a: Celebracao | undefined, b: Celebracao): boolean {
-  if (!a) return false
-  if (a.tipo === 'treinador' && b.tipo === 'treinador') return true
-  if (a.tipo === 'conquista' && b.tipo === 'conquista') return true
-  if (a.tipo === 'capitulo' && b.tipo === 'capitulo') return true
-  // Evolucao, shiny e nivel de POKE NAO coalescem: cada um e um evento unico.
-  return false
+/** Raros e importantes: esperam a janela fechar e nunca caem da fila. */
+export function esperaAJanelaFechar(c: Celebracao): boolean {
+  return c.tipo === 'conquista' || c.tipo === 'capitulo' || c.tipo === 'liberado'
+}
+
+/** Quem cai da fila cheia: o mais antigo em espera, e um shiny so se nao houver outro. */
+function quemCai(fila: readonly CelebracaoNaFila[]): number {
+  const comum = fila.findIndex((f, k) => k > 0 && !esperaAJanelaFechar(f.celebracao) && f.celebracao.tipo !== 'shiny')
+  return comum >= 0 ? comum : fila.findIndex((f, k) => k > 0 && !esperaAJanelaFechar(f.celebracao))
+}
+
+/** Cabem no mesmo banner, esteja ele na tela ou esperando. */
+function podeJuntar(a: Celebracao, b: Celebracao): boolean {
+  return a.tipo === b.tipo && (a.tipo === 'treinador' || esperaAJanelaFechar(a))
 }
 
 /**
- * Quantos cartoes podem estar ESPERANDO, alem do que esta na tela.
- *
- * A VALVULA QUE A COALESCENCIA ERA. Com um cartao por nivel a 4 segundos cada,
- * uma rajada de dez niveis (POKE muito acima do teto da hunt sobe vario nivel por
- * abate) daria 40 segundos de cartao — mais tempo de splash que de jogo, e
- * tapando o combate que o jogador tenta ler.
- *
- * Tres em espera = no maximo 16s de fila. Passando disso, o mais ANTIGO em espera
- * cai: o jogador ve o primeiro nivel da rajada (que ja esta na tela) e os tres
- * ultimos, e o ultimo e o que tem o nivel mais alto — a informacao que ele quer
- * conferir. Descartar o mais novo faria o cartao final mostrar um nivel que o
- * POKE ja passou.
+ * Niveis seguidos do MESMO POKE que ainda ESPERAM viram um banner com o
+ * intervalo. O que ja esta na tela nao muda: cada um mostra os ganhos dele
+ * (PH-398). Com 10s por banner e um abate a cada 6s, um banner por nivel nunca
+ * alcancaria o nivel atual. `nivel === nivelInicial` separa dois POKEs iguais.
+ */
+function continuaONivel(a: Celebracao, b: Celebracao): boolean {
+  return a.tipo === 'nivel' && b.tipo === 'nivel'
+    && a.especieId === b.especieId && a.nome === b.nome && a.isShiny === b.isShiny && a.nivel === b.nivelInicial
+}
+
+/**
+ * Quantos podem estar ESPERANDO, alem do que esta na tela. Passando disso cai o
+ * mais ANTIGO em espera (o novo tem o nivel mais alto), nunca um dos que esperam
+ * a janela fechar.
  */
 export const TETO_DA_FILA = 3
 
 function juntar(a: Celebracao, b: Celebracao): Celebracao {
   if (a.tipo === 'conquista' && b.tipo === 'conquista') {
     return { tipo: 'conquista', ids: [...new Set([...a.ids, ...b.ids])] }
+  }
+  if (a.tipo === 'liberado' && b.tipo === 'liberado') {
+    return { tipo: 'liberado', titulos: [...new Set([...a.titulos, ...b.titulos])], skins: [...new Set([...a.skins, ...b.skins])] }
   }
   // O capitulo mais alto conta a historia dos outros: ele diz o que vem a seguir.
   if (a.tipo === 'capitulo' && b.tipo === 'capitulo') {
@@ -171,16 +165,11 @@ function juntar(a: Celebracao, b: Celebracao): Celebracao {
 }
 
 /**
- * Fila com UMA celebracao visivel por vez e level-up COALESCIDO.
+ * Fila com UMA celebracao visivel por vez.
  *
- * Sem coalescencia, dois abates seguidos que dao nivel enfileiram dois cartoes
- * e travam a tela por 2x a duracao — e o segundo diz quase a mesma coisa que o
- * primeiro.
- *
- * A juncao entra na celebracao QUE JA ESTA NA TELA (indice 0), e nao so na fila
- * de tras: mesclar so o que espera deixaria o cartao dizendo "Nv 33" enquanto o
- * POKE ja esta em 35, e informacao desatualizada na tela e pior que cartao
- * repetido.
+ * Juntar com a que JA ESTA NA TELA da a ela um id novo: o banner entra de novo,
+ * atualizado e com os 10s inteiros. Mantendo o id, uma conquista que chegasse no
+ * segundo 9 apareceria por um segundo.
  */
 let proximoId = 1
 
@@ -188,30 +177,16 @@ export const celebracaoStore = createStore<CelebracaoState>()((set) => ({
   fila: [],
 
   celebrar: (c) =>
-    set((estado) => {
-      const fila = estado.fila
-      if (podeJuntar(fila[0]?.celebracao, c)) {
-        // MANTEM o `id`: a coalescencia atualiza o cartao que ja esta na tela, e
-        // trocar o id reiniciaria a animacao a cada abate de uma sequencia.
-        const junta = { id: fila[0].id, celebracao: juntar(fila[0].celebracao, c) }
-        return { fila: [junta, ...fila.slice(1)] }
-      }
-      // Nao juntou com a da frente: tenta com a ULTIMA da espera, pra dois
-      // niveis que cheguem enquanto uma evolucao esta na tela nao virarem dois
-      // cartoes atras dela.
-      const ultima = fila.length > 1 ? fila[fila.length - 1] : undefined
-      if (ultima && podeJuntar(ultima.celebracao, c)) {
-        const junta = { id: ultima.id, celebracao: juntar(ultima.celebracao, c) }
-        return { fila: [...fila.slice(0, -1), junta] }
+    set(({ fila }) => {
+      const i = fila.findIndex((f, k) => podeJuntar(f.celebracao, c) || (k > 0 && continuaONivel(f.celebracao, c)))
+      if (i >= 0) {
+        const junta = { id: i === 0 ? proximoId++ : fila[i].id, celebracao: juntar(fila[i].celebracao, c) }
+        return { fila: fila.map((f, k) => (k === i ? junta : f)) }
       }
       const comNova = [...fila, { id: proximoId++, celebracao: c }]
-      // PH-398: teto de fila. O indice 0 e o que esta NA TELA e nunca e
-      // interrompido — quem cai e o mais antigo da ESPERA (indice 1). Ver
-      // `TETO_DA_FILA`.
       if (comNova.length > TETO_DA_FILA + 1) {
-        // O capitulo nunca e o descartado: ver `adiarAtual`.
-        const cai = comNova.findIndex((c, i) => i > 0 && c.celebracao.tipo !== 'capitulo')
-        return { fila: comNova.filter((_, i) => i !== cai) }
+        const cai = quemCai(comNova)
+        return { fila: comNova.filter((_, k) => k !== cai) }
       }
       return { fila: comNova }
     }),

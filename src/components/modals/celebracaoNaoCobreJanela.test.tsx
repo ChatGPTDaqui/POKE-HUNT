@@ -16,7 +16,7 @@ import { render, cleanup } from '@testing-library/react'
 
 import { CamadaDeCelebracao } from './CamadaDeCelebracao'
 import { celebracaoStore, type Celebracao } from '@/stores/celebracaoStoreVanilla'
-import { DURACAO_DE_NIVEL_MS } from '@/data/marcoDaCelebracao'
+import { DURACAO_DO_BANNER_MS } from '@/data/marcoDaCelebracao'
 import { useUiStore } from '@/stores/uiStore'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
 import { useTutorialStore } from '@/stores/tutorialStore'
@@ -77,22 +77,21 @@ describe('celebracao x janela aberta (PH-398)', () => {
     useUiStore.setState({ currentScreen: 'bag' } as never, false)
     render(<CamadaDeCelebracao />)
 
-    vi.advanceTimersByTime(DURACAO_DE_NIVEL_MS + 50)
+    vi.advanceTimersByTime(DURACAO_DO_BANNER_MS + 50)
 
     // Sem isto, fechar a Mochila depois de um minuto de farm entregaria uma
     // fila de cartoes de niveis que o POKE ja passou.
     expect(celebracaoStore.getState().fila, 'o cartao ficou esperando a janela fechar').toHaveLength(0)
   })
 
-  it('a duracao do cartao de nivel e a de 4s, nao a antiga de marco', () => {
+  it('o banner de nivel fica 10 segundos', () => {
     celebracaoStore.getState().celebrar(NIVEL_35)
     render(<CamadaDeCelebracao />)
 
-    // No tempo da duracao ANTIGA (1800ms) ele ainda tem que estar na tela.
-    vi.advanceTimersByTime(1900)
+    vi.advanceTimersByTime(9_900)
     expect(celebracaoStore.getState().fila).toHaveLength(1)
 
-    vi.advanceTimersByTime(DURACAO_DE_NIVEL_MS)
+    vi.advanceTimersByTime(DURACAO_DO_BANNER_MS)
     expect(celebracaoStore.getState().fila).toHaveLength(0)
   })
 })

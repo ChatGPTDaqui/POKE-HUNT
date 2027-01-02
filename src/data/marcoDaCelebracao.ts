@@ -16,7 +16,7 @@ import type { Celebracao } from '@/stores/celebracaoStoreVanilla'
 export type Intensidade = 'discreto' | 'medio' | 'cheio'
 
 /**
- * De quantos em quantos niveis o POKE ganha o cartao central.
+ * De quantos em quantos niveis o banner do POKE ganha destaque.
  *
  * O botao de frequencia do jogo. Cada degrau muda muito a sensacao a 612
  * abates/hora: 5 e o valor escolhido, 10 deixa mais sobrio, 25 bem mais.
@@ -56,7 +56,7 @@ export function cruzouMultiplo(de: number, ate: number, passo: number): boolean 
  * `36 % 5` da 1. O marco se perderia exatamente no caso mais impressionante.
  */
 export function ehMarco(c: Celebracao): boolean {
-  if (c.tipo === 'evolucao' || c.tipo === 'shiny' || c.tipo === 'conquista' || c.tipo === 'capitulo') return true
+  if (c.tipo === 'evolucao' || c.tipo === 'shiny' || c.tipo === 'conquista' || c.tipo === 'capitulo' || c.tipo === 'liberado') return true
   if (c.tipo === 'treinador') {
     return cruzouMultiplo(c.nivelInicial, c.nivel, PASSO_DO_MARCO_DO_TREINADOR)
   }
@@ -66,59 +66,14 @@ export function ehMarco(c: Celebracao): boolean {
 }
 
 export function intensidadeDe(c: Celebracao): Intensidade {
-  if (c.tipo === 'evolucao' || c.tipo === 'shiny' || c.tipo === 'conquista' || c.tipo === 'capitulo') return 'cheio'
+  if (c.tipo === 'evolucao' || c.tipo === 'shiny' || c.tipo === 'conquista' || c.tipo === 'capitulo' || c.tipo === 'liberado') return 'cheio'
   return ehMarco(c) ? 'medio' : 'discreto'
 }
 
-/** Quanto tempo cada intensidade fica na tela, em ms. */
-export const DURACAO: Record<Intensidade, number> = {
-  discreto: 900,
-  medio: 1800,
-  cheio: 2600,
-}
-
 /**
- * Level-up fica 4 SEGUNDOS na tela — pedido explicito do usuario (PH-398).
- *
- * ISSO CONTRARIA A NOTA DO TOPO DESTE ARQUIVO, e o registro fica: a regra de
- * frequencia foi desenhada medindo 612 abates/hora, e o argumento era que
- * celebracao longa e frequente vira algo que o jogador aprende a ignorar. 4s por
- * nivel, com um cartao POR nivel, e o oposto dessa escolha.
- *
- * Foi decisao do dono do projeto, que tambem foi quem tomou a anterior. O que
- * sobrou de defesa contra a parede de cartoes e o `TETO_DA_FILA` do store: no
- * maximo tres esperando, ou seja 16s de fila, e o mais antigo em espera cai.
- *
- * SO LEVEL-UP. Evolucao e shiny ficam nos 2600ms — o pedido nomeia "splashs de
- * lvlup", e sao eles que acontecem toda hora.
+ * Todo banner fica 10 segundos (pedido do dono, 01/01/2027). Eram 4s no nivel,
+ * 2,6s na conquista e 6s no capitulo, e nao dava pra ler. O que impede a parede
+ * de banners num jogo de 600 abates por hora e a fila: niveis do mesmo POKE que
+ * ainda esperam viram um banner so (ver celebracaoStoreVanilla).
  */
-export const DURACAO_DE_NIVEL_MS = 4000
-
-/** Capitulo da Jornada: tem o proximo capitulo e o que ele abre pra LER, e so acontece cinco vezes. */
-export const DURACAO_DE_CAPITULO_MS = 6000
-
-/**
- * Quanto tempo ESTA celebracao fica na tela.
- *
- * Uma funcao, e nao `DURACAO[intensidade]` espalhado: a duracao passou a depender
- * do TIPO (level-up) e nao so da intensidade, e o componente tem tres lugares que
- * leem esse numero (o timer, a animacao do chip e a do cartao). Com o mapa cru,
- * um deles ficaria com a duracao antiga e o cartao sumiria antes do timer — ou
- * ficaria parado depois dele.
- */
-export function duracaoDe(c: Celebracao): number {
-  if (c.tipo === 'capitulo') return DURACAO_DE_CAPITULO_MS
-  if (c.tipo === 'nivel' || c.tipo === 'treinador') return DURACAO_DE_NIVEL_MS
-  return DURACAO[intensidadeDe(c)]
-}
-
-/**
- * Teto de quanto um cartao pode ser ESTENDIDO pela coalescencia, em multiplos
- * da propria duracao.
- *
- * A coalescencia reinicia o temporizador a cada nivel novo que entra. Numa
- * sequencia de abates rapidos — que a 612/hora acontece — sem teto o cartao
- * ficaria na tela indefinidamente, tapando o combate. O defeito seria pior que
- * o que a coalescencia veio consertar.
- */
-export const TETO_DE_EXTENSAO = 3
+export const DURACAO_DO_BANNER_MS = 10_000

@@ -1,5 +1,8 @@
 // Habilidades de HUNT: as que nos jogos agem fora da luta (achar item, atrair
-// selvagem) e que aqui viram bonus de loot e de spawn do POKE que lutou.
+// selvagem) e que aqui viram bonus de loot, de captura e de spawn.
+//
+// VALEM DA EQUIPE INTEIRA (01/01/2027, pedido do dono): basta um POKE vivo com a
+// habilidade, em campo ou na reserva. Repetida nao acumula: dois Frisk valem um.
 //
 // Por que existem: eram as habilidades "sem efeito" mais faceis de reler num
 // idle. Pickup/Honey Gather achavam item depois da batalha; Illuminate atraia
@@ -23,13 +26,21 @@ export const FRISK_MULTIPLICADOR = 1.25
 /** Illuminate: o respawn de selvagem fica neste fator do tempo normal. */
 export const ILLUMINATE_FATOR_DE_RESPAWN = 0.8
 
-/** A tabela de loot como o portador a ve (Frisk sobe todas as chances). */
-export function dropsComTrait(drops: MapItemDrop[], trait: string | null | undefined): MapItemDrop[] {
-  if (trait !== 'frisk') return drops
+/** Habilidades do POKE em campo e das reservas vivas (`world.banco`). */
+export type TraitsDaEquipe = readonly (string | null)[]
+
+/** Agem com o portador em campo OU na reserva. */
+export const TRAITS_DE_CACADA: readonly string[] = [
+  'arena_trap', 'shadow_tag', 'magnet_pull', 'frisk', 'pickup', 'honey_gather', 'pickpocket', 'illuminate',
+]
+
+/** A tabela de loot como a equipe a ve (Frisk sobe todas as chances). */
+export function dropsComTrait(drops: MapItemDrop[], traits: TraitsDaEquipe): MapItemDrop[] {
+  if (!traits.includes('frisk')) return drops
   return drops.map((d) => ({ ...d, chance: Math.min(1, d.chance * FRISK_MULTIPLICADOR) }))
 }
 
-/** Fator do tempo de respawn de selvagem com o portador em campo. */
-export function fatorDeRespawnPorTrait(trait: string | null | undefined): number {
-  return trait === 'illuminate' ? ILLUMINATE_FATOR_DE_RESPAWN : 1
+/** Fator do tempo de respawn de selvagem com o portador na equipe. */
+export function fatorDeRespawnPorTrait(traits: TraitsDaEquipe): number {
+  return traits.includes('illuminate') ? ILLUMINATE_FATOR_DE_RESPAWN : 1
 }

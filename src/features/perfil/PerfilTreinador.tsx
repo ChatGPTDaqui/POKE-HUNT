@@ -37,7 +37,9 @@ import { Carregando, SectionLabel, SegmentedTabs } from '@/components/game/contr
 import { AvatarDoTreinador } from '@/components/shared/AvatarDoTreinador'
 import { useAvatarStore } from '@/stores/avatarStore'
 import { useConquistasStore } from '@/stores/conquistasStore'
-import { tituloPorId } from '@/data/titulos'
+import { origemDoTitulo, tituloPorId } from '@/data/titulos'
+import { Explicacao } from '@/components/shared/Explicacao'
+import { Origem } from '@/features/titulos/Origem'
 import { TituloComGema } from '@/features/titulos/TituloComGema'
 import { SeletorDeTitulo } from '@/features/titulos/SeletorDeTitulo'
 import { EstojoDeInsignias, useInsignias } from '@/features/ginasios/EstojoDeInsignias'
@@ -123,7 +125,7 @@ export function PerfilTreinador() {
           <div className="pf-identidade">
             <button type="button" className="pf-titulo" onClick={() => setAba('aparencia')}>
               {tituloPorId(meuTitulo)
-                ? <TituloComGema id={meuTitulo} className="min-w-0" />
+                ? <Explicacao apenasHover conteudo={<Origem partes={origemDoTitulo(tituloPorId(meuTitulo)!)} />}><TituloComGema id={meuTitulo} className="min-w-0" /></Explicacao>
                 : <span className="pf-titulo-vazio"><PencilSimple aria-hidden /> Escolher título</span>}
             </button>
             <div className="pf-nome">{trainer.name}</div>

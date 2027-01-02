@@ -1,5 +1,5 @@
-// Cenas de evolucao e de ovo (08/11/2026, design aprovado pelo dono): tocam no
-// campo da cacada, por baixo da HUD e dos menus, uma de cada vez.
+// Cenas de evolucao e de ovo (08/11/2026, design aprovado pelo dono): tocam em
+// primeiro plano, acima da HUD e dos menus (01/01/2027), uma de cada vez.
 //
 // A cena recebe a PROMESSA do servidor e nao o resultado: o suspense comeca na
 // hora do clique e a revelacao so acontece quando o servidor ja decidiu. Mesmo

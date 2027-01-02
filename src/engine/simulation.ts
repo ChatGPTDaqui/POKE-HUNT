@@ -24,7 +24,7 @@ import { getEncounter } from '@/data/enemies'
 import { getItem } from '@/data/items'
 import { isDamagingAbility } from '@/data/abilities'
 import { traitDoPoke } from '@/data/traits'
-import { fatorDeRespawnPorTrait } from '@/data/traitsDeHunt'
+import { fatorDeRespawnPorTrait, type TraitsDaEquipe } from '@/data/traitsDeHunt'
 import { getEffectiveness } from '@/data/generated/typeChart.generated'
 import { createFormulaEngine } from '@/core/formulaEngine'
 import { FORMULAS } from '@/data/generated/formulas.generated'
@@ -1439,6 +1439,11 @@ function ensinarAprendizes(
   }
 }
 
+/** Habilidades do POKE em campo e das reservas vivas (data/traitsDeHunt.ts). */
+function traitsDaEquipe(world: WorldState): TraitsDaEquipe {
+  return [world.player ? traitDoPoke(world.player.poke) : null, ...(world.banco?.traits ?? [])]
+}
+
 // `silent` e usado pelos 2 sistemas headless de catch-up — as chamadas
 // reais de XP/ouro/loot/captura sempre rodam de qualquer jeito, so os
 // Effects visuais e os toasts sao pulados quando silent. Sempre devolve um
@@ -1499,9 +1504,10 @@ export function handleEnemyDefeated(
     curarNaLuta(player, Math.max(1, Math.round(player.poke.stats.hp / 8)))
   }
   if (traitDoAtivo === 'natural_cure' && player.poke.status) curarStatus(player)
+  const equipe = traitsDaEquipe(world)
   const loot = awardKillLoot(world.rng, gameState, enemy, world.mapDef!, lootAtivo(world.sala, world.mapDef!.itemDrops), pedraTematicaDaSala(world.sala), Boolean(world.salaSobAutoridade),
     // Item seguravel so cai jogando: o bau offline nao sorteia.
-    { sala: opts.offline ? null : world.sala?.chave, ouro: efeitoNaMao?.ouro, profundo: profundoDoMapa(world.mapDef!.id) != null, evento: !opts.offline, trait: traitDoPoke(player.poke), itens: world.profissao?.itens })
+    { sala: opts.offline ? null : world.sala?.chave, ouro: efeitoNaMao?.ouro, profundo: profundoDoMapa(world.mapDef!.id) != null, evento: !opts.offline, traits: equipe, itens: world.profissao?.itens })
   // Champion Lance (data/nightmareMaps.ts) proibe captura explicitamente —
   // seu `noCatch` e o unico lugar que isso e setado.
   //
@@ -1520,7 +1526,7 @@ export function handleEnemyDefeated(
   const captureResult = world.mapDef!.noCatch || world.salaSobAutoridade
     ? null
     : maybeAutoCatch(world.rng, gameState, enemy.poke, Boolean(enemy.isProtetor), bonusDeCaptura(
-      traitDoAtivo,
+      equipe,
       [SPECIES[enemy.poke.speciesId]?.type ?? null, SPECIES[enemy.poke.speciesId]?.type2 ?? null],
       (enemy.efeitosTemporarios?.sem_fuga ?? 0) > 0,
     ) * (world.capturaFacilitada ?? 1) * (world.profissao?.captura ?? 1), world.profissao)
@@ -2031,7 +2037,8 @@ export function stepWorld(world: WorldState, dt: number, gameState: GameStateSto
   // O combate nao conhece a store: a equipe chega a ele por aqui (Friend
   // Guard, Healer, Telepathy, Plus/Minus do banco, Beat Up, Baton Pass).
   world.banco = {
-    traits: gameState.team.slice(1).filter((p) => p.hp > 0).map((p) => traitDoPoke(p)).filter((t): t is string => t != null),
+    // Por uid: no Bau quem luta pode nao ser o primeiro da equipe.
+    traits: gameState.team.filter((p) => p.hp > 0 && p.uid !== world.player?.poke.uid).map((p) => traitDoPoke(p)).filter((t): t is string => t != null),
     vivos: gameState.team.filter((p) => p.hp > 0).length,
   }
   const { defeatedEnemyIds, playerJustFainted } = updateCombat(world, dt, { silent })
@@ -2193,8 +2200,8 @@ export function stepWorld(world: WorldState, dt: number, gameState: GameStateSto
       const enemy = spawnEnemyAt(world, world.mapDef, ctx, world.player, entradaDoInimigo(world.mapDef, world.sala), world.enemies)
       aplicarHazardsAoInimigo(world.rng, world.enemyHazards, enemy)
       world.enemies.push(enemy)
-      // Illuminate (data/traitsDeHunt.ts): o portador ativo atrai selvagem.
-      world.respawnTimer = world.mapDef.respawnDelay * fatorDeRespawnPorTrait(world.player ? traitDoPoke(world.player.poke) : null)
+      // Illuminate (data/traitsDeHunt.ts): o portador na equipe atrai selvagem.
+      world.respawnTimer = world.mapDef.respawnDelay * fatorDeRespawnPorTrait(traitsDaEquipe(world))
     }
   } else if (world.mapDef.sequence && aliveCount === 0 && world.sequenceIndex < world.mapDef.sequence.length - 1) {
     world.respawnTimer = (world.respawnTimer ?? 0) - dt

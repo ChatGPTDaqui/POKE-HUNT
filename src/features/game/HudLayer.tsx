@@ -54,6 +54,8 @@ import { useCarregarDiario } from '@/features/primeirosPassos/Diario'
 import { FaixaDoPasso } from '@/features/primeirosPassos/FaixaDoPasso'
 import { useAvisoSemGolpeDeDano } from './useAvisoSemGolpeDeDano'
 import { useCarregarConquistas } from './useCarregarConquistas'
+import { useCarregarPendencias } from '@/features/missoes/useCarregarPendencias'
+import { useCelebrarLiberados } from '@/features/novidades/useCelebrarLiberados'
 
 // Acima disto o chat volta a ser janela flutuante no canto: e a largura em que
 // ela cabe ao lado da doca sem encostar nela. Abaixo, ticker de uma linha —
@@ -65,6 +67,8 @@ export function HudLayer() {
   useAvisoSemGolpeDeDano()
   // Titulo do treinador no campo (21/10/2026) depende das conquistas carregadas.
   useCarregarConquistas()
+  useCelebrarLiberados()
+  useCarregarPendencias()
   // Celular em pé tem casca própria; o deitado segue na larga.
   return useDeviceMode().mode === 'compacto' ? <HudEmPe /> : <HudLarga />
 }

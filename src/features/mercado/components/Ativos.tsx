@@ -14,6 +14,7 @@ import { INTERVALO_PENDENCIAS_MS } from '@/hooks/usePendencias'
 import { useAcaoMercado } from '../hooks/useAcaoMercado'
 import { useTaxaDoMercado, taxaDeVenda } from '../useTaxaDoMercado'
 import { anuncioParaConversa, fmt, STALE_MS } from '../utils'
+import { HabilidadeDoAnuncio } from './HabilidadeDoAnuncio'
 import { Carregando, Moeda } from './shared'
 import { TempoRestante } from './TempoRestante'
 import { ComBolhaDeItem, ComBolhaDePoke } from './BolhasDoMercado'
@@ -51,22 +52,26 @@ export function Ativos() {
       {recebidas.length > 0 && (
         <section className="mc-secao" data-destaque>
           <div className="mc-secao-titulo"><HandCoins weight="duotone" aria-hidden /> LANCES RECEBIDOS <b>{recebidas.length}</b></div>
-          {recebidas.map((o) => (
+          {recebidas.map((o) => {
+            // A oferta traz so especie e nivel; a linha inteira esta nos meus anuncios.
+            const anuncio = anuncios.find((a) => a.id === o.listing_id) ?? o.anuncio
+            return (
             <article key={o.id} className="mc-lote" data-destaque>
-              {o.anuncio && (
-                <ComBolhaDePoke speciesId={o.anuncio.species_id} isShiny={o.anuncio.is_shiny} level={o.anuncio.level} rarity={o.anuncio.rarity} ivPercent={o.anuncio.iv_percent} ivs={ivsDoAnuncio(o.anuncio)} nature={o.anuncio.nature}>
+              {anuncio && (
+                <ComBolhaDePoke speciesId={anuncio.species_id} isShiny={anuncio.is_shiny} level={anuncio.level} rarity={anuncio.rarity} ivPercent={anuncio.iv_percent} ivs={ivsDoAnuncio(anuncio)} nature={anuncio.nature} poke={anuncio.poke}>
                   <span className="mc-lote-icone">
-                    <img src={faceIconUrl(o.anuncio.species_id, o.anuncio.is_shiny) ?? undefined} alt="" />
+                    <img src={faceIconUrl(anuncio.species_id, anuncio.is_shiny) ?? undefined} alt="" />
                   </span>
                 </ComBolhaDePoke>
               )}
               <div className="mc-lote-meio">
                 <b className="font-semibold">
-                  {o.anuncio ? SPECIES[o.anuncio.species_id]?.name ?? o.anuncio.species_id : 'POKE'}
-                  {o.anuncio ? ` Lv${o.anuncio.level}` : ''}
+                  {anuncio ? SPECIES[anuncio.species_id]?.name ?? anuncio.species_id : 'POKE'}
+                  {anuncio ? ` Lv${anuncio.level}` : ''}
                 </b>
                 <span className="mc-lote-sub">
                   lance de <b className="text-menu-ink">{o.comprador}</b>
+                  {anuncio && <HabilidadeDoAnuncio anuncio={anuncio} />}
                   {/* Aceitar E vender, entao o liquido tem que estar na tela
                       antes do clique (PH-98) — nao depois, no extrato. */}
                   {taxaDeVenda(o.valor, o.currency, regra) > 0 && (
@@ -114,7 +119,8 @@ export function Ativos() {
                 </GameButton>
               </div>
             </article>
-          ))}
+            )
+          })}
         </section>
       )}
 
@@ -189,13 +195,13 @@ export function Ativos() {
         {anuncios.length === 0 && <EstadoVazio icone={<BookmarkSimple weight="duotone" />} titulo="Nenhum POKE anunciado">Anuncie pela aba Vender.</EstadoVazio>}
         {anuncios.map((a) => (
           <article key={a.id} className="mc-lote">
-            <ComBolhaDePoke speciesId={a.species_id} isShiny={a.is_shiny} level={a.level} rarity={a.rarity} ivPercent={a.iv_percent} ivs={ivsDoAnuncio(a)} nature={a.nature}>
+            <ComBolhaDePoke speciesId={a.species_id} isShiny={a.is_shiny} level={a.level} rarity={a.rarity} ivPercent={a.iv_percent} ivs={ivsDoAnuncio(a)} nature={a.nature} poke={a.poke}>
               <span className="mc-lote-icone"><img src={faceIconUrl(a.species_id, a.is_shiny) ?? undefined} alt="" /></span>
             </ComBolhaDePoke>
             <div className="mc-lote-meio">
               <b className={a.is_shiny ? 'font-semibold text-shiny' : 'font-semibold'}>{SPECIES[a.species_id]?.name ?? a.species_id} Lv{a.level}</b>
               <span className="mc-lote-sub">
-                IV {a.iv_percent}%{a.apenas_oferta && ` · ${a.ofertas ?? 0} lance(s)`}
+                IV {a.iv_percent}%<HabilidadeDoAnuncio anuncio={a} />{a.apenas_oferta && ` · ${a.ofertas ?? 0} lance(s)`}
                 {a.modo === 'leilao' && <> · encerra em <TempoRestante expiraEm={a.expira_em} /></>}
               </span>
               {/* PH-437: anuncio reservado esta FORA da vitrine publica, e o

@@ -22,6 +22,7 @@ import { anuncioParaConversa, fmt } from '../utils'
 import { Moeda } from './shared'
 import { TempoRestante } from './TempoRestante'
 import { useSegundosRestantes, proximoLanceMinimo } from '../tempoDeLeilao'
+import { HabilidadeDoAnuncio } from './HabilidadeDoAnuncio'
 import { ComBolhaDePoke } from './BolhasDoMercado'
 
 /**
@@ -101,14 +102,14 @@ export function CartaoDeAnuncio({ anuncio: a, lista }: { anuncio: AnuncioMercado
   const reservadoPraMim = !!a.reservado_para && a.reservado_para === meuId
   return (
     <article className="mc-anuncio fundo-raridade" data-raridade={rarityOf({ rarity: a.rarity }).key} data-reservado={reservadoPraMim || undefined} style={{ '--mc-cor': cor } as CSSProperties}>
-      <ComBolhaDePoke speciesId={a.species_id} isShiny={a.is_shiny} level={a.level} rarity={a.rarity} ivPercent={a.iv_percent} ivs={ivsDoAnuncio(a)} nature={a.nature}>
+      <ComBolhaDePoke speciesId={a.species_id} isShiny={a.is_shiny} level={a.level} rarity={a.rarity} ivPercent={a.iv_percent} ivs={ivsDoAnuncio(a)} nature={a.nature} poke={a.poke}>
         <span className="mc-anuncio-rosto moldura-raridade" data-raridade={rarityOf({ rarity: a.rarity }).key}>
           <img src={faceIconUrl(a.species_id, a.is_shiny) ?? undefined} alt="" />
         </span>
       </ComBolhaDePoke>
       <div className="mc-anuncio-meio">
         <div className="mc-anuncio-linha">
-          <ComBolhaDePoke speciesId={a.species_id} isShiny={a.is_shiny} level={a.level} rarity={a.rarity} ivPercent={a.iv_percent} ivs={ivsDoAnuncio(a)} nature={a.nature}>
+          <ComBolhaDePoke speciesId={a.species_id} isShiny={a.is_shiny} level={a.level} rarity={a.rarity} ivPercent={a.iv_percent} ivs={ivsDoAnuncio(a)} nature={a.nature} poke={a.poke}>
             <b className={cn('font-semibold', a.is_shiny && 'text-shiny')}>
               {a.is_shiny ? '✨ ' : ''}{species?.name ?? a.species_id}
             </b>
@@ -122,6 +123,8 @@ export function CartaoDeAnuncio({ anuncio: a, lista }: { anuncio: AnuncioMercado
           <span className="mc-iv" title={`IV médio ${a.iv_percent}%`}>
             <i aria-hidden><i style={{ width: `${a.iv_percent}%` }} /></i>IV {a.iv_percent}%
           </span>
+          {/* No toque nao ha bolha de hover: a habilidade fica escrita, e tocar nela explica. */}
+          <HabilidadeDoAnuncio anuncio={a} />
           <span aria-hidden>·</span>
           {/* PH-119: o nome do vendedor era texto morto. Vira o caminho
               pro perfil dele, e de lá pra conversa — negociar preço era

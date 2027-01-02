@@ -10,6 +10,7 @@ import { useDeviceMode } from '@/stores/uiStore'
 import { usePokeProfileStore } from '@/stores/pokeProfileStore'
 import { useConfirmDialogStore } from '@/stores/confirmDialogStore'
 import { useAcaoPendente } from '@/hooks/useAcaoPendente'
+import { HabilidadeDoPoke } from '@/components/shared/HabilidadeDoPoke'
 import { PokeSwatch } from '@/components/shared/PokeSwatch'
 import { PokeNameTag } from '@/components/shared/PokeNameTag'
 import { linkarPoke, tratouComoLink } from '@/components/shared/linkarNoChat'
@@ -353,6 +354,7 @@ export function PokemonsTab() {
               <span className="text-menu-muted">Lv{pokeEmFoco.poke.level}</span>
               <span className="text-[.78em] text-menu-muted">IV {pokeEmFoco.ivPct.toFixed(0)}%</span>
             </div>
+            <HabilidadeDoPoke poke={pokeEmFoco.poke} className="text-[.75em]" />
             <div className="text-[.75em] text-menu-muted">
               {selectedUids.has(pokeEmFoco.poke.uid) ? 'Marcado para o lote' : 'Fora do lote'}
             </div>

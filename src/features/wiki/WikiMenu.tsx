@@ -852,6 +852,7 @@ function CombateTab() {
       <WikiCard title="Habilidades passivas (Traits)">
         Cada POKE nasce com <b>uma</b> habilidade, sorteada entre as da espécie: um efeito passivo que vale o
         tempo todo, sem gastar golpe nem turno. A sua está na ficha do POKE.
+        <p>{'Habilidade repetida na equipe não soma, e POKE desmaiado não conta. As marcadas com "Em campo ou na reserva" valem com o POKE em qualquer vaga da equipe.'}</p>
         <TraitTable titulo={`Com efeito no combate (${TRAITS_ATIVAS.length})`} traits={TRAITS_ATIVAS} />
         {/* Desde a 9.44 a lista esta vazia: sem isto sobrava um "Sem efeito (0)" na tela. */}
         {TRAITS_SEM_EFEITO.length > 0 && (

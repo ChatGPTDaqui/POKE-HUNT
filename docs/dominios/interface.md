@@ -98,6 +98,16 @@ cobra. Vitrine: `scripts/harness/efeitos-persistentes.html`. Decisões e fontes 
 [2026-12-22](../planos/2026-12-22-efeitos-persistentes.md) e, valendo hoje,
 [2026-12-24-efeitos-legiveis](../planos/2026-12-24-efeitos-legiveis.md).
 
+## Banner de celebração, cenas e bolinhas (9.78)
+
+- `CamadaDeCelebracao`: um formato só, no topo, 10s (`DURACAO_DO_BANNER_MS`). Nível perde a vez com
+  janela aberta; conquista, capítulo e título/skin esperam ela fechar. Níveis em espera se juntam.
+- `CamadaDeCena` (evolução e ovo) é o primeiro plano da tela, acima de menus e avisos.
+- Bolinha só acende com o dado na memória: fonte nova entra em `useCarregarPendencias`, montado pela
+  HUD. Não pode depender de abrir a tela. Atenção ao egress: poucas leituras, e só com a aba visível.
+- Bolha de POKE dentro de algo clicável é só de mouse (`apenasHover`); no toque, a habilidade e a
+  origem aparecem escritas no que foi selecionado.
+
 ## Dicas nas pausas
 
 `DicaDaVez` mostra uma frase onde o jogo já parou: abrir o progresso, viajar (`CenaDeViagem`) e

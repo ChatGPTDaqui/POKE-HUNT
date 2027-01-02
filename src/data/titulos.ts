@@ -8,9 +8,10 @@
 // 20261021130000_titulos_de_especialidade): conquista desbloqueada OU nivel de
 // Especialidade alcancado. `titulos.test.ts` tranca degraus, ids e o SQL.
 import { CATALOGO_DE_CONQUISTAS } from './generated/conquistas.generated'
-import type { CategoriaDeConquista, NivelDeConquista } from './conquistas'
+import { NOME_DA_CATEGORIA, type CategoriaDeConquista, type NivelDeConquista } from './conquistas'
 import type { ElementType } from './generated/types'
 import type { EspecialidadeNiveis } from './especialidades'
+import { NOME_DO_TIPO } from './nomesDosTipos'
 import { ARVORES, idDoTituloDeProfissao, marcoDaCamada, type Camada, type EstadoDasProfissoes } from './profissoes'
 
 export type Gema = 'ambar' | 'jade' | 'safira' | 'rubi' | 'diamante'
@@ -128,6 +129,32 @@ export function todosOsTitulos(): readonly Titulo[] {
 
 export function tituloPorId(id: string | null | undefined): Titulo | null {
   return id ? POR_ID.get(id) ?? null : null
+}
+
+/**
+ * Como o titulo foi ganho, em pedacos (cada um vira um texto proprio, para a
+ * traducao). `publico`: a tela e de OUTRO jogador, entao a conquista secreta nao
+ * conta o que pede.
+ */
+export function origemDoTitulo(t: Titulo, { publico = false } = {}): string[] {
+  if (t.origem === 'conquista') return origemDaConquista(t.id, publico)
+  if (t.origem === 'selo') {
+    const categoria = t.id.slice('selo:'.length) as CategoriaDeConquista
+    return ['Selo de conquistas', NOME_DA_CATEGORIA[categoria], 'Todas as conquistas Bronze, Prata e Ouro da categoria.']
+  }
+  if (t.origem === 'profissao') {
+    const [, arvore, camada] = t.id.split(':')
+    const a = ARVORES.find((x) => x.id === arvore)!
+    return ['Profissão', a.nome, marcoDaCamada(a, Number(camada) as Camada).nome]
+  }
+  const [, tipo, nivel] = t.id.split(':')
+  return ['Especialidade', NOME_DO_TIPO[tipo as ElementType], `Nível ${nivel} em Dano ou Defesa.`]
+}
+
+export function origemDaConquista(id: string, publico = false): string[] {
+  const c = CATALOGO_DE_CONQUISTAS.find((x) => x.id === id)
+  if (!c) return []
+  return publico && c.secreta ? ['Conquista secreta'] : ['Conquista', c.nome, c.descricao]
 }
 
 /** Titulos que o jogador tem, do mais raro pro menos. */

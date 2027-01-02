@@ -2,10 +2,12 @@
 // jogador escolhe vendo como vai ficar. Perfil do treinador e aba Conquistas.
 import { useConquistasStore } from '@/stores/conquistasStore'
 import { useGameStateStore } from '@/stores/gameStateStore'
-import { titulosDisponiveis, VISUAL_DA_GEMA } from '@/data/titulos'
+import { origemDoTitulo, titulosDisponiveis, VISUAL_DA_GEMA } from '@/data/titulos'
 import { cn } from '@/lib/utils'
 import { useItensNovos } from '@/features/novidades/novidades'
 import { SeloDeNovo } from '@/features/novidades/SeloDeNovo'
+import { Explicacao } from '@/components/shared/Explicacao'
+import { Origem } from './Origem'
 import { TituloComGema } from './TituloComGema'
 
 export function SeletorDeTitulo({ className }: { className?: string }) {
@@ -28,18 +30,25 @@ export function SeletorDeTitulo({ className }: { className?: string }) {
       </p>
     )
   }
+  const escolhido = todos.find((t) => t.id === atual)
   return (
-    <div role="radiogroup" aria-label="Título exibido" className={cn('flex max-h-[14em] flex-col gap-[.25em] overflow-y-auto', className)}>
+    <div className={cn('flex flex-col gap-[.35em]', className)}>
+    {/* No toque nao ha bolha: escolher mostra a origem aqui em cima. */}
+    {escolhido && <p className="text-[.8em] leading-tight text-menu-muted"><Origem partes={origemDoTitulo(escolhido)} quando={desbloqueadas[escolhido.id]} /></p>}
+    <div role="radiogroup" aria-label="Título exibido" className="flex max-h-[14em] flex-col gap-[.25em] overflow-y-auto">
       <OpcaoDeTitulo ativo={atual == null} onClick={() => void escolher(null)}>
         <span className="text-menu-muted">Sem título</span>
       </OpcaoDeTitulo>
       {opcoes.map((t) => (
-        <OpcaoDeTitulo key={t.id} ativo={atual === t.id} onClick={() => void escolher(t.id)}>
+        <Explicacao key={t.id} envolve="bloco" apenasHover conteudo={<Origem partes={origemDoTitulo(t)} quando={desbloqueadas[t.id]} />}>
+        <OpcaoDeTitulo ativo={atual === t.id} onClick={() => void escolher(t.id)}>
           <TituloComGema titulo={t} className="min-w-0" />
           {novos.has(t.id) && <SeloDeNovo aoVer={() => aoVer(t.id)} />}
           <span className="ml-auto shrink-0 text-[.75em] text-menu-muted">{VISUAL_DA_GEMA[t.gema].nome}</span>
         </OpcaoDeTitulo>
+        </Explicacao>
       ))}
+    </div>
     </div>
   )
 }

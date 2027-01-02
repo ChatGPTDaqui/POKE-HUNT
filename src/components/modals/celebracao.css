@@ -1,0 +1,50 @@
+/* Banner de celebracao: faixa com medalhao na cor do evento. Quem posiciona e o
+   `.celeb-lugar`; o `.celeb-banner` so anima, senao o reduced-motion (que troca a
+   animacao) tirava o banner do centro. Fundo escuro e opaco nos dois temas: a
+   luta aparecia por tras do texto. */
+.celeb-lugar { position: absolute; left: 50%; top: calc(var(--trilho, 0px) + .6em + env(safe-area-inset-top)); width: min(27em, 100vw - 1.5em); transform: translateX(-50%); }
+.celeb-banner {
+  --journey-ink: #eceff4; --journey-muted: #aab2c0; --journey-line: #4b5464; --journey-primary: #ffb454;
+  position: relative; display: flex; align-items: center; gap: .8em; overflow: hidden; padding: .6em .9em .7em .6em;
+  border: 1px solid color-mix(in srgb, var(--cor) 55%, #10131b); border-radius: .9em;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--cor) 26%, #10131b), #10131b 55%);
+  color: #eceff4; box-shadow: 0 .5em 1.6em rgb(0 0 0 / .5); cursor: var(--cursor-clicavel, pointer);
+  animation: celeb-banner var(--dura) cubic-bezier(.2, .9, .25, 1) var(--passado) both;
+}
+.celeb-banner[data-destaque='cheio'] { border-color: var(--cor); box-shadow: 0 0 1.8em color-mix(in srgb, var(--cor) 40%, transparent), 0 .5em 1.6em rgb(0 0 0 / .5); }
+
+.celeb-medalhao {
+  display: grid; place-items: center; flex-shrink: 0; width: 3.9em; height: 3.9em; border-radius: 50%; color: var(--cor);
+  background: radial-gradient(circle, color-mix(in srgb, var(--cor) 42%, #10131b), #10131b 78%); border: 2px solid var(--cor);
+}
+.celeb-medalhao > svg:not([viewBox='0 0 256 256']) { height: 3.5em; }
+.celeb-medalhao > svg[viewBox='0 0 256 256'] { width: 2.3em; height: 2.3em; }
+.celeb-medalhao > img { width: 92%; height: 92%; object-fit: contain; image-rendering: pixelated; }
+.celeb-banner[data-destaque='cheio'] .celeb-medalhao { animation: celeb-pulso 1.4s ease-in-out infinite; }
+
+.celeb-texto { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: .12em; line-height: 1.25; }
+.celeb-rotulo { color: var(--cor); font-size: .82em; font-weight: 700; }
+.celeb-nome { font-size: 1.1em; font-weight: 700; }
+.celeb-linha { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5em; }
+.celeb-linha small { font-size: .74em; }
+.celeb-nivel { color: var(--cor); font-weight: 700; font-variant-numeric: tabular-nums; }
+.celeb-detalhe { display: block; font-size: .76em; color: #c3cad6; }
+.celeb-detalhe.text-ok { color: var(--color-ok); }
+.celeb-ganhos { display: flex; flex-wrap: wrap; gap: 0 .7em; font-size: .76em; color: #c3cad6; font-variant-numeric: tabular-nums; }
+.celeb-ganhos b { color: var(--color-ok); }
+
+.celeb-tempo { position: absolute; inset: auto 0 0; height: 3px; background: var(--cor); transform-origin: left; animation: celeb-tempo var(--dura) linear var(--passado) both; }
+
+@keyframes celeb-banner {
+  0% { opacity: 0; transform: translateY(-1.2em) scale(.94); }
+  3% { opacity: 1; transform: translateY(0) scale(1.03); }
+  5%, 97% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-.8em); }
+}
+@keyframes celeb-pulso { 50% { box-shadow: 0 0 1.3em var(--cor); } }
+@keyframes celeb-tempo { to { transform: scaleX(0); } }
+@keyframes celeb-fade { 0%, 100% { opacity: 0; } 3%, 97% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .celeb-banner { animation-name: celeb-fade; }
+  .celeb-banner[data-destaque='cheio'] .celeb-medalhao { animation: none; }
+}

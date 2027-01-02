@@ -1,6 +1,7 @@
 // Icone pequeno de POKE (rosto real quando a especie tem arte, senao um
 // quadrado na cor do tipo) com borda na cor da RARIDADE e marca de shiny.
-// Passar `poke` liga o hover com o resumo de stats.
+// Passar `poke` liga o hover com o resumo de stats. So no mouse: quase todo
+// swatch mora dentro de um botao ou cartao, e a bolha engolia o primeiro toque.
 //
 // Dimensionado em `em` pra acompanhar a escala fluida da HUD — ver a nota de
 // topo em components/game/controls.tsx.
@@ -18,7 +19,7 @@ export interface PokeSwatchProps {
   /** Lado do quadrado, em `em`. */
   size?: number
   className?: string
-  /** Mantém a moldura da raridade sem a bolha: dentro de slot tocável ela rouba o toque. */
+  /** Mantém a moldura da raridade sem a bolha (quem envolve já tem a sua). */
   semDica?: boolean
 }
 
@@ -60,7 +61,8 @@ export function PokeSwatch({ species, isShiny = false, poke = null, size = 2.8, 
   return (
     <Explicacao
       tabIndex={0}
-      className="inline-block cursor-default"
+      apenasHover
+      className="inline-block cursor-[inherit]"
       classeDoConteudo="max-w-none border px-3 py-2 text-xs"
       conteudo={<PokeTooltipContent poke={poke} species={species} />}
     >
